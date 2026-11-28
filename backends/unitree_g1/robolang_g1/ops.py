@@ -134,7 +134,12 @@ PLACE_SHIFTS_M = (0.015, 0.03)
 PLACE_INSIDE_M = 0.03  # twice the verdict's margin (observe.REGION_MARGIN_M)
 PLACE_ABOVE_M = 0.012  # the object is released this far above the table's surface and drops (the hand then clears it)
 RAISED_ABOVE_PRE_M = (0.12, 0.10, 0.08, 0.06, 0.04)  # the hand is raised this far above the pre-grasp height, in turn
-RAISED_OUT_M = (0.0, 0.05, 0.10)  # the raised pose beside the body is tried this much further out, in turn
+RAISED_OUT_M = (0.0, 0.05, 0.10)
+# If every reach is refused because a leg of its path comes into the tables' margins, the planner tries again with a
+# waypoint halfway between the raised pose and the pose above the target, this much higher: the straight move in joint
+# space between the two swung the hand through the margin of the table's front edge when the target lay near the body's
+# centre line (F3: a_sort_three's inner slot, every refusal on that leg, 0.3-6 cm into the margin).
+VIA_RISE_M = 0.05  # the raised pose beside the body is tried this much further out, in turn
 CARRY_CLEARANCE_M = 0.02  # a held object clears every link of the robot by at least this in the carry pose ...
 CARRY_PLAN_M = (0.021,)  # ... planned for this: the walking pose moved as little as clearing it by 2 cm takes
 # Before the arm shows a held object, the whole path of the arm and the object is checked against the site's declared
@@ -1112,57 +1117,98 @@ class G1Operations:
                 "m from the shoulder, further than the arm reaches",
             )
         rejected = None
-        for waist in WAIST_LEAN_RAD:
-            for deg in degs:
-                R = _frame(math.radians(deg))
-                p = np.asarray(target_for(R), float)
-                seeds = [ready, self.q_carry] + [self._jitter(ready, joints, rng) for _ in range(5)]
-                pre = p + R @ np.array([-APPROACH_BACK, 0, 0]) + np.array([0, 0, APPROACH_UP])
-                q_pre, _ = self._solve(side, pre, R, seeds, waist)
-                if q_pre is None:
+        # Why each combination was refused, for the record of a refusal (F3: the refusals at an inner slot): the stage
+        # at which it stopped, and for those the path or carry test refused, the closest it came
+        tally: dict[str, int] = {}
+        refusals: list[dict] = []
+
+        def note(stage: str, waist: float, deg: float, verdict=None) -> None:
+            tally[stage] = tally.get(stage, 0) + 1
+            if verdict is not None and len(refusals) < 24:
+                entry = {"waist_rad": waist, "fingers_down_deg": deg}
+                if isinstance(verdict, dict):
+                    c = verdict.get("closest") or {}
+                    entry.update({k: c.get(k) for k in ("over_limit_m", "group", "link", "box", "leg", "at")})
+                else:
+                    entry["why"] = str(verdict)[:100]
+                refusals.append(entry)
+
+        for via_rise, waist, deg in [(v, w, d) for v in (None, VIA_RISE_M) for w in WAIST_LEAN_RAD for d in degs]:
+            if via_rise is not None and not tally.get("path_clearance"):
+                break  # the second pass is for a path the tables refused, not for a reach the arm cannot make
+            R = _frame(math.radians(deg))
+            p = np.asarray(target_for(R), float)
+            seeds = [ready, self.q_carry] + [self._jitter(ready, joints, rng) for _ in range(5)]
+            pre = p + R @ np.array([-APPROACH_BACK, 0, 0]) + np.array([0, 0, APPROACH_UP])
+            q_pre, _ = self._solve(side, pre, R, seeds, waist)
+            if q_pre is None:
+                note("no_pre_grasp_ik", waist, deg)
+                continue
+            q_grasp, info = self._solve(side, p, R, [q_pre], waist)
+            if q_grasp is None:
+                note("no_grasp_ik", waist, deg)
+                continue
+            clear_p = self.kin.grasp_frame(side, self._clear_pose(side))[1]
+            outward = -1.0 if side == "right" else 1.0
+            pairs = []  # (above, raised): as high as the arm goes, and as far out beside the body as needed
+            for height in RAISED_ABOVE_PRE_M:
+                q_above, _ = self._solve(side, pre + np.array([0, 0, height]), R, [q_pre], waist)
+                if q_above is None:
                     continue
-                q_grasp, info = self._solve(side, p, R, [q_pre], waist)
-                if q_grasp is None:
-                    continue
-                clear_p = self.kin.grasp_frame(side, self._clear_pose(side))[1]
-                outward = -1.0 if side == "right" else 1.0
-                pairs = []  # (above, raised): as high as the arm goes, and as far out beside the body as needed
-                for height in RAISED_ABOVE_PRE_M:
-                    q_above, _ = self._solve(side, pre + np.array([0, 0, height]), R, [q_pre], waist)
-                    if q_above is None:
+                for out in RAISED_OUT_M:
+                    raised = np.array([clear_p[0], clear_p[1] + outward * out, pre[2] + height])
+                    q_raised, _ = self._solve(side, raised, R, [self._clear_pose(side), q_above, q_pre], waist)
+                    if q_raised is not None:
+                        pairs.append((q_above, q_raised))
+            if not pairs:
+                note("no_raised_pose_ik", waist, deg)
+            for q_above, q_raised in pairs:
+                via = []
+                if via_rise is not None:  # over the table's edge on the way: a point between, a little higher
+                    _, p_r = self.kin.grasp_frame(side, q_raised)
+                    _, p_a = self.kin.grasp_frame(side, q_above)
+                    q_via, _ = self._solve(side, (p_r + p_a) / 2 + np.array([0, 0, via_rise]), R,
+                                           [q_raised, q_above], waist)
+                    if q_via is None:
+                        note("no_via_ik", waist, deg)
                         continue
-                    for out in RAISED_OUT_M:
-                        raised = np.array([clear_p[0], clear_p[1] + outward * out, pre[2] + height])
-                        q_raised, _ = self._solve(side, raised, R, [self._clear_pose(side), q_above, q_pre], waist)
-                        if q_raised is not None:
-                            pairs.append((q_above, q_raised))
-                for q_above, q_raised in pairs:
-                    plan = {
-                        "above": q_above,
-                        "raised": q_raised,
-                        "pre": q_pre,
-                        "grasp": q_grasp,
-                        "fingers_down_deg": deg,
-                        "waist_rad": float(q_grasp[WAIST_PITCH]),
-                        "position_error_m": round(info["position_error_m"], 4),
-                        "pinch": p,
-                    }
-                    ok = max(abs(q_grasp[joints] - q_pre[joints])) < 1.2
-                    for name, offset in extra:
-                        q, _ = self._solve(side, p + np.array(offset), R, [q_grasp], waist)
-                        if q is None:
-                            ok = False
-                            break
-                        plan[name] = q
+                    via = [q_via]
+                plan = {
+                    "via": via,
+                    "above": q_above,
+                    "raised": q_raised,
+                    "pre": q_pre,
+                    "grasp": q_grasp,
+                    "fingers_down_deg": deg,
+                    "waist_rad": float(q_grasp[WAIST_PITCH]),
+                    "position_error_m": round(info["position_error_m"], 4),
+                    "pinch": p,
+                }
+                ok = max(abs(q_grasp[joints] - q_pre[joints])) < 1.2
+                if not ok:
+                    note("pre_to_grasp_jump", waist, deg)
+                    continue
+                for name, offset in extra:
+                    q, _ = self._solve(side, p + np.array(offset), R, [q_grasp], waist)
+                    if q is None:
+                        ok = False
+                        note(f"no_{name}_ik", waist, deg)
+                        break
+                    plan[name] = q
+                if not ok:
+                    continue
+                if accept is not None:
+                    ok, verdict = accept(plan)
                     if not ok:
+                        rejected = verdict
+                        stage = "carry" if isinstance(verdict, str) else "path_clearance"
+                        note(stage if via_rise is None else f"{stage}_with_via", waist, deg, verdict)
                         continue
-                    if accept is not None:
-                        ok, verdict = accept(plan)
-                        if not ok:
-                            rejected = verdict
-                            continue
-                        plan["clearance"] = verdict
-                    return plan
+                    plan["clearance"] = verdict
+                return plan
+        self.events.append({"t_ms": getattr(self.robot, "now_ms", None), "event": "reach_refused", "side": side,
+                            "target_in_pelvis": [round(float(v), 4) for v in p0], "stages": tally,
+                            "refusals": refusals})
         if rejected is not None:
             raise BackendFailure(
                 "S502",
@@ -1190,30 +1236,24 @@ class G1Operations:
             if carry is None:
                 return False, "no carry pose clears the object from every link by 2 cm"
             plan["carry"] = carry
-            w = [
-                ("carry", walking),
+            way = [  # out to the table: clear of the hip, raised beside the body, (over its edge,) above, pre-grasp
                 ("clear of the hip", clear),
                 ("raised", plan["raised"]),
+                *[("over the edge", q) for q in plan.get("via", [])],
                 ("above", plan["above"]),
                 ("pre-grasp", plan["pre"]),
-                ("grasp", plan["grasp"]),
-                ("lift", plan["lift"]),
-                ("carry", carry),
             ]
             held = {"held": True, "closed": True}
-            legs = [
-                self._leg(w[0], w[1]),
-                self._leg(w[1], w[2]),
-                self._leg(w[2], w[3]),
-                self._leg(w[3], w[4]),
-                self._leg(w[4], w[5], contact=True),
-                self._leg(w[5], w[6], contact=True, **held),
-                self._leg(w[6], w[4], **held),
-                self._leg(w[4], w[3], **held),
-                self._leg(w[3], w[2], **held),
-                self._leg(w[2], w[1], **held),
-                self._leg(w[1], w[7], **held),
+            legs = [self._leg(("carry", walking), way[0])]
+            legs += [self._leg(a, b) for a, b in zip(way, way[1:])]
+            legs += [
+                self._leg(way[-1], ("grasp", plan["grasp"]), contact=True),
+                self._leg(("grasp", plan["grasp"]), ("lift", plan["lift"]), contact=True, **held),
+                self._leg(("lift", plan["lift"]), way[-1], **held),
             ]
+            back = way[::-1]
+            legs += [self._leg(a, b, **held) for a, b in zip(back, back[1:])]
+            legs.append(self._leg(back[-1], ("carry", carry), **held))
             info = self._path_clearance(side, legs, (half, offset, rotation))
             return info["clear"], info
 
@@ -1227,28 +1267,23 @@ class G1Operations:
 
         def accept(plan: dict):
             clear = self._clear_pose(side)
-            w = [
-                ("carry", start),
+            way = [
                 ("clear of the hip", clear),
                 ("raised", plan["raised"]),
+                *[("over the edge", q) for q in plan.get("via", [])],
                 ("above", plan["above"]),
                 ("pre-place", plan["pre"]),
-                ("place", plan["grasp"]),
-                ("carry", self.q_carry),
             ]
             holding = {"held": True, "closed": True}
-            legs = [
-                self._leg(w[0], w[1], **holding),
-                self._leg(w[1], w[2], **holding),
-                self._leg(w[2], w[3], **holding),
-                self._leg(w[3], w[4], **holding),
-                self._leg(w[4], w[5], contact=True, **holding),
-                self._leg(w[5], w[4], contact=True),  # the object is released: the open hand backs away
-                self._leg(w[4], w[3]),
-                self._leg(w[3], w[2]),
-                self._leg(w[2], w[1]),
-                self._leg(w[1], w[6]),
+            legs = [self._leg(("carry", start), way[0], **holding)]
+            legs += [self._leg(a, b, **holding) for a, b in zip(way, way[1:])]
+            legs += [
+                self._leg(way[-1], ("place", plan["grasp"]), contact=True, **holding),
+                self._leg(("place", plan["grasp"]), way[-1], contact=True),  # released: the open hand backs away
             ]
+            back = way[::-1]
+            legs += [self._leg(a, b) for a, b in zip(back, back[1:])]
+            legs.append(self._leg(back[-1], ("carry", self.q_carry)))
             info = self._path_clearance(side, legs, geometry)
             return info["clear"], info
 
@@ -1471,6 +1506,8 @@ class G1Operations:
         self._arm_begin()
         self._arm_move(self._clear_pose(side), 1.6, label="clear of the hip")
         self._arm_move(plan["raised"], 1.6, label="raised")
+        for q in plan.get("via", []):
+            self._arm_move(q, 1.6, label="over the edge")
         self._arm_move(plan["above"], 1.6, label="above the object")
         self._arm_move(plan["pre"], 1.6, label="pre-grasp")
         self._arm_move(plan["grasp"], 1.6, label="grasp")
@@ -1514,6 +1551,8 @@ class G1Operations:
         self._arm_move(plan["lift"], 1.6, label="lift")
         self._arm_move(plan["pre"], 1.6, label="retreat")
         self._arm_move(plan["above"], 1.6, label="above the object")
+        for q in plan.get("via", [])[::-1]:
+            self._arm_move(q, 1.6, label="over the edge")
         self._arm_move(plan["raised"], 1.6, label="raised")
         self._arm_move(self._clear_pose(side), 1.6, label="clear of the hip")
         self._arm_move(carry, 1.6, label="carry")
@@ -1587,6 +1626,8 @@ class G1Operations:
         self._arm_begin()
         self._arm_move(self._clear_pose(side), 1.0, label="clear of the hip")
         self._arm_move(plan["raised"], 1.6, label="raised")
+        for q in plan.get("via", []):
+            self._arm_move(q, 1.6, label="over the edge")
         self._arm_move(plan["above"], 1.6, label="above the target")
         self._arm_move(plan["pre"], 1.6, label="pre-place")
         self._arm_move(plan["grasp"], 1.6, label="place")
@@ -1598,6 +1639,8 @@ class G1Operations:
         self.events.append({"t_ms": self.now_ms(), "event": "detached"})
         self._arm_move(plan["pre"], 1.6, label="retreat")
         self._arm_move(plan["above"], 1.6, label="above the target")
+        for q in plan.get("via", [])[::-1]:
+            self._arm_move(q, 1.6, label="over the edge")
         self._arm_move(plan["raised"], 1.6, label="raised")
         self._arm_move(self._clear_pose(side), 1.6, label="clear of the hip")
         self._arm_move(self.q_carry, 1.6, weight_to=0.0, label="carry")
