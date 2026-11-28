@@ -1,6 +1,6 @@
 # Benchmark set 13: self (pre-registration draft)
 
-**Status:** draft for the owner, drafted 2026-11-24. Decision [0048](../../spec/decisions/0048-the-robots-own-state.md) is approved (S1-S11 as
+**Status:** draft for the owner, drafted 2026-11-24; **open points 1-12 APPROVED by the owner, 2026-11-28, all as recommended** (see the end); bounds are proposed with the baseline. Decision [0048](../../spec/decisions/0048-the-robots-own-state.md) is approved (S1-S11 as
 recommended); this plan is its "Pre-registration (L3)" section made concrete: 24 tasks, labels for 2.3 (baseline) and 2.4 (acceptance),
 placeholder bounds B1-B9 and the open points below. `tests/test_bench_self.py`; run with `python bench/run.py --set self`. Modelled on set
 12, [bench-12-choose.md](bench-12-choose.md), and set 11. No model was run and no money was spent. **The labels follow 0048 S1-S11 as
@@ -207,3 +207,5 @@ Each point names the labels that depend on it. The label uses the reading given 
 11. **ACT-AUTO-003 and G-HEALTH (S10).** The atlas keeps `needs` as it is (set 12's rule: a far gap is claimed by no sub-activity yet).
     When G-SELF closes at L6, ACT-AUTO-003 (self-diagnosis and service requests) needs G-HEALTH instead. Recommend: move it at L6.
 12. **The text of a sent charge (S5; `p03`).** `64 %`, with one space, as 2.2 sends `fill`. The labels write it so. Recommend: keep.
+
+**Owner's answers (2026-11-28):** all 12 recommended readings are approved without change. The labels stand as written; L4 writes the world file 1.9 format (`charge_events`, optional `uncertainty`), the planning-time codes of point 3, and the 2.4 reference lines of points 2, 7 and 9; the `needs` of ACT-AUTO-003 move to G-HEALTH at L6 (point 11).
