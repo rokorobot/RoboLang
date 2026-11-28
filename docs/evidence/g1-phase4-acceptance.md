@@ -254,6 +254,27 @@ scene is unchanged. Three runs ([`f3/l-vial-hold-own-stations.json`](g1-phase4/f
 shift), 9 of 9 atoms agree with the oracle. A fourth run, which did not count (one second at 0.94 of real time), ended
 S502 at the first grasp, the robot having arrived turned 0.057 rad: the grasp at the bench can still be refused.
 
+**F3, `a_sort_three`: tried on 2026-11-28, not fixed; nothing changed.** Over the 14 runs of the three acceptance runs
+and the F2 confirmation, its refusals were: the place at the outer slot (3 in run 1, none since the place shift), and
+the inner slot, 7 cm to the right of the pelvis (the place of x twice, the grasp of y once). Two fixes were tried and
+both dropped:
+
+- *A station for each goal slot*, as for `l_vial_hold`. A search over the stations' positions and their plates'
+  offsets and heights (sz fixed or free, plates on either side, 0.19–0.48 m up) found **no layout** that keeps every
+  plate in view and clear of the table from its approach point and its station: the place table is in the line of
+  sight of at least one plate, and raising the plate enough takes it out of the image from 0.5 m further back. With
+  the feed's three grasps from one station anyway, the scene cannot give every reach a comfortable slot.
+- *Planning a refused reach again after a tighter servo* (1.5 cm, 0.02 rad). In 4 runs of the task (3 counted, all
+  `SUCCEEDED`; [`f3/a-sort-three-4-runs.json`](g1-phase4/f3/a-sort-three-4-runs.json)) no reach was refused, so the
+  retry never ran. In 3 forced runs that let the robot arrive up to 5.7 cm and 0.13 rad off before the inner grasp,
+  the arm planner did not refuse either (one `SUCCEEDED`, one S302, one S503). **The refusals are not explained by
+  where the robot stands**, so the retry had no measured benefit and was not kept.
+
+What is left is in the arm planner: its clearance checks (the carry pose 2 cm from every link, the path 3 cm from the
+tables) refuse some reaches at the inner slot for reasons these runs do not show. Finding them needs the planner's
+own traces at a refusal, not more runs of the task. Until then `a_sort_three` stays a known marginal task: every one of
+its failures is a refusal before the arm moves.
+
 **F4. Phase 2's E2 had its own scene fault, found and fixed in CI during these runs** (pull request #192): its
 out-of-reach box was enlarged so that its marker would be read, but the executor was told the original 8 cm box, read
 the 10.7 cm marker as 5.7 cm, put the box at half its distance and reached for it. The scene is now also the
