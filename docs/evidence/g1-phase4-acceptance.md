@@ -246,6 +246,14 @@ runs, and `l_vial_hold`'s place from its shared station failed once in runs 1 an
 executor's logic. Two hand-sized slots per table and a station each would remove them; that changes the scenes, and
 the family's tasks run unchanged either way.
 
+**F3, `l_vial_hold`: fixed after the run** (2026-11-28, its own pull request; `a_sort_three` is left as it is, by the
+owner's choice). The bench and the spinner now have a station each, 13 cm apart on the same table, each with its slot
+7 cm to the left of its pelvis and its own plate; the robot steps from one to the other by a direct move. Every other
+scene is unchanged. Three runs ([`f3/l-vial-hold-own-stations.json`](g1-phase4/f3/l-vial-hold-own-stations.json)): 3 of
+3 counted runs `SUCCEEDED` (the step to the spinner direct each time, arriving within 3.4 cm; no place needed its
+shift), 9 of 9 atoms agree with the oracle. A fourth run, which did not count (one second at 0.94 of real time), ended
+S502 at the first grasp, the robot having arrived turned 0.057 rad: the grasp at the bench can still be refused.
+
 **F4. Phase 2's E2 had its own scene fault, found and fixed in CI during these runs** (pull request #192): its
 out-of-reach box was enlarged so that its marker would be read, but the executor was told the original 8 cm box, read
 the 10.7 cm marker as 5.7 cm, put the box at half its distance and reached for it. The scene is now also the

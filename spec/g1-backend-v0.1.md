@@ -306,6 +306,7 @@ with its marker on top. Every location is a region on a table in front of a stat
 - **A wide table's plate stands as far to the side as its table does, and higher.** Its plate is 0.65 m to the left
   of the station and 0.40 m up (a narrow table's: 0.45 m and 0.19 m), with its regions lowered in the plate's frame
   by as much, so they stay on the table. At 0.45 m and 0.19 m the table hid the plate from the approach point (F2).
+- **Two locations at one table that a plan works at one after the other have a station each**, a step apart (`l_vial_hold`'s bench and spinner, 13 cm, a direct move): from one shared station the place, 13 cm further in than the grasp, was marginal (F3).
 - **Every plate is checked from where `move` looks for it**: the approach point, or the station before it when the
   move is a direct one, all four corners 2 cm clear of every table (`scenes.check_visibility`).
 - **The robot stands 1.30 m from the plate to grasp and 1.35 m to place**, as verified in phases 2 and 3.

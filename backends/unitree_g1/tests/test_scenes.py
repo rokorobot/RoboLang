@@ -247,3 +247,18 @@ def test_a_raised_plate_keeps_its_regions_where_they_were():
         z = sorted(float((R @ np.array(loc["region"][k]) + p)[2]) for k in ("min", "max"))
         assert z == pytest.approx([2 * scenes.TABLE_HALF_Z, 2 * scenes.TABLE_HALF_Z + 0.20]), task
     assert scenes.PLATE_Z_WIDE > scenes.PLATE["z"]
+
+
+def test_the_spinner_has_its_own_station_a_step_from_the_bench():
+    # F3: one shared station for the bench and the spinner made the place marginal; now each has its own, 13 cm apart
+    import math
+
+    from robolang_g1.ops import DIRECT_M
+
+    site = S.load_site(copy.deepcopy(scenes.build("l_vial_hold")["site"]))
+    bench, spin = (S.station(site, S.location(site, n)["station"]) for n in ("bench", "spin"))
+    assert bench["name"] != spin["name"]
+    assert math.dist(bench["pose"][:2], spin["pose"][:2]) == pytest.approx(0.13) and 0.13 <= DIRECT_M
+    assert bench["marker"]["id"] != spin["marker"]["id"]
+    vial = S.obj(site, "a")
+    assert vial["grasp"]["hand"] == "left" and vial["pos"][1] - bench["pose"][1] == pytest.approx(scenes.SLOT["L1"])
