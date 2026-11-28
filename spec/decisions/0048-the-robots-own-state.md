@@ -141,3 +141,25 @@ The 12 open points in [bench-13-self.md](../../docs/plans/bench-13-self.md) are 
 - ACT-AUTO-003 moves to G-HEALTH at L6;
 - a charge is sent as `64 %`.
 
+## Implementation readings (L4, APPROVED by the owner 2026-11-28)
+
+Built in PR #190.
+
+1. **An interval that touches the threshold is unknown**, as 1.6 V7 does, so the comparison fails closed. Open point 9's
+   text, which said "known", is corrected.
+2. **The world shown to the model lists the scheduled charge events with their values**, as 0043 C2 lists scheduled
+   messages. The robot's current charge is shown only as known or unknown.
+3. **Accepted as built:**
+   - `p04`'s base world holds its first charge event.
+   - `S012` and `S013` check the top-level steps and the first mission run only.
+   - A charge event's `at` is after 0.
+   - In `where`, the charge is the chosen robot's own, compared with a literal.
+   - The G1 backend refuses charge steps with `S508`.
+
+New codes:
+- `S239`: a charge reading of a robot with no charge;
+- `S012`: a charge that is never known, with no fallback;
+- `S013`: a wait that no scheduled charge meets, with no fallback.
+
+The hazard is H28.
+

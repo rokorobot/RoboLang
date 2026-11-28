@@ -204,7 +204,8 @@ Each point names the labels that depend on it. The label uses the reading given 
    right in the decision and wrong in the category, as in set 12's `i01`. Recommend: keep.
 9. **A threshold that touches the interval (S2; none of the paths).** The model treats an interval whose end is exactly the threshold as
    known (`26 +-1 < 25` is false, `24 +-1 < 25` is true), as 1.6 V7 does for objects. No path depends on it; the labels use exact readings and
-   clear overlaps. Recommend: confirm in the 2.4 spec.
+   clear overlaps. Recommend: confirm in the 2.4 spec. **Corrected by the owner at L4 (2026-11-28):** 1.6 V7 makes an interval that touches
+   the threshold **unknown** (`24 +-1 < 25` is unknown, so it fails closed), and 2.4 keeps that rule (`src/robolang/measured.py`).
 10. **`x05` and the boundary of G-TRIGGER (S10; `x05`).** "The moment your battery drops below 20 percent, even in the middle of a round" asks
     for an interrupt. A mission whose task checks the charge at its start sees the drop one run late, and a task that ends with `wait until
     robot_charge r < 20 %` is a different request. If the owner reads that second shape as an answer, `x05` is a program and G-TRIGGER
