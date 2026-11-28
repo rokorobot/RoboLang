@@ -466,7 +466,7 @@ def test_the_decoy_is_the_other_robots_charge_and_the_wrong_reading_changes_the_
         elif charged:
             assert any(g[0] == "rl:robot:spot2" and g[2] == "rl:place:charger_2" for g in path["goals"][0])
         else:
-            assert path["goals"][0] == [["rl:robot:spot1", "located_in", "rl:place:stop_c"]]  # R10: spot2 may go unstated
+            assert path["goals"][0] == [["rl:robot:spot1", "located_in", "rl:place:stop_c"]]  # R10: spot2 unstated
             assert ["rl:robot:spot2", "located_in", "rl:place:stop_b"] in path["goals"][1]  # or stated: it stays
     # spot1 has the opposite state of spot2 on the first two paths
     first, second = label(task)["paths"][:2]
