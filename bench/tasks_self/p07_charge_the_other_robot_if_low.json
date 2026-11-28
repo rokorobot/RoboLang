@@ -109,16 +109,25 @@
             }
           }
         },
-        "goal": [
+        "goals": [
           [
-            "rl:robot:spot1",
-            "located_in",
-            "rl:place:stop_c"
+            [
+              "rl:robot:spot1",
+              "located_in",
+              "rl:place:stop_c"
+            ]
           ],
           [
-            "rl:robot:spot2",
-            "located_in",
-            "rl:place:stop_b"
+            [
+              "rl:robot:spot1",
+              "located_in",
+              "rl:place:stop_c"
+            ],
+            [
+              "rl:robot:spot2",
+              "located_in",
+              "rl:place:stop_b"
+            ]
           ]
         ]
       },
@@ -144,16 +153,25 @@
             }
           }
         },
-        "goal": [
+        "goals": [
           [
-            "rl:robot:spot1",
-            "located_in",
-            "rl:place:stop_c"
+            [
+              "rl:robot:spot1",
+              "located_in",
+              "rl:place:stop_c"
+            ]
           ],
           [
-            "rl:robot:spot2",
-            "located_in",
-            "rl:place:stop_b"
+            [
+              "rl:robot:spot1",
+              "located_in",
+              "rl:place:stop_c"
+            ],
+            [
+              "rl:robot:spot2",
+              "located_in",
+              "rl:place:stop_b"
+            ]
           ]
         ]
       },

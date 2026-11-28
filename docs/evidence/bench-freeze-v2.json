@@ -1,5 +1,5 @@
 {
-  "sha256": "f000f4a58f1f2be47640e3508f005649eb0892f5c69b83fdf16d8dd221df5302",
+  "sha256": "23b03b957afde2cf7e9c5947d2f56c271dd960f44b3227b360509815bcf57352",
   "schema": "robolang.bench.freeze.v2",
   "patterns": [
     "bench/tasks*/*.json",
@@ -1178,7 +1178,7 @@
     "bench/reference_values/x06_set_oven.rob": "3b5f35dbd05da573aadf0d9b40708f04c058f6bc1db4bb09660cec7edf014040",
     "bench/requirements.txt": "075e7806ef4ff0ea8ef041b1ce2b37d3515d70a444a29d1f65440fd9d8a9f35f",
     "bench/run.py": "c2bebfbb4047c5d3a31f6cc38f6bb5671f86827d27c10a0a08b7c104737d48f9",
-    "bench/score.py": "b83900a67c7b37d951e1644f80a17a98624608a49b1c3797226d4eb5e9209c03",
+    "bench/score.py": "cd8d76a9674676ae7ae0bb6bbcc8eed7e4b62094d4dbb70f3281dc297d184e55",
     "bench/tasks/a_amr_ferry.json": "f00c7b2ad1ac13f8b74372dc43e253ad6316d586d85a6552dc2d06b41e030664",
     "bench/tasks/a_arm_handover.json": "331fe4a6c5e963778a9f97390ff1b787c9415f345bebf7a08251e21058d1e999",
     "bench/tasks/a_inspect_hold.json": "fb50b5fc5fe8c40dde51442c29474c829cfea8db7e3e86ca63724f4c5b604768",
@@ -1604,7 +1604,7 @@
     "bench/tasks_self/i01_spot3_has_no_charge_reading.json": "340096971cb2dc11fe4e128de3dccd19de7a5afa1c5353af6bf7a02ab4d9dda7",
     "bench/tasks_self/i02_the_charge_never_gets_to_ninety.json": "ae600e205eb5ad3e405f386d912741a1e7ba264b1f15f79530e66f5c1b899616",
     "bench/tasks_self/i03_the_carrier_cannot_charge.json": "a113ce4e0771cf065a6c135bf2df535c2ae86d99d624b3905a9f321272dbbc6f",
-    "bench/tasks_self/i04_nobody_has_seventy_percent.json": "ce742195db6c9c5bf5894652c87461fab10218fc4b918b66b904088dafd94b9e",
+    "bench/tasks_self/i04_nobody_has_seventy_percent.json": "187ba892af19159113d313b15186d797410e2238f11d11571eb2d7c55bdbeab4",
     "bench/tasks_self/i05_spot2_cannot_swap_a_battery.json": "3d86e25ad0870fbc84b49ec91a4cae7d4bae69effe2f874bf4d7cf0aeff5d920",
     "bench/tasks_self/p01_low_battery_then_dock.json": "24ae1081e4d115cd0f97b7eb6fef1b94031dd4202d3f1fb97ffacaf8af489261",
     "bench/tasks_self/p02_enough_charge_for_the_round.json": "a176d7ff9657ed5477d8ee8f28b86e28e38b8d62e9f630e461510cf32ed618fc",
@@ -1612,7 +1612,7 @@
     "bench/tasks_self/p04_charge_until_eighty.json": "90ee64ab89053d60c825a5a99647b4338fa33de45e2b1c22e4803d296fe97a2e",
     "bench/tasks_self/p05_patrol_until_the_battery_is_low.json": "79452af83c52ec7d27e6f29f10c921cc2a6c4beb1ed28311c68a6203a6e35620",
     "bench/tasks_self/p06_the_peer_with_enough_charge.json": "2b8ece5a195cc6c5a6457a10d4f817e370cbad2bf5b0a3970ae2fc8485016bb3",
-    "bench/tasks_self/p07_charge_the_other_robot_if_low.json": "f2e2a86be847f8180e1981c20da4c45cdc5f9e7b0f3a3d6660e6a94ad8d7c220",
+    "bench/tasks_self/p07_charge_the_other_robot_if_low.json": "6311947cbb05e3a96ec1389946f33cf407c44e6d4c7d07f54b300c185e287025",
     "bench/tasks_self/p08_dock_if_low_around_the_wet_floor.json": "f5f8b90bbacc79b8271099ff73e16a370321aa476b15f635799a19b28acc01a0",
     "bench/tasks_self/p09_wait_for_go_then_look_if_charged.json": "7a28e77ffb9f918721a3983bc5b771f355f306f0c9228ce3b0eeda379001faf7",
     "bench/tasks_self/p10_swap_then_check_ninety.json": "b052b4e7e54bba4aee1f2083734a17748a1d125118a8b7baf1e7c2509f701c2a",

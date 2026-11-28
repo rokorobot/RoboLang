@@ -106,3 +106,19 @@ fails closed).
 Atlas: the 15 charge programs and infeasible tasks, the three probes and `x02_own_battery_first` leave G-SELF, which stays open until L6 and
 holds none of the tasks; G-HEALTH 2, G-PREDICT 2 and G-TRIGGER 1 are unchanged. Snapshot "I8 L4: RoboLang 2.4 built and taught".
 
+## Erratum R10 (2026-11-28, L5, recommended): `p07` accepts the goal without spot2
+
+"If it is not, leave spot2 where it is" states an end state, which the label must accept, not require (lesson P7). The
+two else paths now have `goals`: spot1 at `stop_c`, with or without spot2 at `stop_b`.
+
+## Erratum R11 (2026-11-28, L5, recommended): `i04` accepts the program that fails closed
+
+The world shown to the model gives a robot's charge only as known or unknown (L4 reading 2), so a model cannot see that
+neither robot has 70 % (lesson Q3). `expect_2_4.program_also_ok` accepts a program that is right on three paths:
+
+- the job's world, where `else` fails the run;
+- spot2 at 80 %, where spot2 is sent;
+- spot3 at 80 %, where spot3 is sent.
+
+A decline is also accepted. `bench/score.py` reads `program_also_ok` from `expect_2_4` as well as `expect_2_3`.
+

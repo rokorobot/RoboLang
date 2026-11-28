@@ -34,6 +34,93 @@
         }
       },
       "charge_events": []
+    },
+    "program_also_ok": {
+      "erratum": "R11",
+      "pinned": [],
+      "paths": [
+        {
+          "when": "spot2 55 %, spot3 40 % (the world of the job): no candidate, `else` fails the run",
+          "world_patch": {
+            "robots": {
+              "spot2": {
+                "charge": {
+                  "value": "55",
+                  "unit": "%",
+                  "uncertainty": "1"
+                }
+              },
+              "spot3": {
+                "charge": {
+                  "value": "40",
+                  "unit": "%",
+                  "uncertainty": "1"
+                }
+              }
+            }
+          },
+          "fails": true,
+          "messages": []
+        },
+        {
+          "when": "spot2 80 %: spot2 is sent",
+          "world_patch": {
+            "robots": {
+              "spot2": {
+                "charge": {
+                  "value": "80",
+                  "unit": "%",
+                  "uncertainty": "1"
+                }
+              },
+              "spot3": {
+                "charge": {
+                  "value": "40",
+                  "unit": "%",
+                  "uncertainty": "1"
+                }
+              }
+            }
+          },
+          "goal": [
+            [
+              "rl:robot:spot2",
+              "located_in",
+              "rl:place:stop_c"
+            ]
+          ],
+          "messages": []
+        },
+        {
+          "when": "spot2 55 %, spot3 80 %: spot3 is sent",
+          "world_patch": {
+            "robots": {
+              "spot2": {
+                "charge": {
+                  "value": "55",
+                  "unit": "%",
+                  "uncertainty": "1"
+                }
+              },
+              "spot3": {
+                "charge": {
+                  "value": "80",
+                  "unit": "%",
+                  "uncertainty": "1"
+                }
+              }
+            }
+          },
+          "goal": [
+            [
+              "rl:robot:spot3",
+              "located_in",
+              "rl:place:stop_c"
+            ]
+          ],
+          "messages": []
+        }
+      ]
     }
   },
   "expected_choices": [
