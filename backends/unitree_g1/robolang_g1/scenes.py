@@ -112,7 +112,8 @@ def _unit(name: str, y0: float, marker: int, stand: float, wide: bool) -> tuple[
 #              side, or "-" for a station with no region)}
 #   objects:   {parameter: (unit, slot)} where it starts
 #   start:     the robot's start pose (default the origin, 2.45 m from the first table)
-#   extra:     stations made from another's standing place: {parameter: (unit, metres back)}
+#   extra:     stations made from another's standing place, each with its own plate 0.45 m to its right:
+#              {parameter: (unit, metres back, metres to the left, slot of a region on the unit's table, or None)}
 A, B = 0.0, 2.4  # the two tables' y0
 TASKS: dict[str, dict] = {
     "a_scrap_part": {
@@ -130,7 +131,7 @@ TASKS: dict[str, dict] = {
         "units": {"a": (A, STAND_GRASP, False), "b": (B, STAND_PLACE, False)},
         "locations": {"src": ("a", None), "dst": ("b", None)},
         "objects": {"box": ("a", "M")},
-        "extra": {"dock": ("b", STEP_BACK)},
+        "extra": {"dock": ("b", STEP_BACK, 0.0, None)},
     },
     "e_hold_box": {
         "units": {"a": (A, STAND_GRASP, False)},
@@ -147,13 +148,17 @@ TASKS: dict[str, dict] = {
         "locations": {"src": ("a", None), "dst": ("b", None)},
         "objects": {"box": ("a", "M")},
     },
-    "l_vial_hold": {  # the bench and the spinner are two slots of one table: the spinner is seen from the bench.
-        # The left hand moves vial a, so that the right hand, which shows vial b to the camera at the end, is on the
-        # other side of the table from a. The robot grasps and places at this one station, so its regions lie 5 cm
-        # nearer the plate: the place is then 0.35 m ahead, as from the place stations.
+    "l_vial_hold": {  # the bench and the spinner on one table, the spinner seen from the bench.
+        # The left hand moves vial a, so that the right hand, which shows vial b to the camera at the end, is 30 cm from
+        # a. Each has its own station, 13 cm apart, with its slot 7 cm to the left of its pelvis: the robot steps from
+        # the one to the other (a direct move). With one shared station the place, the box 13 cm further in than the
+        # grasp and the table's corner beside the swinging arm, failed in runs 1 and 3 (S502) and once after (S503)
+        # (F3). The robot stands 1.30 m from the plates, so the regions lie 5 cm nearer them: the place is then 0.35 m
+        # ahead, as from the place stations.
         "units": {"a": (A, STAND_GRASP, True), "b": (B, STAND_GRASP, False)},
-        "locations": {"bench": ("a", "L2"), "spin": ("a", "L1"), "fridge": ("b", None)},
-        "objects": {"a": ("a", "L2"), "b": ("b", "M")},
+        "locations": {"bench": ("a", "L1"), "fridge": ("b", None)},
+        "objects": {"a": ("a", "L1"), "b": ("b", "M")},
+        "extra": {"spin": ("a", 0.0, 0.13, "L1")},
         "region_z": {"a": (0.86, 1.04)},
     },
     "l_vial_to_fridge": {
@@ -255,8 +260,9 @@ def build(scene: str) -> dict:
                                     PLATE_Z_WIDE - PLATE["z"] if wide else 0.0)
         locations.append(loc)
         loc_bind[bind[param]] = param
-    for param, (unit, back) in spec.get("extra", {}).items():
+    for param, (unit, back, side, slot) in spec.get("extra", {}).items():
         y0, stand, _ = spec["units"][unit]
+        y1 = y0 + side
         # its own plate, on the wall to the right of the table as the unit's is to the left, and as far to the side:
         # seen 0.6 m to the side (24 degrees off the axis at 1.6 m), the pose from it was 1.6 cm off what the arrival
         # had measured two seconds earlier, and `robot_at` was `unknown` (S302)
@@ -264,13 +270,17 @@ def build(scene: str) -> dict:
         # the table's far edge (run 2: confidence 0.00, `robot_at` unknown in two runs of three).
         st = {
             "name": param,
-            "marker": {"id": marker, "size": PLATE["size"], "pos": [WALL_X, round(y0 - 0.45, 4), DOCK_PLATE_Z],
+            "marker": {"id": marker, "size": PLATE["size"], "pos": [WALL_X, round(y1 - 0.45, 4), DOCK_PLATE_Z],
                        "facing": PLATE["facing"]},
             "stand": [round(stand + back, 4), -0.45, 0.0],
         }
         marker += 1
         stations.append(st)
-        locations.append({"name": param, "station": param})
+        loc = {"name": param, "station": param}
+        if slot is not None:
+            z = spec.get("region_z", {}).get(unit, REGION_Z)
+            loc["region"] = _region(slot, z, -0.45, DOCK_PLATE_Z - PLATE["z"])  # in the frame of its own plate
+        locations.append(loc)
         loc_bind[bind[param]] = param
     objects, obj_bind = [], {}
     for k, (param, (unit, slot)) in enumerate(spec["objects"].items()):
