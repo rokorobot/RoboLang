@@ -147,6 +147,12 @@ CARRY_PLAN_M = (0.021,)  # ... planned for this: the walking pose moved as littl
 # runs) and the pelvis height is known to about 1.5 cm, so the declared boxes are grown by 3 cm sideways and 1.5 cm
 # up and down before the arm's spheres and the object's points are tested against them.
 CLEARANCE_XY_M, CLEARANCE_Z_M, CLEARANCE_SAMPLES = 0.03, 0.015, 10
+# The arm and the hand may overlap the robot's own trunk (pelvis, waist, torso) by at most this much along a path, as
+# the robot's collision shapes measure it: the simulator makes them collide. Set from the runs: plans that overlapped up
+# to 1.8 cm executed; plans that overlapped 2.9-4.6 cm (all of them through the waypoint over the table's edge) stopped
+# the arm against the torso, 0.14-0.16 rad from its target (S503; acceptance run 4, before this check). The shapes are
+# coarse capsules, so a small overlap is not a real contact.
+SELF_OVERLAP_M = 0.02
 RAISE_M = 0.08  # the raised waypoint is this far above the view pose (the joint-space line down to it dips less)
 
 
@@ -1383,11 +1389,15 @@ class G1Operations:
         worst = None
         for lg in legs:
             self.clr.set_boxes(boxes, (x, y, yaw), CLEARANCE_XY_M, 0.0 if lg["contact"] else CLEARANCE_Z_M)
-            for a in np.linspace(0.0, 1.0, CLEARANCE_SAMPLES):
+            for k, a in enumerate(np.linspace(0.0, 1.0, CLEARANCE_SAMPLES)):
                 q = lg["q0"] + a * (lg["q1"] - lg["q0"])
                 found = self.clr.to_boxes(side, q, held=lg["held"], hand_q=closed if lg["closed"] else None)
+                if k % 3 == 0 or k == CLEARANCE_SAMPLES - 1:  # the arm against the robot's own trunk
+                    found["self"] = self.clr.to_body(side, q, hand_q=closed if lg["closed"] else None)
                 for group, (dist, link, box) in found.items():
                     limit = -CONTACT_OVERLAP_M if (lg["contact"] and group in ("hand", "held")) else 0.0
+                    if group == "self":
+                        limit = -SELF_OVERLAP_M
                     over = dist - limit
                     if worst is None or over < worst["over_limit_m"]:
                         worst = {
