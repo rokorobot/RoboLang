@@ -1,6 +1,6 @@
 # Benchmark set 14: triggers (pre-registration draft)
 
-**Status:** draft for the owner. Tasks, labels, placeholder bounds B1-B9 and open points 1-12 are proposed; nothing is approved yet. Drafted
+**Status:** tasks, labels and open points 2–12 **APPROVED by the owner, 2026-11-29**. Open point 1 (the unrolled 2.4 time trigger) and the bounds are still for the owner. Drafted
 2026-11-29. Decision [0049](../../spec/decisions/0049-mission-triggers.md) is approved (T1-T12 as recommended, 2026-11-29); this plan is its
 "Pre-registration (L3)" section made concrete: 24 tasks, labels for 2.4 (baseline) and 2.5 (acceptance), the standing G-TRIGGER tasks decided,
 placeholder bounds and the open points below. `tests/test_bench_triggers.py`; run with `python bench/run.py --set triggers`. Modelled on set
@@ -190,7 +190,7 @@ it with `set_only: triggers` (full and grammar-only prompts, `--max-usd 3` each,
 The estimate is a guess (`bench/README.md`) and is above the $3 cap: the cap stops new requests, and a rerun with the same `--run-id`
 resumes. The earlier sets cost well below their estimates (set 11: $1.21 for ~$7.4). Nothing was sent.
 
-## Open points: where 0049 does not decide what a label needs (for the owner, before L4)
+## Open points: where 0049 does not decide what a label needs (2–12 approved as recommended 2026-11-29; 1 open)
 
 Each point names the labels that depend on it. The label uses the reading given first (my recommendation).
 

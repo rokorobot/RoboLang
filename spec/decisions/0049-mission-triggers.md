@@ -137,3 +137,24 @@ The owner approved T1–T12 as recommended. This also answers open points 1–4:
   `wait for` inside the task, or a plain `repeat` with no trigger, presented as "every hour".
 - **Economy:** 0 statements, 1 clause with 2 forms, 0 world fields, about 3 codes. `every` and `on` are recognised by
   position and are not reserved.
+
+## Clarifications (owner, 2026-11-29, from writing the L3 set)
+
+Open points 2–12 in [bench-14-triggers.md](../../docs/plans/bench-14-triggers.md) are **approved as recommended**:
+
+- "on the hour" accepts any whole-hour `from` at or before the first tick;
+- a time `until` that holds at a tick ends the mission `completed`;
+- a declared channel that never delivers is a program that ends `bounded`;
+- a `from` after the `until`, and a run that cannot fit the duration, are infeasible, with planning-time codes;
+- a count-only message trigger that gets fewer messages than its count ends `bounded`;
+- a tick at exactly the duration starts nothing;
+- `missed` records a tick inside a run while the bounds would still allow a start;
+- of the standing tasks with two blockers, the open-ended feeding tasks go to G-DETECT and those with no bound go to
+  G-UNBOUNDED;
+- a round longer than its period is a program;
+- a failed run follows `stop`;
+- the mission record carries each run's start time, the missed ticks and what started each run.
+
+**Open point 1 is still for the owner:** 2.4 can write a time trigger by unrolling clock waits in one task, so should
+that be accepted as a right answer?
+
