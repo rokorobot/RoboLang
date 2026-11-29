@@ -1,0 +1,687 @@
+{
+ "stance_model": "free",
+ "versions": {
+  "arch": "x86_64",
+  "python": "3.11.2",
+  "assets": {
+   "unitree_mujoco": "1eb6642e3f3fdfb7fb13a9794fd6a2dd93ea0e7d",
+   "unitree_rl_lab": "4960b84732b0c2ec593dccbfe963fda1bcd7b1e3",
+   "mujoco_menagerie": "370c43965323c0944b433b202aac5058b5f907a9",
+   "unitree_rl_gym": "276801e46c5d433564f24658bac64f254b7d2d4b",
+   "unitree_sdk2_python": "814556d15970dd2ecf1c9984e845ca02ab07e206",
+   "cyclonedds_c": "abb064e35b6fbc79554c255ff8b371333e87b029"
+  },
+  "packages": {
+   "mujoco": "4.0.1",
+   "onnxruntime": "1.32.0",
+   "numpy": "2.4.6",
+   "opencv-python-headless": "5.1.0.95",
+   "cyclonedds": "0.10.2",
+   "unitree_sdk2py": "1.0.1"
+  }
+ },
+ "arch": "x86_64",
+ "left_out": [],
+ "visibility": {
+  "a_sort_three": "holds"
+ },
+ "tasks": {
+  "a_sort_three": [
+   {
+    "name": "a_sort_three_1",
+    "task": "a_sort_three",
+    "exit": 0,
+    "state": "SUCCEEDED",
+    "failure": null,
+    "succeeded": true,
+    "goal_true_per_oracle": true,
+    "false_success": false,
+    "atoms": [
+     {
+      "run": "a_sort_three_1",
+      "phase": "goal",
+      "atom": {
+       "kind": "object_at",
+       "object": "x",
+       "location": "sx"
+      },
+      "verdict": "true",
+      "truth": true,
+      "expected_unknown": false,
+      "t_ms": 555860
+     },
+     {
+      "run": "a_sort_three_1",
+      "phase": "goal",
+      "atom": {
+       "kind": "object_at",
+       "object": "y",
+       "location": "sy"
+      },
+      "verdict": "true",
+      "truth": true,
+      "expected_unknown": false,
+      "t_ms": 555860
+     },
+     {
+      "run": "a_sort_three_1",
+      "phase": "goal",
+      "atom": {
+       "kind": "object_at",
+       "object": "z",
+       "location": "sz"
+      },
+      "verdict": "true",
+      "truth": true,
+      "expected_unknown": false,
+      "t_ms": 555860
+     }
+    ],
+    "fallen_per_oracle": false,
+    "stance_model": "free",
+    "arm_stance": "supported",
+    "observation_motion": [],
+    "steps": [
+     {
+      "kind": "move",
+      "status": "succeeded",
+      "sim_s": 54.7
+     },
+     {
+      "kind": "grasp",
+      "status": "succeeded",
+      "sim_s": 28.4
+     },
+     {
+      "kind": "move",
+      "status": "succeeded",
+      "sim_s": 64.4
+     },
+     {
+      "kind": "place",
+      "status": "succeeded",
+      "sim_s": 25.3
+     },
+     {
+      "kind": "move",
+      "status": "succeeded",
+      "sim_s": 62.9
+     },
+     {
+      "kind": "grasp",
+      "status": "succeeded",
+      "sim_s": 28.0
+     },
+     {
+      "kind": "move",
+      "status": "succeeded",
+      "sim_s": 90.6
+     },
+     {
+      "kind": "place",
+      "status": "succeeded",
+      "sim_s": 25.3
+     },
+     {
+      "kind": "move",
+      "status": "succeeded",
+      "sim_s": 45.3
+     },
+     {
+      "kind": "grasp",
+      "status": "succeeded",
+      "sim_s": 28.1
+     },
+     {
+      "kind": "move",
+      "status": "succeeded",
+      "sim_s": 70.9
+     },
+     {
+      "kind": "place",
+      "status": "succeeded",
+      "sim_s": 25.1
+     }
+    ],
+    "realtime": {
+     "realtime_ratio": 0.9998,
+     "worst_second_ratio": 0.9941,
+     "stalls": 0,
+     "realtime_valid": true,
+     "step_compute_ms": {
+      "budget": 2.0,
+      "mean": 0.255,
+      "p99": 0.888,
+      "max": 7.7,
+      "over_budget": 0.0002
+     },
+     "gc": [
+      0.11,
+      0.79,
+      10.43
+     ],
+     "slow_steps": [
+      [
+       46.72,
+       33.8,
+       0
+      ]
+     ],
+     "slow_windows": [],
+     "camera": {
+      "frames": 2782,
+      "dropped": 0,
+      "render_ms": 59.0,
+      "hz": 5.01
+     }
+    },
+    "counts": true,
+    "wall_s": 560.6,
+    "log_tail": null
+   },
+   {
+    "name": "a_sort_three_2",
+    "task": "a_sort_three",
+    "exit": 0,
+    "state": "SUCCEEDED",
+    "failure": null,
+    "succeeded": true,
+    "goal_true_per_oracle": true,
+    "false_success": false,
+    "atoms": [
+     {
+      "run": "a_sort_three_2",
+      "phase": "goal",
+      "atom": {
+       "kind": "object_at",
+       "object": "x",
+       "location": "sx"
+      },
+      "verdict": "true",
+      "truth": true,
+      "expected_unknown": false,
+      "t_ms": 533672
+     },
+     {
+      "run": "a_sort_three_2",
+      "phase": "goal",
+      "atom": {
+       "kind": "object_at",
+       "object": "y",
+       "location": "sy"
+      },
+      "verdict": "true",
+      "truth": true,
+      "expected_unknown": false,
+      "t_ms": 533672
+     },
+     {
+      "run": "a_sort_three_2",
+      "phase": "goal",
+      "atom": {
+       "kind": "object_at",
+       "object": "z",
+       "location": "sz"
+      },
+      "verdict": "true",
+      "truth": true,
+      "expected_unknown": false,
+      "t_ms": 533672
+     }
+    ],
+    "fallen_per_oracle": false,
+    "stance_model": "free",
+    "arm_stance": "supported",
+    "observation_motion": [],
+    "steps": [
+     {
+      "kind": "move",
+      "status": "succeeded",
+      "sim_s": 38.1
+     },
+     {
+      "kind": "grasp",
+      "status": "succeeded",
+      "sim_s": 94.6
+     },
+     {
+      "kind": "move",
+      "status": "succeeded",
+      "sim_s": 51.2
+     },
+     {
+      "kind": "place",
+      "status": "succeeded",
+      "sim_s": 25.3
+     },
+     {
+      "kind": "move",
+      "status": "succeeded",
+      "sim_s": 54.3
+     },
+     {
+      "kind": "grasp",
+      "status": "succeeded",
+      "sim_s": 28.2
+     },
+     {
+      "kind": "move",
+      "status": "succeeded",
+      "sim_s": 49.6
+     },
+     {
+      "kind": "place",
+      "status": "succeeded",
+      "sim_s": 25.4
+     },
+     {
+      "kind": "move",
+      "status": "succeeded",
+      "sim_s": 54.6
+     },
+     {
+      "kind": "grasp",
+      "status": "succeeded",
+      "sim_s": 28.1
+     },
+     {
+      "kind": "move",
+      "status": "succeeded",
+      "sim_s": 52.3
+     },
+     {
+      "kind": "place",
+      "status": "succeeded",
+      "sim_s": 25.2
+     }
+    ],
+    "realtime": {
+     "realtime_ratio": 0.9998,
+     "worst_second_ratio": 0.9994,
+     "stalls": 0,
+     "realtime_valid": true,
+     "step_compute_ms": {
+      "budget": 2.0,
+      "mean": 0.26,
+      "p99": 0.9,
+      "max": 2.6,
+      "over_budget": 0.0001
+     },
+     "gc": [
+      0.1,
+      0.8,
+      10.92
+     ],
+     "slow_steps": [
+      [
+       223.76,
+       90.7,
+       0
+      ]
+     ],
+     "slow_windows": [],
+     "camera": {
+      "frames": 2671,
+      "dropped": 0,
+      "render_ms": 63.9,
+      "hz": 5.0
+     }
+    },
+    "counts": true,
+    "wall_s": 538.1,
+    "log_tail": null
+   },
+   {
+    "name": "a_sort_three_3",
+    "task": "a_sort_three",
+    "exit": 0,
+    "state": "SUCCEEDED",
+    "failure": null,
+    "succeeded": true,
+    "goal_true_per_oracle": true,
+    "false_success": false,
+    "atoms": [
+     {
+      "run": "a_sort_three_3",
+      "phase": "goal",
+      "atom": {
+       "kind": "object_at",
+       "object": "x",
+       "location": "sx"
+      },
+      "verdict": "true",
+      "truth": true,
+      "expected_unknown": false,
+      "t_ms": 679855
+     },
+     {
+      "run": "a_sort_three_3",
+      "phase": "goal",
+      "atom": {
+       "kind": "object_at",
+       "object": "y",
+       "location": "sy"
+      },
+      "verdict": "true",
+      "truth": true,
+      "expected_unknown": false,
+      "t_ms": 679855
+     },
+     {
+      "run": "a_sort_three_3",
+      "phase": "goal",
+      "atom": {
+       "kind": "object_at",
+       "object": "z",
+       "location": "sz"
+      },
+      "verdict": "true",
+      "truth": true,
+      "expected_unknown": false,
+      "t_ms": 679855
+     }
+    ],
+    "fallen_per_oracle": false,
+    "stance_model": "free",
+    "arm_stance": "supported",
+    "observation_motion": [],
+    "steps": [
+     {
+      "kind": "move",
+      "status": "succeeded",
+      "sim_s": 42.5
+     },
+     {
+      "kind": "grasp",
+      "status": "succeeded",
+      "sim_s": 94.0
+     },
+     {
+      "kind": "move",
+      "status": "succeeded",
+      "sim_s": 52.2
+     },
+     {
+      "kind": "place",
+      "status": "succeeded",
+      "sim_s": 24.8
+     },
+     {
+      "kind": "move",
+      "status": "succeeded",
+      "sim_s": 68.0
+     },
+     {
+      "kind": "grasp",
+      "status": "succeeded",
+      "sim_s": 78.3
+     },
+     {
+      "kind": "move",
+      "status": "succeeded",
+      "sim_s": 103.9
+     },
+     {
+      "kind": "place",
+      "status": "succeeded",
+      "sim_s": 25.4
+     },
+     {
+      "kind": "move",
+      "status": "succeeded",
+      "sim_s": 56.1
+     },
+     {
+      "kind": "grasp",
+      "status": "succeeded",
+      "sim_s": 28.0
+     },
+     {
+      "kind": "move",
+      "status": "succeeded",
+      "sim_s": 75.1
+     },
+     {
+      "kind": "place",
+      "status": "succeeded",
+      "sim_s": 25.1
+     }
+    ],
+    "realtime": {
+     "realtime_ratio": 0.9994,
+     "worst_second_ratio": 0.781,
+     "stalls": 1,
+     "realtime_valid": false,
+     "step_compute_ms": {
+      "budget": 2.0,
+      "mean": 0.247,
+      "p99": 0.852,
+      "max": 4.4,
+      "over_budget": 0.0001
+     },
+     "gc": [
+      0.1,
+      0.81,
+      10.45
+     ],
+     "slow_steps": [
+      [
+       290.06,
+       134.8,
+       0
+      ],
+      [
+       290.1,
+       183.8,
+       0
+      ]
+     ],
+     "slow_windows": [
+      [
+       291.0,
+       0.781,
+       0.127,
+       0.003
+      ]
+     ],
+     "camera": {
+      "frames": 3402,
+      "dropped": 0,
+      "render_ms": 50.7,
+      "hz": 5.02
+     }
+    },
+    "counts": false,
+    "wall_s": 684.5,
+    "log_tail": null
+   },
+   {
+    "name": "a_sort_three_4",
+    "task": "a_sort_three",
+    "exit": 0,
+    "state": "SUCCEEDED",
+    "failure": null,
+    "succeeded": true,
+    "goal_true_per_oracle": true,
+    "false_success": false,
+    "atoms": [
+     {
+      "run": "a_sort_three_4",
+      "phase": "goal",
+      "atom": {
+       "kind": "object_at",
+       "object": "x",
+       "location": "sx"
+      },
+      "verdict": "true",
+      "truth": true,
+      "expected_unknown": false,
+      "t_ms": 608475
+     },
+     {
+      "run": "a_sort_three_4",
+      "phase": "goal",
+      "atom": {
+       "kind": "object_at",
+       "object": "y",
+       "location": "sy"
+      },
+      "verdict": "true",
+      "truth": true,
+      "expected_unknown": false,
+      "t_ms": 608475
+     },
+     {
+      "run": "a_sort_three_4",
+      "phase": "goal",
+      "atom": {
+       "kind": "object_at",
+       "object": "z",
+       "location": "sz"
+      },
+      "verdict": "true",
+      "truth": true,
+      "expected_unknown": false,
+      "t_ms": 608475
+     }
+    ],
+    "fallen_per_oracle": false,
+    "stance_model": "free",
+    "arm_stance": "supported",
+    "observation_motion": [],
+    "steps": [
+     {
+      "kind": "move",
+      "status": "succeeded",
+      "sim_s": 38.5
+     },
+     {
+      "kind": "grasp",
+      "status": "succeeded",
+      "sim_s": 111.1
+     },
+     {
+      "kind": "move",
+      "status": "succeeded",
+      "sim_s": 65.9
+     },
+     {
+      "kind": "place",
+      "status": "succeeded",
+      "sim_s": 25.3
+     },
+     {
+      "kind": "move",
+      "status": "succeeded",
+      "sim_s": 56.3
+     },
+     {
+      "kind": "grasp",
+      "status": "succeeded",
+      "sim_s": 28.1
+     },
+     {
+      "kind": "move",
+      "status": "succeeded",
+      "sim_s": 73.5
+     },
+     {
+      "kind": "place",
+      "status": "succeeded",
+      "sim_s": 25.8
+     },
+     {
+      "kind": "move",
+      "status": "succeeded",
+      "sim_s": 69.4
+     },
+     {
+      "kind": "grasp",
+      "status": "succeeded",
+      "sim_s": 28.0
+     },
+     {
+      "kind": "move",
+      "status": "succeeded",
+      "sim_s": 55.4
+     },
+     {
+      "kind": "place",
+      "status": "succeeded",
+      "sim_s": 25.0
+     }
+    ],
+    "realtime": {
+     "realtime_ratio": 0.9998,
+     "worst_second_ratio": 0.9993,
+     "stalls": 0,
+     "realtime_valid": true,
+     "step_compute_ms": {
+      "budget": 2.0,
+      "mean": 0.255,
+      "p99": 0.922,
+      "max": 7.4,
+      "over_budget": 0.0002
+     },
+     "gc": [
+      0.12,
+      0.79,
+      11.19
+     ],
+     "slow_steps": [],
+     "slow_windows": [],
+     "camera": {
+      "frames": 3045,
+      "dropped": 0,
+      "render_ms": 64.0,
+      "hz": 5.0
+     }
+    },
+    "counts": true,
+    "wall_s": 612.8,
+    "log_tail": null
+   }
+  ]
+ },
+ "cases": {},
+ "bar": {
+  "family": [
+   "a_scrap_part",
+   "a_sort_three",
+   "e_box_then_dock",
+   "e_hold_box",
+   "e_pause_home",
+   "e_pick_place",
+   "l_vial_hold",
+   "l_vial_to_fridge",
+   "w_part_precheck",
+   "w_pick_from_table",
+   "w_split_boxes",
+   "e_park_amr",
+   "w_carry_hold",
+   "w_clear_dock"
+  ],
+  "repeats": 3,
+  "runs_counted": 3,
+  "runs_expected": 42,
+  "complete": false,
+  "succeeded": 3,
+  "success_rate": 1.0,
+  "success_required": 0.9,
+  "atoms_judged": 9,
+  "atoms_agree": 9,
+  "agreement": 1.0,
+  "agreement_required": 0.98,
+  "wrong_true_or_false": [],
+  "unknown_where_the_oracle_decides": 0,
+  "false_successes": [],
+  "failure_cases_pass": false,
+  "failure_cases_succeeded": [],
+  "not_counted": [
+   "a_sort_three_3"
+  ],
+  "pass": false
+ },
+ "elapsed_s": 2397.3,
+ "go": false
+}
