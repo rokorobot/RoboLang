@@ -326,6 +326,23 @@ the new code turned 1.03–1.06 rad to the first station's plate, fixed its pose
 and walked from there. All four runs `SUCCEEDED`: the failure in CI could not be reproduced on demand, so this shows
 that the new step does what it should, not that it removes a failure seen here. Acceptance run 6 runs on this code.
 
+**Acceptance run 6 (2026-11-29, code `124106d`, all fixes including the F2 re-localisation): the bar is met.** 40 of
+42 runs `SUCCEEDED` (95.2%), 60 of 60 atoms agree with the oracle, no false success, 5 of 5 failure cases
+([`phase4-run6.json`](g1-phase4/phase4-run6.json), [records](g1-phase4/run6-records.tar.gz)); four runs did not count
+(behind real time) and were repeated, all four had succeeded. Run time 2 h 54 min, worst counted second 0.992.
+
+- **The re-localisation ran 7 times**, each time turning about 0.9–1.0 rad to the first station's plate: 5 times it fixed
+  the pose, twice it did not see the plate and walked from the belief; all 7 runs `SUCCEEDED`.
+- **The two failed runs are refusals before the arm moved (S502)**, both on a slot near the body's centre line, the
+  traces naming the legs and links:
+  - `a_sort_three_5`, the place of x at the inner slot: the open hand's way back (above → raised) through the table's
+    margin. The place's shift moved the target 1.5 and 3 cm **toward** the centre line (to 2.4 and 0.9 cm from it),
+    which made it worse: for a slot near the body the shift should go the other way. Follow-up.
+  - `l_vial_hold_3`, the grasp of vial a at the bench: the robot stood 3 cm to the left, the vial 3.7 cm from the
+    centre line, the paths refused against the torso and the table. In run 4 the same kind of reach went through the
+    waypoint into the torso (S503); now it is refused before anything moves. The bench's slot, 7 cm out, is too near
+    the body for a 3 cm error. Follow-up.
+
 **F4. Phase 2's E2 had its own scene fault, found and fixed in CI during these runs** (pull request #192): its
 out-of-reach box was enlarged so that its marker would be read, but the executor was told the original 8 cm box, read
 the 10.7 cm marker as 5.7 cm, put the box at half its distance and reached for it. The scene is now also the
