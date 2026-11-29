@@ -306,6 +306,18 @@ not). Offline, the plans that used to stop the arm are now refused before it mov
 unchanged, and `a_sort_three`'s inner slot is refused again where the robot stands 3 cm to the right: the waypoint had
 only seemed to fix it, through the torso. Acceptance run 5 runs on this code.
 
+**Acceptance run 5 (2026-11-29, code `6329826`: F1–F3, the waypoint and the trunk check): the bar is met with every
+run.** 42 of 42 runs `SUCCEEDED`, 66 of 66 atoms agree with the oracle, no false success, 5 of 5 failure cases
+([`phase4-run5.json`](g1-phase4/phase4-run5.json), [records](g1-phase4/run5-records.tar.gz)). Three runs did not count
+(a second behind real time) and were repeated; all three had succeeded too. Worst second of the counted runs: 0.992 of
+real time; run time 2 h 38 min. `a_sort_three` 3 of 3, `l_vial_hold` 3 of 3, `e_box_then_dock` 3 of 3.
+
+**Still open (F2, found in CI on the same code, phase 3 O3):** a robot carrying a box stopped beside the approach
+point, its sidesteps found no plate, and the walk back to the approach point went from a belief the sidesteps' dead
+reckoning had moved: S517. The belief cannot simply be reset to before the sidesteps (in run 5's `w_part_precheck_1`
+they had been partly taken, and the walk back from the moved belief found the plate). Proposed: before the walk back,
+turn to the plate of the last fix and fix the pose from it.
+
 **F4. Phase 2's E2 had its own scene fault, found and fixed in CI during these runs** (pull request #192): its
 out-of-reach box was enlarged so that its marker would be read, but the executor was told the original 8 cm box, read
 the 10.7 cm marker as 5.7 cm, put the box at half its distance and reached for it. The scene is now also the
