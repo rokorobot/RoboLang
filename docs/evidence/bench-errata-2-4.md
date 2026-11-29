@@ -127,3 +127,9 @@ A decline is also accepted. `bench/score.py` reads `program_also_ok` from `expec
 G-SELF is closed in the atlas by RoboLang 2.4 and leaves the `needs` of its activities. ACT-AUTO-003 (self-diagnosis) now
 needs G-HEALTH instead (open point 11). The tests of sets "future" and 13 expect G-SELF closed. No task or label changed.
 
+
+## Erratum R13 (2026-11-29): authorization 0.2, no benchmark input changed
+
+Decision 0047 delivery step 2 changes `src/robolang/authorization.py` (cell configuration 0.2: `energy_class`,
+`measurement_sheet`). No benchmark task, label, prompt, reference, world or scorer changes, and the benchmark never
+imports that module. Freeze v2 regenerated: `00cb7c2bd1394ea8aace03f260685790849007c1b7dddd15c1bac1ad43126239` → `4b72e806ad511aa3c12cdd3789181ae610b4985e5a920f5ff8b1be2d826ed687` (1867 files).

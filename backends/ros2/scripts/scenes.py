@@ -116,6 +116,7 @@ def build(scene: str) -> dict:
         "obstacles": [{"frame": "base_link", "min": [-0.6, TABLE_Y[0], 0.0],
                        "max": [0.6, TABLE_Y[1], TABLE_TOP + BOX]}],
         "approach_height": round(APPROACH, 3),
+        "start_tolerance": 0.05,  # the simulated arm settles slowly (#99); safety case H07
     }
     return {"scene": scene, "task_id": task_id, "task": reference["task"], "bindings": bindings,
             "source": str(REFERENCE / f"{task_id}.rob"), "expect": "FAILED" if scene in CASES else "SUCCEEDED",
