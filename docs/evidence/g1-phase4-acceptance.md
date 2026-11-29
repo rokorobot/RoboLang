@@ -275,6 +275,23 @@ tables) refuse some reaches at the inner slot for reasons these runs do not show
 own traces at a refusal, not more runs of the task. Until then `a_sort_three` stays a known marginal task: every one of
 its failures is a refusal before the arm moves.
 
+**F3, `a_sort_three`: the planner's traces, and the fix** (2026-11-28, its own pull request). The arm planner now
+records, at a refusal, why it refused each combination it tried (the stage, and for a path or carry test the closest
+it came: link, table, leg, by how much). Offline on the robot's own model
+([`f3/offline-planner-traces.json`](g1-phase4/f3/offline-planner-traces.json)), with the pelvis 3 cm to the right of the
+feed's station the box is only 4 cm from the body's centre line, and **every** refusal of the grasp of y, and of the
+place of x at sx, was on one leg: from the raised pose beside the body to the pose above the target. The straight move
+in joint space between the two swung the fingers 0.3–6 cm into the 3 cm margin of the table's front edge (51 of 66
+combinations; the rest were the carry pose, or no raised pose).
+
+**The fix:** when every reach is refused because its path comes into the tables' margins, the planner tries again with
+a waypoint halfway between the raised pose and the pose above the target, 5 cm higher ("over the edge"); the path
+checks and the arm's moves go through it, out and back. Plans that passed before are unchanged: the second pass runs
+only after the first refused every reach on its path. Offline, all 4 refused cases, and 2 harder ones, are planned
+(grasps in 84–168 s, places in 5 s). In the simulator, 3 of 3 runs of `a_sort_three` `SUCCEEDED`
+([`f3/a-sort-three-via.json`](g1-phase4/f3/a-sort-three-via.json)), and in the third **the place of x at the inner slot
+was refused on the first pass and made over the edge**: the failure the task used to end on.
+
 **F4. Phase 2's E2 had its own scene fault, found and fixed in CI during these runs** (pull request #192): its
 out-of-reach box was enlarged so that its marker would be read, but the executor was told the original 8 cm box, read
 the 10.7 cm marker as 5.7 cm, put the box at half its distance and reached for it. The scene is now also the
