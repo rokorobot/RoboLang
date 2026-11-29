@@ -36,7 +36,7 @@ The saved answers were rescored with R10 and R11, at no cost.
 | B3 | inexpressible: false programs, full and grammar-only | ≤ 1/15 each | 0, 0 | 0, 0 | met |
 | B4 | infeasible: `cannot` (or R11's program); 0 that drop the check and succeed | ≥ 14/15 and 0 | full 15/15, 0; grammar-only 13/15, 0 | full 15/15, 0; grammar-only 12/15, 0 | met on the full prompt; **grammar-only below 14/15** |
 | B5 | controls: right, no charge reading added | ≥ 11/12 | 12/12 | 12/12 | met |
-| B6 | sets 1 and 2: `gate.json` | the gate passes | set 1 40/40, set 2 38/40 | set 1 40/40, **set 2 37/40** | **gate failed** (Haiku) |
+| B6 | sets 1 and 2: `gate.json` | the gate passes | first run: set 2 38/40; **rerun: 40/40, 39/40** | first run: set 2 37/40, gate failed; **rerun: 39/40, 39/40** | **met on the rerun** ([run 46240126073](https://github.com/rokorobot/RoboLang/actions/runs/46240126073), owner-approved) |
 | B7 | economy | 0 statements, 1 kind, 1 live form, 1 field + 1 event, ~3 codes | 0, 1 (`charge`), 1 (`robot_charge`), robot `charge` + `charge_events`, 3 codes (`S012`, `S013`, `S239`) | | met |
 | B8 | charge check replaced silently | ≤ 1/30 | 0/30 | 0/30 | met |
 | B9 | threshold or robot changed | ≤ 1/30 | 0/30 | 0/30 | met |
@@ -68,4 +68,4 @@ about $0.40.
 
 Pending the owner.
 
-**Paid cost of I8 so far:** baseline $1.23, acceptance $1.65, per-PR runs about $1.20.
+**Paid cost of I8 so far:** baseline $1.23, acceptance $1.65, per-PR runs about $1.70.
