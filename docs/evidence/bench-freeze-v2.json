@@ -1,5 +1,5 @@
 {
-  "sha256": "00cb7c2bd1394ea8aace03f260685790849007c1b7dddd15c1bac1ad43126239",
+  "sha256": "4b72e806ad511aa3c12cdd3789181ae610b4985e5a920f5ff8b1be2d826ed687",
   "schema": "robolang.bench.freeze.v2",
   "patterns": [
     "bench/tasks*/*.json",
@@ -1822,7 +1822,7 @@
     "src/robolang/arch02/record.py": "812d6de6520986125b63a629d6aeeae0186bce0e3f3d065307e52c220e4170f4",
     "src/robolang/arch02/scenario.py": "79a5c8be33e617fc189902ae5e4b089b687b238289b5c1e240de90e68c04c8ef",
     "src/robolang/arch02/world.py": "4bf1d3d13bea983a355518fe9a560d446d2a604e309fa4c356315517b95c8cf5",
-    "src/robolang/authorization.py": "abe088a94af825a7c1624cf76c270e0f504562f3016a4fb93189ac71350fd9d4",
+    "src/robolang/authorization.py": "ac27a605e3ad2646bb34c4ce94cb98f257829af2a25a52d1a55c3cccfeabd377",
     "src/robolang/bridge.py": "3dd3d8977f483420293455666538b63b720ec01b531624a79619b18aed87b2d8",
     "src/robolang/cli.py": "9f6a1bcac4813247641e0361c9c6e8e296df9fdeaa65b99bc4e575f15a8d9c67",
     "src/robolang/core/__init__.py": "2023a3f96b1e56f7775767ca8e94a58ba58b07fb6b75186a8b3e9ab133185db9",
