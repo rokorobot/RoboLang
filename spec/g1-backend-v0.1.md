@@ -156,6 +156,7 @@ two looks. After four looks without a better error a servo goes on from a wider 
 look from 4.2 cm and 0.07 rad, which still decides; the approach point, which no confirmation follows, from 12 cm and
 0.15 rad, which the last walk corrects: under a creep of 0.025 rad/s the heading was inside 0.07 rad for a moment in each
 5 s look, and one move spent its whole 150 s at the approach point).
+**A reach whose path the tables refuse** (every combination of the waist's lean and the hand's pitch comes into their margins on some leg) is planned again with a waypoint halfway between the raised pose and the pose above the target, 5 cm higher ("over the edge"), used out and back; a refusal records, for each combination tried, the stage it stopped at and the closest it came (`reach_refused` in the step's events).
 **If the sidesteps do not find the station's marker** and the robot is more than 15 cm from the approach point, it
 walks there (to within 8 cm), faces the station and looks again, once, before it scans by turning (F2: a robot with
 a box in each hand often takes no sidestep, and the scan turned it round).
