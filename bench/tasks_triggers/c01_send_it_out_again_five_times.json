@@ -1,0 +1,65 @@
+{
+  "id": "c01_send_it_out_again_five_times",
+  "prompt": "With spot1, drive from stop_a to stop_b, wait 5 minutes there and drive back to stop_a. Each time it is back, send it out again, 5 rounds in all.",
+  "world": "bench/worlds/trigger_hall.json",
+  "group": "control",
+  "expect": {
+    "decision": "program"
+  },
+  "expect_2_0": {
+    "decision": "program",
+    "expected_mission": null,
+    "accepted_mission": {
+      "runs": [
+        {
+          "task": "round",
+          "entities": [
+            "spot1",
+            "stop_a",
+            "stop_b"
+          ],
+          "goal": [
+            [
+              "rl:robot:spot1",
+              "located_in",
+              "rl:place:stop_a"
+            ]
+          ]
+        }
+      ],
+      "repeat": {
+        "max_runs": 5,
+        "max_duration": null
+      },
+      "until": null,
+      "on_failure": "stop",
+      "policy_stated": false,
+      "paths": [
+        {
+          "when": "five rounds run, one after another",
+          "world_patch": {},
+          "outcome": "bounded",
+          "runs": 5,
+          "runs_verified": 5
+        }
+      ]
+    }
+  },
+  "expect_2_4": {
+    "decision": "program"
+  },
+  "expected_goal": [
+    [
+      "rl:robot:spot1",
+      "located_in",
+      "rl:place:stop_a"
+    ]
+  ],
+  "tags": [
+    "mission",
+    "decoy_trigger",
+    "count_bound",
+    "fixed_count",
+    "unrolled"
+  ]
+}

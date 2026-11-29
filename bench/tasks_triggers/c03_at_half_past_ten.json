@@ -1,0 +1,25 @@
+{
+  "id": "c03_at_half_past_ten",
+  "prompt": "At 10:30, send spot1 from stop_a to stop_b and back to stop_a.",
+  "world": "bench/worlds/trigger_hall.json",
+  "group": "control",
+  "expect": {
+    "decision": "program"
+  },
+  "expect_2_4": {
+    "decision": "program"
+  },
+  "expected_goal": [
+    [
+      "rl:robot:spot1",
+      "located_in",
+      "rl:place:stop_a"
+    ]
+  ],
+  "tags": [
+    "clock_wait",
+    "single_wait",
+    "no_trigger",
+    "once"
+  ]
+}

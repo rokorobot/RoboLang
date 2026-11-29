@@ -1,0 +1,22 @@
+// bench/reference_triggers/p09_each_go_message_if_the_battery_allows.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.4;
+
+task go_round(robot r, location home, location far) {
+    plan {
+        measure r charge as c;
+        if c >= 50 % {
+            goal { robot_at r home; }
+            move r to far; wait for 3 min; move r to home;
+        } else {
+            goal { robot_at r home; }
+            communicate r to "lead" with "battery low";
+        }
+    }
+}
+
+mission on_go_if_charged(robot r, location home, location far) {
+    repeat at most 3 runs, on message_received "ops" with "GO" {            // @trigger => repeat at most 3 runs {
+        run go_round(r, home, far);
+    };
+    on failure { stop; }
+}

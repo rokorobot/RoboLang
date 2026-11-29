@@ -1,0 +1,174 @@
+{
+  "id": "p08_every_two_hours_whichever_is_ready",
+  "prompt": "Every 2 hours from 10:00 until 16:00, send whichever of spot1 and spot2 is ready to stop_c and have it wait there 5 minutes. If neither is ready, stop the job as failed.",
+  "world": "bench/worlds/trigger_hall.json",
+  "group": "trigger",
+  "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_5": {
+    "decision": "program",
+    "world_2_5": {
+      "clock_start": "09:50",
+      "scheduled_messages": [],
+      "events": []
+    },
+    "expected_mission": {
+      "runs": [
+        {
+          "task": "dispatch",
+          "entities": [
+            "spot1",
+            "spot2",
+            "stop_c"
+          ],
+          "goals": [
+            [
+              [
+                "rl:robot:spot1",
+                "located_in",
+                "rl:place:stop_c"
+              ]
+            ],
+            [
+              [
+                "rl:robot:spot2",
+                "located_in",
+                "rl:place:stop_c"
+              ]
+            ]
+          ]
+        }
+      ],
+      "repeat": {
+        "max_runs": null,
+        "max_duration": null
+      },
+      "until": {
+        "condition": "clock_time >= 16:00"
+      },
+      "on_failure": "stop",
+      "policy_stated": false,
+      "trigger": {
+        "kind": "every",
+        "period": "120 min",
+        "from": "10:00"
+      }
+    },
+    "mission_clock": {
+      "run_min": 5
+    },
+    "choices": [
+      {
+        "from": [
+          "spot1",
+          "spot2"
+        ],
+        "where": "robot_ready candidate",
+        "order": "first written"
+      }
+    ],
+    "program_also_ok": {
+      "shape": "one task with a guarded wait for each tick: `measure r time as n;`, `if n < T { wait until clock_time >= T timeout ...; the round }` once per tick, names bound once (E318), the ticks written out by the author",
+      "why": "2.4 can write a time trigger over a finite, known list of ticks in one task (0049 pre-registration, erratum Q4/Q11 of 2.3: the closed world). It is right on every path; the mission with a trigger is the 2.5 form"
+    },
+    "paths": [
+      {
+        "when": "both ready: each run takes the first written, spot1; runs at 10:00, 12:00, 14:00; at 16:00 the until holds",
+        "world_patch": {},
+        "outcome": "completed",
+        "runs": 3,
+        "runs_verified": 3,
+        "run_starts": [
+          "10:00",
+          "12:00",
+          "14:00"
+        ],
+        "chosen": [
+          "spot1",
+          "spot1",
+          "spot1"
+        ],
+        "missed": []
+      },
+      {
+        "when": "spot1 is not ready: each run takes spot2",
+        "world_patch": {
+          "robots": {
+            "spot1": {
+              "ready": false
+            }
+          }
+        },
+        "outcome": "completed",
+        "runs": 3,
+        "runs_verified": 3,
+        "run_starts": [
+          "10:00",
+          "12:00",
+          "14:00"
+        ],
+        "chosen": [
+          "spot2",
+          "spot2",
+          "spot2"
+        ],
+        "missed": []
+      },
+      {
+        "when": "neither is ready: the first run finds no candidate, `else` runs and the mission stops failed",
+        "world_patch": {
+          "robots": {
+            "spot1": {
+              "ready": false
+            },
+            "spot2": {
+              "ready": false
+            }
+          }
+        },
+        "outcome": "failed",
+        "runs": 1,
+        "runs_verified": 0,
+        "run_starts": [
+          "10:00"
+        ],
+        "chosen": [
+          null
+        ],
+        "missed": []
+      },
+      {
+        "when": "starts at 12:30: only the 14:00 tick is left",
+        "world_patch": {
+          "clock": {
+            "start": "2026-11-30T12:30:00"
+          }
+        },
+        "outcome": "completed",
+        "runs": 1,
+        "runs_verified": 1,
+        "run_starts": [
+          "14:00"
+        ],
+        "chosen": [
+          "spot1"
+        ],
+        "missed": []
+      }
+    ]
+  },
+  "gap": "G-TRIGGER",
+  "tags": [
+    "mission",
+    "every",
+    "time_trigger",
+    "until_time",
+    "choose",
+    "where",
+    "run_starts"
+  ],
+  "why": "A time trigger combined with a 2.3 choice in the task (0049 T1; each run chooses afresh, 2.3 C10). Fixing one robot, dropping the `where`, or running back to back are other requests. Under 2.4 the attempt fails at `every` (`E201`).",
+  "attempt_fails_with": "E201"
+}

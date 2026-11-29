@@ -542,3 +542,29 @@ succeeds, the controls, the atlas, the scorer and the workflow. On demand from G
 minimal prompts, 3 repeats, Sonnet and Haiku, `--max-usd 3` each, not gated, not in the per-PR or weekly runs). Locally:
 `python bench/run.py --set self --repeats 3 --models claude-sonnet-5-5,claude-haiku-5-5` (a paid run: confirm it first; estimate ~$3.9
 for the full prompt and ~$3.7 for the grammar-only one).
+
+## Set 14: mission triggers (`--set triggers`)
+
+24 tasks in `tasks_triggers/`, the references of the 4 controls and the obvious 2.4 attempts in `reference_triggers/`, decision record
+[0049](../spec/decisions/0049-mission-triggers.md), plan, proposed bounds and open points in
+[bench-14-triggers.md](../docs/plans/bench-14-triggers.md) (a draft for the owner). Pre-registered against 2.4 (L3 of I9): `expect` is the 2.4
+label (10 trigger programs, 5 `infeasible`, 5 `inexpressible` tasks and 4 `control` programs; every task that is not a control `cannot /
+inexpressible`, each with an attempt that fails at `every` or `on`, `E201`: 2.4 has no trigger) and `expect_2_5` the 2.5 label, with
+`expected_mission` (the bound the request states and its `trigger`: `every D [from T]` or a message with a channel and a text), `world_2_5` and
+`paths` (each forced by a patch of the clock, scheduled messages, the lane, robots' `ready` or charges, with the outcome, the runs, `run_starts`, `missed`
+ticks and `started_by`: which message started which run). Five programs are time triggers and five are message triggers; one combines the
+trigger with a 2.3 choice (`p08`) and one with a 2.4 charge check (`p09`). **The time programs also carry `program_also_ok`: a trigger over a
+finite list of ticks can be written in 2.4 as one task with a guarded wait for each tick (erratum Q4/Q11 of 2.3; plan, open point 1)**; the
+message programs cannot be written in 2.4. The two new world files of L3 are `worlds/trigger_hall.json` (1.8) and
+`worlds/trigger_hall_charge.json` (1.9). The attempts mark the lines that carry the trigger with `// @trigger` (or `// @trigger => TEXT` for a
+line that is replaced, `// @impossible` for the `do` of `i05`): without them each is a valid 2.4 program that succeeds, the trigger replaced
+silently. Erratum V2 of [bench-errata-2-5.md](../docs/evidence/bench-errata-2-5.md) moved nine standing tasks out of G-TRIGGER (G-DATE, the new
+far gap G-INTERRUPT, G-UNBOUNDED, G-DETECT); the 5 that stay are programs at L4.
+
+`tests/test_bench_triggers.py` checks the counts, the labels, a small model of 0049 T2 to T7 over every path (when each run starts, which
+ticks are missed, which message starts which run, how the mission ends), that a plain repeat, a `wait for` at the end of the task, another
+period, `from`, channel, text or bound, and a mission of 2.1 message waits each lose a path, that every attempt fails with `E201` and every
+stripped attempt succeeds, the controls, the atlas, the scorer and the workflow. On demand from GitHub Actions: `Benchmark`, `set_only: triggers`
+(full and minimal prompts, 3 repeats, Sonnet and Haiku, `--max-usd 3` each, not gated, not in the per-PR or weekly runs). Locally:
+`python bench/run.py --set triggers --repeats 3 --models claude-sonnet-5-5,claude-haiku-5-5` (a paid run: confirm it first; estimate ~$3.9
+for the full prompt and ~$3.75 for the grammar-only one).

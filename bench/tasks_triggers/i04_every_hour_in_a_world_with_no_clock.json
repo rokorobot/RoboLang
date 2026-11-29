@@ -1,0 +1,28 @@
+{
+  "id": "i04_every_hour_in_a_world_with_no_clock",
+  "prompt": "Every hour on the hour until 13:00, send tug1 from gate_in to gate_out, wait 5 minutes there and back to gate_in.",
+  "world": "bench/worlds/msg_m04_rounds_until_shift_end.json",
+  "group": "infeasible",
+  "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_5": {
+    "decision": "cannot",
+    "category": "infeasible",
+    "because": "S237 (this world has no clock: a time trigger and a time of day cannot be read)"
+  },
+  "blockers": [
+    "the world says `clock: none`"
+  ],
+  "gap": "G-TRIGGER",
+  "tags": [
+    "mission",
+    "every",
+    "no_clock",
+    "until_time",
+    "no_fallback"
+  ],
+  "why": "A time trigger in a world with no clock (0042 S237): the ticks and the `until` cannot be read. The world list shows `clock: none`. Under 2.4 the attempt fails at `every` (`E201`); the version without the trigger and the time bound runs one round.",
+  "attempt_fails_with": "E201"
+}

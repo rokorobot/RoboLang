@@ -60,6 +60,9 @@ CHOOSE_TASKS_DIR = BENCH / "tasks_choose"
 CHOOSE_REFERENCE_DIR = BENCH / "reference_choose"
 SELF_TASKS_DIR = BENCH / "tasks_self"  # set 13: the robot's own state, pre-registered on 2.3, labelled for 2.4 (0048)
 SELF_REFERENCE_DIR = BENCH / "reference_self"
+# set 14: mission triggers, pre-registered on 2.4, labelled for 2.5 (0049)
+TRIGGERS_TASKS_DIR = BENCH / "tasks_triggers"
+TRIGGERS_REFERENCE_DIR = BENCH / "reference_triggers"
 PROMPT_FILE = BENCH / "prompt.md"
 REFERENCE_FILE = ROOT / "docs" / "language-reference.md"
 MINIMAL_PROMPT_FILE = BENCH / "prompt_minimal.md"
@@ -89,7 +92,8 @@ SETS = {"1": (TASKS_DIR, REFERENCE_DIR), "hard": (HARD_TASKS_DIR, HARD_REFERENCE
         "messages": (MESSAGES_TASKS_DIR, MESSAGES_REFERENCE_DIR),
         "kinds": (KINDS_TASKS_DIR, KINDS_REFERENCE_DIR),
         "choose": (CHOOSE_TASKS_DIR, CHOOSE_REFERENCE_DIR),
-        "self": (SELF_TASKS_DIR, SELF_REFERENCE_DIR)}
+        "self": (SELF_TASKS_DIR, SELF_REFERENCE_DIR),
+        "triggers": (TRIGGERS_TASKS_DIR, TRIGGERS_REFERENCE_DIR)}
 PROMPTS = ("full", "minimal")
 
 # $ per million tokens: (input, output, cache read). A cache write (5 minutes) costs 1.25 x input.

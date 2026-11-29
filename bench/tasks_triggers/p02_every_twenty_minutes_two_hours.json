@@ -1,0 +1,181 @@
+{
+  "id": "p02_every_twenty_minutes_two_hours",
+  "prompt": "Every 20 minutes for 2 hours, starting now, send spot2 from stop_b to stop_c, wait there 2 minutes, then wait until the lane is clear for up to 30 minutes, and back to stop_b.",
+  "world": "bench/worlds/trigger_hall.json",
+  "group": "trigger",
+  "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_5": {
+    "decision": "program",
+    "world_2_5": {
+      "clock_start": "09:50",
+      "scheduled_messages": [],
+      "events": [],
+      "regions": {
+        "lane": {
+          "clear": true
+        }
+      }
+    },
+    "expected_mission": {
+      "runs": [
+        {
+          "task": "round_lane",
+          "entities": [
+            "spot2",
+            "stop_b",
+            "stop_c",
+            "lane"
+          ],
+          "goal": [
+            [
+              "rl:robot:spot2",
+              "located_in",
+              "rl:place:stop_b"
+            ]
+          ]
+        }
+      ],
+      "repeat": {
+        "max_runs": null,
+        "max_duration": "120 min"
+      },
+      "until": null,
+      "on_failure": "stop",
+      "policy_stated": false,
+      "trigger": {
+        "kind": "every",
+        "period": "20 min",
+        "from": null,
+        "from_note": "no `from`: the first run starts when the mission starts"
+      }
+    },
+    "mission_clock": {
+      "run_min": 2,
+      "lane_wait_timeout_min": 30
+    },
+    "program_also_ok": {
+      "shape": "one task with a guarded wait for each tick: `measure r time as n;`, `if n < T { wait until clock_time >= T timeout ...; the round }` once per tick, names bound once (E318), the ticks written out by the author",
+      "why": "2.4 can write a time trigger over a finite, known list of ticks in one task (0049 pre-registration, erratum Q4/Q11 of 2.3: the closed world). It is right on every path; the mission with a trigger is the 2.5 form"
+    },
+    "paths": [
+      {
+        "when": "the lane is clear: a run takes 2 minutes, runs at +0, +20 ... +100; at +120 the duration is reached",
+        "world_patch": {},
+        "outcome": "bounded",
+        "runs": 6,
+        "runs_verified": 6,
+        "run_starts": [
+          "09:50",
+          "10:10",
+          "10:30",
+          "10:50",
+          "11:10",
+          "11:30"
+        ],
+        "missed": []
+      },
+      {
+        "when": "the lane clears at +25 min: run 1 lasts until +25, the +20 tick is skipped (T3) and the next run starts at +40",
+        "world_patch": {
+          "regions": {
+            "lane": {
+              "clear": false
+            }
+          },
+          "events": [
+            {
+              "at": {
+                "value": "25",
+                "unit": "min"
+              },
+              "fact": "region_clear",
+              "target": "lane",
+              "value": true
+            }
+          ]
+        },
+        "outcome": "bounded",
+        "runs": 5,
+        "runs_verified": 5,
+        "run_starts": [
+          "09:50",
+          "10:30",
+          "10:50",
+          "11:10",
+          "11:30"
+        ],
+        "missed": [
+          "10:10"
+        ]
+      },
+      {
+        "when": "the lane clears at +5 min: run 1 lasts 5 minutes, no tick is missed",
+        "world_patch": {
+          "regions": {
+            "lane": {
+              "clear": false
+            }
+          },
+          "events": [
+            {
+              "at": {
+                "value": "5",
+                "unit": "min"
+              },
+              "fact": "region_clear",
+              "target": "lane",
+              "value": true
+            }
+          ]
+        },
+        "outcome": "bounded",
+        "runs": 6,
+        "runs_verified": 6,
+        "run_starts": [
+          "09:50",
+          "10:10",
+          "10:30",
+          "10:50",
+          "11:10",
+          "11:30"
+        ],
+        "missed": []
+      },
+      {
+        "when": "the lane never clears: run 1 times out after 30 minutes and the mission stops failed (the +20 tick fell inside it)",
+        "world_patch": {
+          "regions": {
+            "lane": {
+              "clear": false
+            }
+          },
+          "events": []
+        },
+        "outcome": "failed",
+        "runs": 1,
+        "runs_verified": 0,
+        "run_starts": [
+          "09:50"
+        ],
+        "missed": [
+          "10:10"
+        ]
+      }
+    ]
+  },
+  "gap": "G-TRIGGER",
+  "tags": [
+    "mission",
+    "every",
+    "time_trigger",
+    "duration_bound",
+    "missed_tick",
+    "region_wait",
+    "run_starts"
+  ],
+  "why": "A time trigger with a duration (0049 T2, T3, T5): runs start every 20 minutes from the mission start for 2 hours (the duration counts the waiting; a tick at exactly +120 starts nothing). The run's own length varies with the lane, so a `wait for` padding at the end of the task is not the same request: a run that overruns skips its tick, and no padding does that. Under 2.4 the attempt fails at `every` (`E201`).",
+  "attempt_fails_with": "E201"
+}

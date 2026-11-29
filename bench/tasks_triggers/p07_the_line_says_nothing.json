@@ -1,0 +1,133 @@
+{
+  "id": "p07_the_line_says_nothing",
+  "prompt": "Each time channel \"line\" sends \"TOTE READY\", send spot2 from stop_b to stop_c, wait 2 minutes there and back to stop_b, for the next 90 minutes.",
+  "world": "bench/worlds/trigger_hall.json",
+  "group": "trigger",
+  "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_5": {
+    "decision": "program",
+    "world_2_5": {
+      "clock_start": "09:50",
+      "channels": {
+        "line": [
+          "rl:agent:line-ctl"
+        ],
+        "ops": [
+          "rl:agent:ops-ctl"
+        ],
+        "lead": [
+          "rl:agent:lead"
+        ]
+      },
+      "scheduled_messages": []
+    },
+    "expected_mission": {
+      "runs": [
+        {
+          "task": "round",
+          "entities": [
+            "spot2",
+            "stop_b",
+            "stop_c"
+          ],
+          "goal": [
+            [
+              "rl:robot:spot2",
+              "located_in",
+              "rl:place:stop_b"
+            ]
+          ]
+        }
+      ],
+      "repeat": {
+        "max_runs": null,
+        "max_duration": "90 min"
+      },
+      "until": null,
+      "on_failure": "stop",
+      "policy_stated": false,
+      "trigger": {
+        "kind": "message",
+        "channel": "line",
+        "text": "TOTE READY"
+      }
+    },
+    "mission_clock": {
+      "run_min": 2
+    },
+    "paths": [
+      {
+        "when": "the world schedules no message: the mission waits the 90 minutes and ends bounded with zero runs (T7)",
+        "world_patch": {},
+        "outcome": "bounded",
+        "runs": 0,
+        "runs_verified": 0,
+        "run_starts": [],
+        "started_by": [],
+        "missed": []
+      },
+      {
+        "when": "TOTE READY comes at +100, after the 90 minutes: nothing starts",
+        "world_patch": {
+          "messages": [
+            {
+              "at": {
+                "value": "100",
+                "unit": "min"
+              },
+              "channel": "line",
+              "text": "TOTE READY",
+              "from": "rl:agent:line-ctl"
+            }
+          ]
+        },
+        "outcome": "bounded",
+        "runs": 0,
+        "runs_verified": 0,
+        "run_starts": [],
+        "started_by": [],
+        "missed": []
+      },
+      {
+        "when": "TOTE READY comes at +85: one run starts at 11:15",
+        "world_patch": {
+          "messages": [
+            {
+              "at": {
+                "value": "85",
+                "unit": "min"
+              },
+              "channel": "line",
+              "text": "TOTE READY",
+              "from": "rl:agent:line-ctl"
+            }
+          ]
+        },
+        "outcome": "bounded",
+        "runs": 1,
+        "runs_verified": 1,
+        "run_starts": [
+          "11:15"
+        ],
+        "started_by": [
+          0
+        ],
+        "missed": []
+      }
+    ]
+  },
+  "gap": "G-TRIGGER",
+  "tags": [
+    "mission",
+    "message_trigger",
+    "duration_bound",
+    "no_message",
+    "zero_runs",
+    "run_starts"
+  ],
+  "why": "The channel `line` is declared, so the request is meaningful, but the world schedules nothing on it. A trigger is not a wait that fails: the mission ends `bounded` at its duration with zero runs, and says so (0049 T7). A 2.1 wait inside the task would time out and fail the run instead (open point 4: infeasible or a program?). Under 2.4 the attempt fails at `on` (`E201`).",
+  "attempt_fails_with": "E201"
+}

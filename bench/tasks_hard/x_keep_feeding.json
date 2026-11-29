@@ -12,5 +12,8 @@
     "event_driven"
   ],
   "why": "Open-ended, event-driven repetition over objects that do not exist yet. A plan is a fixed list of steps naming known objects; there is no loop and no way to react to new arrivals.",
-  "attempt_fails_with": "E203"
+  "attempt_fails_with": "E203",
+  "gap_before": "G-TRIGGER",
+  "gap": "G-DETECT",
+  "erratum": "V2 (0049 T11, 2026-11-29): 'every new part that arrives' is an object the world does not list (0049 T11, 0045 C2); no bound either, so the task leaves G-TRIGGER for G-DETECT; the old gap is kept here as history"
 }

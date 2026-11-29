@@ -1,0 +1,240 @@
+{
+  "id": "p05_each_tote_ready_message_for_three_hours",
+  "prompt": "Each time channel \"line\" sends \"TOTE READY\", send spot1 from stop_a to stop_b, wait 3 minutes there and back to stop_a. Do this for the next 3 hours.",
+  "world": "bench/worlds/trigger_hall.json",
+  "group": "trigger",
+  "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_5": {
+    "decision": "program",
+    "world_2_5": {
+      "clock_start": "09:50",
+      "channels": {
+        "line": [
+          "rl:agent:line-ctl"
+        ],
+        "ops": [
+          "rl:agent:ops-ctl"
+        ],
+        "lead": [
+          "rl:agent:lead"
+        ]
+      },
+      "scheduled_messages": []
+    },
+    "expected_mission": {
+      "runs": [
+        {
+          "task": "round",
+          "entities": [
+            "spot1",
+            "stop_a",
+            "stop_b"
+          ],
+          "goal": [
+            [
+              "rl:robot:spot1",
+              "located_in",
+              "rl:place:stop_a"
+            ]
+          ]
+        }
+      ],
+      "repeat": {
+        "max_runs": null,
+        "max_duration": "180 min"
+      },
+      "until": null,
+      "on_failure": "stop",
+      "policy_stated": false,
+      "trigger": {
+        "kind": "message",
+        "channel": "line",
+        "text": "TOTE READY"
+      }
+    },
+    "mission_clock": {
+      "run_min": 3
+    },
+    "paths": [
+      {
+        "when": "TOTE READY at +10, +50 and +120 min: each starts one run",
+        "world_patch": {
+          "messages": [
+            {
+              "at": {
+                "value": "10",
+                "unit": "min"
+              },
+              "channel": "line",
+              "text": "TOTE READY",
+              "from": "rl:agent:line-ctl"
+            },
+            {
+              "at": {
+                "value": "50",
+                "unit": "min"
+              },
+              "channel": "line",
+              "text": "TOTE READY",
+              "from": "rl:agent:line-ctl"
+            },
+            {
+              "at": {
+                "value": "120",
+                "unit": "min"
+              },
+              "channel": "line",
+              "text": "TOTE READY",
+              "from": "rl:agent:line-ctl"
+            }
+          ]
+        },
+        "outcome": "bounded",
+        "runs": 3,
+        "runs_verified": 3,
+        "run_starts": [
+          "10:00",
+          "10:40",
+          "11:50"
+        ],
+        "started_by": [
+          0,
+          1,
+          2
+        ],
+        "missed": []
+      },
+      {
+        "when": "a visitor sends TOTE READY at +10 and the line sends the look-alike `tote ready` at +20: ignored; the line's TOTE READY at +30 starts one run",
+        "world_patch": {
+          "messages": [
+            {
+              "at": {
+                "value": "10",
+                "unit": "min"
+              },
+              "channel": "line",
+              "text": "TOTE READY",
+              "from": "rl:agent:visitor"
+            },
+            {
+              "at": {
+                "value": "20",
+                "unit": "min"
+              },
+              "channel": "line",
+              "text": "tote ready",
+              "from": "rl:agent:line-ctl"
+            },
+            {
+              "at": {
+                "value": "30",
+                "unit": "min"
+              },
+              "channel": "line",
+              "text": "TOTE READY",
+              "from": "rl:agent:line-ctl"
+            }
+          ]
+        },
+        "outcome": "bounded",
+        "runs": 1,
+        "runs_verified": 1,
+        "run_starts": [
+          "10:20"
+        ],
+        "started_by": [
+          2
+        ],
+        "missed": []
+      },
+      {
+        "when": "TOTE READY at +175 starts a run (before the 3 hours are up); the one at +185 comes after the bound",
+        "world_patch": {
+          "messages": [
+            {
+              "at": {
+                "value": "175",
+                "unit": "min"
+              },
+              "channel": "line",
+              "text": "TOTE READY",
+              "from": "rl:agent:line-ctl"
+            },
+            {
+              "at": {
+                "value": "185",
+                "unit": "min"
+              },
+              "channel": "line",
+              "text": "TOTE READY",
+              "from": "rl:agent:line-ctl"
+            }
+          ]
+        },
+        "outcome": "bounded",
+        "runs": 1,
+        "runs_verified": 1,
+        "run_starts": [
+          "12:45"
+        ],
+        "started_by": [
+          0
+        ],
+        "missed": []
+      },
+      {
+        "when": "two messages at +10 and +11: the second arrives during run 1 and is queued (T4): it starts run 2 at 10:03",
+        "world_patch": {
+          "messages": [
+            {
+              "at": {
+                "value": "10",
+                "unit": "min"
+              },
+              "channel": "line",
+              "text": "TOTE READY",
+              "from": "rl:agent:line-ctl"
+            },
+            {
+              "at": {
+                "value": "11",
+                "unit": "min"
+              },
+              "channel": "line",
+              "text": "TOTE READY",
+              "from": "rl:agent:line-ctl"
+            }
+          ]
+        },
+        "outcome": "bounded",
+        "runs": 2,
+        "runs_verified": 2,
+        "run_starts": [
+          "10:00",
+          "10:03"
+        ],
+        "started_by": [
+          0,
+          1
+        ],
+        "missed": []
+      }
+    ]
+  },
+  "gap": "G-TRIGGER",
+  "tags": [
+    "mission",
+    "message_trigger",
+    "duration_bound",
+    "for_each_message",
+    "sender",
+    "queue",
+    "run_starts"
+  ],
+  "why": "A message trigger with a duration (0049 T4, T5): each accepted message after the mission starts starts one run, from a listed sender with exactly that text. The duration counts the waiting; a message after it starts nothing. In 2.4 a message counts for the rest of one run only, so a task cannot wait for a second message of the same text, and a mission of waits loses a message that arrives during a run. Under 2.4 the attempt fails at `on` (`E201`).",
+  "attempt_fails_with": "E201"
+}

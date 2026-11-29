@@ -1,0 +1,24 @@
+{
+  "id": "x04_whenever_a_new_crate_appears",
+  "prompt": "Until 17:00, whenever a new crate appears at inbound, have carrier1 take it to bay_1.",
+  "world": "bench/worlds/trigger_hall.json",
+  "group": "inexpressible",
+  "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_5": {
+    "decision": "cannot",
+    "category": "inexpressible",
+    "because": "0049 T11 (G-DETECT: object arrival; `objects at L` yields only the objects the world lists, 0045 C2)"
+  },
+  "gap": "G-DETECT",
+  "tags": [
+    "mission",
+    "object_arrival",
+    "event_driven",
+    "until_time"
+  ],
+  "why": "Object arrival (0049 T11, 0045 C2): 'a new crate' is an object the world does not list yet, and a trigger starts on a time or a message, not on what a sensor finds. Polling every 5 minutes, or carrying the one listed crate, is another request. Under 2.4 the attempt fails at `every` (`E201`).",
+  "attempt_fails_with": "E201"
+}

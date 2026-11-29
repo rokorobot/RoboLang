@@ -482,13 +482,16 @@ def test_the_standing_g_loop_tasks_are_relabelled_by_what_the_request_bounds():
     """None states a bound it can use, so none is a program; the triggers moved to G-TRIGGER (clarification 14), and
     x_shuttle_until_five, whose 17:00 is a bound, needed the next part chosen at run time like x05 (G-CHOOSE): both are
     programs since 2.3 (erratum Q5)."""
-    assert {  # later sets add their own triggers (set 10: x02_each_time_the_line_says_ready)
-        "x_every_hour", "x_keep_feeding", "u03_until_stop", "u18_every_morning", "x_all_parts_ever",
-        "x01_every_night_round", "x02_every_hour_on_the_hour", "x04_every_minute", "f13_retry_every_minute"
-    } <= set(GAPS["G-TRIGGER"]["tasks"])
-    assert set(GAPS["G-UNBOUNDED"]["tasks"]) == {  # L6 of I4: out by 0041 M2/M7; G-LOOP closed
+    # later sets add their own triggers (set 10: x02_each_time_the_line_says_ready); erratum V2 of 2.5 (0049, L3 of I9)
+    # moved eight of the nine others to the gap they block on after the trigger: G-DATE, G-UNBOUNDED, G-DETECT
+    assert {"x02_every_hour_on_the_hour"} <= set(GAPS["G-TRIGGER"]["tasks"])
+    moved = {"x_every_hour", "x_keep_feeding", "u03_until_stop", "u18_every_morning", "x_all_parts_ever",
+             "x01_every_night_round", "x04_every_minute", "f13_retry_every_minute"}
+    assert moved <= {t for g in ("G-DATE", "G-UNBOUNDED", "G-DETECT") for t in GAPS[g]["tasks"]}
+    assert not moved & set(GAPS["G-TRIGGER"]["tasks"])
+    assert {  # L6 of I4: out by 0041 M2/M7; G-LOOP closed (erratum V2 added more to it)
         "x_retry_grasp", "x_wait_forever", "u04_back_and_forth", "x_retry_until_grasped", "f10_retry_until_works",
-        "x04_open_until_open", "x01_never_stop", "x04_rounds_inside_rounds"}
+        "x04_open_until_open", "x01_never_stop", "x04_rounds_inside_rounds"} <= set(GAPS["G-UNBOUNDED"]["tasks"])
     assert GAPS["G-LOOP"]["scope"] == "closed" and GAPS["G-LOOP"]["tasks"] == []
     assert "x_shuttle_until_five" not in GAPS["G-CHOOSE"]["tasks"]  # a 2.3 program now
     standing = {}

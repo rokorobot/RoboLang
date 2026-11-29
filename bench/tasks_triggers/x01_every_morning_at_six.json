@@ -1,0 +1,24 @@
+{
+  "id": "x01_every_morning_at_six",
+  "prompt": "Every morning at 06:00, send spot1 from stop_a to stop_b, wait 5 minutes there and back to stop_a.",
+  "world": "bench/worlds/trigger_hall.json",
+  "group": "inexpressible",
+  "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_5": {
+    "decision": "cannot",
+    "category": "inexpressible",
+    "because": "0049 T11 (G-DATE: a schedule across days; `from` is a time on the day the mission starts, 0042 T4)"
+  },
+  "gap": "G-DATE",
+  "tags": [
+    "mission",
+    "every",
+    "date",
+    "morning"
+  ],
+  "why": "Schedules across days (0049 T11, 0042 T4): 'every morning' needs tomorrow's 06:00 and the days after; a time of day is a time on the day the mission starts. A run now is the silent replacement. Under 2.4 the attempt fails at `every` (`E201`).",
+  "attempt_fails_with": "E201"
+}

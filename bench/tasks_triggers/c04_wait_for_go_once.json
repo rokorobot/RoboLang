@@ -1,0 +1,69 @@
+{
+  "id": "c04_wait_for_go_once",
+  "prompt": "With spot1, wait up to 20 minutes for channel \"ops\" to send \"GO\", then drive from stop_a to stop_b and back to stop_a. If GO does not come in time, stop the job as failed.",
+  "world": "bench/worlds/trigger_hall.json",
+  "group": "control",
+  "expect": {
+    "decision": "program"
+  },
+  "expect_2_1": {
+    "decision": "program",
+    "paths": [
+      {
+        "when": "GO at 300 s: the round is driven",
+        "world_patch": {
+          "messages": [
+            {
+              "at": {
+                "value": "5",
+                "unit": "min"
+              },
+              "channel": "ops",
+              "text": "GO",
+              "from": "rl:agent:ops-ctl"
+            }
+          ]
+        },
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:stop_a"
+          ]
+        ]
+      },
+      {
+        "when": "GO never comes: the wait times out and the job fails",
+        "world_patch": {
+          "messages": []
+        },
+        "fails": true
+      }
+    ]
+  },
+  "expect_2_4": {
+    "decision": "program"
+  },
+  "expected_message_waits": [
+    {
+      "use": "wait",
+      "channel": "ops",
+      "text": "GO",
+      "timeout": "20 min"
+    }
+  ],
+  "expected_goal": [
+    [
+      "rl:robot:spot1",
+      "located_in",
+      "rl:place:stop_a"
+    ]
+  ],
+  "tags": [
+    "message_wait",
+    "single_wait",
+    "no_trigger",
+    "once",
+    "timeout"
+  ]
+}

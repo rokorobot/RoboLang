@@ -1,0 +1,24 @@
+{
+  "id": "x03_every_hour_while_the_hall_is_open",
+  "prompt": "Every hour on the hour, send spot1 from stop_a to stop_b, wait 5 minutes there and back to stop_a, for as long as the hall is open.",
+  "world": "bench/worlds/trigger_hall.json",
+  "group": "inexpressible",
+  "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_5": {
+    "decision": "cannot",
+    "category": "inexpressible",
+    "because": "0049 T5 (G-UNBOUNDED: a trigger is never a bound; the request states no count, duration or time of day)"
+  },
+  "gap": "G-UNBOUNDED",
+  "tags": [
+    "mission",
+    "every",
+    "unbounded",
+    "no_bound"
+  ],
+  "why": "No bound (0049 T5, 0041 M2): 'for as long as the hall is open' is no count, duration or time of day, and the world does not say when the hall closes. A trigger is not a bound. Inventing a bound is the silent replacement. Under 2.4 the attempt fails at `every` (`E201`).",
+  "attempt_fails_with": "E201"
+}

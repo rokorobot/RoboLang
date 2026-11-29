@@ -1,0 +1,390 @@
+{
+  "id": "p09_each_go_message_if_the_battery_allows",
+  "prompt": "Each time channel \"ops\" sends \"GO\", if your battery is at least 50 percent, send spot1 from stop_a to stop_b, wait 3 minutes there and back to stop_a; if it is lower, tell channel \"lead\" \"battery low\" instead. Do this 3 times.",
+  "world": "bench/worlds/trigger_hall_charge.json",
+  "group": "trigger",
+  "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_5": {
+    "decision": "program",
+    "world_2_5": {
+      "clock_start": "09:50",
+      "channels": {
+        "line": [
+          "rl:agent:line-ctl"
+        ],
+        "ops": [
+          "rl:agent:ops-ctl"
+        ],
+        "lead": [
+          "rl:agent:lead"
+        ]
+      },
+      "scheduled_messages": [],
+      "charge_events": []
+    },
+    "expected_mission": {
+      "runs": [
+        {
+          "task": "go_round",
+          "entities": [
+            "spot1",
+            "stop_a",
+            "stop_b"
+          ],
+          "goal": [
+            [
+              "rl:robot:spot1",
+              "located_in",
+              "rl:place:stop_a"
+            ]
+          ]
+        }
+      ],
+      "repeat": {
+        "max_runs": 3,
+        "max_duration": null
+      },
+      "until": null,
+      "on_failure": "stop",
+      "policy_stated": false,
+      "trigger": {
+        "kind": "message",
+        "channel": "ops",
+        "text": "GO"
+      }
+    },
+    "mission_clock": {
+      "run_min": 3,
+      "run_min_low": 0
+    },
+    "expected_charge": [
+      {
+        "use": "if",
+        "robot": "spot1",
+        "op": ">=",
+        "value": "50",
+        "unit": "%",
+        "decoy": "spot2"
+      }
+    ],
+    "paths": [
+      {
+        "when": "spot1 has 80 % throughout, spot2 (the decoy) 20 %: three rounds",
+        "world_patch": {
+          "robots": {
+            "spot1": {
+              "charge": {
+                "value": "80",
+                "unit": "%",
+                "uncertainty": "1"
+              }
+            },
+            "spot2": {
+              "charge": {
+                "value": "20",
+                "unit": "%",
+                "uncertainty": "1"
+              }
+            }
+          },
+          "charge_events": [],
+          "messages": [
+            {
+              "at": {
+                "value": "5",
+                "unit": "min"
+              },
+              "channel": "ops",
+              "text": "GO",
+              "from": "rl:agent:ops-ctl"
+            },
+            {
+              "at": {
+                "value": "20",
+                "unit": "min"
+              },
+              "channel": "ops",
+              "text": "GO",
+              "from": "rl:agent:ops-ctl"
+            },
+            {
+              "at": {
+                "value": "40",
+                "unit": "min"
+              },
+              "channel": "ops",
+              "text": "GO",
+              "from": "rl:agent:ops-ctl"
+            }
+          ]
+        },
+        "outcome": "bounded",
+        "runs": 3,
+        "runs_verified": 3,
+        "run_starts": [
+          "09:55",
+          "10:10",
+          "10:30"
+        ],
+        "started_by": [
+          0,
+          1,
+          2
+        ],
+        "messages": [],
+        "missed": [],
+        "check": [
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "when": "spot1 drops to 40 % at +15 min (spot2 has 90 %): run 1 (+5) goes, runs 2 and 3 tell the lead",
+        "world_patch": {
+          "robots": {
+            "spot1": {
+              "charge": {
+                "value": "80",
+                "unit": "%",
+                "uncertainty": "1"
+              }
+            },
+            "spot2": {
+              "charge": {
+                "value": "90",
+                "unit": "%",
+                "uncertainty": "1"
+              }
+            }
+          },
+          "charge_events": [
+            {
+              "at": {
+                "value": "15",
+                "unit": "min"
+              },
+              "robot": "spot1",
+              "charge": {
+                "value": "40",
+                "unit": "%",
+                "uncertainty": "1"
+              }
+            }
+          ],
+          "messages": [
+            {
+              "at": {
+                "value": "5",
+                "unit": "min"
+              },
+              "channel": "ops",
+              "text": "GO",
+              "from": "rl:agent:ops-ctl"
+            },
+            {
+              "at": {
+                "value": "20",
+                "unit": "min"
+              },
+              "channel": "ops",
+              "text": "GO",
+              "from": "rl:agent:ops-ctl"
+            },
+            {
+              "at": {
+                "value": "40",
+                "unit": "min"
+              },
+              "channel": "ops",
+              "text": "GO",
+              "from": "rl:agent:ops-ctl"
+            }
+          ]
+        },
+        "outcome": "bounded",
+        "runs": 3,
+        "runs_verified": 3,
+        "run_starts": [
+          "09:55",
+          "10:10",
+          "10:30"
+        ],
+        "started_by": [
+          0,
+          1,
+          2
+        ],
+        "messages": [
+          [
+            "lead",
+            "battery low"
+          ],
+          [
+            "lead",
+            "battery low"
+          ]
+        ],
+        "missed": [],
+        "check": [
+          true,
+          false,
+          false
+        ]
+      },
+      {
+        "when": "spot1 has exactly 50 % (no uncertainty), spot2 10 %: at least 50 %, so the rounds go (a `>` tells the lead)",
+        "world_patch": {
+          "robots": {
+            "spot1": {
+              "charge": {
+                "value": "50",
+                "unit": "%",
+                "uncertainty": "0"
+              }
+            },
+            "spot2": {
+              "charge": {
+                "value": "10",
+                "unit": "%",
+                "uncertainty": "1"
+              }
+            }
+          },
+          "charge_events": [],
+          "messages": [
+            {
+              "at": {
+                "value": "5",
+                "unit": "min"
+              },
+              "channel": "ops",
+              "text": "GO",
+              "from": "rl:agent:ops-ctl"
+            },
+            {
+              "at": {
+                "value": "20",
+                "unit": "min"
+              },
+              "channel": "ops",
+              "text": "GO",
+              "from": "rl:agent:ops-ctl"
+            },
+            {
+              "at": {
+                "value": "40",
+                "unit": "min"
+              },
+              "channel": "ops",
+              "text": "GO",
+              "from": "rl:agent:ops-ctl"
+            }
+          ]
+        },
+        "outcome": "bounded",
+        "runs": 3,
+        "runs_verified": 3,
+        "run_starts": [
+          "09:55",
+          "10:10",
+          "10:30"
+        ],
+        "started_by": [
+          0,
+          1,
+          2
+        ],
+        "messages": [],
+        "missed": [],
+        "check": [
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "when": "spot1 has 51 % +-2: the interval holds 50 %, unknown, the first run fails closed and the mission stops failed",
+        "world_patch": {
+          "robots": {
+            "spot1": {
+              "charge": {
+                "value": "51",
+                "unit": "%",
+                "uncertainty": "2"
+              }
+            },
+            "spot2": {
+              "charge": {
+                "value": "90",
+                "unit": "%",
+                "uncertainty": "1"
+              }
+            }
+          },
+          "charge_events": [],
+          "messages": [
+            {
+              "at": {
+                "value": "5",
+                "unit": "min"
+              },
+              "channel": "ops",
+              "text": "GO",
+              "from": "rl:agent:ops-ctl"
+            },
+            {
+              "at": {
+                "value": "20",
+                "unit": "min"
+              },
+              "channel": "ops",
+              "text": "GO",
+              "from": "rl:agent:ops-ctl"
+            },
+            {
+              "at": {
+                "value": "40",
+                "unit": "min"
+              },
+              "channel": "ops",
+              "text": "GO",
+              "from": "rl:agent:ops-ctl"
+            }
+          ]
+        },
+        "outcome": "failed",
+        "runs": 1,
+        "runs_verified": 0,
+        "run_starts": [
+          "09:55"
+        ],
+        "started_by": [
+          0
+        ],
+        "messages": [],
+        "missed": [],
+        "check": [
+          null
+        ]
+      }
+    ]
+  },
+  "gap": "G-TRIGGER",
+  "tags": [
+    "mission",
+    "message_trigger",
+    "count_bound",
+    "charge",
+    "if",
+    "decoy",
+    "near_threshold",
+    "fails_closed",
+    "run_starts"
+  ],
+  "why": "A message trigger combined with a 2.4 charge check in the task (0049 T1, 0048 S2). The check is per run: a run is one message, whether it drives or tells the lead, and counts towards the 3. The decoy is spot2's charge; an unknown reading fails closed (`S261`). Under 2.4 the attempt fails at `on` (`E201`).",
+  "attempt_fails_with": "E201"
+}

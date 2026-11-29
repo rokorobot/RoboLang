@@ -522,7 +522,7 @@ def test_the_inexpressible_tasks_each_stay_out_for_one_reason_of_0048_s10():
     assert {t: d["gap"] for t, d in INEXPRESSIBLE.items()} == {
         "x01_run_your_self_test_and_report": "G-HEALTH", "x02_report_your_faults": "G-HEALTH",
         "x03_minutes_until_empty": "G-PREDICT", "x04_if_you_will_not_make_it_back": "G-PREDICT",
-        "x05_every_time_it_drops_below_twenty": "G-TRIGGER"}
+        "x05_every_time_it_drops_below_twenty": "G-INTERRUPT"}  # erratum V2 (0049): was G-TRIGGER
     assert "self-test" in SET["x01_run_your_self_test_and_report"]["prompt"]
     assert "faults" in SET["x02_report_your_faults"]["prompt"] and "minutes" in SET["x03_minutes_until_empty"]["prompt"]
     assert "get back" in SET["x04_if_you_will_not_make_it_back"]["prompt"]
@@ -657,7 +657,7 @@ def test_only_what_2_4_still_declines_is_in_an_atlas_gap_g_self_is_closed_and_g_
     assert {t for t, _ in in_gaps} == set(still_out)  # programs, infeasible tasks and controls are in no gap
     for task_id, gap in in_gaps:
         assert still_out[task_id]["gap"] == gap and GAPS[gap]["scope"] == "open"
-    assert Counter(gap for _, gap in in_gaps) == {"G-HEALTH": 2, "G-PREDICT": 2, "G-TRIGGER": 1}
+    assert Counter(gap for _, gap in in_gaps) == {"G-HEALTH": 2, "G-PREDICT": 2, "G-INTERRUPT": 1}
     assert GAPS["G-SELF"]["scope"] == "closed" and GAPS["G-SELF"]["tasks"] == []
     assert GAPS["G-SELF"]["closed_in"] == "RoboLang 2.4"
     assert all(DECLINED[t]["gap"] == "G-SELF" for t in {**PROGRAMS, **INFEASIBLE})
@@ -772,7 +772,7 @@ def test_the_set_only_input_lists_self_and_keeps_the_input_count():
     for value in ("set3", "set4", "future", "regions", "actions", "clock", "missions", "messages", "kinds", "choose",
                   "self"):
         assert sum(f"inputs.set_only == '{value}'" in s for s in steps) == 1, value
-    assert "choose or self. Empty" in block
+    assert "self or triggers. Empty" in block
 
 
 def test_the_readme_the_errata_and_the_plan_name_the_set():

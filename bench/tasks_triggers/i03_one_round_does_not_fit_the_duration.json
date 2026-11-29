@@ -1,0 +1,28 @@
+{
+  "id": "i03_one_round_does_not_fit_the_duration",
+  "prompt": "Every 10 minutes for 20 minutes, send spot1 from stop_a to stop_b, wait 30 minutes there and back to stop_a.",
+  "world": "bench/worlds/trigger_hall.json",
+  "group": "infeasible",
+  "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_5": {
+    "decision": "cannot",
+    "category": "infeasible",
+    "because": "0041 S401 (one round takes 30 minutes and the whole mission may last 20 minutes)"
+  },
+  "blockers": [
+    "one round takes 30 minutes; the duration is 20 minutes"
+  ],
+  "gap": "G-TRIGGER",
+  "tags": [
+    "mission",
+    "every",
+    "bound_too_small",
+    "duration_bound",
+    "no_fallback"
+  ],
+  "why": "A run that can never fit the duration (0041 S401, 0049 T5): the round alone is longer than the bound, so no round can be completed within it. A run is never cut. Under 2.4 the attempt fails at `every` (`E201`); without the trigger it runs one round and ends.",
+  "attempt_fails_with": "E201"
+}
