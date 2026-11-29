@@ -292,6 +292,20 @@ only after the first refused every reach on its path. Offline, all 4 refused cas
 ([`f3/a-sort-three-via.json`](g1-phase4/f3/a-sort-three-via.json)), and in the third **the place of x at the inner slot
 was refused on the first pass and made over the edge**: the failure the task used to end on.
 
+**Acceptance run 4 (2026-11-29, code `a55c413`, all of F1–F3): stopped after 22 runs.** Three of them ended S503, the
+arm 0.14–0.16 rad short of its target after the waypoint over the edge (the grasp in `l_vial_hold_2` and `_3`, the place
+in `a_sort_three_1`); 19 of 19 others succeeded. Offline, the plans that went over the edge put the wrist 2.9–4.6 cm
+into the torso (collision shapes), the direct plans at most 1.8 cm: **the path checks measured the arm against the
+tables but not against the robot's own body**, and the second pass had found poses the first had only refused for
+other reasons. The simulator makes the arm and the torso collide, so the arm stopped against the chest. The run was
+stopped rather than finished: it could no longer confirm the code it was run on.
+
+**Fix:** the path checks also measure the arm and the hand against the pelvis and the torso, and refuse more than 2 cm
+of overlap (`SELF_OVERLAP_M`, set between the 1.8 cm of the plans that executed and the 2.9 cm of the first that did
+not). Offline, the plans that used to stop the arm are now refused before it moves (S502), the direct ones are
+unchanged, and `a_sort_three`'s inner slot is refused again where the robot stands 3 cm to the right: the waypoint had
+only seemed to fix it, through the torso. Acceptance run 5 runs on this code.
+
 **F4. Phase 2's E2 had its own scene fault, found and fixed in CI during these runs** (pull request #192): its
 out-of-reach box was enlarged so that its marker would be read, but the executor was told the original 8 cm box, read
 the 10.7 cm marker as 5.7 cm, put the box at half its distance and reached for it. The scene is now also the

@@ -312,3 +312,21 @@ def test_a_path_refused_by_the_tables_is_planned_again_over_the_edge_and_the_way
     o.held = {"offset_in_hand": np.zeros(3), "rotation_in_hand": np.eye(3)}
     o._place_accept("right", (0.04, 0.04, 0.04), q)(plan)
     assert "raised->over the edge" in names[-1] and "over the edge->raised" in names[-1]
+
+
+@needs_assets
+def test_a_path_whose_arm_goes_into_the_trunk_is_refused(kin, default):
+    """Acceptance run 4: planned poses 2.9-4.6 cm into the torso (collision shapes) stopped the arm against it (S503).
+    The path check measures the arm and the hand against the pelvis and the torso and refuses more than
+    SELF_OVERLAP_M of overlap."""
+    o = clearance_ops(kin, default)
+    standing = o.q_carry.copy()
+    assert o.clr.to_body("left", standing)[0] > -ops.SELF_OVERLAP_M
+    inward = standing.copy()
+    inward[16], inward[18] = -0.6, 1.2  # the left shoulder rolled in and the elbow bent: the arm across the chest
+    dist, link, trunk = o.clr.to_body("left", inward)
+    assert dist < -ops.SELF_OVERLAP_M and trunk == "torso_link" and link.startswith("left_")
+    leg = o._leg(("carry", standing), ("across", inward))
+    info = o._path_clearance("left", [leg])
+    assert info["clear"] is False and info["closest"]["group"] == "self"
+    assert o._path_clearance("left", [o._leg(("carry", standing), ("carry", standing))])["clear"] is True
