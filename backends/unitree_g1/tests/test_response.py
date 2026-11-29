@@ -423,3 +423,65 @@ def test_when_the_sidesteps_do_not_find_the_plate_the_robot_walks_to_the_approac
     near = (gx - ops_mod.APPROACH_M - 0.05, gy - 0.05, gyaw)  # already at the approach point: no walk, the scan
     found, calls = run(near, False)
     assert found == "scanning" and not [c for c in calls if isinstance(c, tuple)]
+
+
+def test_after_fruitless_sidesteps_the_robot_fixes_its_pose_on_the_last_plate_before_it_walks_back():
+    """CI, phase 3 (F2): a robot with a box took no sidestep, the belief moved by their dead reckoning, and the walk to
+    the approach point went the wrong way (S517). Now it first turns to the plate that last fixed its pose and fixes it
+    again; with a fix made during the sidesteps it walks at once."""
+    from robolang_g1 import ops as ops_mod
+
+    class Scanning(Exception):
+        pass
+
+    def run(fix_during_sidesteps):
+        ops = _ops()
+        shelf, bench = ops.stations["shelf"], ops.stations["bench"]
+        gx, gy, gyaw = shelf["pose"]
+        ax, ay = gx - ops_mod.APPROACH_M, gy
+        true_xy = [ax - 0.1, ay - 0.34]
+        ops.pose = [true_xy[0], true_xy[1], gyaw]
+        ops.fix, ops.fix_marker = (5, 0.0), bench["marker"]["id"]
+        ops.now_ms = lambda: 0
+        ops.settle = lambda: True
+        ops.turn_to = lambda yaw, tolerance=0.06: None
+        turns, walked_from = [], []
+
+        def turn_by(a):
+            if walked_from:
+                raise Scanning
+            turns.append(round(a, 3))
+
+        ops.turn_by = turn_by
+
+        def sidestep(vx, vy, wz, seconds, **kw):  # dead reckoning only: no step taken
+            ops._xy[1] += 0.07
+            if fix_during_sidesteps:
+                ops.fix = (6, 0.0)
+
+        ops.command = sidestep
+        ops.walk_to = lambda x, y, yaw, stop_short=0.25, deadline_ms=None: walked_from.append(list(ops._xy))
+
+        def look(frames=4, ids=None):
+            ops.last_look = (0, False)
+            if turns and not walked_from:  # facing the bench's plate: it fixes the pose where the robot really is
+                ops._xy = list(true_xy)
+                ops.fix = (7, 0.0)
+                ops.last_look = (0, True)
+            return {}
+
+        ops.look = look
+        try:
+            ops._find_marker(shelf, 10**9, 10**9, (ax, ay))
+        except Scanning:
+            pass
+        return true_xy, turns, walked_from, ops.events
+
+    true_xy, turns, walked_from, events = run(False)
+    assert len(turns) == 1 and walked_from == [true_xy]
+    again = [e for e in events if e["event"] == "approach_again"][0]
+    bench_plate = _ops().stations["bench"]["marker"]["id"]
+    assert again["relocalized"]["fixed"] is True and again["relocalized"]["marker"] == bench_plate
+    true_xy, turns, walked_from, events = run(True)  # a fix came during the sidesteps: no turn, walk from it
+    again = [e for e in events if e["event"] == "approach_again"][0]
+    assert turns == [] and walked_from and again["relocalized"] is None

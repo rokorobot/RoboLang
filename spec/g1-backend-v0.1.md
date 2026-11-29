@@ -159,7 +159,7 @@ look from 4.2 cm and 0.07 rad, which still decides; the approach point, which no
 **The arm stays out of the robot's own trunk:** every path check also measures the arm and the hand against the pelvis and the torso (the simulator makes them collide) and refuses more than 2 cm of overlap of their collision shapes (acceptance run 4: plans 2.9-4.6 cm into the torso stopped the arm, S503).
 **A reach whose path the tables refuse** (every combination of the waist's lean and the hand's pitch comes into their margins on some leg) is planned again with a waypoint halfway between the raised pose and the pose above the target, 5 cm higher ("over the edge"), used out and back; a refusal records, for each combination tried, the stage it stopped at and the closest it came (`reach_refused` in the step's events).
 **If the sidesteps do not find the station's marker** and the robot is more than 15 cm from the approach point, it
-walks there (to within 8 cm), faces the station and looks again, once, before it scans by turning (F2: a robot with
+walks there (to within 8 cm), faces the station and looks again, once, before it scans by turning; if the sidesteps fixed nothing, it first turns to the plate that last fixed its pose and fixes it again, so that the walk does not start from the dead reckoning of sidesteps that may not have been taken (F2: a robot with
 a box in each hand often takes no sidestep, and the scan turned it round).
 **A move to a station the robot already stands beside** (it has arrived at a station before, the belief is within 25 cm
 and 0.2 rad of this station's pose, and this station's marker is seen now) is the servo alone, from where it stands,

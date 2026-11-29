@@ -318,6 +318,14 @@ reckoning had moved: S517. The belief cannot simply be reset to before the sides
 they had been partly taken, and the walk back from the moved belief found the plate). Proposed: before the walk back,
 turn to the plate of the last fix and fix the pose from it.
 
+**F2 residual: fixed** (2026-11-29). If the sidesteps fixed nothing, the robot turns to the plate that last fixed its
+pose, fixes it again, and only then walks back to the approach point. Reproduced on phase 3's site with a box in the
+right hand and the sidesteps dead-reckoned but not taken (a test-only wrapper), two runs each: the old code walked back
+from a belief 0.54 m from the approach point (the robot was about 0.37 m from it) and, here, still found the plate;
+the new code turned 1.03–1.06 rad to the first station's plate, fixed its pose (0.15–0.19 m from the approach point),
+and walked from there. All four runs `SUCCEEDED`: the failure in CI could not be reproduced on demand, so this shows
+that the new step does what it should, not that it removes a failure seen here. Acceptance run 6 runs on this code.
+
 **F4. Phase 2's E2 had its own scene fault, found and fixed in CI during these runs** (pull request #192): its
 out-of-reach box was enlarged so that its marker would be read, but the executor was told the original 8 cm box, read
 the 10.7 cm marker as 5.7 cm, put the box at half its distance and reached for it. The scene is now also the

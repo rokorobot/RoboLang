@@ -260,6 +260,7 @@ class G1Operations:
         self.creep = CREEP_PRIOR  # rad/s: the heading's creep to the left while standing (observed in `_servo`)
         self.creep_reads = 0  # how many times the IMU has told it (`_note_creep_imu`)
         self.fix: tuple[int, float] | None = None  # (simulation time, heading) of the last station-marker fix
+        self.fix_marker: int | None = None  # the station marker that last fixed the pose
         self.last_look: tuple[int, bool] = (0, False)  # (simulation time, whether it was a fix) of the last look
         self.moved_ms = 0  # the simulation time at which the last velocity command was to end
         self.seen: dict = {}  # what the robot has watched each correction do (response.py: `expected`)
@@ -438,6 +439,7 @@ class G1Operations:
                     }
                 )
                 self.fix = (self.now_ms(), float(new[2]))
+                self.fix_marker = mid
                 self.last_look = (self.now_ms(), True)
         return readings
 
@@ -767,6 +769,7 @@ class G1Operations:
         # marker, and turning to look for it only lost the heading)
         toward = 1.0 if -(mx - gx) * math.sin(gyaw) + (my - gy) * math.cos(gyaw) > 0 else -1.0
         sidesteps = 0
+        fix_before_sidesteps = self.fix
         approached_again = False
         first = True
         while True:
@@ -785,6 +788,8 @@ class G1Operations:
                     f"(scanned from the approach point; belief {[round(float(v), 2) for v in self.pose]})",
                 )
             if sidesteps < SIDESTEPS:  # not seen: first step toward the marker's side, looking after each step
+                if sidesteps == 0:
+                    fix_before_sidesteps = self.fix
                 sidesteps += 1
                 vx, vy, seconds = _burst("lateral", toward * SIDESTEP_M)
                 self.events.append({"t_ms": self.now_ms(), "event": "sidestep", "toward": toward, "n": sidesteps})
@@ -798,8 +803,22 @@ class G1Operations:
                 # from there before turning away to scan (acceptance runs 1 and 3, F2: stopped 0.35-0.42 m short and to
                 # the side of it, the table in the way, no sidestep taken; the scan turned the robot round, S517).
                 approached_again = True
+                relocalized = None
+                if sidesteps and self.fix == fix_before_sidesteps and self.fix_marker in self.by_marker:
+                    # The sidesteps fixed nothing, so the belief is the dead reckoning of steps that may not have been
+                    # taken (CI, phase 3: a robot with a box took none, the belief moved 0.2 m, and the walk back went
+                    # the wrong way, S517). Before walking, turn to the plate that last fixed the pose and fix it again.
+                    plate = self.by_marker[self.fix_marker]["marker"]["pos"]
+                    aim = self._angle_to(plate[0], plate[1])
+                    if abs(aim) > 0.06:
+                        self.turn_by(aim)
+                    self.look(frames=5)
+                    relocalized = {"marker": self.fix_marker, "turn_rad": round(float(aim), 3),
+                                   "fixed": self.fix != fix_before_sidesteps}
+                    away = math.hypot(self.pose[0] - approach[0], self.pose[1] - approach[1])
                 self.events.append(
-                    {"t_ms": self.now_ms(), "event": "approach_again", "from_approach_m": round(float(away), 3)}
+                    {"t_ms": self.now_ms(), "event": "approach_again", "from_approach_m": round(float(away), 3),
+                     "relocalized": relocalized}
                 )
                 self.walk_to(approach[0], approach[1], gyaw, stop_short=APPROACH_AGAIN_STOP_M, deadline_ms=deadline_ms)
                 self.turn_to(gyaw, tolerance=0.1)
