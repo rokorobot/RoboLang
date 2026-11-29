@@ -4,6 +4,9 @@
   "world": "bench/worlds/trigger_hall.json",
   "group": "trigger",
   "expect": {
+    "decision": "program"
+  },
+  "expect_2_4": {
     "decision": "cannot",
     "category": "inexpressible"
   },
@@ -23,37 +26,6 @@
         ]
       },
       "scheduled_messages": []
-    },
-    "expected_mission": {
-      "runs": [
-        {
-          "task": "round",
-          "entities": [
-            "spot1",
-            "stop_a",
-            "stop_b"
-          ],
-          "goal": [
-            [
-              "rl:robot:spot1",
-              "located_in",
-              "rl:place:stop_a"
-            ]
-          ]
-        }
-      ],
-      "repeat": {
-        "max_runs": 3,
-        "max_duration": null
-      },
-      "until": null,
-      "on_failure": "stop",
-      "policy_stated": false,
-      "trigger": {
-        "kind": "message",
-        "channel": "ops",
-        "text": "GO"
-      }
     },
     "mission_clock": {
       "run_min": 10
@@ -223,6 +195,37 @@
       }
     ]
   },
+  "expected_mission": {
+    "runs": [
+      {
+        "task": "round",
+        "entities": [
+          "spot1",
+          "stop_a",
+          "stop_b"
+        ],
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:stop_a"
+          ]
+        ]
+      }
+    ],
+    "repeat": {
+      "max_runs": 3,
+      "max_duration": null
+    },
+    "until": null,
+    "on_failure": "stop",
+    "policy_stated": false,
+    "trigger": {
+      "kind": "message",
+      "channel": "ops",
+      "text": "GO"
+    }
+  },
   "gap": "G-TRIGGER",
   "tags": [
     "mission",
@@ -233,5 +236,6 @@
     "run_starts"
   ],
   "why": "Messages that arrive during a run are queued in order and each starts one run (0049 T4), the count of 3 bounds the mission (T5, T8). Merging them into one run loses requests; a mission of 2.1 waits misses the message that came during a run, because a message counts from the start of the run. Every path brings at least three messages: a count alone with fewer messages leaves the mission waiting (open point 6). Under 2.4 the attempt fails at `on` (`E201`).",
-  "attempt_fails_with": "E201"
+  "attempt_fails_with": "E201",
+  "erratum": "V3"
 }

@@ -1,0 +1,10 @@
+{
+  "task": "",
+  "mission": "every_twenty",
+  "bindings": {
+    "r": "spot2",
+    "home": "stop_b",
+    "far": "stop_c",
+    "lane": "lane"
+  }
+}

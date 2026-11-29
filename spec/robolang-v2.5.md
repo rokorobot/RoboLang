@@ -1,8 +1,8 @@
 # RoboLang 2.5: mission triggers
 
 **Status:** front end, Mission IR 1.5 (Task IR 1.12 for its tasks), the simulation (mission record 1.5), the backends' refusals and the IR
-reader complete in code. At L4 step 1 the language reference and the benchmark prompts still teach 2.4; teaching them and relabelling
-benchmark set 14 is the next step, and the acceptance run (L5) comes after. Until it passes the bounds B1 to B9, 2.5 is not accepted.
+reader complete in code. The language reference and the benchmark prompts teach 2.5 (L4 of decision 0049); the acceptance run on benchmark
+set 14 is the next step (L5), and until it passes the bounds B1 to B9, 2.5 is not accepted.
 Decision: [0049](decisions/0049-mission-triggers.md) (T1 to T12, and the clarifications approved 2026-11-29).
 Grammar: [grammar-v2.5.ebnf](grammar-v2.5.ebnf). IR: [Mission IR 1.5](mission-ir-v1.0.md) (its tasks are [Task IR 1.12](ir-schema-v1.12.md)).
 Simulation: [section 23](simulation-v1.0.md). Everything not stated here is exactly as in [RoboLang 2.4](robolang-v2.4.md).

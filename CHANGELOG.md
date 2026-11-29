@@ -21,7 +21,14 @@ RoboLang 2.5, mission triggers: iteration I9 of the [roadmap](docs/LANGUAGE_ROAD
   Task IR 1.12) and mission record 1.5 (each run's `started_by`, each message's `started_run`, the `missed` ticks), re-validated by the
   IR reader. Core, Task IR and tasks are unchanged: `delegate` and `export-goal` still refuse a mission (`X607`) and the ROS 2 backend
   `S514`. Safety case hazard H29 (a trigger starts a robot when nobody nearby expects it). `robolang --version` shows language 2.5,
-  IR 1.12, mission IR 1.5. Files of 1.1 to 2.4 are unchanged. Not taught yet: the packaged reference and both prompts still teach 2.4.
+  IR 1.12, mission IR 1.5. Files of 1.1 to 2.4 are unchanged. Taught: the language reference (and the packaged copy) has a section "Mission triggers"
+  (both forms, that a trigger is never a bound, skipped ticks, queued messages, "on the hour", what the world makes infeasible, that "wait 60 minutes
+  between rounds" is a `wait for` in the task and no trigger, and what stays out: interrupts, triggers on the robot's state or on objects, schedules across
+  days, no bound), both benchmark prompts teach 2.5 (the grammar-only prompt pastes `grammar-v2.5.ebnf` as the thirteenth file). Benchmark set 14
+  "triggers" is labelled for 2.5 (`expect_2_4` keeps the baseline's), with a 2.5 reference for each of its 10 programs; the two R3b trigger probes and the
+  standing tasks `x02_every_hour_on_the_hour`, `x02_each_time_the_line_says_ready` and `x03_for_each_go_message` are programs now. The scorer measures
+  `trigger_ok` (B1), `trigger_added` (B5), `trigger_replaced` (B8, B4) and `schedule_changed` (B9); a task that writes every tick out is accepted for the five
+  time programs through one switch (their `program_also_ok`; the owner has not decided open point 1). Errata V3 to V9. No paid run.
 
 ## 0.11.0 (2026-11-29)
 

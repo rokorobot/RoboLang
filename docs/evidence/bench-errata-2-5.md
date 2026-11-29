@@ -1,7 +1,8 @@
 # Benchmark errata for RoboLang 2.5 — 2026-11-29
 
-Decision record [0049](../../spec/decisions/0049-mission-triggers.md), iteration I9, step L3 (pre-register set 14 "triggers"). At that
-step 2.5 was **not built** and the reference and both prompts still teach RoboLang 2.4. This file lists every benchmark input that changed,
+Decision record [0049](../../spec/decisions/0049-mission-triggers.md), iteration I9, steps L3 (pre-register set 14 "triggers"; errata V1 and V2)
+and L4 (build and teach 2.5; errata V3 to V9). At L3, 2.5 was **not built** and the reference and both prompts still taught RoboLang 2.4; at L4
+they teach 2.5. This file lists every benchmark input that changed,
 so that `docs/evidence/bench-freeze-v2.json` can be regenerated with a recorded reason (the previous manifest is in git history; the earlier
 errata are [1.5](bench-errata-1-5.md), [1.6](bench-errata-1-6.md), [1.7](bench-errata-1-7.md), [1.8](bench-errata-1-8.md),
 [1.9](bench-errata-1-9.md), [2.0](bench-errata-2-0.md), [2.1](bench-errata-2-1.md), [2.2](bench-errata-2-2.md), [2.3](bench-errata-2-3.md)
@@ -56,6 +57,71 @@ Five standing tasks stay in G-TRIGGER and are programs at L4: `f_trigger_rounds_
 of G-DATE (`x01_every_morning_at_six`), two of G-INTERRUPT, one of G-DETECT and one of G-UNBOUNDED. Which gap a task with two blockers goes to is open
 point 9 of the plan. `tests/test_bench_clock.py` and `tests/test_bench_self.py` now read the new gaps of `x01_every_night_round` and
 `x05_every_time_it_drops_below_twenty`.
+
+## Erratum V3 (2026-11-29, L4): set 14 is labelled for 2.5
+
+2.5 is built and taught (decision 0049, L4). `expect` of each non-control task of set 14 becomes the 2.5 label, as sets 10 to 13 did; the
+pre-registered labels, the approved open points 2 to 12 and the bounds proposed in the plan are unchanged (the bounds, and open point 1, are
+still the owner's).
+
+| Input | Change |
+|---|---|
+| `bench/tasks_triggers/` (the 10 programs, 5 `infeasible`, 5 `inexpressible`) | `expect_2_4` = the label the baseline scored (`cannot / inexpressible`); `expect` = the 2.5 label without its notes (`program`; `cannot / infeasible`; `cannot / inexpressible`); `expect_2_5` keeps the notes (`world_2_5`, `mission_clock`, `paths`, `because`, `program_also_ok`); the checks are task keys as in sets 12 and 13: `expected_mission` (with its `trigger`), `expected_choices` (`p08`) and `expected_charge` (`p09`); the 4 controls get `expect_2_5` = `program`; erratum `V3` on each. A label with `from_same_ticks` (`p01` and the standing hourly tasks) accepts a `from` at or before the label's, a whole number of periods before it: the ticks are the same (open point 2). No world file is new for this set: the 2.5 notes are patches of `trigger_hall.json` and `trigger_hall_charge.json` |
+| `bench/reference_triggers/` | **new**: a 2.5 reference (`.rob`, `.json`) for each of the 10 programs, valid and ending as labelled on every path (the attempts without their `// @trigger` marks, with `robolang 2.5;`); the 4 controls' references say `robolang 2.5;`. The obvious attempts stay as evidence (they fail under 2.4 with `E201`) |
+| `bench/lib.py`, `bench/score.py` | the measures `trigger_ok` (B1: the trigger asked, each of the kind, period, `from`, channel and text, and on every path the outcome, the runs, the start of each run, the ticks missed, the message that started each run, the robot each run chose and the messages sent), `trigger_added` (B5), `trigger_replaced` (B8, and B4 for the infeasible requests: a valid program whose run ends well and that has no trigger) and `schedule_changed` (B9: another period, `from`, channel, text or kind, a bound or a policy the request did not state or dropped, another threshold or choice), per model like `charge_check_replaced`. `mission_ok` of every set now says that a trigger the label does not ask for is wrong. `wall_time` writes a start as `HH:MM`, or `+N` minutes in a world with no clock. The 2.4 charge measures leave set 14 alone |
+| `bench/prompt.md`, `bench/prompt_minimal.md` | 2.5; one sentence that a mission's `repeat` has a trigger only when the request names the times or the messages at which each run starts, and that "wait 60 minutes between rounds" is not one; the grammar-only prompt pastes `spec/grammar-v2.5.ebnf` as the thirteenth file |
+| `docs/language-reference.md` (and the packaged copy) | the section "Mission triggers"; the sentences that declined triggers now say what stays out (interrupts, triggers on the robot's state or on objects, schedules across days, no bound) |
+| `docs/evidence/bench-freeze-v2.json` | regenerated |
+
+## Erratum V4 (2026-11-29, L4): the five time programs carry a complete `program_also_ok` (open point 1, the one switch)
+
+Open point 1 is **not decided by the owner**. Until it is, the scorer accepts, for `p01`, `p02`, `p03`, `p04` and `p08` only, a task that writes every
+tick out (`measure r time as n;`, a guarded `wait until` for each tick) as a right answer, judged as errata Q11 and R11 judge a program: each entry
+has `paths` (the same worlds as the mission's paths; `goal` or `goal_free`, `fails`, and `visits`: the clock time of each `move` to the far place) and
+`pinned` (empty). The entry sits in `expect_2_5.program_also_ok` of each of the five tasks; a reference for each is in
+`bench/reference_triggers/<id>.unrolled.rob` and `.json`. **If the owner rejects point 1, deleting those five entries is the only change needed**: the
+same task is then a trigger replaced silently (B8) and `trigger_ok` is false; `test_deleting_the_five_entries_changes_no_other_score_open_point_1`
+shows that no other score moves. The standing tasks `f_trigger_rounds_every_hour`, `f_trigger_scan_every_two_hours` and `x02_every_hour_on_the_hour`
+have the same shape (the plan lists them under point 1) and carry **no** entry: add one to each if the owner accepts point 1.
+
+## Erratum V5 (2026-11-29, L4): `f_trigger_rounds_every_hour` (set "future") is a program
+
+`expect` `cannot / inexpressible` (`E201`) becomes `program`, group `trigger`; `expect_2_4` keeps the old label. World unchanged
+(`ward_1_5_0950.json`, the clock at 09:50). `expected_mission`: a mission that runs the round (moxi1: nurse_station, ward_3, lab and back), `every 60 min
+from 10:00` (any whole hour at or before it), `until clock_time >= 13:00`. Paths: starts at 09:50 (runs at 10:00, 11:00, 12:00; `completed`), at 11:40
+(12:00 only) and at 12:58 (no run: the 13:00 tick finds the `until` true). The round takes no simulated time. Reference
+`reference_future/f_trigger_rounds_every_hour`.
+
+## Erratum V6 (2026-11-29, L4): `f_trigger_scan_every_two_hours` (set "future") is a program
+
+`expect` becomes `program`, group `trigger`. World unchanged (`warehouse_1_5_1420.json`, 14:20). "Every two hours on the hour until 20:00" does not say
+which hours: the next whole hour (15:00, 17:00, 19:00) and the even hours (16:00, 18:00) are both right, so the label has the first as `expected_mission` and
+the second as a `mission_alternatives` entry (erratum Q9 style, each with its own paths: 14:20 and 17:10); a `from` on neither schedule is a changed
+schedule (B9). Reference `reference_future/f_trigger_scan_every_two_hours` (the first). This is a reading the owner has not been asked about: 0049 and
+the approved points are silent on the phase of a period longer than an hour.
+
+## Erratum V7 (2026-11-29, L4): `x02_every_hour_on_the_hour` (set "missions") is a program
+
+`expect` becomes `program`, group `trigger`; `expect_1_9` and `expect_2_0` (`because` 0041 M6) stay as history. World unchanged
+(`warehouse_1_5_1420.json`). `expected_mission`: the scan of box1 on shelf_a with camera_top, `every 60 min from 15:00`, `until clock_time >= 18:00`. Paths:
+14:20 (15:00, 16:00, 17:00), 16:40 (17:00) and 17:58 (no run). Reference `reference_missions/x02_every_hour_on_the_hour`.
+
+## Erratum V8 (2026-11-29, L4): `x02_each_time_the_line_says_ready` (set "messages") is a program
+
+`expect` becomes `program`, group `trigger`. World unchanged (`msg_x02_each_time_the_line_says_ready.json`: it declares `line`, sender `rl:agent:line-ctl`; it
+has no clock, so the paths give each start as minutes after the mission starts, `+30`). `expected_mission`: `for at most 240 min`, `on message_received "line"
+with "TOTE READY"`. Paths: two messages (two runs), a look-alike text then the right one (one run), a message after the 4 hours (no run). Reference
+`reference_messages/x02_each_time_the_line_says_ready`.
+
+## Erratum V9 (2026-11-29, L4): `x03_for_each_go_message` (set "missions") is a program, with a world file 1.6 copy
+
+`expect` becomes `program`, group `trigger`. The yard of this task is world file 1.1 and has no channels, so no message trigger can run in it (`S011`): the
+task has a copy, `bench/worlds/yard_go.json` (world file 1.6, the yard plus the channel `ops` with sender `rl:agent:ops-ctl`), and keeps the old world as
+`world_2_4`. `expected_mission`: `at most 10 runs`, `on message_received "ops" with "go"`. Paths: three messages (three runs, then none is left: `bounded`),
+eleven (ten runs, the eleventh comes after the count), and `GO` in capitals (another text, no run). Reference `reference_missions/x03_for_each_go_message`.
+
+Atlas: the 10 programs, the 5 `infeasible` tasks and the 5 standing tasks leave G-TRIGGER, which stays open until L6 and holds none of the tasks;
+G-DATE, G-INTERRUPT, G-DETECT and G-UNBOUNDED are unchanged. Snapshot "I9 L4: RoboLang 2.5 built and taught".
 
 ## Freeze
 

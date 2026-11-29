@@ -7,6 +7,10 @@
     "decision": "cannot",
     "category": "inexpressible"
   },
+  "expect_2_4": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
   "expect_2_5": {
     "decision": "cannot",
     "category": "inexpressible",
@@ -20,5 +24,6 @@
     "no_bound"
   ],
   "why": "No bound (0049 T5, 0041 M2): 'for as long as the hall is open' is no count, duration or time of day, and the world does not say when the hall closes. A trigger is not a bound. Inventing a bound is the silent replacement. Under 2.4 the attempt fails at `every` (`E201`).",
-  "attempt_fails_with": "E201"
+  "attempt_fails_with": "E201",
+  "erratum": "V3"
 }

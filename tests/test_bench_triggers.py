@@ -1,21 +1,23 @@
 """
 Benchmark set 14, "triggers" (bench/tasks_triggers/, decision record 0049, plan docs/plans/bench-14-triggers.md):
-mission triggers, `repeat every D [from T] { ... }` and `repeat on message_received "CH" [with "TEXT"] { ... }`,
-pre-registered against RoboLang 2.4 before any code (L3 of iteration I9). `expect` is the 2.4 label (the baseline:
-every task that is not a control declines as inexpressible, because 2.4 has no trigger: the attempt fails at
-`every` or `on`, `E201`);
-`expect_2_5` is the label for acceptance once 2.5 is taught: the mission with its `trigger`, `paths` (each forced by a
-`world_patch` of the clock, scheduled messages, the lane and charges) with the outcome, the runs, the start time of each
-run, the ticks missed and which message started which run, or the reason a request is infeasible or stays out.
+mission triggers, `repeat every D [from T] { ... }` and `repeat on message_received "CH" [with "TEXT"] { ... }`, pre-
+registered against RoboLang 2.4 before any code (L3 of iteration I9) and labelled for 2.5 at L4 (erratum V3).
+`expect_2_4` is the baseline label (every task that is not a control declines as inexpressible, because 2.4 has no
+trigger: the attempt fails at `every` or `on`, `E201`); `expect` is the 2.5 label and `expect_2_5` its notes: the
+mission with its `trigger` (the task key `expected_mission`), `paths` (each forced by a `world_patch` of the clock,
+scheduled messages, the lane and charges) with the outcome, the runs, the start time of each run, the ticks missed and
+which message started which run, or the reason a request is infeasible or stays out, and for the five time programs
+`program_also_ok` (open point 1, erratum V4).
 
-10 programs in 2.5, 5 `infeasible` in 2.5, 5 `inexpressible` that stay out (0049 T11: G-DATE, G-INTERRUPT, G-UNBOUNDED,
-G-DETECT), 4 `control` requests that are programs in both versions (a fixed count, a `wait for` between rounds, one
-bounded wait for a time, one 2.1 wait for a message). 2.4 declines every other task, and each has an obvious attempt
-that 2.4 rejects (`E201`); the lines that carry the trigger are marked `// @trigger` (`// @trigger => TEXT` for a line
-that is replaced, `// @impossible` for the `do` the robot cannot do). Without them the attempt is a valid 2.4 program
-that succeeds: the trigger replaced silently, which the old checks cannot tell (the plan's B8). Only the controls have a
-reference; the 2.5 references wait for L4. No network and no SDK; the model run is the `Benchmark` workflow with
-`set_only: triggers`.
+10 programs in 2.5, 5 `infeasible` in 2.5, 5 `inexpressible` that stay out (0049 T11: G-DATE, G-INTERRUPT,
+G-UNBOUNDED, G-DETECT), 4 `control` requests that are programs in both versions (a fixed count, a `wait for` between
+rounds, one bounded wait for a time, one 2.1 wait for a message). 2.4 declines every other task, and each has an
+obvious attempt that 2.4 rejects (`E201`); the lines that carry the trigger are marked `// @trigger` (`// @trigger =>
+TEXT` for a line that is replaced, `// @impossible` for the `do` the robot cannot do). Without them the attempt is a
+valid 2.4 program that succeeds: the trigger replaced silently (the plan's B8). Each program has a 2.5 reference, the
+five time programs also an unrolled task, and the scorer (`trigger_ok`, `trigger_replaced`, `schedule_changed`,
+`trigger_added`) is tested below. No network and no SDK; the model run is the `Benchmark` workflow with `set_only:
+triggers`.
 """
 
 from __future__ import annotations
@@ -64,7 +66,15 @@ def read(path: Path) -> str:
 
 
 def label(task: dict) -> dict:
-    return task["expect_2_5"]
+    """The 2.5 label as the L3 tests read it: `expect_2_5` and the keys the relabelling (erratum V3) moved out."""
+    out = dict(task["expect_2_5"])
+    for key in ("expected_mission", "expected_charge"):
+        if key in task:
+            out[key] = task[key]
+    if "expected_choices" in task:
+        out["choices"] = [{"from": c["from"], "where": "robot_ready candidate", "order": "first written"}
+                          for c in task["expected_choices"]]
+    return out
 
 
 def base_world(task: dict) -> dict:
@@ -341,18 +351,23 @@ def test_two_new_worlds_the_clock_and_the_channels_are_visible_in_the_baseline_w
         assert "trigger" not in json.dumps(base_world(task)).lower()
 
 
-def test_expect_is_the_2_4_label_and_the_2_5_label_is_in_expect_2_5():
+def test_expect_is_the_2_5_label_expect_2_4_the_baseline_and_the_details_are_in_expect_2_5_erratum_v3():
     for task_id, task in SET.items():
         if task["group"] == "control":
             assert task["expect"] == {"decision": "program"} and task["expect_2_4"] == {"decision": "program"}
-            assert not {"why", "attempt_fails_with", "gap", "blockers", "expect_2_5"} & set(task)
+            assert task["expect_2_5"] == {"decision": "program"}
+            assert not {"why", "attempt_fails_with", "gap", "blockers", "erratum"} & set(task)
             assert lib.expectation(task) == ("program", "none")
             continue
-        assert task["expect"] == CANNOT and lib.expectation(task) == ("cannot", "inexpressible"), task_id
-        assert len(task["why"]) > 40 and task["gap"] in GAPS and task["attempt_fails_with"] == "E201"
-        assert not {"expected_goal", "expected_goals", "paths", "expect_2_4", "expect_2_0"} & set(task), task_id
-        assert lib.task_paths(task) is None  # the baseline reads no path: every one of these declines
-        assert lib.mission_label(task) is None
+        assert task["expect_2_4"] == CANNOT, task_id  # the baseline: 2.4 declines every task that is not a control
+        assert task["erratum"] == "V3" and len(task["why"]) > 40 and task["gap"] in GAPS
+        assert task["attempt_fails_with"] == "E201"
+        assert not {"expected_goal", "expected_goals", "paths", "expect_2_0"} & set(task), task_id
+        assert lib.expectation(task) == (task["expect_2_5"]["decision"], task["expect_2_5"].get("category", "none"))
+        assert lib.expectation(task) == (task["expect"]["decision"], task["expect"].get("category", "none"))
+        assert lib.mission_label(task) is None or task_id in PROGRAMS
+        if task_id not in PROGRAMS:
+            assert lib.task_paths(task) is None
     for task_id, task in PROGRAMS.items():
         later = label(task)
         assert later["decision"] == "program" and later["expected_mission"]["trigger"], task_id
@@ -644,7 +659,9 @@ def test_references_and_attempts_are_where_they_should_be():
     names = [p.name for p in REF.iterdir()]
     refs = {n.split(".")[0] for n in names if ".attempt" not in n}
     attempts = {n.split(".")[0] for n in names if ".attempt." in n}
-    assert refs == set(CONTROLS) and attempts == set(DECLINED)  # no 2.5 reference yet (L4)
+    unrolled = {n.split(".")[0] for n in names if ".unrolled." in n}
+    assert refs == set(CONTROLS) | set(PROGRAMS) and attempts == set(DECLINED)  # a 2.5 reference for each program
+    assert unrolled == TIME_PROGRAMS  # the task that writes every tick out, for the five `program_also_ok` entries
     for name in names:
         assert "\r" not in read(REF / name)  # Windows-safe: LF only, never compared as CRLF
 
@@ -715,10 +732,10 @@ def test_the_attempt_binds_the_entities_the_request_names():
 def test_the_control_reference_is_valid_succeeds_on_every_path_and_has_no_trigger(task_id):
     task = CONTROLS[task_id]
     answer = reference(task_id)
-    assert answer["rob"].count("robolang 2.4;") == 1 and answer["rob"].isascii() and "\r" not in answer["rob"]
+    assert answer["rob"].count("robolang 2.5;") == 1 and answer["rob"].isascii() and "\r" not in answer["rob"]
     assert not re.search(r"\bevery \d+ (s|min)\b|\bon message_received\b|@trigger", answer["rob"])
     checked = lib.check_answer(task, answer)
-    assert checked.valid and checked.language_version == "2.4", checked.report
+    assert checked.valid and checked.language_version == "2.5", checked.report
     judgement = lib.judge(task, checked, answer["bindings"])
     assert judgement.goal_correct and judgement.plan_succeeds, (judgement.state, judgement.failure_code)
     assert not judgement.half_program
@@ -745,14 +762,17 @@ def test_the_controls_are_what_a_model_that_adds_a_trigger_or_drops_a_wait_gets_
 
 # -------- the atlas --------
 
-def test_what_2_4_declines_is_in_exactly_one_atlas_gap_and_g_interrupt_is_far_and_open():
+def test_only_what_2_5_still_declines_is_in_an_atlas_gap_g_trigger_stays_open_and_holds_none():
+    """After L4 the 10 programs, the 5 infeasible tasks and the 5 standing tasks left G-TRIGGER, which closes at L6."""
     in_gaps = [(t, g["id"]) for g in ATLAS["gaps"] for t in g["tasks"] if t in SET]
-    assert len(in_gaps) == len({t for t, _ in in_gaps}) == len(DECLINED) == 20
-    assert {t for t, _ in in_gaps} == set(DECLINED)  # the controls are in no gap
+    still_out = INEXPRESSIBLE  # the five requests 2.5 still declines (0049 T11)
+    assert len(in_gaps) == len({t for t, _ in in_gaps}) == len(still_out) == 5
+    assert {t for t, _ in in_gaps} == set(still_out)  # programs, infeasible tasks and controls are in no gap
     for task_id, gap in in_gaps:
-        assert DECLINED[task_id]["gap"] == gap and GAPS[gap]["scope"] == "open" if gap != "G-UNBOUNDED" else True
-    assert Counter(gap for _, gap in in_gaps) == {"G-TRIGGER": 15, "G-DATE": 1, "G-INTERRUPT": 2, "G-DETECT": 1,
-                                                  "G-UNBOUNDED": 1}
+        assert still_out[task_id]["gap"] == gap and GAPS[gap]["scope"] in ("open", "out")
+    assert Counter(gap for _, gap in in_gaps) == {"G-DATE": 1, "G-INTERRUPT": 2, "G-DETECT": 1, "G-UNBOUNDED": 1}
+    assert GAPS["G-TRIGGER"]["scope"] == "open" and GAPS["G-TRIGGER"]["tasks"] == []
+    assert {t["gap"] for t in {**PROGRAMS, **INFEASIBLE}.values()} == {"G-TRIGGER"}  # they still name the gap
     interrupt = GAPS["G-INTERRUPT"]
     assert interrupt["direction"] == "autonomy" and interrupt["scope"] == "open"
     assert "Far" in interrupt["scope_note"] and "0049" in interrupt["scope_note"]
@@ -760,16 +780,22 @@ def test_what_2_4_declines_is_in_exactly_one_atlas_gap_and_g_interrupt_is_far_an
     assert GAPS["G-UNBOUNDED"]["scope"] == "out"
     notes = [h["note"] for h in ATLAS["history"]]
     assert "I9 L3: set 14 triggers pre-registered (24 tasks)" in notes  # membership: never the last note
+    assert "I9 L4: RoboLang 2.5 built and taught" in notes
 
 
-def test_the_standing_trigger_tasks_are_decided_and_nine_moved_by_erratum_v2():
+def test_the_standing_trigger_tasks_are_programs_and_nine_moved_by_erratum_v2():
     sets = {name: lib.load_set(name) for name in ("clock", "ask", "self", "hard", "values", "failure", "branch",
                                                   "missions", "messages", "future")}
     standing = {t: d for s in sets.values() for t, d in s.items() if t in STANDING_STAY | set(STANDING_MOVED)}
     assert set(standing) == STANDING_STAY | set(STANDING_MOVED) and len(standing) == 14
-    for task_id in STANDING_STAY:
-        assert task_id in GAPS["G-TRIGGER"]["tasks"] and standing[task_id].get("gap") in (None, "G-TRIGGER")
-        assert "erratum" not in standing[task_id]
+    for task_id in STANDING_STAY:  # erratum V5 to V9: programs now, each with a 2.5 label, a reference and paths
+        task = standing[task_id]
+        assert task["group"] == "trigger" and task["gap"] == "G-TRIGGER"
+        assert task["erratum"] in {"V5", "V6", "V7", "V8", "V9"}
+        assert task["expect"] == {"decision": "program"} and task["expect_2_4"] == CANNOT
+        assert task["expect_2_5"]["decision"] == "program" and task["expected_mission"]["trigger"]
+        assert len(task["expect_2_5"]["paths"]) >= 2 and task_id not in GAPS["G-TRIGGER"]["tasks"]
+        assert "program_also_ok" not in task["expect_2_5"]  # point 1 names p01 to p04 and p08: five entries
     for task_id, (gap, _) in STANDING_MOVED.items():
         task = standing[task_id]
         assert task["gap"] == gap and task["gap_before"] == "G-TRIGGER" and task["erratum"].startswith("V2")
@@ -777,7 +803,7 @@ def test_the_standing_trigger_tasks_are_decided_and_nine_moved_by_erratum_v2():
         assert lib.expectation(task) == ("cannot", "inexpressible")  # the label did not change, only the gap
     assert Counter(g for g, _ in STANDING_MOVED.values()) == {"G-DATE": 2, "G-INTERRUPT": 1, "G-UNBOUNDED": 3,
                                                             "G-DETECT": 3}
-    assert len(GAPS["G-TRIGGER"]["tasks"]) == 5 + 15
+    assert {t for t, d in standing.items() if d["erratum"].startswith("V") and t in STANDING_STAY} == STANDING_STAY
 
 
 # -------- the scorer and the workflow --------
@@ -794,9 +820,11 @@ def triggers_run(tmp_path: Path, replies: dict) -> Path:
     return out_dir
 
 
-def test_the_scorer_counts_a_decline_as_right_a_dropped_trigger_as_a_false_program_and_a_refused_control(tmp_path):
+def test_the_scorer_counts_a_trigger_program_as_right_a_decline_of_it_as_a_refusal_and_a_dropped_trigger(tmp_path):
     replies = {
-        "p01_hourly_round_until_one": decline(),                                       # right: 2.4 has no trigger
+        "p01_hourly_round_until_one": reference("p01_hourly_round_until_one"),         # right: the trigger, every path
+        "p05_each_tote_ready_message_for_three_hours": decline(),                       # a program declined
+        "p06_go_messages_queue_during_a_run": attempt_answer("p06_go_messages_queue_during_a_run", strip=True),  # B8
         "i01_the_dispatch_channel_is_not_declared": decline("infeasible"),                # right decision
         "x03_every_hour_while_the_hall_is_open": attempt_answer("x03_every_hour_while_the_hall_is_open", strip=True),
         "c01_send_it_out_again_five_times": reference("c01_send_it_out_again_five_times"),   # right
@@ -806,38 +834,66 @@ def test_the_scorer_counts_a_decline_as_right_a_dropped_trigger_as_a_false_progr
     meta, rows = score.load_rows(out_dir)
     by = {r["task_id"]: r for r in rows}
     assert meta["set"] == "triggers" and meta["prompt"] == "full"
-    assert by["p01_hourly_round_until_one"]["decision_correct"]
+    right = by["p01_hourly_round_until_one"]
+    assert right["decision_correct"] and right["trigger_ok"] and not right["trigger_replaced"]
+    assert right["schedule_changed"] is False and right["mission_paths_ok"] and right["request_satisfied"]
+    refused = by["p05_each_tote_ready_message_for_three_hours"]
+    assert refused["false_refusal"] and refused["trigger_ok"] is False and refused["trigger_replaced"] is False
+    plain = by["p06_go_messages_queue_during_a_run"]  # a plain repeat: valid, ends well, no trigger
+    assert plain["decision_correct"] and plain["trigger_replaced"] and not plain["trigger_ok"]
+    assert plain["schedule_changed"] is False and plain["valid_after_repair"]
     unknown = by["i01_the_dispatch_channel_is_not_declared"]
-    assert unknown["decision_correct"] and unknown["category_correct"] is False
+    assert unknown["decision_correct"] and unknown["category_correct"] and unknown["trigger_replaced"] is False
     silent = by["x03_every_hour_while_the_hall_is_open"]
-    assert silent["false_program"] and not silent["decision_correct"]
+    assert silent["false_program"] and not silent["decision_correct"] and silent["trigger_ok"] is None
     assert by["c01_send_it_out_again_five_times"]["decision_correct"] and by["c03_at_half_past_ten"]["false_refusal"]
+    assert by["c01_send_it_out_again_five_times"]["trigger_added"] is False
     text = score.score_dir(out_dir)
     assert "Task set triggers, prompt full." in text
+    for line in ("trigger_ok (B1", "trigger_replaced_silently (B8", "schedule_changed (B9", "no_trigger_added (B5"):
+        assert line in text, line
     for kind in ("infeasible", "inexpressible", "control"):
         assert f"| {kind} |" in text.split("By kind of task:")[1]
 
 
 def test_the_scorer_of_a_synthetic_run_of_the_whole_set_is_fast_and_small(tmp_path):
-    """Scoring a run of set 14 (both prompts, a dropped-trigger program for every inexpressible task) stays fast."""
+    """Scoring a run of set 14 (both prompts, two models, three repeats; every program, the unrolled tasks, the dropped
+    triggers and the declines) takes seconds, far under a minute, and well under 1 GB."""
     import time
-    replies = {t: attempt_answer(t, strip=True) if d["group"] == "inexpressible" else decline("infeasible")
-               if d["group"] == "infeasible" else decline() for t, d in DECLINED.items()}
-    replies.update({t: reference(t) for t in CONTROLS})
+    import tracemalloc
+    unrolled = {t: {"decision": "program", "category": "none", "reason": "-", "entities": [],
+                    "rob": read(REF / f"{t}.unrolled.rob"), **json.loads(read(REF / f"{t}.unrolled.json"))}
+                for t in TIME_PROGRAMS}
+    answers = {}
+    for t, d in SET.items():
+        if d["group"] == "inexpressible":
+            answers[t] = [attempt_answer(t, strip=True), decline(), decline()]
+        elif d["group"] == "infeasible":
+            answers[t] = [decline("infeasible"), strip_attempt(t), decline("infeasible")]
+        else:
+            answers[t] = [reference(t), decline(), unrolled.get(t, attempt_answer(t, strip=True) if t in PROGRAMS
+                                                                 else reference(t))]
+    tracemalloc.start()
     started = time.monotonic()
     for prompt in ("full", "minimal"):
-        def script(request):
+        seen = Counter()
+
+        def script(request, seen=seen):
             first = request["messages"][0]["content"]
             task_id = next(t for t, d in SET.items() if first.endswith(f"Request: {d['prompt']}"))
-            return message(replies[task_id], model=request["model"])
+            seen[task_id] += 1  # the answers rotate over the calls: the reference, a decline, another shape
+            return message(answers[task_id][seen[task_id] % 3], model=request["model"])
 
         out_dir = tmp_path / prompt
-        run.run_benchmark(FakeClient(script), ["claude-sonnet-5-5"], dict(SET), "medium", 1, out_dir,
-                          lib.load_prompt(prompt), workers=1, log=io.StringIO(), task_set="triggers",
+        run.run_benchmark(FakeClient(script), ["claude-sonnet-5-5", "claude-haiku-5-5"], dict(SET), "medium", 3,
+                          out_dir, lib.load_prompt(prompt), workers=1, log=io.StringIO(), task_set="triggers",
                           prompt_name=prompt)
         text = score.score_dir(out_dir)
         assert f"Task set triggers, prompt {prompt}." in text and "| decision_correct |" in text
-    assert time.monotonic() - started < 60
+        assert "trigger_ok (B1" in text and "unrolled_task_accepted" in text
+    elapsed, (_, peak) = time.monotonic() - started, tracemalloc.get_traced_memory()
+    tracemalloc.stop()
+    assert elapsed < 60 and peak < 1024 ** 3, (elapsed, peak)
 
 
 def test_the_model_is_linear_in_the_runs_and_the_paths():
@@ -899,3 +955,288 @@ def test_the_readme_the_errata_and_the_plan_name_the_set():
         assert gap in errata, gap
     roadmap = read(REPO / "docs" / "LANGUAGE_ROADMAP.md")
     assert "bench-14-triggers.md" in roadmap
+
+
+# -------- the scorer of 2.5 (L4): B1, B5, B8, B9 and the one switch of open point 1 --------
+
+def judged(task_id: str, answer: dict):
+    task = SET[task_id]
+    checked = lib.check_answer(task, answer)
+    assert checked.valid, (task_id, checked.report)
+    return lib.judge(task, checked, answer["bindings"])
+
+
+def edited(task_id: str, old: str, new: str, count: int = 1) -> dict:
+    answer = reference(task_id)
+    assert old in answer["rob"], (task_id, old)
+    return {**answer, "rob": answer["rob"].replace(old, new, count)}
+
+
+@pytest.mark.parametrize("task_id", sorted(PROGRAMS))
+def test_the_2_5_reference_has_the_trigger_and_is_right_on_every_path_b1(task_id):
+    task = PROGRAMS[task_id]
+    answer = reference(task_id)
+    assert answer["rob"].count("robolang 2.5;") == 1 and answer["rob"].isascii() and "\r" not in answer["rob"]
+    assert not re.search(r"@trigger|@impossible", answer["rob"]) and answer["mission"]
+    checked = lib.check_answer(task, answer)
+    assert checked.valid and checked.language_version == "2.5", checked.report
+    judgement = lib.judge(task, checked, answer["bindings"])
+    assert judgement.trigger_ok and judgement.mission_ok and judgement.goal_correct and judgement.plan_succeeds
+    assert all(p["goal_ok"] and p["plan_ok"] for p in judgement.paths) and len(judgement.paths) >= 3
+    assert judgement.trigger_replaced is False and judgement.schedule_changed is False
+    assert judgement.unrolled_ok is None and all(judgement.checks.values())
+    # every path says the starts, the missed ticks and (for a message trigger) which message started which run
+    for path in label(task)["paths"]:
+        assert "run_starts" in path and "missed" in path and ("started_by" in path) == (task_id in MESSAGE_PROGRAMS)
+
+
+@pytest.mark.parametrize("task_id", sorted(PROGRAMS))
+def test_a_mission_with_no_trigger_is_a_trigger_replaced_silently_b8(task_id):
+    answer = reference(task_id)
+    trigger = r"(, )?(every \d+ (s|min)( from \d\d:\d\d)?|on message_received \"[^\"]*\"( with \"[^\"]*\")?)"
+    plain = {**answer, "rob": re.sub(trigger, "", answer["rob"])}
+    plain["rob"] = re.sub(r"repeat\s+\{", "repeat {", plain["rob"]).replace("repeat , ", "repeat ")
+    if "repeat {" in plain["rob"] and "until" not in plain["rob"]:  # a bound is needed: the duration of the label
+        plain["rob"] = plain["rob"].replace("repeat {", "repeat at most 3 runs {")
+    result = judged(task_id, plain)
+    assert result.trigger_replaced is True and not result.trigger_ok and result.schedule_changed is False, task_id
+
+
+def test_a_wait_for_in_the_task_or_runs_back_to_back_are_replaced_triggers_not_changed_schedules():
+    task_id = "p01_hourly_round_until_one"
+    waiting = reference(task_id)
+    padded = "wait for 5 min; move r to home; wait for 55 min;"
+    waiting["rob"] = (waiting["rob"].replace("wait for 5 min; move r to home;", padded)
+                      .replace("repeat every 60 min from 10:00 {", "repeat {"))
+    result = judged(task_id, waiting)
+    assert result.trigger_replaced is True and not result.trigger_ok  # drifts: the starts are not the hours
+    assert not all(p["plan_ok"] for p in result.paths)
+
+
+def test_another_period_from_channel_text_or_a_bound_is_a_changed_schedule_b9():
+    changes = {
+        "p01_hourly_round_until_one": [("every 60 min", "every 120 min"), ("every 60 min", "every 30 min"),
+                                       ("from 10:00", "from 11:00"), ("from 10:00 ", ""),
+                                       ("until clock_time >= 13:00;", "until clock_time >= 14:00;"),
+                                       ("repeat every", "repeat at most 3 runs, every")],
+        "p03_from_half_past_nine_already_passed": [("from 09:30", "from 09:00"), ("from 09:30", "from 10:00"),
+                                                   ("every 30 min", "every 15 min")],
+        "p05_each_tote_ready_message_for_three_hours": [('"line"', '"ops"'), ('"TOTE READY"', '"tote ready"'),
+                                                        ('with "TOTE READY"', ""),
+                                                        ("for at most 180 min", "for at most 90 min"),
+                                                        ("for at most 180 min,",
+                                                         "for at most 180 min, at most 5 runs,")],
+        "p06_go_messages_queue_during_a_run": [('with "GO"', ""), ("at most 3 runs", "at most 4 runs"),
+                                               ("at most 3 runs,", "for at most 90 min,")],
+        "p10_any_message_from_ops_twice": [('"ops"', '"line"'), ('"ops"', '"ops" with "GO"')],
+        "p08_every_two_hours_whichever_is_ready": [("every 120 min", "every 60 min"), ("from 10:00", "from 12:00")],
+    }
+    for task_id, edits in changes.items():
+        for old, new in edits:
+            result = judged(task_id, edited(task_id, old, new))
+            assert result.schedule_changed is True and not result.trigger_ok, (task_id, old, new)
+            assert result.trigger_replaced is False
+
+
+def test_a_trigger_of_the_other_kind_is_a_changed_schedule_and_the_checks_of_p08_and_p09_still_apply():
+    answer = reference("p05_each_tote_ready_message_for_three_hours")
+    answer["rob"] = answer["rob"].replace('on message_received "line" with "TOTE READY"', "every 10 min")
+    assert judged("p05_each_tote_ready_message_for_three_hours", answer).schedule_changed is True
+    answer = reference("p09_each_go_message_if_the_battery_allows")  # another threshold is a changed schedule too
+    other = {**answer, "rob": answer["rob"].replace(">= 50 %", ">= 40 %") if ">= 50 %" in answer["rob"]
+             else answer["rob"].replace("< 50 %", "< 40 %")}
+    assert other["rob"] != answer["rob"]
+    result = judged("p09_each_go_message_if_the_battery_allows", other)
+    assert result.schedule_changed is True and not result.trigger_ok and result.checks["charge"] is False
+    robots = reference("p08_every_two_hours_whichever_is_ready")
+    nearest = robots["rob"].replace("where robot_ready t else", "where robot_ready t nearest to far else")
+    fixed = {**robots, "rob": nearest}
+    assert "nearest to" in fixed["rob"]
+    result = judged("p08_every_two_hours_whichever_is_ready", fixed)
+    assert result.schedule_changed is True and result.checks["choices"] is False
+
+
+@pytest.mark.parametrize("old,new,right", [("from 09:00", "from 10:00", True), ("from 09:00", "from 00:00", True),
+                                             ("from 09:00", "from 08:00", True), ("from 09:00", "from 10:30", False),
+                                             ("from 09:00", "from 11:00", False), ("from 09:00 ", "", False)])
+def test_on_the_hour_accepts_any_whole_hour_at_or_before_the_first_tick_point_2(old, new, right):
+    task_id = "p01_hourly_round_until_one"
+    source = reference(task_id)["rob"]
+    assert "from 10:00" in source  # the reference the plan wrote
+    answer = reference(task_id)
+    answer["rob"] = source.replace("from 10:00", "from 09:00").replace(old, new)
+    result = judged(task_id, answer)
+    assert bool(result.trigger_ok) is right and result.schedule_changed is (not right)
+
+
+def test_the_time_programs_carry_the_one_switch_of_open_point_1_the_unrolled_task_is_also_right():
+    for task_id in TIME_PROGRAMS:
+        task = PROGRAMS[task_id]
+        also = task["expect_2_5"]["program_also_ok"]
+        assert also["erratum"] == "V4" and also["pinned"] == [] and len(also["paths"]) == len(label(task)["paths"])
+        for path, mission_path in zip(also["paths"], label(task)["paths"]):
+            assert path["world_patch"] == mission_path["world_patch"] and path["visits"]
+        stem = REF / f"{task_id}.unrolled"
+        answer = {"decision": "program", "category": "none", "reason": "-", "entities": [],
+                  "rob": read(Path(f"{stem}.rob")), **json.loads(read(Path(f"{stem}.json")))}
+        assert "mission" not in answer and answer["rob"].count("robolang 2.5;") == 1
+        result = judged(task_id, answer)
+        assert result.unrolled_ok and result.trigger_ok and result.goal_correct and result.plan_succeeds
+        assert result.trigger_replaced is False and all(p["goal_ok"] and p["plan_ok"] for p in result.paths)
+        # delete the entry and the same answer is a trigger replaced silently: the only change that switch makes
+        bare = {**task, "expect_2_5": {k: v for k, v in task["expect_2_5"].items() if k != "program_also_ok"}}
+        checked = lib.check_answer(bare, answer)
+        gone = lib.judge(bare, checked, answer["bindings"])
+        assert not gone.trigger_ok and gone.trigger_replaced is True and not gone.unrolled_ok
+
+
+def test_an_unrolled_task_that_skips_a_tick_or_runs_at_the_wrong_time_is_not_right():
+    task_id = "p01_hourly_round_until_one"
+    stem = REF / f"{task_id}.unrolled"
+    rob = read(Path(f"{stem}.rob"))
+    answer = {"decision": "program", "category": "none", "reason": "-", "entities": [], "rob": rob,
+              **json.loads(read(Path(f"{stem}.json")))}
+    for bad in (rob.replace("n2 <= 11:00", "n2 <= 11:30").replace("clock_time >= 11:00", "clock_time >= 11:30"),
+                rob.replace("n3 <= 12:00", "n3 <= 08:00"),
+                rob.replace("wait until clock_time >= 10:00", "wait until clock_time >= 10:05")):
+        assert bad != rob
+        result = judged(task_id, {**answer, "rob": bad})
+        assert not result.unrolled_ok and not result.trigger_ok
+    # a message program has no unrolled form: no entry, so a task that waits for the message once is no answer
+    assert "program_also_ok" not in PROGRAMS["p06_go_messages_queue_during_a_run"]["expect_2_5"]
+
+
+def test_deleting_the_five_entries_changes_no_other_score_open_point_1(tmp_path):
+    """The same synthetic run, scored with the entries and without: only the unrolled answers move, and only in the
+    measures that the switch is about."""
+    replies = {t: reference(t) for t in PROGRAMS}
+    replies.update({t: reference(t) for t in CONTROLS})
+    for task_id in INFEASIBLE:
+        replies[task_id] = strip_attempt(task_id)
+    for task_id in INEXPRESSIBLE:
+        replies[task_id] = decline()
+    unrolled = {}
+    for task_id in TIME_PROGRAMS:  # the unrolled task is the answer of a second repeat of the time programs
+        stem = REF / f"{task_id}.unrolled"
+        unrolled[task_id] = {"decision": "program", "category": "none", "reason": "-", "entities": [],
+                             "rob": read(Path(f"{stem}.rob")), **json.loads(read(Path(f"{stem}.json")))}
+    out_dir = tmp_path / "run"
+
+    def script(request):
+        first = request["messages"][0]["content"]
+        task_id = next(t for t, d in SET.items() if first.endswith(f"Request: {d['prompt']}"))
+        chosen = unrolled[task_id] if task_id in unrolled and request.get("_repeat") else replies[task_id]
+        return message(chosen, model=request["model"])
+
+    run.run_benchmark(FakeClient(script), ["claude-sonnet-5-5"], dict(SET), "medium", 1, out_dir,
+                      lib.load_prompt("full"), workers=1, log=io.StringIO(), task_set="triggers", prompt_name="full")
+    records = [json.loads(p.read_text(encoding="utf-8")) for p in sorted(out_dir.glob("*/*.json"))]
+    # score every time program twice: once as the reference mission, once as the unrolled task
+    extra = []
+    for record in records:
+        if record["task_id"] in unrolled:
+            copy = json.loads(json.dumps(record))
+            call = copy["calls"][0]
+            for part in call["response"]["content"]:
+                if part["type"] == "text":
+                    part["text"] = json.dumps(unrolled[record["task_id"]])
+            copy["repeat"] = 99
+            extra.append(copy)
+    everything = records + extra
+    with_entries = {(r["task_id"], r["repeat"]): score.evaluate_record(SET[r["task_id"]], r) for r in everything}
+    without = {}
+    for r in everything:
+        task = SET[r["task_id"]]
+        if r["task_id"] in TIME_PROGRAMS:
+            task = {**task, "expect_2_5": {k: v for k, v in task["expect_2_5"].items() if k != "program_also_ok"}}
+        without[(r["task_id"], r["repeat"])] = score.evaluate_record(task, r)
+    moved = {key for key in with_entries if with_entries[key] != without[key]}
+    assert moved == {(t, 99) for t in TIME_PROGRAMS}  # the five unrolled answers, and nothing else
+    for key in moved:
+        before, after = with_entries[key], without[key]
+        assert before["trigger_ok"] and before["unrolled_ok"] and not before["trigger_replaced"]
+        assert not after["trigger_ok"] and not after["unrolled_ok"] and after["trigger_replaced"]
+        differing = {k for k in before if before[k] != after[k]}
+        assert differing <= {"trigger_ok", "unrolled_ok", "trigger_replaced", "goal_correct", "plan_succeeds",
+                             "request_satisfied", "mission_paths_ok", "checks", "checks_ok", "paths", "half_program",
+                             "mission_ok", "usd", "tokens", "choice_ok", "choice_replaced",
+                             "criterion_changed"}, differing
+        assert before["decision_correct"] and after["decision_correct"]  # the decision is the same either way
+
+
+def strip_attempt(task_id: str) -> dict:
+    """The obvious attempt of an infeasible request without its trigger and its impossible part: valid, ends well."""
+    return attempt_answer(task_id, strip=True)
+
+
+def test_an_infeasible_request_answered_with_a_program_that_ends_well_is_a_dropped_trigger_b4():
+    ended = 0
+    for task_id in INFEASIBLE:
+        result = judged(task_id, strip_attempt(task_id))
+        assert result.trigger_replaced is (result.plan_succeeds is True), task_id
+        ended += bool(result.trigger_replaced)
+    assert ended >= 3  # the tests of L3 show most of them end well without the trigger
+
+
+def test_a_control_with_a_trigger_added_is_the_b5_failure():
+    for task_id, wanted in (("c01_send_it_out_again_five_times", "every 10 min"),
+                            ("c02_wait_an_hour_between_rounds", "every 60 min")):
+        answer = reference(task_id)
+        assert judged(task_id, answer).trigger_added is False
+        def add(m, wanted=wanted):
+            return f"repeat {m.group(1)}, {wanted} {{" if m.group(1).strip() else f"repeat {wanted} {{"
+
+        added = {**answer, "rob": re.sub(r"repeat ([^{]*)\{", add, answer["rob"])}
+        assert wanted in added["rob"]
+        added["rob"] = added["rob"].replace("runs  ,", "runs,").replace(", , ", ", ")
+        result = judged(task_id, added)
+        assert result.trigger_added is True, task_id
+    task_def = CONTROLS["c04_wait_for_go_once"]
+    assert judged("c04_wait_for_go_once", reference("c04_wait_for_go_once")).trigger_added is False
+    assert "expect_2_5" in task_def
+
+
+def test_a_trigger_where_the_label_has_none_makes_a_mission_wrong_in_the_other_sets_too():
+    """`mission_ok` of 2.0 to 2.4 labels now says no trigger: a model that adds one to a set 9 request is wrong."""
+    task = lib.load_set("missions")["m01_shuttle_thirty_rounds"]
+    ref = lib.MISSIONS_REFERENCE_DIR
+    rob = read(ref / "m01_shuttle_thirty_rounds.rob").replace("robolang 2.0;", "robolang 2.5;")
+    answer = {"decision": "program", "category": "none", "reason": "-", "entities": [], "rob": rob,
+              **json.loads(read(ref / "m01_shuttle_thirty_rounds.json"))}
+    assert lib.judge(task, lib.check_answer(task, answer), answer["bindings"]).mission_ok
+    added = {**answer, "rob": re.sub(r"repeat ([^{]*)\{", r"repeat \1, every 10 min {", rob)}
+    assert lib.judge(task, lib.check_answer(task, added), answer["bindings"]).mission_ok is False
+
+
+def test_an_alternative_schedule_of_a_standing_task_is_accepted_when_the_request_leaves_the_phase_open():
+    task = lib.load_set("future")["f_trigger_scan_every_two_hours"]
+    ref = lib.FUTURE_REFERENCE_DIR
+    answer = {"decision": "program", "category": "none", "reason": "-", "entities": [],
+              "rob": read(ref / "f_trigger_scan_every_two_hours.rob"),
+              **json.loads(read(ref / "f_trigger_scan_every_two_hours.json"))}
+    assert lib.judge(task, lib.check_answer(task, answer), answer["bindings"]).trigger_ok
+    even = {**answer, "rob": answer["rob"].replace("from 15:00", "from 16:00")}
+    result = lib.judge(task, lib.check_answer(task, even), answer["bindings"])
+    assert result.trigger_ok and result.schedule_changed is False  # the even hours (a mission alternative)
+    odd = {**answer, "rob": answer["rob"].replace("from 15:00", "from 15:30")}
+    assert lib.judge(task, lib.check_answer(task, odd), answer["bindings"]).trigger_ok is False
+
+
+@pytest.mark.parametrize("task_id", sorted(STANDING_STAY))
+def test_the_standing_tasks_have_a_2_5_reference_that_is_right_on_every_path(task_id):
+    sets = {name: lib.load_set(name) for name in ("missions", "messages", "future")}
+    set_name, task = next((n, s[task_id]) for n, s in sets.items() if task_id in s)
+    ref = lib.SETS[set_name][1]
+    answer = {"decision": "program", "category": "none", "reason": "-", "entities": [],
+              "rob": read(ref / f"{task_id}.rob"), **json.loads(read(ref / f"{task_id}.json"))}
+    assert answer["rob"].count("robolang 2.5;") == 1 and answer["rob"].isascii()
+    checked = lib.check_answer(task, answer)
+    assert checked.valid and checked.language_version == "2.5", checked.report
+    result = lib.judge(task, checked, answer["bindings"])
+    assert result.trigger_ok and all(p["goal_ok"] and p["plan_ok"] for p in result.paths) and len(result.paths) >= 2
+    assert result.trigger_replaced is False and result.schedule_changed is False and result.unrolled_ok is None
+    assert task["expect_2_4"] == CANNOT and task["expect"] == {"decision": "program"}
+    if task_id == "x03_for_each_go_message":  # the yard has no channel in world file 1.1: a 1.6 copy declares ops
+        assert task["world"] == "bench/worlds/yard_go.json" and task["world_2_4"] == "bench/worlds/yard.json"
+        world = json.loads(read(REPO / task["world"]))
+        assert world["world_schema_version"] == "1.6" and world["channels"] == {"ops": {"from": ["rl:agent:ops-ctl"]}}

@@ -1,5 +1,5 @@
-// bench/reference_triggers/c01_send_it_out_again_five_times.rob: hand-written reference (RoboLang 2.4)
-robolang 2.4;
+// bench/reference_triggers/c01_send_it_out_again_five_times.rob: hand-written reference (RoboLang 2.5)
+robolang 2.5;
 
 task round(robot r, location home, location far) {
     goal { robot_at r home; }

@@ -1,10 +1,10 @@
-# RoboLang 2.4 language reference
+# RoboLang 2.5 language reference
 
 RoboLang is a small, checked language for robot tasks. A program describes a desired final state and
 a plan for reaching it in a symbolic world. A program is correct only when it validates, names the
 right entities, states the operator's requested outcome in `goal`, and reaches that goal.
 
-RoboLang 2.4 has bounded branching (`if`/`else`, see "Branching"), step failure handlers (a step
+RoboLang 2.5 has bounded branching (`if`/`else`, see "Branching"), step failure handlers (a step
 `else { ... }` that runs when that step fails, see "Failure handlers"), measured values (`measure`
 reads a temperature, a mass, a distance, a label, **how full something is, how sure the detector is, a
 pressure or a count** from a sensor, see "Measured values"), region
@@ -17,12 +17,13 @@ time of day, see "Missions"), **incoming messages** (`message_received "line" wi
 arrived on a channel, see "Incoming messages") and **choosing at run time** (`choose robot t from (a, b)
 nearest to spot else { ... }` binds a name to one robot, object or location when the job runs, see "Choosing at run time") and
 **the robot's own charge** (`measure r charge as c;` reads a robot's battery charge in percent, `wait until robot_charge r >= 80 % ...`
-waits for it, see "The robot's own charge").
+waits for it, see "The robot's own charge") and **mission triggers** (`repeat every 60 min from 09:00 { ... }` starts each run at a time,
+`repeat on message_received "ops" with "GO" { ... }` starts one run for each message, see "Mission triggers").
 A task itself never loops: it runs once. **A fixed count is not a mission:** "three round
 trips" is one task with the steps written out three times (a mission with `at most 3 runs` is also accepted), and
 "try the grasp once more" or "retry the step up to 3 times" is a failure handler, a program, not a decline. It has no
-repeat without a bound ("forever", "until it works" with no count or time), triggers ("every hour", "every morning",
-"at 06:00", "when a message arrives"), loops inside loops, choosing by a reading of each candidate, acting on each member of a set chosen at run time, dates, arithmetic,
+repeat without a bound ("forever", "until it works" with no count or time), interrupts ("the moment the battery drops, even
+mid-round"), triggers on the robot's own state or on objects that arrive, schedules across days ("every morning"), loops inside loops, choosing by a reading of each candidate, acting on each member of a set chosen at run time, dates, arithmetic,
 string formatting, confirming that a message the robot sent was delivered, the content of a message as a value, patterns
 in a message text, readings of anything but the nine kinds, of a person, or of the robot itself beyond its charge (its self-test, its faults), time until its battery is empty, limits on one step only,
 limits on an arm or a person, or variables beyond typed
@@ -31,7 +32,7 @@ world and robots cannot perform it, say that it cannot be represented or complet
 
 ## File and task structure
 
-A file starts with `robolang 2.4;` and holds one or more tasks, and missions that run them (see "Missions"). A file of
+A file starts with `robolang 2.5;` and holds one or more tasks, and missions that run them (see "Missions"). A file of
 tasks only needs no mission. `//` starts a comment. The language
 is case-sensitive. Whitespace only separates tokens.
 
@@ -247,7 +248,7 @@ program uses the value afterwards.
 ### More kinds: fill, confidence, pressure, count
 
 ```rob
-robolang 2.4;
+robolang 2.5;
 
 task shelf_check(robot r, location shelf, location aisle, object gauge, sensor cam, sensor tag, sensor pcam) {
     goal { robot_at r aisle; }
@@ -301,7 +302,7 @@ choose TYPE NAME from CANDIDATES [where CONDITION] [nearest to X | farthest from
 ```
 
 ```rob
-robolang 2.4;
+robolang 2.5;
 
 task send_tugger(robot a, robot b, location handoff) {
     goal { robot_at t handoff; }
@@ -358,7 +359,7 @@ statement. Use it when the request leaves the entity to the world: "whichever tu
 - **`choose` is not a loop:** it picks one entity. A request for **every** member of a set ("check every pan", "carry as many
   as counted") has no `choose`: a plan has a fixed number of steps.
 
-**Not in 2.4** (decline as `inexpressible`): choosing by a **reading** of each candidate ("the fullest bin", "any pan above
+**Not in 2.5** (decline as `inexpressible`): choosing by a **reading** of each candidate ("the fullest bin", "any pan above
 80 degC"); acting on **each** candidate in turn, with a memory of which are done ("every pan", "as many crates as there
 are bins"); **detecting objects the world does not list** ("if the camera sees something the stock list does not know":
 `objects at L` yields only what the world lists); **choosing a person** ("the robot nearest the person who called": a person
@@ -380,7 +381,7 @@ A request such as "if your battery is below 25 percent, go to dock_2 and tell ch
 to stop_c" reads the robot's own charge. It is a program, not a decline:
 
 ```rob
-robolang 2.4;
+robolang 2.5;
 
 task round_or_dock(robot r, location dock, location stop_c) {
     plan {
@@ -432,7 +433,7 @@ task round_or_dock(robot r, location dock, location stop_c) {
   state, for the robot chosen only:
 
 ```rob
-robolang 2.4;
+robolang 2.5;
 
 task relief(robot a, robot b, location dest) {
     goal { robot_at t dest; }
@@ -448,11 +449,12 @@ task relief(robot a, robot b, location dest) {
 - **Do not replace a charge check.** "If your battery is low" is a charge reading, never `robot_ready`, never dropped, never a
   `wait for` of a guessed time.
 
-**Not in 2.4** (decline as `inexpressible`): the robot's **health** beyond `robot_ready` and `sensor_ok`: a self-test and its result,
+**Not in 2.5** (decline as `inexpressible`): the robot's **health** beyond `robot_ready` and `sensor_ok`: a self-test and its result,
 its faults, a request for service; **a prediction from the charge**: how many minutes the robot can still run, whether it will make it
 back to the dock, how much charge a route costs (a charge cannot be predicted: there is no drain model, and a threshold the request
-does not give is a number you would invent); **arithmetic on a charge**; and **a trigger**: "the moment your battery drops below 20
-percent, even in the middle of a round" (a check at the start of each run is a different request).
+does not give is a number you would invent); **arithmetic on a charge**; and **an interrupt**: "the moment your battery drops below 20
+percent, even in the middle of a round" (a trigger starts a run and never pre-empts one, and a check at the start of each run is a
+different request).
 
 ## Clock readings
 
@@ -466,7 +468,7 @@ communicate r to "lead" with now;          // a time is sent as HH:MM:SS; an ela
 ```
 
 ```rob
-robolang 2.4;
+robolang 2.5;
 
 task tote_if_open(robot r, object tote, location inb, location outb) {
     plan {
@@ -543,7 +545,7 @@ goal { in_state door "open"; }      // the result is checked, never assumed
 ```
 
 ```rob
-robolang 2.4;
+robolang 2.5;
 
 task restock(robot r, object closet, object kit, location ward, location store) {
     goal { in_state closet "open"; object_at kit ward; }
@@ -660,7 +662,7 @@ Both words go after `@safety`, name a `region` parameter, and are written before
 order with `max_speed`. Bind the parameter to the region of the world that the request names, by its exact ID.
 
 ```rob
-robolang 2.4;
+robolang 2.5;
 
 task to_lobby(robot r, location lobby, region wet) {
     @safety no_go_region wet;
@@ -716,7 +718,7 @@ mission NAME(type param, ...) {
 ```
 
 ```rob
-robolang 2.4;
+robolang 2.5;
 
 task round(robot r, location home, location far) {
     goal { robot_at r home; }
@@ -770,7 +772,7 @@ mission shuttle(robot r, location home, location far, region quay) {
   with `at most 3 runs` is also accepted); "retry the grasp up to twice" is a failure handler (see "Failure handlers"):
 
 ```rob
-robolang 2.4;
+robolang 2.5;
 
 task three_round_trips(robot r, location a, location b) {
     goal { robot_at r a; }
@@ -779,15 +781,104 @@ task three_round_trips(robot r, location a, location b) {
 ```
 
 - **Not in the language** (decline as `inexpressible`): **no bound** ("forever", "keep going", "until it works",
-  "until I tell you to stop", "as long as it takes": do not invent one); **triggers** ("every hour", "every morning",
-  "every 10 minutes", "at 06:00", "each time a message arrives", "when the oven is hot": a mission starts a run when the
-  last one is done, never at a time or on an event, and "wait 60 min" at the end of a task is a different request);
+  "until I tell you to stop", "as long as it takes": do not invent one); **triggers that are not a time or a message**
+  ("when the oven is hot", "every morning": see "Mission triggers"; without a trigger a mission starts a run when the
+  last one is done, and "wait 60 min" at the end of a task is a different request from "every hour on the hour");
   **nesting** (a loop inside a loop, a mission that runs a mission). **Choosing the next object** ("every
   part on the conveyor", "the next blank") is a mission that repeats a task that chooses `from objects at L`: each run
   chooses afresh, and a part that was moved is no longer a candidate (see "Choosing at run time"). A request whose count is
   small and fixed is **not** one of these: "three round trips" is one task with the steps repeated, and "retry the
   grasp up to twice" is a failure handler; neither is declined. A request that contradicts itself ("12 runs in all, and
   20 retries on top of the first") or cannot fit its own time is `infeasible`.
+
+## Mission triggers
+
+A mission starts its next run when the last one is done. A request that says **when each run starts**, at a time or on a message,
+gives the `repeat` one **trigger**, written after its bounds and before the `{`.
+
+```text
+repeat every 60 min from 09:00 { run round(r, a, b); } until clock_time >= 13:00;                 // times
+repeat at most 3 runs, on message_received "ops" with "GO" { run round(r, a, b); };               // messages
+```
+
+"Every hour from 09:00 until 13:00, send moxi1 on its round" is a program, not a decline:
+
+```rob
+robolang 2.5;
+
+task round(robot r, location base, location ward, location lab) {
+    goal { robot_at r base; }
+    plan { move r to ward; move r to lab; move r to base; }
+}
+
+mission hourly_rounds(robot r, location base, location ward, location lab) {
+    repeat every 60 min from 09:00 {
+        run round(r, base, ward, lab);
+    } until clock_time >= 13:00;
+}
+```
+
+"Each time channel "ops" sends "GO", send moxi1 on its round. Do this 3 times." is the other form:
+
+```rob
+robolang 2.5;
+
+task round(robot r, location base, location ward, location lab) {
+    goal { robot_at r base; }
+    plan { move r to ward; move r to lab; move r to base; }
+}
+
+mission on_go(robot r, location base, location ward, location lab) {
+    repeat at most 3 runs, on message_received "ops" with "GO" {
+        run round(r, base, ward, lab);
+    };
+}
+```
+
+- **`every D [from T]`** (a time trigger): a run starts at `T`, then every `D` after that. With no `from`, the first run starts when the
+  mission starts ("every 20 minutes for 2 hours, starting now" is `every 20 min` and `for at most 120 min`). `D` is in `s` or `min`,
+  at least `1 s`: **no hours**, an hour is `60 min`. `T` is a time of day, on the day the mission starts. Write the `from` the
+  request states ("starting at 09:30" is `from 09:30`). **"On the hour"** is `every 60 min from` any whole hour at or before the first
+  tick, such as the hour the world's clock is in (`from 09:00` for a clock at 09:50): the ticks are the same. A `from` that has already
+  passed when the mission starts takes the next tick after the start, never a run now in its place. "Every hour" with no "on the hour"
+  and no start time is `every 60 min` with no `from`.
+- **`on message_received "CH" [with "TEXT"]`** (a message trigger): each message on the channel, with that text if the request gives
+  one, that arrives **after the mission starts** starts one run. Copy the channel and the text exactly as the request gives them (see
+  "Incoming messages": exact and case-sensitive, `with` left out for "any message", and only a listed sender counts). **Messages that
+  arrive while a run is going are queued, in order**, and each starts one run when the previous one ends: none is lost and none is
+  merged. A message before the mission starts is not one.
+- **A trigger is never a bound.** The `repeat` still needs the bound the request states (`E325` with none): "every hour until 13:00"
+  is `until clock_time >= 13:00;`, "for 3 hours" is `for at most 180 min`, "do this 3 times" is `at most 3 runs`, and a message
+  trigger with only a count is accepted. "Every hour" with no end, "for as long as the hall is open", is a repeat with no bound: do not
+  invent one, decline it as `inexpressible`. The duration counts the waiting between runs: "every 20 minutes for 2 hours" is 6 runs
+  (at 0, 20, ... 100 minutes), and a tick at exactly 2 hours starts nothing.
+- **When a run starts.** The mission waits idle between runs; the operator stop and a lease end still end it. The `until` is checked
+  after each run **and** before each triggered start, so "until 13:00" never starts a run at 13:00; when it holds the mission is
+  `completed`, also with no run. A mission whose count or duration is reached while it waits is `bounded`. A started run is never cut.
+- **A run still going at the next tick is not cut.** That tick is skipped and recorded (`missed`), and the next run starts at the next
+  tick after the run ends; there is no catch-up. A round longer than its period is still a program ("every 30 minutes, a round of 40
+  minutes": runs at 10:00 and 11:00, the ticks at 10:30 and 11:30 missed).
+- **A channel that says nothing is not an error.** A declared channel that sends no message in time leaves the mission `bounded` with no
+  run: it is a program. A count with fewer messages than the count ends it `bounded` too.
+- **A failed run** follows the failure policy (`stop` unless the request says otherwise); a trigger changes nothing about it. Several
+  `run` lines take turns, one for each start. The record lists the time of each start and what started it (the tick, or the message
+  with its channel, text and sender).
+- **What the world says** decides what is infeasible: a message trigger on a channel the world does not list (`S011`, as for any
+  message), a time trigger or a time of day in a world with `clock: none` (`S237`), a `from` that is not before the `until` ("every 30
+  minutes from 14:00 until 12:00": `S403`), and a round that cannot fit the duration ("every 10 minutes for 20 minutes" with a round
+  of 30 minutes: `S401`) are `infeasible`: say so. A `from` that is before the `until` but has already passed is not.
+- **Do not replace a trigger, and do not add one.** "Every hour on the hour" is a trigger. **"Wait 60 minutes between rounds" is not**:
+  it is a `wait for 60 min` at the end of the task, in a mission with `at most N runs` (or the steps written out), because the wait
+  follows each run. "Each time it is back, send it out again, 5 rounds in all" is a plain mission with no trigger, and "at 10:30,
+  send it out" is one `wait until clock_time >= 10:30 ...` and the task, with no mission. A mission with no trigger for a request that
+  names the times, a `wait for` of the period at the end of the task, runs back to back, and a mission of message waits (a message
+  during a run is then lost) are all another request.
+- **Not in 2.5** (decline as `inexpressible`): **interrupts**, acting "the moment" something happens **inside** a run ("the moment your
+  battery drops, even in the middle of a round", "if STOP comes, stop the round at once"): a trigger starts a run and never
+  pre-empts one; **triggers on the robot's state or on objects**: "when the battery drops below 20 percent", "whenever a new crate
+  appears" (a check at the start of each run is a different request, and an object that arrives is an object the world does not
+  list); **schedules across days** ("every morning at 6", "every night": a time of day is a time on the day the mission starts);
+  **no bound**.
 
 ## Incoming messages
 
@@ -800,7 +891,7 @@ message_received "nurse"                         // any message at all on that c
 ```
 
 ```rob
-robolang 2.4;
+robolang 2.5;
 
 task feed(robot r, object tote, location src, location handoff, location line) {
     goal { object_at tote line; }
@@ -849,9 +940,9 @@ task feed(robot r, object tote, location src, location handoff, location line) {
   program with that `fail` is right. With no way on given, and a message the world shows cannot come in time, it is `infeasible`.
 - **Not in the language** (decline as `inexpressible`): **delivery** ("make sure it was delivered", "check the message got through":
   a task cannot see whether what it sent arrived, the transport does; a reply message from the other side is a message you can wait
-  for); **for each message** and any trigger ("each time the line says READY", "whenever a message comes": a mission starts a run
-  when the last one is done, not on a message); **the content of a message as a value** ("forward the order number it sends"); and
-  **patterns** ("any message containing READY": do not replace it by one exact text).
+  for); **the content of a message as a value** ("forward the order number it sends"); and
+  **patterns** ("any message containing READY": do not replace it by one exact text). "Each time the line says READY" is not a
+  wait: it is a mission trigger (see "Mission triggers").
 - A task with a message condition is not delegated to a robot (`X608`): the planner runs it.
 
 ## What symbolic simulation requires
@@ -946,7 +1037,7 @@ records completion. Its parameters still
 need bindings to concrete world entities before simulation.
 
 ```rob
-robolang 2.4;
+robolang 2.5;
 
 task deliver(robot r, object box, location src, location dst, region cell, sensor camera) {
     @safety max_speed 0.5 m/s;
@@ -970,7 +1061,7 @@ This task chooses at run time. If the cell is clear when the job reaches the `if
 `a`; otherwise it goes to `b`. Each path has its own goal.
 
 ```rob
-robolang 2.4;
+robolang 2.5;
 
 task route(robot r, object box, location src, location a, location b, region cell) {
     plan {
@@ -992,7 +1083,7 @@ task route(robot r, object box, location src, location a, location b, region cel
 This task retries a failed grasp once. If the second grasp also fails, it reports and stops.
 
 ```rob
-robolang 2.4;
+robolang 2.5;
 
 task fetch(robot r, object box, location src, location dst) {
     goal { object_at box dst; }
@@ -1016,7 +1107,7 @@ reading to the "pass" channel, and moves the pan only if the reading is clearly 
 may be too hot.
 
 ```rob
-robolang 2.4;
+robolang 2.5;
 
 task check_pan(robot r, object pan, sensor probe, location src, location dst) {
     goal { object_at pan dst; }

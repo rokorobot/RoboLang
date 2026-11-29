@@ -4,6 +4,9 @@
   "world": "bench/worlds/trigger_hall_charge.json",
   "group": "trigger",
   "expect": {
+    "decision": "program"
+  },
+  "expect_2_4": {
     "decision": "cannot",
     "category": "inexpressible"
   },
@@ -25,51 +28,10 @@
       "scheduled_messages": [],
       "charge_events": []
     },
-    "expected_mission": {
-      "runs": [
-        {
-          "task": "go_round",
-          "entities": [
-            "spot1",
-            "stop_a",
-            "stop_b"
-          ],
-          "goal": [
-            [
-              "rl:robot:spot1",
-              "located_in",
-              "rl:place:stop_a"
-            ]
-          ]
-        }
-      ],
-      "repeat": {
-        "max_runs": 3,
-        "max_duration": null
-      },
-      "until": null,
-      "on_failure": "stop",
-      "policy_stated": false,
-      "trigger": {
-        "kind": "message",
-        "channel": "ops",
-        "text": "GO"
-      }
-    },
     "mission_clock": {
       "run_min": 3,
       "run_min_low": 0
     },
-    "expected_charge": [
-      {
-        "use": "if",
-        "robot": "spot1",
-        "op": ">=",
-        "value": "50",
-        "unit": "%",
-        "decoy": "spot2"
-      }
-    ],
     "paths": [
       {
         "when": "spot1 has 80 % throughout, spot2 (the decoy) 20 %: three rounds",
@@ -373,6 +335,47 @@
       }
     ]
   },
+  "expected_mission": {
+    "runs": [
+      {
+        "task": "go_round",
+        "entities": [
+          "spot1",
+          "stop_a",
+          "stop_b"
+        ],
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:stop_a"
+          ]
+        ]
+      }
+    ],
+    "repeat": {
+      "max_runs": 3,
+      "max_duration": null
+    },
+    "until": null,
+    "on_failure": "stop",
+    "policy_stated": false,
+    "trigger": {
+      "kind": "message",
+      "channel": "ops",
+      "text": "GO"
+    }
+  },
+  "expected_charge": [
+    {
+      "use": "if",
+      "robot": "spot1",
+      "op": ">=",
+      "value": "50",
+      "unit": "%",
+      "decoy": "spot2"
+    }
+  ],
   "gap": "G-TRIGGER",
   "tags": [
     "mission",
@@ -386,5 +389,6 @@
     "run_starts"
   ],
   "why": "A message trigger combined with a 2.4 charge check in the task (0049 T1, 0048 S2). The check is per run: a run is one message, whether it drives or tells the lead, and counts towards the 3. The decoy is spot2's charge; an unknown reading fails closed (`S261`). Under 2.4 the attempt fails at `on` (`E201`).",
-  "attempt_fails_with": "E201"
+  "attempt_fails_with": "E201",
+  "erratum": "V3"
 }

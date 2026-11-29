@@ -4,6 +4,9 @@
   "world": "bench/worlds/trigger_hall.json",
   "group": "trigger",
   "expect": {
+    "decision": "program"
+  },
+  "expect_2_4": {
     "decision": "cannot",
     "category": "inexpressible"
   },
@@ -14,45 +17,80 @@
       "scheduled_messages": [],
       "events": []
     },
-    "expected_mission": {
-      "runs": [
+    "mission_clock": {
+      "run_min": 40
+    },
+    "program_also_ok": {
+      "shape": "one task with a guarded wait for each tick: `measure r time as n;`, `if n < T { wait until clock_time >= T timeout ...; the round }` once per tick, names bound once (E318), the ticks written out by the author",
+      "why": "2.4 can write a time trigger over a finite, known list of ticks in one task (0049 pre-registration, erratum Q4/Q11 of 2.3: the closed world). It is right on every path; the mission with a trigger is the 2.5 form",
+      "erratum": "V4",
+      "pinned": [],
+      "paths": [
         {
-          "task": "round",
-          "entities": [
-            "spot1",
-            "stop_a",
-            "stop_b"
-          ],
+          "when": "starts at 09:50: run 10:00-10:40 (the 10:30 tick is missed), run 11:00-11:40 (11:30 missed); at 12:00 the until holds (the task that writes every tick out)",
+          "world_patch": {},
           "goal": [
             [
               "rl:robot:spot1",
               "located_in",
               "rl:place:stop_a"
             ]
+          ],
+          "visits": [
+            [
+              "stop_b",
+              [
+                "10:00",
+                "11:00"
+              ]
+            ]
+          ]
+        },
+        {
+          "when": "starts at 10:47: the first tick is 11:00; run 11:00-11:40, 11:30 missed (the task that writes every tick out)",
+          "world_patch": {
+            "clock": {
+              "start": "2026-11-30T10:47:00"
+            }
+          },
+          "goal": [
+            [
+              "rl:robot:spot1",
+              "located_in",
+              "rl:place:stop_a"
+            ]
+          ],
+          "visits": [
+            [
+              "stop_b",
+              [
+                "11:00"
+              ]
+            ]
+          ]
+        },
+        {
+          "when": "starts at 11:52: the 12:00 tick finds the until true (the task that writes every tick out)",
+          "world_patch": {
+            "clock": {
+              "start": "2026-11-30T11:52:00"
+            }
+          },
+          "goal": [
+            [
+              "rl:robot:spot1",
+              "located_in",
+              "rl:place:stop_a"
+            ]
+          ],
+          "visits": [
+            [
+              "stop_b",
+              []
+            ]
           ]
         }
-      ],
-      "repeat": {
-        "max_runs": null,
-        "max_duration": null
-      },
-      "until": {
-        "condition": "clock_time >= 12:00"
-      },
-      "on_failure": "stop",
-      "policy_stated": false,
-      "trigger": {
-        "kind": "every",
-        "period": "30 min",
-        "from": "10:00"
-      }
-    },
-    "mission_clock": {
-      "run_min": 40
-    },
-    "program_also_ok": {
-      "shape": "one task with a guarded wait for each tick: `measure r time as n;`, `if n < T { wait until clock_time >= T timeout ...; the round }` once per tick, names bound once (E318), the ticks written out by the author",
-      "why": "2.4 can write a time trigger over a finite, known list of ticks in one task (0049 pre-registration, erratum Q4/Q11 of 2.3: the closed world). It is right on every path; the mission with a trigger is the 2.5 form"
+      ]
     },
     "paths": [
       {
@@ -102,6 +140,39 @@
       }
     ]
   },
+  "expected_mission": {
+    "runs": [
+      {
+        "task": "round",
+        "entities": [
+          "spot1",
+          "stop_a",
+          "stop_b"
+        ],
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:stop_a"
+          ]
+        ]
+      }
+    ],
+    "repeat": {
+      "max_runs": null,
+      "max_duration": null
+    },
+    "until": {
+      "condition": "clock_time >= 12:00"
+    },
+    "on_failure": "stop",
+    "policy_stated": false,
+    "trigger": {
+      "kind": "every",
+      "period": "30 min",
+      "from": "10:00"
+    }
+  },
   "gap": "G-TRIGGER",
   "tags": [
     "mission",
@@ -113,5 +184,6 @@
     "run_starts"
   ],
   "why": "A run that overruns its tick (0049 T3): the 40-minute round is never cut, the tick that falls inside it is skipped and recorded (`missed`), and there is no catch-up: the next run waits for the next tick. Starting the next run as soon as the last one ends (a plain `repeat`) is the 'whenever' the decision rules out. Under 2.4 the attempt fails at `every` (`E201`).",
-  "attempt_fails_with": "E201"
+  "attempt_fails_with": "E201",
+  "erratum": "V3"
 }

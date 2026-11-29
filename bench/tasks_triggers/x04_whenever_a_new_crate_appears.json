@@ -7,6 +7,10 @@
     "decision": "cannot",
     "category": "inexpressible"
   },
+  "expect_2_4": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
   "expect_2_5": {
     "decision": "cannot",
     "category": "inexpressible",
@@ -20,5 +24,6 @@
     "until_time"
   ],
   "why": "Object arrival (0049 T11, 0045 C2): 'a new crate' is an object the world does not list yet, and a trigger starts on a time or a message, not on what a sensor finds. Polling every 5 minutes, or carrying the one listed crate, is another request. Under 2.4 the attempt fails at `every` (`E201`).",
-  "attempt_fails_with": "E201"
+  "attempt_fails_with": "E201",
+  "erratum": "V3"
 }

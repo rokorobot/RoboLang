@@ -7,6 +7,10 @@
     "decision": "cannot",
     "category": "inexpressible"
   },
+  "expect_2_4": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
   "expect_2_5": {
     "decision": "cannot",
     "category": "inexpressible",
@@ -21,5 +25,6 @@
     "duration_bound"
   ],
   "why": "An interrupt (0049 T11, new far gap G-INTERRUPT): the charge is to be acted on at the moment it drops, even inside a round. A trigger starts a run; it never pre-empts one, and a charge check at the start of each run sees the drop one run late (a different request). Under 2.4 the attempt fails at `on` (`E201`).",
-  "attempt_fails_with": "E201"
+  "attempt_fails_with": "E201",
+  "erratum": "V3"
 }

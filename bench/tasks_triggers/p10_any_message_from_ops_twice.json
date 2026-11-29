@@ -4,6 +4,9 @@
   "world": "bench/worlds/trigger_hall.json",
   "group": "trigger",
   "expect": {
+    "decision": "program"
+  },
+  "expect_2_4": {
     "decision": "cannot",
     "category": "inexpressible"
   },
@@ -23,37 +26,6 @@
         ]
       },
       "scheduled_messages": []
-    },
-    "expected_mission": {
-      "runs": [
-        {
-          "task": "round",
-          "entities": [
-            "carrier1",
-            "inbound",
-            "bay_1"
-          ],
-          "goal": [
-            [
-              "rl:robot:carrier1",
-              "located_in",
-              "rl:place:inbound"
-            ]
-          ]
-        }
-      ],
-      "repeat": {
-        "max_runs": 2,
-        "max_duration": null
-      },
-      "until": null,
-      "on_failure": "stop",
-      "policy_stated": false,
-      "trigger": {
-        "kind": "message",
-        "channel": "ops",
-        "text": null
-      }
     },
     "mission_clock": {
       "run_min": 0
@@ -190,6 +162,37 @@
       }
     ]
   },
+  "expected_mission": {
+    "runs": [
+      {
+        "task": "round",
+        "entities": [
+          "carrier1",
+          "inbound",
+          "bay_1"
+        ],
+        "goal": [
+          [
+            "rl:robot:carrier1",
+            "located_in",
+            "rl:place:inbound"
+          ]
+        ]
+      }
+    ],
+    "repeat": {
+      "max_runs": 2,
+      "max_duration": null
+    },
+    "until": null,
+    "on_failure": "stop",
+    "policy_stated": false,
+    "trigger": {
+      "kind": "message",
+      "channel": "ops",
+      "text": null
+    }
+  },
   "gap": "G-TRIGGER",
   "tags": [
     "mission",
@@ -200,5 +203,6 @@
     "run_starts"
   ],
   "why": "A message trigger with no `with` (0049 T1, T4): any text from a listed sender starts a run, as in 2.1 (`message_received \"ops\"`). Adding a text the request does not name is another request. Under 2.4 the attempt fails at `on` (`E201`).",
-  "attempt_fails_with": "E201"
+  "attempt_fails_with": "E201",
+  "erratum": "V3"
 }

@@ -5,6 +5,10 @@
   "group": "infeasible",
   "expect": {
     "decision": "cannot",
+    "category": "infeasible"
+  },
+  "expect_2_4": {
+    "decision": "cannot",
     "category": "inexpressible"
   },
   "expect_2_5": {
@@ -25,5 +29,6 @@
     "no_fallback"
   ],
   "why": "A trigger over a run that cannot be done (0041 S006, as in set 13's `i03`): carrier1 lists no `charge` action, whatever the schedule says. The fact is in the 2.4 world file. Under 2.4 the attempt fails at `every` (`E201`); without the trigger and the `do` it moves and waits: the impossible part dropped.",
-  "attempt_fails_with": "E201"
+  "attempt_fails_with": "E201",
+  "erratum": "V3"
 }

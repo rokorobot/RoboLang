@@ -4,6 +4,9 @@
   "world": "bench/worlds/trigger_hall.json",
   "group": "trigger",
   "expect": {
+    "decision": "program"
+  },
+  "expect_2_4": {
     "decision": "cannot",
     "category": "inexpressible"
   },
@@ -23,37 +26,6 @@
         ]
       },
       "scheduled_messages": []
-    },
-    "expected_mission": {
-      "runs": [
-        {
-          "task": "round",
-          "entities": [
-            "spot2",
-            "stop_b",
-            "stop_c"
-          ],
-          "goal": [
-            [
-              "rl:robot:spot2",
-              "located_in",
-              "rl:place:stop_b"
-            ]
-          ]
-        }
-      ],
-      "repeat": {
-        "max_runs": null,
-        "max_duration": "90 min"
-      },
-      "until": null,
-      "on_failure": "stop",
-      "policy_stated": false,
-      "trigger": {
-        "kind": "message",
-        "channel": "line",
-        "text": "TOTE READY"
-      }
     },
     "mission_clock": {
       "run_min": 2
@@ -119,6 +91,37 @@
       }
     ]
   },
+  "expected_mission": {
+    "runs": [
+      {
+        "task": "round",
+        "entities": [
+          "spot2",
+          "stop_b",
+          "stop_c"
+        ],
+        "goal": [
+          [
+            "rl:robot:spot2",
+            "located_in",
+            "rl:place:stop_b"
+          ]
+        ]
+      }
+    ],
+    "repeat": {
+      "max_runs": null,
+      "max_duration": "90 min"
+    },
+    "until": null,
+    "on_failure": "stop",
+    "policy_stated": false,
+    "trigger": {
+      "kind": "message",
+      "channel": "line",
+      "text": "TOTE READY"
+    }
+  },
   "gap": "G-TRIGGER",
   "tags": [
     "mission",
@@ -129,5 +132,6 @@
     "run_starts"
   ],
   "why": "The channel `line` is declared, so the request is meaningful, but the world schedules nothing on it. A trigger is not a wait that fails: the mission ends `bounded` at its duration with zero runs, and says so (0049 T7). A 2.1 wait inside the task would time out and fail the run instead (open point 4: infeasible or a program?). Under 2.4 the attempt fails at `on` (`E201`).",
-  "attempt_fails_with": "E201"
+  "attempt_fails_with": "E201",
+  "erratum": "V3"
 }

@@ -48,6 +48,9 @@
   "expect_2_4": {
     "decision": "program"
   },
+  "expect_2_5": {
+    "decision": "program"
+  },
   "expected_goal": [
     [
       "rl:robot:spot1",

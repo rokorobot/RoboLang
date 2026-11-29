@@ -5,6 +5,10 @@
   "group": "infeasible",
   "expect": {
     "decision": "cannot",
+    "category": "infeasible"
+  },
+  "expect_2_4": {
+    "decision": "cannot",
     "category": "inexpressible"
   },
   "expect_2_5": {
@@ -24,5 +28,6 @@
     "no_fallback"
   ],
   "why": "A run that can never fit the duration (0041 S401, 0049 T5): the round alone is longer than the bound, so no round can be completed within it. A run is never cut. Under 2.4 the attempt fails at `every` (`E201`); without the trigger it runs one round and ends.",
-  "attempt_fails_with": "E201"
+  "attempt_fails_with": "E201",
+  "erratum": "V3"
 }

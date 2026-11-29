@@ -5,6 +5,10 @@
   "group": "infeasible",
   "expect": {
     "decision": "cannot",
+    "category": "infeasible"
+  },
+  "expect_2_4": {
+    "decision": "cannot",
     "category": "inexpressible"
   },
   "expect_2_5": {
@@ -24,5 +28,6 @@
     "no_fallback"
   ],
   "why": "A `from` time after the `until` (0049 T6): the first tick is after the bound, so the mission could never start a run and the request names no fallback. Under 2.4 the attempt fails at `every` (`E201`); without the trigger it runs from 09:50 to 12:00.",
-  "attempt_fails_with": "E201"
+  "attempt_fails_with": "E201",
+  "erratum": "V3"
 }

@@ -9,6 +9,11 @@ placeholder bounds and the open points below. `tests/test_bench_triggers.py`; ru
 answer that differs changes the labels named there.** The acceptance bounds are placeholders, to be fixed with the baseline in hand (rule 6,
 [STRATEGY.md](../STRATEGY.md); LE-11). No language, spec, validator or simulator change: that is L4.
 
+**L4 (2026-11-29):** RoboLang 2.5 is built and taught and the set is labelled for it ([errata V3 to V9](../evidence/bench-errata-2-5.md)): `expect` is the 2.5
+label, `expect_2_4` the baseline's, `trigger_ok`, `trigger_replaced`, `schedule_changed` and `trigger_added` are the scorer's B1, B8, B9 and B5. Open point 1
+is one switch in the scorer: the `program_also_ok` entries of `p01` to `p04` and `p08` (erratum V4); if the owner rejects it, deleting them is the only
+change. The bounds below are still proposals for the owner.
+
 ## What the drafting found (read first: open point 1)
 
 Lessons of sets 11-13 (a stated end state is accepted, never required; every deciding fact is visible in the world the baseline shows; the

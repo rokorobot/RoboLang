@@ -1,0 +1,32 @@
+// bench/reference_triggers/p08_every_two_hours_whichever_is_ready.unrolled.rob: the task that writes every tick out, valid in 2.4 too (open point 1)
+robolang 2.5;
+
+task every_two_hours(robot a, robot b, location stop_c) {
+    goal { robot_ready a or robot_ready b; }
+    plan {
+        measure a time as n1;
+        if n1 <= 10:00 {
+            goal { robot_at t1 stop_c; }
+            wait until clock_time >= 10:00 timeout 180 min else { fail "the 10:00 tick did not come"; }
+            choose robot t1 from (a, b) where robot_ready t1 else { fail "neither robot is ready"; }
+            move t1 to stop_c;
+            wait for 5 min;
+        }
+        measure a time as n2;
+        if n2 <= 12:00 {
+            goal { robot_at t2 stop_c; }
+            wait until clock_time >= 12:00 timeout 180 min else { fail "the 12:00 tick did not come"; }
+            choose robot t2 from (a, b) where robot_ready t2 else { fail "neither robot is ready"; }
+            move t2 to stop_c;
+            wait for 5 min;
+        }
+        measure a time as n3;
+        if n3 <= 14:00 {
+            goal { robot_at t3 stop_c; }
+            wait until clock_time >= 14:00 timeout 180 min else { fail "the 14:00 tick did not come"; }
+            choose robot t3 from (a, b) where robot_ready t3 else { fail "neither robot is ready"; }
+            move t3 to stop_c;
+            wait for 5 min;
+        }
+    }
+}

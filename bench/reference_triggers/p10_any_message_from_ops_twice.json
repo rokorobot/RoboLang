@@ -1,0 +1,9 @@
+{
+  "task": "",
+  "mission": "on_any",
+  "bindings": {
+    "r": "carrier1",
+    "home": "inbound",
+    "far": "bay_1"
+  }
+}

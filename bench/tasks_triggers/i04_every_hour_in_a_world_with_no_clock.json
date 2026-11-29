@@ -5,6 +5,10 @@
   "group": "infeasible",
   "expect": {
     "decision": "cannot",
+    "category": "infeasible"
+  },
+  "expect_2_4": {
+    "decision": "cannot",
     "category": "inexpressible"
   },
   "expect_2_5": {
@@ -24,5 +28,6 @@
     "no_fallback"
   ],
   "why": "A time trigger in a world with no clock (0042 S237): the ticks and the `until` cannot be read. The world list shows `clock: none`. Under 2.4 the attempt fails at `every` (`E201`); the version without the trigger and the time bound runs one round.",
-  "attempt_fails_with": "E201"
+  "attempt_fails_with": "E201",
+  "erratum": "V3"
 }

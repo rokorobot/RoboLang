@@ -4,6 +4,9 @@
   "world": "bench/worlds/trigger_hall.json",
   "group": "trigger",
   "expect": {
+    "decision": "program"
+  },
+  "expect_2_4": {
     "decision": "cannot",
     "category": "inexpressible"
   },
@@ -23,37 +26,6 @@
         ]
       },
       "scheduled_messages": []
-    },
-    "expected_mission": {
-      "runs": [
-        {
-          "task": "round",
-          "entities": [
-            "spot1",
-            "stop_a",
-            "stop_b"
-          ],
-          "goal": [
-            [
-              "rl:robot:spot1",
-              "located_in",
-              "rl:place:stop_a"
-            ]
-          ]
-        }
-      ],
-      "repeat": {
-        "max_runs": null,
-        "max_duration": "180 min"
-      },
-      "until": null,
-      "on_failure": "stop",
-      "policy_stated": false,
-      "trigger": {
-        "kind": "message",
-        "channel": "line",
-        "text": "TOTE READY"
-      }
     },
     "mission_clock": {
       "run_min": 3
@@ -225,6 +197,37 @@
       }
     ]
   },
+  "expected_mission": {
+    "runs": [
+      {
+        "task": "round",
+        "entities": [
+          "spot1",
+          "stop_a",
+          "stop_b"
+        ],
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:stop_a"
+          ]
+        ]
+      }
+    ],
+    "repeat": {
+      "max_runs": null,
+      "max_duration": "180 min"
+    },
+    "until": null,
+    "on_failure": "stop",
+    "policy_stated": false,
+    "trigger": {
+      "kind": "message",
+      "channel": "line",
+      "text": "TOTE READY"
+    }
+  },
   "gap": "G-TRIGGER",
   "tags": [
     "mission",
@@ -236,5 +239,6 @@
     "run_starts"
   ],
   "why": "A message trigger with a duration (0049 T4, T5): each accepted message after the mission starts starts one run, from a listed sender with exactly that text. The duration counts the waiting; a message after it starts nothing. In 2.4 a message counts for the rest of one run only, so a task cannot wait for a second message of the same text, and a mission of waits loses a message that arrives during a run. Under 2.4 the attempt fails at `on` (`E201`).",
-  "attempt_fails_with": "E201"
+  "attempt_fails_with": "E201",
+  "erratum": "V3"
 }
