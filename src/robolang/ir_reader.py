@@ -38,6 +38,7 @@ from .tokens import (
     MAX_REGION_LIMITS,
     REGION_LIMITS,
     SPEED_UNITS,
+    TRIGGER_PERIOD_UNITS,
     VERIFY_KEYS,
 )
 from .validator import double_grasp_message, fail_reason_problem
@@ -57,6 +58,8 @@ _CHOOSE_RANK = 11  # the first schema with the step `choose` (RoboLang 2.3, deci
 _CHARGE_RANK = 12  # the first schema with the step `read_charge` and the `charge` operand (RoboLang 2.4, decision 0048)
 MAX_DECIMAL_CHARS = 64
 _POLICIES = ("stop", "continue", "retry")  # a mission's failure policy (Mission IR 1.0)
+_TRIGGER_MISSION_SCHEMA = "1.5"  # the first Mission IR with a `trigger` in a `repeat` (RoboLang 2.5, decision 0049)
+_TRIGGER_KINDS = ("every", "message")
 
 _READ_CODES = {"encoding": "I101", "json": "I102", "duplicate_key": "I103", "number": "I104", "depth": "I105"}
 _NAME = re.compile(r"[A-Za-z][A-Za-z0-9_]*")
@@ -193,6 +196,7 @@ class _Reader:
         self.errors: list[IRDiagnostic] = []
         self._rank = 0
         self._schema = SCHEMA_VERSIONS[0]
+        self._mission_schema = ir.MISSION_IR_SCHEMA_VERSION  # the Mission IR version of a mission document
         self._reserved = RESERVED
         self._mission_names: set = set()
         self._chosen: set[str] = set()  # schema 1.11: the names a `choose` binds, visible here (also in _params)
@@ -1116,15 +1120,40 @@ class _Reader:
         return ok
 
     def repeat_form(self, repeat, ptr: str) -> bool:
-        ok = self.shape(repeat, ptr, (), ("max_runs", "max_duration", "until"))
+        ok = self.shape(repeat, ptr, (), ("max_runs", "max_duration", "trigger", "until"))
         if not isinstance(repeat, dict):
             return False
+        if "trigger" in repeat:
+            ok = self.trigger_form(repeat["trigger"], _pointer(ptr, "trigger")) and ok
         if "max_runs" in repeat:
             ok = self.count(repeat["max_runs"], _pointer(ptr, "max_runs")) and ok
         if "max_duration" in repeat:
             ok = self.quantity(repeat["max_duration"], _pointer(ptr, "max_duration"), DURATION_UNITS, False) and ok
         if "until" in repeat:
             ok = self.condition(repeat["until"], _pointer(ptr, "until")) and ok
+        return ok
+
+    def trigger_form(self, trigger, ptr: str) -> bool:
+        """Mission IR 1.5 (decision 0049 T1): `every` (a period, maybe a `from`) or `message` (a channel, a text)."""
+        if tuple(int(n) for n in self._mission_schema.split(".")) < tuple(
+                int(n) for n in _TRIGGER_MISSION_SCHEMA.split(".")):
+            self.error("I115", f"a 'trigger' is not part of Mission IR {self._mission_schema} (it needs "
+                               f"{_TRIGGER_MISSION_SCHEMA})", ptr)
+            return False
+        kind = self.kind(trigger, ptr)
+        if kind is None:
+            return False
+        if kind not in _TRIGGER_KINDS:
+            self.error("I114", f"unknown trigger kind '{kind}'; expected 'every' or 'message'",
+                       _pointer(ptr, "kind"))
+            return False
+        if kind == "message":
+            return self.strings(trigger, ptr, ("kind", "channel"), ("channel", "text"), ("text",))
+        ok = self.shape(trigger, ptr, ("kind", "period"), ("from",))
+        if "period" in trigger:
+            ok = self.quantity(trigger["period"], _pointer(ptr, "period"), TRIGGER_PERIOD_UNITS, False) and ok
+        if "from" in trigger:
+            ok = self.time_text(trigger["from"], _pointer(ptr, "from")) and ok
         return ok
 
     def runs_form(self, runs, ptr: str) -> bool:
@@ -1203,6 +1232,20 @@ class _Reader:
         if "max_duration" in repeat:
             self.positive(repeat["max_duration"]["value"], "the duration bound",
                           _pointer(_pointer(ptr, "max_duration"), "value"))
+        trigger = repeat.get("trigger")
+        if trigger is not None:  # Mission IR 1.5: a period of at least one second, and a channel that is named
+            at = _pointer(ptr, "trigger")
+            if trigger["kind"] == "every":
+                period = trigger["period"]
+                self.positive(period["value"], "the period of 'every'", _pointer(_pointer(at, "period"), "value"))
+                if 0 < Decimal(period["value"]) * (60 if period["unit"] == "min" else 1) < 1:
+                    self.error("I205", "the period of 'every' is at least 1 s (decision 0049 T2)",
+                               _pointer(_pointer(at, "period"), "value"))
+            else:
+                self.not_empty(trigger["channel"], "channel name", _pointer(at, "channel"))
+                if "text" in trigger and trigger["text"].strip(" ") == "":
+                    self.error("I207", "empty string: a message text must not be empty, or only spaces, which are "
+                                       "trimmed (decision 0043 S3)", _pointer(at, "text"))
         until = repeat.get("until")
         if until is not None:
             at = _pointer(ptr, "until")
@@ -1288,6 +1331,7 @@ class _Reader:
                        "/ir_schema_version")
             return False
         language = known[document["ir_schema_version"]]
+        self._mission_schema = document["ir_schema_version"]
         version = ir.IR_SCHEMA_VERSIONS[language]
         if document.get("task_ir_schema_version") != version:
             self.error("I113", f"task_ir_schema_version must be '{version}': the tasks of Mission IR "
@@ -1396,6 +1440,12 @@ def _quantity(node: dict) -> ir.Quantity:
     return ir.Quantity(Decimal(node["value"]), node["unit"])
 
 
+def _trigger(node: dict) -> ir.Trigger:
+    if node["kind"] == "every":
+        return ir.EveryTrigger(_quantity(node["period"]), node.get("from"))
+    return ir.MessageTrigger(node["channel"], node.get("text"))
+
+
 def _mission(node: dict) -> ir.Mission:
     repeat = node.get("repeat")
     failure = node["on_failure"]
@@ -1405,6 +1455,7 @@ def _mission(node: dict) -> ir.Mission:
         repeat=None if repeat is None else ir.Repeat(
             repeat.get("max_runs"),
             _quantity(repeat["max_duration"]) if "max_duration" in repeat else None,
+            _trigger(repeat["trigger"]) if "trigger" in repeat else None,
             _condition(repeat["until"]) if "until" in repeat else None),
         runs=tuple(ir.Run(r["task"], tuple(r["arguments"])) for r in node["runs"]),
         on_failure=ir.OnFailure(failure["policy"], failure.get("retries")),

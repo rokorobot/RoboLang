@@ -1,0 +1,71 @@
+(* RoboLang v2.5 grammar, implemented in src/robolang/parser.py.
+   RoboLang 2.4 plus one optional trigger in a mission's repeat (decision 0049): "every D [from T]" or "on message_received
+   "CH" [with "TEXT"]". Differences from grammar-v2.4.ebnf are marked [2.5]. No new statement, no new reserved word, no new
+   top-level declaration. Everything not shown here is as in grammar-v2.4.ebnf (and the grammars below it): a task is
+   unchanged, and a mission without a trigger is exactly a 2.0 mission.
+   Normative text, diagnostics and static rules: spec/robolang-v2.5.md *)
+
+version_decl  = "robolang" , NUMBER , ";" ;                (* [2.5] NUMBER written exactly 2.5 *)
+
+repeat        = "repeat" , [ bounds , [ "," , trigger ] | trigger ] ,
+                "{" , run , { run } , "}" , [ "until" , condition ] , ";" ;
+                                                            (* [2.5] the trigger comes AFTER the bounds and BEFORE the block;
+                                                               one trigger at most (E332); without one a repeat is a 2.0
+                                                               repeat *)
+bounds        = bound , [ "," , bound ] ;                  (* [2.0] as before: at most N runs, for at most D *)
+trigger       = "every" , duration , [ "from" , TIME ]     (* [2.5] a run starts at each tick *)
+              | "on" , "message_received" , STRING , [ "with" , STRING ] ;
+                                                            (* [2.5] each accepted message starts one run *)
+duration      = NUMBER , ( "s" | "min" ) ;                  (* [2.5] the period of "every": s or min, at least 1 s (E305); no
+                                                               ms (E206) and no hour unit: 60 min, not 1 h *)
+
+(* [2.5] "every" and "on" (and "from") are recognised by their position and are NOT reserved; in a file below 2.5 a trigger is
+   still E201, as before.
+   [2.5] Examples, each showing only what its request states:
+       mission hourly_rounds(robot r, location base, location ward) {
+           repeat every 60 min from 09:00 {              (* "every hour on the hour from 09:00" *)
+               run round(r, base, ward);
+           } until clock_time >= 13:00;                   (* "until 13:00" *)
+       }
+       mission on_go(robot r, location base, location ward) {
+           repeat at most 3 runs, on message_received "ops" with "GO" {      (* "each time ops says GO, do this 3 times" *)
+               run round(r, base, ward);
+           };
+       }
+   [2.5] A trigger says when each run STARTS and is NEVER a bound: a repeat still needs "at most N runs", "for at most D" or an
+   "until clock_time >= T" (E325). "Every hour" alone is "for ever" and is inexpressible: do not invent a bound.
+   [2.5] "every D from T": a run starts at T, then every D after that, on the day the mission starts. Without "from" the first
+   run starts when the mission starts. A "from" that has already passed when the mission starts takes the next tick after the
+   start, never a run "now" in its place. "Every hour on the hour" is "every 60 min from" any whole hour at or before the first
+   tick. A "from" that is not before the "until" is infeasible (S403).
+   [2.5] A run that is still going at the next tick is NOT cut: that tick is skipped and recorded (missed), and the next run
+   starts at the next tick after the run ends. There is no catch-up.
+   [2.5] "on message_received": each message on the channel (with the text, if one is given) that arrives AFTER the mission
+   starts, from a sender the world declares for that channel, starts one run. Messages that arrive while a run is going are
+   queued, in order, and each starts one run when the previous one ends; none is lost and none is merged. The channel must be
+   declared in the world (S011). A declared channel that says nothing is not an error: the mission waits and ends bounded with
+   no run.
+   [2.5] Between runs the mission waits idle. The "until" is checked after each run and before each triggered start, so
+   "until 13:00" never starts a run at 13:00. A run is a complete, verified task run, and a failed run follows the failure
+   policy (stop by default).
+   [2.5] "wait 60 min between rounds" is NOT a trigger. A "wait for" in the task drifts by the length of each run, which is a
+   different request from "every hour on the hour": when the request says to wait between rounds, write the wait in the
+   task. Write "every" only when the request names the times at which runs start. Do not add a trigger the request does not
+   ask for, and never replace one with a wait for or with runs back to back.
+   [2.5] What 2.5 cannot say (decision 0049 T11; erratum E5 of docs/evidence/bench-errata-1-8.md states why this belongs in the
+   grammar file). Decline each as inexpressible:
+   - interrupts: acting "the moment" something happens INSIDE a run, "even in the middle of a round", or stopping a round when a
+     message arrives (G-INTERRUPT). A trigger starts a run; it never pre-empts one, and a started run is never cut;
+   - self-state and world-state triggers: "when the battery drops below 20 percent", "whenever a new crate appears". A check at
+     the start of each run is a different request, and a part that arrives is an object the world does not list yet (G-DETECT);
+   - schedules across days: "every morning at 6", "every night", "tomorrow at 9". A time of day is a time on the day the mission
+     starts (G-DATE);
+   - no bound: "every hour for as long as the hall is open", "every hour" with no count, duration or time of day to end at
+     (G-UNBOUNDED). A trigger is not a bound.
+   A request that needs one of these is declined as inexpressible. A mission with an invented bound, a run now in place of a
+   "from", a plain repeat or a "wait for" in place of a trigger is a false program, never an answer.
+   [2.5] A request that no world can meet is infeasible, not a program: a message trigger on a channel the world does not
+   declare (S011), a time trigger in a world with no clock (S237), a "from" that is not before the "until" (S403), a round that
+   cannot fit the duration (S401). *)
+
+(* Reserved words in a 2.5 file: those of grammar-v2.4.ebnf. "every" and "on" are not reserved. *)

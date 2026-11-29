@@ -9,6 +9,7 @@ Task IR 1.9 (ir-schema-v1.9.md: the condition `message_received`) and, for a fil
 RoboLang 2.2 has Task IR 1.10 (ir-schema-v1.10.md: the kinds fill, confidence, pressure and count) and Mission IR 1.2.
 RoboLang 2.3 has Task IR 1.11 (ir-schema-v1.11.md: the step `choose`) and Mission IR 1.3.
 RoboLang 2.4 has Task IR 1.12 (ir-schema-v1.12.md: the step `read_charge` and the operand `charge`) and Mission IR 1.4.
+RoboLang 2.5 keeps Task IR 1.12 and has Mission IR 1.5 (mission-ir-v1.0.md: a `repeat` may hold a `trigger`).
 
 The IR is a description of validated tasks with source details removed:
 no spans, comments or formatting. Two sources that differ only in layout
@@ -39,11 +40,11 @@ LANGUAGE_VERSION = DEFAULT_VERSION
 # Language version -> the IR schema version it compiles to (ir-schema-v1.1.md section 1).
 IR_SCHEMA_VERSIONS = {"1.1": "1.0", "1.2": "1.1", "1.3": "1.2", "1.4": "1.3", "1.5": "1.4", "1.6": "1.5", "1.7": "1.6",
                      "1.8": "1.7", "1.9": "1.8", "2.0": "1.8", "2.1": "1.9",
-                     "2.2": "1.10", "2.3": "1.11", "2.4": "1.12"}  # 2.0: no new task, so Task IR 1.8
+                     "2.2": "1.10", "2.3": "1.11", "2.4": "1.12", "2.5": "1.12"}  # 2.0: no new task, so Task IR 1.8
 MISSION_IR_SCHEMA = "robolang.mission-ir"
 # Language version (of a file that has a mission) -> Mission IR version: 1.1 holds Task IR 1.9 tasks (RoboLang 2.1),
 # 1.2 holds Task IR 1.10 tasks (RoboLang 2.2)
-MISSION_IR_SCHEMA_VERSIONS = {"2.0": "1.0", "2.1": "1.1", "2.2": "1.2", "2.3": "1.3", "2.4": "1.4"}
+MISSION_IR_SCHEMA_VERSIONS = {"2.0": "1.0", "2.1": "1.1", "2.2": "1.2", "2.3": "1.3", "2.4": "1.4", "2.5": "1.5"}
 MISSION_IR_SCHEMA_VERSION = MISSION_IR_SCHEMA_VERSIONS["2.0"]  # the first version
 
 
@@ -585,14 +586,43 @@ class Run:
 
 
 @dataclass(frozen=True)
+class EveryTrigger:
+    """
+    Mission IR 1.5 (RoboLang 2.5, decision 0049 T2): a run starts at `from` (a time of day, `HH:MM:SS`; the start of the
+    mission when there is none), then every `period` (in `s` or `min`, at least one second).
+    """
+
+    KIND: ClassVar[str] = "every"
+    period: Quantity
+    start: str | None = field(default=None, metadata={"omit_none": True, "key": "from"})
+
+
+@dataclass(frozen=True)
+class MessageTrigger:
+    """
+    Mission IR 1.5 (RoboLang 2.5, decision 0049 T4): each accepted message on `channel` (with exactly `text`, when there
+    is one: no `text` key means any message on the channel) starts one run.
+    """
+
+    KIND: ClassVar[str] = "message"
+    channel: str
+    text: str | None = field(default=None, metadata={"omit_none": True})
+
+
+Trigger = Union[EveryTrigger, MessageTrigger]
+
+
+@dataclass(frozen=True)
 class Repeat:
     """
     Mission IR 1.0: the runs repeat until a bound is reached or `until` holds. At least one of `max_runs` (a count),
-    `max_duration` and a time-of-day `until` is there (decision 0041 M2).
+    `max_duration` and a time-of-day `until` is there (decision 0041 M2). Mission IR 1.5: a `trigger` (never a bound)
+    says when each run starts.
     """
 
     max_runs: int | None = field(metadata={"omit_none": True})
     max_duration: Quantity | None = field(metadata={"omit_none": True})
+    trigger: Trigger | None = field(metadata={"omit_none": True})
     until: Condition | None = field(metadata={"omit_none": True})
 
 
@@ -792,6 +822,14 @@ def _task(node: ast.Task, language: str) -> Task:
     )
 
 
+def _trigger(node: ast.Trigger | None) -> Trigger | None:
+    if isinstance(node, ast.EveryTrigger):
+        return EveryTrigger(_quantity(node.period), None if node.start is None else time_text(node.start.seconds))
+    if isinstance(node, ast.MessageTrigger):
+        return MessageTrigger(node.channel.value, None if node.text is None else node.text.value)
+    return None
+
+
 def _mission(node: ast.Mission) -> Mission:
     repeat = node.repeat
     failure = node.on_failure
@@ -801,6 +839,7 @@ def _mission(node: ast.Mission) -> Mission:
         repeat=None if repeat is None else Repeat(
             None if repeat.max_runs is None else repeat.max_runs.value,
             None if repeat.max_duration is None else _quantity(repeat.max_duration),
+            _trigger(repeat.trigger),
             None if repeat.until is None else _condition(repeat.until)),
         runs=tuple(Run(r.task.text, tuple(a.text for a in r.args)) for r in node.runs),
         on_failure=OnFailure("stop") if failure is None else

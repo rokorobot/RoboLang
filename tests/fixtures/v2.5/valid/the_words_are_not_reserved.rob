@@ -1,0 +1,21 @@
+// RoboLang v2.5 fixture: valid
+// expect: ok
+// why: `every`, `on` and `from` are names where a name is expected: they are recognised by position (T1).
+
+robolang 2.5;
+
+task round(robot r, location base, location ward) {
+    goal { robot_at r base; }
+    plan { move r to ward; wait for 5 min; move r to base; }
+}
+
+task every(robot on, location from) {
+    goal { robot_at on from; }
+    plan { move on to from; }
+}
+
+mission from_on(robot on, location from) {
+    repeat at most 2 runs {
+        run every(on, from);
+    };
+}

@@ -2,7 +2,7 @@
 
 **Status:** implemented in `src/robolang/ir_reader.py` (CORE-1); decision record
 [0021](decisions/0021-core-1-ir-reader.md).
-**Reads:** Task IR schemas [1.0](ir-schema-v1.0.md) to [1.12](ir-schema-v1.12.md), and the Mission IR schemas [1.0 to 1.4](mission-ir-v1.0.md)
+**Reads:** Task IR schemas [1.0](ir-schema-v1.0.md) to [1.12](ir-schema-v1.12.md), and the Mission IR schemas [1.0 to 1.5](mission-ir-v1.0.md)
 **Duties implemented:** 1 and 2 of [ir-schema-v1.0.md](ir-schema-v1.0.md) section 2 (kernel rules K4 and K5
 of the domain contracts)
 
@@ -149,6 +149,9 @@ section 4), in the same order and with the same "one error per item" behaviour (
   names a task with the right arguments (`I227`, `I203`, `I204`), a repeat has a hard bound and counts in range (`I226`,
   `I205`), and an `until` obeys the kind rules (`I218` to `I223`). A document with a form error in a mission is not
   checked for that mission's meaning; other missions are. Mission IR 1.1 (RoboLang 2.1) is the same with Task IR 1.9 tasks.
+- in Mission IR 1.5 (RoboLang 2.5, [robolang-v2.5.md](robolang-v2.5.md) section 6): a `repeat` may have a `trigger`, in no older Mission IR
+  (`I115`): its kind is `every` or `message` (`I114`), a period is in `s` or `min` (`I117`), at least one second (`I205`), a `from` is
+  `HH:MM:SS` (`I126`), and a channel and a text are not empty (`I207`). A trigger is not a bound (`I226`).
 
 Not re-checked, because the IR cannot express a violation: the optional `robolang` marker, `;`, block
 structure, the mixing of `and` and `or` without parentheses, the source depth of parentheses.

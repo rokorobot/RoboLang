@@ -1,0 +1,16 @@
+// RoboLang v2.5 fixture: valid
+// expect: ok
+// why: A time trigger with a from and a time-of-day until: every hour from 09:00 until 13:00 (T1, T2, T6).
+
+robolang 2.5;
+
+task round(robot r, location base, location ward) {
+    goal { robot_at r base; }
+    plan { move r to ward; wait for 5 min; move r to base; }
+}
+
+mission hourly(robot r, location base, location ward) {
+    repeat every 60 min from 09:00 {
+        run round(r, base, ward);
+    } until clock_time >= 13:00;
+}

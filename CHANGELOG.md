@@ -1,7 +1,27 @@
 # Changelog
 
-The distribution version (this file) is independent of the language versions (1.1 to 2.4), the Task IR schema
-versions (1.0 to 1.12) and the Mission IR schema (1.0 to 1.4). Decision records are in [`spec/decisions/`](https://github.com/rokorobot/RoboLang/tree/main/spec/decisions).
+The distribution version (this file) is independent of the language versions (1.1 to 2.5), the Task IR schema
+versions (1.0 to 1.12) and the Mission IR schema (1.0 to 1.5). Decision records are in [`spec/decisions/`](https://github.com/rokorobot/RoboLang/tree/main/spec/decisions).
+
+## Unreleased
+
+RoboLang 2.5, mission triggers: iteration I9 of the [roadmap](docs/LANGUAGE_ROADMAP.md) (decision 0049). Built in L4; the acceptance run (L5) is next.
+
+- **RoboLang 2.5: mission triggers** (decision 0049, step L4 of iteration I9). A `.rob` file `robolang 2.5;` may give a mission's `repeat`
+  one optional trigger, after its bounds and before its block: `every D [from T]` (a time trigger: a run starts at `T`, or when the
+  mission starts, then every `D`; `D` in `s` or `min`, at least 1 s) or `on message_received "CH" [with "TEXT"]` (each accepted message
+  after the start starts one run; messages that arrive during a run are queued in order). A trigger says when each run starts and is
+  never a bound (`E325` still asks for a count, a duration or a time-of-day `until`). A run still going at the next tick is not cut:
+  that tick is skipped and recorded as `missed`, with no catch-up. The `until` is checked after each run and before each triggered
+  start, so "until 13:00" never starts a run at 13:00; between runs the mission waits idle and the operator stop still ends it. A
+  declared channel that never delivers ends the mission `bounded` with no run. `every`, `on` and `from` are recognised by position and
+  are not reserved; in a file below 2.5 a trigger keeps its error (`E201`). New codes `E332` (a repeat has more than one trigger, or
+  one before a bound) and `S403` (a time trigger's `from` is not before the `until`: no run can start), and the existing `S011`, `S237`
+  and `S401` now also found before the first run of a mission with a trigger. Mission IR 1.5 (a `trigger` in a `repeat`; its tasks are
+  Task IR 1.12) and mission record 1.5 (each run's `started_by`, each message's `started_run`, the `missed` ticks), re-validated by the
+  IR reader. Core, Task IR and tasks are unchanged: `delegate` and `export-goal` still refuse a mission (`X607`) and the ROS 2 backend
+  `S514`. Safety case hazard H29 (a trigger starts a robot when nobody nearby expects it). `robolang --version` shows language 2.5,
+  IR 1.12, mission IR 1.5. Files of 1.1 to 2.4 are unchanged. Not taught yet: the packaged reference and both prompts still teach 2.4.
 
 ## 0.11.0 (2026-11-29)
 

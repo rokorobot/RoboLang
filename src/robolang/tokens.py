@@ -102,8 +102,14 @@ CHOOSE_TYPES = ("robot", "object", "location")
 # (S3): `charge` is already a world action name, and a 2.3 program may use either word as a name.
 CHARGE_KIND = "charge"
 LIVE_CHARGE = "robot_charge"
+# RoboLang 2.5 adds one optional trigger per mission `repeat` (decision 0049 T1): `every D [from T]` or `on
+# message_received "CH" [with "TEXT"]`, between the bounds and the block. `every`, `on` and `from` are recognised by
+# position and are not reserved (T1); in a file below 2.5 they keep their error (E201).
+TRIGGER_EVERY = "every"
+TRIGGER_ON = "on"
+TRIGGER_PERIOD_UNITS = ("s", "min")  # T2: no `ms` and no `h` (0042); the period is at least one second
 # Every language version, oldest first. `since("1.6")` is the versions from 1.6 on.
-VERSIONS = ("1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "2.0", "2.1", "2.2", "2.3", "2.4")
+VERSIONS = ("1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "2.0", "2.1", "2.2", "2.3", "2.4", "2.5")
 
 
 def since(first: str) -> tuple[str, ...]:
@@ -116,6 +122,7 @@ RESERVED_BY_VERSION = {
     "1.2": RESERVED_V1_2, "1.3": RESERVED_V1_3, "1.4": RESERVED_V1_4, "1.5": RESERVED_V1_4, "1.6": RESERVED_V1_6,
     "1.7": RESERVED_V1_6, "1.8": RESERVED_V1_8, "1.9": RESERVED_V1_9, "2.0": RESERVED_V2_0,
     "2.1": RESERVED_V2_0, "2.2": RESERVED_V2_0, "2.3": RESERVED_V2_0, "2.4": RESERVED_V2_0,
+    "2.5": RESERVED_V2_0,
 }
 
 # Recognized only in their grammatical position; not reserved.

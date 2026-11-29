@@ -635,6 +635,7 @@ Section 3.9 (`E501`–`E519`). They stop processing with exit status 3; no run i
 | `S302` | goal | RoboLang 1.3: no `goal` condition is false, but at least one is unknown (section 10) |
 | `S401` | mission | RoboLang 2.0: a task of the mission cannot fit the duration bound even once, from its `wait for` steps alone; the mission fails before any run (section 18.3) |
 | `S402` | mission | RoboLang 2.0: the `until` condition is unknown after a run (a fact the world lacks, a reading that cannot be taken, the clock at the end of the day); the mission stops, fail closed (section 18.3) |
+| `S403` | mission | RoboLang 2.5: a time trigger's `from` is not before the mission's `until` (a time of day that holds at the first tick): no run can ever start; the mission fails before any run (section 23.3) |
 
 ## 8. Acceptance tests and fixtures
 
@@ -1655,3 +1656,62 @@ excluded (`where_unknown`); the charge is the fleet manager's world fact, not a 
 unaffected: a goal holds no binding. `delegate` refuses a task that reads the charge, as it refuses any `measure`
 (`measure_unsupported`), and the ROS 2 / Gazebo backend refuses it with `S509` before any motion (the G1 backend, which has no value sensors, refuses it with `S508`). The robot's own low-battery
 protection always takes precedence: RoboLang asks, it never overrides the controller (S9).
+
+## 23. RoboLang 2.5: mission triggers
+
+Decision record [0049](decisions/0049-mission-triggers.md); language in [robolang-v2.5.md](robolang-v2.5.md). A mission with no trigger is run
+exactly as in section 18, and a 2.5 task as in section 22. The world file has **no new field**: the clock (1.5) and the scheduled messages
+(1.6) of the world are what a trigger reads.
+
+### 23.1 The loop with a trigger
+
+The loop of section 18.2 is the same, with one more step before each run (not before a retry): the mission **waits, idle, for the next
+start**. `run_mission` places the clock at the next start, applies the world's events up to it, and starts the run there.
+
+- **A tick** is `from` (the clock's start for no `from`) plus a whole number of periods, and a tick at or after the mission's start: the
+  first one with `from` already passed is the first tick after the start (T2). `clock_time` at a tick is the clock's start plus the mission
+  time, on the day of the start only (0042 T4).
+- **A message** starts a run when it is accepted: on the channel, from a sender the world declares for it, with the text if the trigger
+  has one (exact after trimming spaces, 0043 S3), and `at` after the start of the mission (a message at time zero is not one). The
+  accepted messages are used in time order, one per run; a message that arrived during a run is queued and starts its run at the end of
+  the previous one (T4).
+- **Wake-ups.** While waiting, the clock goes to the earliest of: the next start, the end of the duration, and the mission time at which the
+  time of day of the `until` holds (`clock_time >= T`, a millisecond later for `>`; alone or in an `or`). At each wake-up the `until` is
+  evaluated first (true: `completed`, `ended_by` `until`; unknown: `failed`, `S402`), then the duration (`clock >= duration`: `bounded`,
+  `ended_by` `duration_bound`), and the run starts only if the wake-up is a start (T6, point 7). A mission that is all-failed ends
+  `failed` (`all_failed`) rather than `completed` or `bounded`, as in 18.2.
+- **No further message.** A message trigger whose accepted messages are used up, with no duration and no time of day left to wait for, ends
+  `bounded` with `ended_by` `no_more_messages` (point 6).
+- **Missed ticks** (T3, point 8). After a run that started at `s` and ended at `e`, every tick `t` with `s < t < e` is recorded as missed,
+  unless the run count is reached by that run, `t` is at or after the duration, or the time of day of the `until` has come by `t`. The tick
+  at `e` starts the next run.
+- A trigger removes the 2.3 guard against a `continue` that changes nothing (`no_progress`): the next start is later.
+
+### 23.2 What a run records
+
+A run of a mission with a trigger has `started_by`: `{ "kind": "tick", "t_ms" }`, `{ "kind": "message", "t_ms", "channel", "text", "from" }` or
+`{ "kind": "retry", "t_ms" }`, with `t_ms` the mission time of the tick, of the message's arrival, or of the retry.
+
+### 23.3 `S403` and the checks before any run
+
+Four conditions fail the mission before any run (`failed`, no run in the record), checked in this order after the `until`'s own channels
+(`S011`, `undeclared_channel`): a message trigger on a channel the world does not declare (`S011`, `undeclared_channel`; a world with no
+channels declares none); a time trigger in a world with no clock (`S237`, `no_clock`); a time trigger with a `from` that is not before a
+time of day `until` (**`S403`**, `cannot_start`: the first tick, `from`, is at or after the time the `until` holds, so the `until` is true
+at every tick; `from 12:00 until clock_time > 12:00` is allowed, a `>` holds a millisecond later); and a task that cannot fit the duration
+(`S401`, `cannot_fit`). A `from` that is before the `until` but that the clock has already passed is not an error: the first tick after the
+start decides, and may find the `until` true (completed with no run).
+
+### 23.4 The mission record 1.5
+
+A 2.5 source writes `mission_record_schema_version` `1.5` (`run_record_schema_version` `1.12`), embedding Mission IR 1.5. Additions, for a
+mission with a trigger only (a 2.5 mission without one writes what 2.4 does, apart from the version):
+
+| Where | Key | Content |
+|---|---|---|
+| each entry of `runs`, after `until` | `started_by` | what started the run (section 23.2) |
+| each entry of `messages` | `started_run` | the number of the run this message started, when it started one |
+| after `messages` (a time trigger) | `missed` | the ticks a run swallowed: `{ "t_ms", "during_run" }` in time order, `[]` for none |
+
+`ended_by` also has `no_more_messages`, `cannot_start` and `no_clock` (section 23.3). `inputs.language_version` is `2.5`,
+`inputs.ir_schema_version` `1.5` and `inputs.task_ir_schema_version` `1.12`. Earlier sources write their records unchanged, byte for byte.

@@ -243,6 +243,8 @@ class _Validator:
         repeat = mission.repeat
         if repeat is not None:
             self._checked(self._bound, repeat)
+            if repeat.trigger is not None:
+                self._checked(self._trigger, repeat.trigger)
             if repeat.until is not None:
                 self._condition(repeat.until)
                 scopes = Scopes({p: t.value for p, t in self._params.items()},
@@ -267,7 +269,24 @@ class _Validator:
             self._positive(repeat.max_duration.value, "the duration bound", repeat.max_duration.span)
         if repeat.max_runs is None and repeat.max_duration is None and not time_bound(repeat.until):
             self._error("E325", "a repeat needs a hard bound (decision 0041 M2): 'at most N runs', 'for at most "
-                                "D', or an 'until clock_time >= T' that ends it at a time of day", repeat.span)
+                                "D', or an 'until clock_time >= T' that ends it at a time of day"
+                                + ("; a trigger is never a bound (decision 0049 T5)" if repeat.trigger else ""),
+                         repeat.span)
+
+    def _trigger(self, trigger: ast.Trigger):
+        """RoboLang 2.5 (decision 0049 T8): a time trigger's period is positive, at least one second."""
+        if isinstance(trigger, ast.EveryTrigger):
+            period = trigger.period
+            seconds = period.value * (60 if period.unit is ast.DurationUnit.MIN else 1)
+            if period.value <= 0:
+                self._error("E305", "the period of 'every' must be greater than zero", period.span)
+            if seconds < 1:
+                self._error("E305", "the period of 'every' is at least 1 s (decision 0049 T2)", period.span)
+        else:  # the checks of a `message_received` condition (E307)
+            self._not_empty(trigger.channel, "channel name")
+            if trigger.text is not None and trigger.text.value.strip(" ") == "":
+                self._error("E307", "empty string: a message text must not be empty, or only spaces, which are "
+                                    "trimmed (decision 0043 S3)", trigger.text.span)
 
     def _run(self, run: ast.RunLine, tasks: dict[str, ast.Task]):
         """E326, E303, E304: a `run` names a task of the file and gives it arguments of the right types."""

@@ -1,0 +1,16 @@
+// RoboLang v2.5 fixture: valid
+// expect: ok
+// why: A 2.5 mission without a trigger is exactly a 2.0 mission.
+
+robolang 2.5;
+
+task round(robot r, location base, location ward) {
+    goal { robot_at r base; }
+    plan { move r to ward; wait for 5 min; move r to base; }
+}
+
+mission plain(robot r, location base, location ward) {
+    repeat at most 3 runs {
+        run round(r, base, ward);
+    };
+}

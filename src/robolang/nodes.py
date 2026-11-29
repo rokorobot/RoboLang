@@ -1,5 +1,5 @@
 """
-Abstract syntax tree for RoboLang v1.1 to v2.4 (robolang-v1.1.md section 7, v1.2 section 6, v1.3 section 6).
+Abstract syntax tree for RoboLang v1.1 to v2.5 (robolang-v1.1.md section 7, v1.2 section 6, v1.3 section 6).
 
 Nodes are immutable and record the source faithfully: names are unresolved,
 units are kept as written and nothing is normalized. Binding and type checks
@@ -533,16 +533,42 @@ class RunLine:
 
 
 @dataclass(frozen=True)
+class EveryTrigger:
+    """
+    RoboLang 2.5 (decision 0049 T2): `every D [from T]`: a run starts at `start` (or when the mission starts), then
+    every `period`.
+    """
+
+    period: Duration
+    start: TimeLit | None
+    span: Span
+
+
+@dataclass(frozen=True)
+class MessageTrigger:
+    """RoboLang 2.5 (decision 0049 T4): `on message_received "CH" [with "TEXT"]`: each accepted message starts a run."""
+
+    channel: StringLit
+    text: StringLit | None
+    span: Span
+
+
+Trigger = Union[EveryTrigger, MessageTrigger]
+
+
+@dataclass(frozen=True)
 class Repeat:
     """
     RoboLang 2.0: `repeat at most N runs, for at most D { run ...; } until CONDITION;`. Both bounds and `until` are
-    optional here; a mission needs a hard bound (E325).
+    optional here; a mission needs a hard bound (E325). RoboLang 2.5 (decision 0049 T1): one optional `trigger`, after
+    the bounds, says when each run starts; it is never a bound.
     """
 
     max_runs: Count | None
     max_duration: Duration | None
     until: Condition | None
     span: Span
+    trigger: Trigger | None = None
 
 
 @dataclass(frozen=True)

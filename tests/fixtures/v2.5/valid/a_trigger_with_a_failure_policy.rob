@@ -1,0 +1,17 @@
+// RoboLang v2.5 fixture: valid
+// expect: ok
+// why: A trigger and `on failure { continue; }`: the policy is as in 2.0 (point 11).
+
+robolang 2.5;
+
+task round(robot r, location base, location ward) {
+    goal { robot_at r base; }
+    plan { move r to ward; wait for 5 min; move r to base; }
+}
+
+mission carry_on(robot r, location base, location ward) {
+    repeat at most 4 runs, every 15 min from 10:30 {
+        run round(r, base, ward);
+    };
+    on failure { continue; }
+}
