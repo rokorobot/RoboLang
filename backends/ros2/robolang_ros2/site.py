@@ -10,6 +10,8 @@ from .executor import BackendFailure, Site
 
 _KEYS = {"gazebo_model", "robot", "objects", "poses", "grasps", "markers", "regions", "cameras", "obstacles",
          "approach_height"}
+_OPTIONAL = {"start_tolerance"}  # safety case H07: MoveIt's start tolerance, set per site (default 0.01 rad)
+START_TOLERANCE_DEFAULT, START_TOLERANCE_MAX = 0.01, 0.05
 _CAMERA_KEYS = {"name", "topic", "frame", "position", "orientation", "horizontal_fov", "width", "height",
                 "marker_length"}
 _TOPIC = re.compile(r"(/[A-Za-z][A-Za-z0-9_]*)+\Z")
@@ -21,8 +23,9 @@ def read_site(path: str | Path) -> Site:
         data = json.loads(Path(path).read_text(encoding="utf-8"), object_pairs_hook=_unique_pairs)
     except (OSError, UnicodeError, json.JSONDecodeError) as exc:
         raise BackendFailure("S507", f"cannot read site: {exc}") from exc
-    if not isinstance(data, dict) or set(data) != _KEYS:
-        raise BackendFailure("S507", "site must have exactly " + ", ".join(sorted(_KEYS)))
+    if not isinstance(data, dict) or not _KEYS <= set(data) <= _KEYS | _OPTIONAL:
+        raise BackendFailure("S507", "site must have exactly " + ", ".join(sorted(_KEYS)) +
+                             ", and optionally " + ", ".join(sorted(_OPTIONAL)))
     if not all(isinstance(data[k], str) and _NAME.fullmatch(data[k]) for k in ("gazebo_model", "robot")):
         raise BackendFailure("S507", "site robot and model must be identifiers")
     objects, poses, grasps = data["objects"], data["poses"], data["grasps"]
@@ -76,8 +79,11 @@ def read_site(path: str | Path) -> Site:
     height = data["approach_height"]
     if not _vector([height], 1) or not 0 <= height < 0.5:
         raise BackendFailure("S507", "approach_height must be from 0 to 0.5 m")
+    tolerance = data.get("start_tolerance", START_TOLERANCE_DEFAULT)
+    if not _vector([tolerance], 1) or not 0 < tolerance <= START_TOLERANCE_MAX:
+        raise BackendFailure("S507", f"start_tolerance must be above 0 and at most {START_TOLERANCE_MAX} rad")
     return Site(data["gazebo_model"], data["robot"], objects, poses, grasps, markers, regions, tuple(cameras),
-                tuple(obstacles), float(height))
+                tuple(obstacles), float(height), float(tolerance))
 
 
 def _unique_pairs(pairs):

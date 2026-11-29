@@ -180,7 +180,7 @@ class ROSOperations:
             from control_msgs.action import FollowJointTrajectory
             from moveit.planning import MoveItPy
             from rclpy.action import ActionClient
-            parameters = moveit_parameters(self.description)
+            parameters = moveit_parameters(self.description, self.site.start_tolerance)
             self.planner = MoveItPy(node_name="robolang_moveit", config_dict=parameters)
             self.arm = self.planner.get_planning_component("ur_manipulator")
             self._add_obstacles()
@@ -596,7 +596,7 @@ def force_detached(model: str, obj: str, rounds: int = 3) -> None:
     raise failure
 
 
-def moveit_parameters(description: str) -> dict:
+def moveit_parameters(description: str, start_tolerance: float = 0.01) -> dict:
     """Use the live URDF and allow only the Robotiq's internal self contacts."""
     from pathlib import Path
     from moveit_configs_utils import MoveItConfigsBuilder
@@ -618,9 +618,9 @@ def moveit_parameters(description: str) -> dict:
                                          "planning_time": 15.0}
     # Check each path segment at 0.5% of the state space extent, so OMPL's paths pass MoveIt's own validation.
     parameters.setdefault("ompl", {}).setdefault("ur_manipulator", {})["longest_valid_segment_fraction"] = 0.005
-    # MoveIt's default 0.01 rad start tolerance aborts when the simulated arm is still settling; 0.05 rad is
-    # still far below anything that changes a plan between two poses of this scene.
-    parameters.setdefault("trajectory_execution", {})["allowed_start_tolerance"] = 0.05
+    # The site sets it (safety case H07). MoveIt's default is 0.01 rad; the Gazebo scenes ask for 0.05 rad because
+    # the simulated arm is still settling. A hardware cell needs its own value from commissioning (G5).
+    parameters.setdefault("trajectory_execution", {})["allowed_start_tolerance"] = start_tolerance
     parameters["use_sim_time"] = True
     return parameters
 
