@@ -94,6 +94,7 @@ class Site:
     cameras: tuple[dict, ...] = ()
     obstacles: tuple[dict, ...] = ()  # {"min", "max"} boxes in base_link, added to MoveIt's planning scene
     approach_height: float = 0.0  # grasp and place come straight down from this far above their poses
+    start_tolerance: float = 0.01  # rad, MoveIt's allowed start deviation (safety case H07); MoveIt's own default
 
 
 class _Guarded:
