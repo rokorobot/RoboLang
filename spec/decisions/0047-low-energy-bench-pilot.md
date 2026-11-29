@@ -1,9 +1,10 @@
 # Decision record 0047: a low-energy bench pilot, the first physical runs (H4, before G7)
 
 **Date:** 2026-11-24
-**Status:** **PROPOSED**, for the owner; reviewed 2026-11-24 (section 10). Design only: no code, and nothing here enables physical execution. Physical mode
-stays disabled (`A731`) until the owner approves this record, signs the bench safety case (B9) and signs a cell
-configuration for one named robot (B3).
+**Status:** **APPROVED by the owner, 2026-11-29**: the recommended option for B1–B11, the acceptance bar of section 7,
+and the OpenManipulator-X (section 5). The limits E1–E10 are approved as the structure; the owner checks their values
+against ISO/TS 15066 and ISO 10218-1 before signing the bench safety case (section 3). Physical mode stays disabled
+(`A731`) until the owner signs the bench safety case (B9) and a cell configuration for one named robot (B3).
 **Applies to (when decided):** [safety case draft](../../docs/safety-case-draft.md) gaps G2, G3, G5 and G7 for one class
 of robot only; [authorization 0.1](../authorization-v0.1.md) (a new field, B6); the ROS 2 backend
 ([ros2-backend-v0.1.md](../ros2-backend-v0.1.md)) or a small new backend package (B7); strategy H4.
@@ -129,9 +130,9 @@ The bar of the Gazebo acceptance (0029), at bench scale. Proposed; the owner con
 
 ## 9. Needs the owner
 
-B1 (a bench pilot before G7, not instead of it), the values of E1–E10 after checking them against the standards, B3 (one robot, one bench), B4 and B5 (who may
-be present; no unattended runs), B6 (a new authorization field), B11 (cameras and markers), the acceptance bar
-(section 7), the robot (section 5; OpenManipulator-X recommended) and its purchase.
+Decided on 2026-11-29 (status line). Still the owner's: the standards check of E1–E10, buying the robot and the bench
+equipment, and the signatures of delivery step 4. Delivery steps 1 and 2 may start now; step 3 starts once the robot is
+ordered.
 
 ## 10. Review (2026-11-24)
 
