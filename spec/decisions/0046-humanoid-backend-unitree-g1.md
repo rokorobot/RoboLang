@@ -3,8 +3,8 @@
 **Date:** 2026-11-19
 **Status:** **APPROVED by the owner, 2026-11-19**: U1–U13 as recommended, and open points 1–4 as recommended
 (section 6). Proposed and reviewed the same day (section 8). Direction given by the owner: "use Unitree G1 open SDK
-and a good simulator for it". Phase 1 (section 7) starts. Phases 1–4 are done; **phase 4 (the acceptance run) awaits
-the owner's sign-off** ("Resolved in phase 4"). **Physical execution stays unauthorized**
+and a good simulator for it". Phase 1 (section 7) starts. Phases 1–4 are done; **phase 4 (the acceptance run) accepted by
+the owner, 2026-11-29**: "Phase 4 accepted; the two follow-ups as recorded" ("Resolved in phase 4"). **Physical execution stays unauthorized**
 ([0038](0038-physical-mode-authorization-stop-approval.md); strategy H4).
 **Applies to:** a new optional package `robolang-g1` in `backends/unitree_g1/` (not part of
 `pip install robolang`), a new `spec/g1-backend-v0.1.md`, two new run failure codes, a CI workflow `g1-sim.yml`, an
@@ -257,8 +257,8 @@ looks for it.
 - The walking stand-in is not Unitree's controller, grasps are welds, and the trunk overlap limit is set on the
   model's coarse collision shapes: none of it says how the real G1 behaves (section 5).
 
-**For the owner:** sign off phase 4 as accepted. An approval can read: "Phase 4 accepted; the two follow-ups as
-recorded". Physical execution stays unauthorized (open point 3: the G1 stays a simulation target).
+**Accepted by the owner, 2026-11-29:** "Phase 4 accepted; the two follow-ups as recorded". Physical execution stays
+unauthorized (open point 3: the G1 stays a simulation target).
 
 ## 8. Review and corrections (2026-11-19)
 
