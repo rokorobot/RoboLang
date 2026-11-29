@@ -3,10 +3,10 @@
 The distribution version (this file) is independent of the language versions (1.1 to 2.4), the Task IR schema
 versions (1.0 to 1.12) and the Mission IR schema (1.0 to 1.4). Decision records are in [`spec/decisions/`](https://github.com/rokorobot/RoboLang/tree/main/spec/decisions).
 
-## Unreleased
+## 0.11.0 (2026-11-29)
 
-RoboLang 2.4, the robot's own state: iteration I8 of the [roadmap](docs/LANGUAGE_ROADMAP.md) (decision 0048). Built in step L4;
-the acceptance run on benchmark set 13 is the next step (L5) and 2.4 is not accepted until it passes the bounds B1 to B9.
+RoboLang 2.4, the robot's own state: iteration I8 of the [roadmap](docs/LANGUAGE_ROADMAP.md) (decision 0048). Accepted on
+benchmark set 13 with errata R10 and R11, every bound met ([acceptance](docs/evidence/bench-2-4-acceptance.md)).
 
 - **RoboLang 2.4: the robot's own state** (decision 0048, step L4 of iteration I8). A `.rob` file `robolang 2.4;` may read the robot's
   charge: `measure r charge as c;` binds it in `%` (no `of ... using ...`; any robot of the task), compared with `<`, `<=`, `>` or `>=`

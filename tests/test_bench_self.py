@@ -649,8 +649,8 @@ def test_the_controls_are_what_a_model_that_adds_a_charge_reading_gets_wrong():
 
 # -------- the atlas --------
 
-def test_only_what_2_4_still_declines_is_in_an_atlas_gap_g_self_stays_open_and_g_health_is_far_and_open():
-    """L4: the 15 charge programs and infeasible tasks and four standing ones left G-SELF, which stays open until L6."""
+def test_only_what_2_4_still_declines_is_in_an_atlas_gap_g_self_is_closed_and_g_health_is_far_and_open():
+    """The 15 charge programs and infeasible tasks and four standing ones left G-SELF, which is closed (L6 of I8)."""
     in_gaps = [(t, g["id"]) for g in ATLAS["gaps"] for t in g["tasks"] if t in SET]
     still_out = {**INEXPRESSIBLE}
     assert len(in_gaps) == len({t for t, _ in in_gaps}) == len(still_out) == 5
@@ -658,12 +658,13 @@ def test_only_what_2_4_still_declines_is_in_an_atlas_gap_g_self_stays_open_and_g
     for task_id, gap in in_gaps:
         assert still_out[task_id]["gap"] == gap and GAPS[gap]["scope"] == "open"
     assert Counter(gap for _, gap in in_gaps) == {"G-HEALTH": 2, "G-PREDICT": 2, "G-TRIGGER": 1}
-    assert GAPS["G-SELF"]["scope"] == "open" and GAPS["G-SELF"]["tasks"] == []  # closes at L6, holds none of the tasks
+    assert GAPS["G-SELF"]["scope"] == "closed" and GAPS["G-SELF"]["tasks"] == []
+    assert GAPS["G-SELF"]["closed_in"] == "RoboLang 2.4"
     assert all(DECLINED[t]["gap"] == "G-SELF" for t in {**PROGRAMS, **INFEASIBLE})
     health = GAPS["G-HEALTH"]
     assert health["direction"] == "autonomy" and health["scope"] == "open"
     assert "Far" in health["scope_note"] and "0048" in health["scope_note"]
-    assert not [a for a in ATLAS["activities"] if "G-HEALTH" in a["needs"]]  # far: no sub-activity claims it yet
+    assert [a["id"] for a in ATLAS["activities"] if "G-HEALTH" in a["needs"]] == ["ACT-AUTO-003"]  # L6 (point 11)
     notes = [h["note"] for h in ATLAS["history"]]
     assert "I8 L3: set 13 self pre-registered (24 tasks)" in notes  # membership: never the last note
     assert "I8 L4: RoboLang 2.4 built and taught" in notes

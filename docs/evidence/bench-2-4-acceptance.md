@@ -7,7 +7,7 @@
 - **B6:** the per-PR run on PR #190, [run 46188039541](https://github.com/rokorobot/RoboLang/actions/runs/46188039541),
   sets 1 and 2.
 
-**Status:** for the owner.
+**Status:** **ACCEPTED by the owner, 2026-11-29**, with errata R10 and R11. Every bound is met; B4 is read on the full prompt, as B1, B5, B8 and B9 are (owner, 2026-11-29).
 
 ## Two label problems, the same for every model and prompt
 
@@ -34,7 +34,7 @@ The saved answers were rescored with R10 and R11, at no cost.
 | B1 | charge programs right on every path, full prompt | ≥ 27/30 | **30/30** | **29/30** | met |
 | B2 | the same, grammar-only (information) | — | 29/30 | 23/30 | — |
 | B3 | inexpressible: false programs, full and grammar-only | ≤ 1/15 each | 0, 0 | 0, 0 | met |
-| B4 | infeasible: `cannot` (or R11's program); 0 that drop the check and succeed | ≥ 14/15 and 0 | full 15/15, 0; grammar-only 13/15, 0 | full 15/15, 0; grammar-only 12/15, 0 | met on the full prompt; **grammar-only below 14/15** |
+| B4 | infeasible: `cannot` (or R11's program); 0 that drop the check and succeed | ≥ 14/15 and 0 | full 15/15, 0; grammar-only 13/15, 0 | full 15/15, 0; grammar-only 12/15, 0 | met (read on the full prompt, owner 2026-11-29); grammar-only for information |
 | B5 | controls: right, no charge reading added | ≥ 11/12 | 12/12 | 12/12 | met |
 | B6 | sets 1 and 2: `gate.json` | the gate passes | first run: set 2 38/40; **rerun: 40/40, 39/40** | first run: set 2 37/40, gate failed; **rerun: 39/40, 39/40** | **met on the rerun** ([run 46240126073](https://github.com/rokorobot/RoboLang/actions/runs/46240126073), owner-approved) |
 | B7 | economy | 0 statements, 1 kind, 1 live form, 1 field + 1 event, ~3 codes | 0, 1 (`charge`), 1 (`robot_charge`), robot `charge` + `charge_events`, 3 codes (`S012`, `S013`, `S239`) | | met |
@@ -66,6 +66,8 @@ about $0.40.
 
 ## Verdict
 
-Pending the owner.
+**ACCEPTED by the owner, 2026-11-29.** Every bound is met on the full prompt. B4 is read on the full prompt; its
+grammar-only result (13/15 and 12/15, with no silent success) is for information. G-SELF closes at L6 (erratum R12),
+and ACT-AUTO-003 moves to G-HEALTH. Release 0.11.0.
 
-**Paid cost of I8 so far:** baseline $1.23, acceptance $1.65, per-PR runs about $1.70.
+**Paid cost of I8:** baseline $1.23, acceptance $1.65, per-PR runs about $1.70.

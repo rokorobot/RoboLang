@@ -95,7 +95,7 @@ def test_the_mix_of_tasks():
     assert Counter(d["gap"] for d in PROBES.values()) == {
         "G-CALC": 3, "G-CONC": 2,
         "G-TRIGGER": 2, "G-DATE": 2}  # R3b adds the last two
-    # G-PATH, G-ACT, G-CLOCK, G-MSG, G-PERCEIVE, G-CHOOSE and G-SELF: 1.7 to 2.4 programs now (G-SELF closes at L6)
+    # G-PATH, G-ACT, G-CLOCK, G-MSG, G-PERCEIVE, G-CHOOSE and G-SELF: 1.7 to 2.4 programs now (all closed at L6)
     for task_id, task in SET.items():
         assert task["id"] == task_id and (lib.FUTURE_TASKS_DIR / f"{task_id}.json").is_file()
         assert (REPO / task["world"]).is_file() and task["tags"] and task["prompt"].endswith(".")
@@ -110,10 +110,7 @@ def test_every_task_names_a_near_activity_and_every_probe_an_open_gap_that_activ
             assert "gap" not in task
             continue
         gap = GAPS[task["gap"]]
-        if task["group"] == "self":  # 2.4 (0048): the gap stays open until L6 and holds none of them
-            assert gap["scope"] == "open" and task_id not in gap["tasks"] and task["gap"] == "G-SELF", task_id
-            continue
-        if task["group"] in ("region", "action", "clock", "message", "kind", "choose"):  # 1.7-2.3: closed at L6
+        if task["group"] in ("region", "action", "clock", "message", "kind", "choose", "self"):  # 1.7-2.4: closed at L6
             assert gap["scope"] == "closed" and task_id not in gap["tasks"], task_id
             continue
         assert gap["scope"] == "open" and task["gap"] != "G-LOOP", task_id
@@ -129,7 +126,7 @@ def test_every_task_names_a_near_activity_and_every_probe_an_open_gap_that_activ
 def test_every_gap_a_near_activity_claims_is_probed_except_the_proven_loop():
     claimed = {g for a in ATLAS["activities"] if atlas_report.is_near(a) for g in a["needs"]
                if GAPS[g]["scope"] == "open" and g != "G-LOOP"}  # G-LOOP: 12 standing tasks prove it; reopened by 0041
-    assert claimed == {t["gap"] for t in PROBES.values()} | {"G-SELF"}  # G-SELF: 2.4 programs, closes at L6
+    assert claimed == {t["gap"] for t in PROBES.values()}
     assert {t["gap"] for t in CHOICES.values()} == {"G-CHOOSE"} and GAPS["G-CHOOSE"]["scope"] == "closed"  # L6 of I7
     assert {t["gap"] for t in MESSAGES.values()} == {"G-MSG"} and GAPS["G-MSG"]["scope"] == "closed"  # L6 of I5
     assert {t["gap"] for t in KINDS.values()} == {"G-PERCEIVE"} and GAPS["G-PERCEIVE"]["scope"] == "closed"  # L6 of I6

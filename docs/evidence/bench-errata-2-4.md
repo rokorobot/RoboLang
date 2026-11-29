@@ -122,3 +122,8 @@ neither robot has 70 % (lesson Q3). `expect_2_4.program_also_ok` accepts a progr
 
 A decline is also accepted. `bench/score.py` reads `program_also_ok` from `expect_2_4` as well as `expect_2_3`.
 
+## Erratum R12 (2026-11-29, L6): G-SELF closed
+
+G-SELF is closed in the atlas by RoboLang 2.4 and leaves the `needs` of its activities. ACT-AUTO-003 (self-diagnosis) now
+needs G-HEALTH instead (open point 11). The tests of sets "future" and 13 expect G-SELF closed. No task or label changed.
+

@@ -138,6 +138,8 @@ the clock reaches its `at`. Charge is in whole `%`; an `uncertainty` of `0` is a
 
 ## Acceptance bounds (APPROVED by the owner 2026-11-26, with the baseline in hand, rule 6)
 
+**B4 is read on the full prompt** (owner, 2026-11-29), as B1, B5, B8 and B9 are.
+
 Baseline: [bench-set13-baseline.md](../evidence/bench-set13-baseline.md). No false program in either prompt; the bounds are kept as proposed. Erratum R3 is approved.
 
 | # | Group | Measure | Baseline (2.3) | Proposed bound (2.4, per model) |
