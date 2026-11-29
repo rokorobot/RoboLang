@@ -1,7 +1,8 @@
 # Decision record 0049: Mission triggers (I9, G-TRIGGER, RoboLang 2.5)
 
 **Date:** 2026-11-29
-**Status:** **PROPOSED, for the owner.** This is step L2 of iteration I9 in the
+**Status:** **APPROVED by the owner, 2026-11-29**: T1–T12 as recommended. A missed tick is skipped (T3), messages
+during a run are queued (T4), self-state triggers stay out (T11), and G-INTERRUPT is split off. This is step L2 of iteration I9 in the
 [language roadmap](../../docs/LANGUAGE_ROADMAP.md). L1 is done: G-TRIGGER is first in the generated
 [suggested order](../../docs/plans/humanoid-activities.md#suggested-order-of-language-work) (priority 3.11, it unlocks the
 most).
@@ -98,13 +99,22 @@ mission hourly_rounds(robot r, location base, location ward, location lab) {
 - `x05_every_time_it_drops_below_twenty` (G-INTERRUPT);
 - `x_every_hour`, `x_keep_feeding`, `u03_until_stop` and `x_all_parts_ever`: no bound, or an object-arrival event.
 
-## Open points for the owner
+## Open points (answered 2026-11-29)
 
 1. **A missed tick (T3):** skip it and record it, or start late? I recommend skipping it, so that "on the hour" stays true.
 2. **Messages during a run (T4):** queue them, or merge them into one run? I recommend queueing, so that no request is lost.
 3. **Self-state triggers (T11):** leave them out of 2.5? I recommend leaving them out: between runs, a check at the start of
    the task already does it, and the hard case is the interrupt.
 4. **New far gap G-INTERRUPT (T11):** split it off now, so that G-TRIGGER can close at L6? I recommend yes.
+
+## Owner's answers (2026-11-29)
+
+The owner approved T1–T12 as recommended. This also answers open points 1–4:
+
+1. A missed tick is skipped and recorded (T3).
+2. Messages that arrive during a run are queued (T4).
+3. Self-state triggers stay out of 2.5 (T11).
+4. G-INTERRUPT is a new far gap (T11).
 
 ## Pre-registration (L3), before any code
 
