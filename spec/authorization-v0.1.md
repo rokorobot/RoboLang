@@ -2,7 +2,8 @@
 
 **Status:** decision [0038](decisions/0038-physical-mode-authorization-stop-approval.md) step 2. Reference:
 `robolang.authorization` (needs `pip install 'robolang[ed25519]'`). **Physical mode is not enabled:** a chain that
-passes every check below still ends in `A731`, and nothing in this release executes on hardware.
+passes every check below still ends in `A731`, and nothing in this release executes on hardware. [Version 0.2](authorization-v0.2.md) adds the cell configuration of a low-energy bench
+(decision 0047 B6).
 
 ## 1. The chain
 

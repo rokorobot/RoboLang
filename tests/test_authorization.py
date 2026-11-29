@@ -88,7 +88,7 @@ def test_documents_also_read_from_bytes():
 
 
 @pytest.mark.parametrize("data, expected", [
-    (b"{", "A701"), (b"[]", "A701"), (b'{"kind": "robolang.cell_configuration", "version": "0.2"}', "A701"),
+    (b"{", "A701"), (b"[]", "A701"), (b'{"kind": "robolang.cell_configuration", "version": "0.3"}', "A701"),
     (b'{"kind": "robolang.cell_configuration", "version": "0.1", "version": "0.1"}', "A701"),
     (b'{"kind": "robolang.cell_configuration", "version": "0.1", "max_grant_lease_s": 1.5}', "A701"),
 ])
@@ -166,3 +166,47 @@ def test_ir_hash_is_the_same_from_rob_and_from_ir_json():
     from robolang.ir import to_json
     from robolang.ir_reader import read_ir
     assert auth.ir_sha256(read_ir(to_json(IR).encode())) == auth.ir_sha256(IR)
+
+
+# -------- 0.2: the cell configuration of a low-energy bench (decision 0047 B6) --------
+
+BENCH = {"version": "0.2", "energy_class": "bench-low",
+         "measurement_sheet": {"record": "bench-1-measurements-2026-12-01", "sha256": "c" * 64}}
+
+
+def test_a_valid_bench_low_chain_is_still_refused():
+    """0047: A731 stays for every cell, a bench-low one included, until delivery step 4."""
+    chain = auth.check_chain(IR, cell(**BENCH), approval(), grant(), owner_keys(), NOW)
+    assert chain.cell["energy_class"] == "bench-low"
+    assert auth.refuse_physical(chain).code == "A731"
+
+
+@pytest.mark.parametrize(("change", "pointer"), [
+    ({"version": "0.2"}, ""),  # a 0.2 cell without the two bench fields
+    ({**BENCH, "energy_class": "industrial"}, "/energy_class"),
+    ({**BENCH, "measurement_sheet": {"record": "m"}}, "/measurement_sheet"),
+    ({**BENCH, "measurement_sheet": {"record": "m", "sha256": "C" * 64}}, "/measurement_sheet/sha256"),
+])
+def test_bench_cell_form(change, pointer):
+    with pytest.raises(auth.AuthorizationError) as exc:
+        auth.check_chain(IR, cell(**change), approval(), grant(), owner_keys(), NOW)
+    assert exc.value.code == "A702" and exc.value.pointer == pointer
+
+
+def test_bench_fields_are_unknown_in_a_0_1_cell():
+    with pytest.raises(auth.AuthorizationError) as exc:
+        auth.check_chain(IR, cell(energy_class="bench-low"), approval(), grant(), owner_keys(), NOW)
+    assert (exc.value.code, exc.value.pointer) == ("A702", "/energy_class")
+
+
+@pytest.mark.parametrize("version", ["0.3", "0.2.0", 0.2])
+def test_unknown_cell_versions_are_a701(version):
+    with pytest.raises(auth.AuthorizationError) as exc:
+        auth.check_chain(IR, cell(**{**BENCH, "version": version}), approval(), grant(), owner_keys(), NOW)
+    assert exc.value.code == "A701"
+
+
+def test_approval_and_grant_stay_0_1():
+    with pytest.raises(auth.AuthorizationError) as exc:
+        auth.check_chain(IR, cell(**BENCH), approval(version="0.2"), grant(), owner_keys(), NOW)
+    assert (exc.value.code, exc.value.document) == ("A701", "approval")
