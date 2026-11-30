@@ -1,8 +1,9 @@
 # Decision record 0050: Evaluating open-weight models on the authoring benchmark
 
 **Date:** 2026-11-29
-**Status:** **PROPOSED**, for the owner. O1–O10 need the owner. Nothing is built or run, and no money is spent by this
-record. (0049 is claimed by two open proposals, #191 and #202; this record takes the next free number.)
+**Status:** **APPROVED by the owner, 2026-11-30**: the recommended option for O1–O10. Delivery steps follow section 4;
+the model list (step 2) and every paid run still need the owner. (0049 is claimed by two open proposals, #191 and
+#202; this record takes the next free number.)
 **Applies to (when decided):** `bench/run.py` and `bench/lib.py` (a second provider), `bench/README.md`, a new
 `docs/evidence/open-models/` and the benchmark history; not the language, the reference, the prompts or the scorer.
 **Evidence:** every benchmark run so far, from set 1 (0024) to set 13 (0048), used Claude models only
@@ -48,4 +49,4 @@ output tokens per answer; the 2.4 reference is longer, and reasoning models writ
 
 ## 5. Needs the owner
 
-O1–O10, the model list of delivery step 2, and the funding of O9.
+O1–O10 approved on 2026-11-30. Still the owner's: the model list of delivery step 2, and the funding of O9.

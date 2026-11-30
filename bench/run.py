@@ -57,14 +57,18 @@ class FatalError(Exception):
 
 # -------- key, client --------
 
-def read_api_key(environ=os.environ, env_file: Path = ENV_FILE) -> str | None:
-    """ANTHROPIC_API_KEY from the environment, else from bench/.env (KEY=VALUE lines)."""
-    if environ.get("ANTHROPIC_API_KEY"):
-        return environ["ANTHROPIC_API_KEY"]
+PROVIDERS = ("anthropic", "openai-compatible")  # decision 0050 O3
+KEY_NAMES = {"anthropic": "ANTHROPIC_API_KEY", "openai-compatible": "OPENAI_COMPAT_API_KEY"}
+
+
+def read_api_key(environ=os.environ, env_file: Path = ENV_FILE, name: str = "ANTHROPIC_API_KEY") -> str | None:
+    """The provider's key from the environment, else from bench/.env (KEY=VALUE lines)."""
+    if environ.get(name):
+        return environ[name]
     if env_file.is_file():
         for line in env_file.read_text(encoding="utf-8").splitlines():
-            name, _, value = line.strip().partition("=")
-            if name.strip() == "ANTHROPIC_API_KEY" and value.strip():
+            key, _, value = line.strip().partition("=")
+            if key.strip() == name and value.strip():
                 return value.strip().strip("'\"")
     return None
 
@@ -162,7 +166,9 @@ def redact(text: str, secrets: list[str]) -> str:
 
 
 def record_path(out_dir: Path, model: str, task_id: str, repeat: int) -> Path:
-    return out_dir / model / f"{task_id}.{repeat}.json"
+    """One directory per model. Open model IDs often hold a `/` (`org/model`): it becomes `__`, so every record stays
+    at `<run>/<model>/<task>.<repeat>.json`, where the scorer and the cost cap look. The record keeps the real ID."""
+    return out_dir / model.replace("/", "__") / f"{task_id}.{repeat}.json"
 
 
 def save_json(path: Path, data, secrets: list[str]) -> None:
@@ -209,7 +215,7 @@ def print_estimate(est: dict, effort: str, out) -> None:
 def run_benchmark(client, models: list[str], tasks: dict[str, dict], effort: str, repeats: int, out_dir: Path,
                   system_text: str, workers: int = 4, fallbacks: bool = True, secrets: list[str] | None = None,
                   log=sys.stderr, task_set: str = "1", prompt_name: str = "full",
-                  max_usd: float | None = None) -> list[dict]:
+                  max_usd: float | None = None, provider: dict | None = None) -> list[dict]:
     """Run every (model, task, repeat) that has no saved record yet; returns the records made now.
     With `max_usd`, no new request starts once the run (including records saved earlier) has cost that much."""
     secrets = secrets or []
@@ -217,6 +223,8 @@ def run_benchmark(client, models: list[str], tasks: dict[str, dict], effort: str
             "repeats": repeats, "tasks": list(tasks), "fallbacks": fallbacks, "max_tokens": MAX_TOKENS,
             "prompt_sha256": hashlib.sha256(system_text.encode("utf-8")).hexdigest(),
             "started": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}
+    if provider:  # decision 0050 O5: which endpoint and decoding settings produced the answers
+        meta["provider"] = provider
     meta_path = out_dir / "run.json"
     if meta_path.exists():
         old = json.loads(meta_path.read_text(encoding="utf-8"))
@@ -271,7 +279,7 @@ def run_benchmark(client, models: list[str], tasks: dict[str, dict], effort: str
 
 
 def parse_args(argv):
-    parser = argparse.ArgumentParser(description="Ask Claude models to write RoboLang for the benchmark tasks.")
+    parser = argparse.ArgumentParser(description="Ask AI models to write RoboLang for the benchmark tasks.")
     parser.add_argument("--models", default=DEFAULT_MODELS, help="comma-separated model IDs (default: %(default)s)")
     parser.add_argument("--effort", default="medium", choices=EFFORTS, help="output_config.effort (default: medium)")
     parser.add_argument("--repeats", type=int, default=1, help="answers per task and model (default: 1)")
@@ -286,13 +294,45 @@ def parse_args(argv):
     parser.add_argument("--no-fallbacks", action="store_true", help="do not enable server-side refusal fallbacks")
     parser.add_argument("--yes", action="store_true", help="spend the estimated cost; without it nothing is sent")
     parser.add_argument("--max-usd", type=float, help="start no new request once the run has cost this much")
+    parser.add_argument("--provider", default="anthropic", choices=PROVIDERS,
+                        help="anthropic (default), or any OpenAI-compatible chat endpoint (decision 0050)")
+    parser.add_argument("--base-url", help="openai-compatible: the endpoint, e.g. http://localhost:8000/v1")
+    parser.add_argument("--price", help="openai-compatible: IN,OUT dollars per million tokens (0,0 if self-hosted)")
+    parser.add_argument("--settings", default="{}", help="openai-compatible: decoding settings as JSON (O5)")
+    parser.add_argument("--no-structured", action="store_true",
+                        help="openai-compatible: do not ask for JSON-schema output (O4)")
     return parser.parse_args(argv)
+
+
+def open_model_setup(args, models: list[str], err) -> dict | None:
+    """Check the openai-compatible options and price the models (O3, O9); None after printing the problem."""
+    if not args.base_url or not args.price:
+        print("--provider openai-compatible needs --base-url and --price IN,OUT", file=err)
+        return None
+    try:
+        price_in, price_out = (float(x) for x in args.price.split(","))
+        settings = json.loads(args.settings)
+    except (ValueError, json.JSONDecodeError):
+        print("--price must be IN,OUT (numbers) and --settings a JSON object", file=err)
+        return None
+    if price_in < 0 or price_out < 0 or not isinstance(settings, dict):
+        print("--price must be IN,OUT (numbers) and --settings a JSON object", file=err)
+        return None
+    for model in models:
+        lib.PRICES.setdefault(model, (price_in, price_out, price_in))  # cache reads priced as input: the safe side
+    return {"name": args.provider, "base_url": args.base_url, "price": [price_in, price_out],
+            "settings": settings, "structured": not args.no_structured}
 
 
 def main(argv=None, client_factory=make_client, out=sys.stdout, err=sys.stderr, environ=os.environ,
          env_file: Path = ENV_FILE) -> int:
     args = parse_args(argv)
     models = [m.strip() for m in args.models.split(",") if m.strip()]
+    provider = None
+    if args.provider != "anthropic":
+        provider = open_model_setup(args, models, err)
+        if provider is None:
+            return 2
     unknown = [m for m in models if m not in lib.PRICES]
     if unknown or not models or args.repeats < 1:
         print(f"unknown model(s) {unknown} (known: {', '.join(lib.PRICES)}) or bad --repeats", file=err)
@@ -310,14 +350,20 @@ def main(argv=None, client_factory=make_client, out=sys.stdout, err=sys.stderr, 
     if not args.yes:
         print("Nothing was sent. Add --yes to spend it.", file=out)
         return 2
-    key = read_api_key(environ, env_file)
-    if not key:
+    key = read_api_key(environ, env_file, KEY_NAMES[args.provider])
+    if not key and provider is None:
         print("No API key: set ANTHROPIC_API_KEY or put it in bench/.env", file=err)
         return 2
+    if provider is not None and client_factory is make_client:  # a local server may need no key
+        from bench.openai_compat import OpenAICompatClient
+
+        def client_factory(key, provider=provider):
+            return OpenAICompatClient(provider["base_url"], key, provider["structured"], provider["settings"])
     out_dir = args.out / (args.run_id or datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ"))
     try:
         run_benchmark(client_factory(key), models, tasks, args.effort, args.repeats, out_dir, system_text,
-                      args.workers, not args.no_fallbacks, [key], err, args.task_set, args.prompt_name, args.max_usd)
+                      args.workers, not args.no_fallbacks and provider is None, [key] if key else [], err,
+                      args.task_set, args.prompt_name, args.max_usd, provider)
     except FatalError as error:
         print(f"stopped: {error}\nWhat was saved is in {out_dir}", file=err)
         return 1
