@@ -542,3 +542,23 @@ succeeds, the controls, the atlas, the scorer and the workflow. On demand from G
 minimal prompts, 3 repeats, Sonnet and Haiku, `--max-usd 3` each, not gated, not in the per-PR or weekly runs). Locally:
 `python bench/run.py --set self --repeats 3 --models claude-sonnet-5-5,claude-haiku-5-5` (a paid run: confirm it first; estimate ~$3.9
 for the full prompt and ~$3.7 for the grammar-only one).
+
+## Open-weight models (`--provider openai-compatible`, decision 0050)
+
+Any OpenAI-compatible chat endpoint can answer the same tasks with the same frozen prompts, labels and scorer: a hosted
+inference service, or a server you run (for example vLLM). Nothing else changes; Claude stays the default.
+
+```bash
+python bench/run.py --provider openai-compatible --base-url https://HOST/v1 --price 0.2,0.6 \
+  --models org/model-name --settings '{"temperature": 0.6}' --set 1          # prints the estimate, sends nothing
+python bench/run.py ... --yes --max-usd 5                                    # spends it, with a hard cap
+```
+
+- `--price IN,OUT`: dollars per million input and output tokens, used for the estimate and the `--max-usd` cap. Use
+  `0,0` for a self-hosted server and cap with `--tasks` and `--repeats` instead.
+- `--settings`: the model's decoding settings from its model card, as JSON (O5); recorded in `run.json`.
+- `--no-structured`: for endpoints without JSON-schema output; the same parser reads the reply (O4).
+- The key is `OPENAI_COMPAT_API_KEY` (environment or `bench/.env`); a local server may need none.
+- A model ID with `/` is stored as `org__model` in the results directory; records keep the real ID.
+
+Models are pre-registered in `docs/evidence/open-models/models.md` before any paid run (O2).
