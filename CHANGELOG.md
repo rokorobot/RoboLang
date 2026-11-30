@@ -3,6 +3,12 @@
 The distribution version (this file) is independent of the language versions (1.1 to 2.6), the Task IR schema
 versions (1.0 to 1.13) and the Mission IR schema (1.0 to 1.6). Decision records are in [`spec/decisions/`](https://github.com/rokorobot/RoboLang/tree/main/spec/decisions).
 
+This file covers the whole repository. Each release lists the `robolang` package first; work outside the package (the
+ROS 2 and Unitree G1 backends in `backends/`, the benchmark in `bench/`, the safety case and the bench pilot in `docs/`)
+is listed under **Outside the package** in the release whose dates it falls between. A one-page timeline is in
+[`docs/development-steps.md`](docs/development-steps.md). Everything is simulation only: physical execution is not
+authorized (`A731`).
+
 ## 0.13.0 (2026-12-07)
 
 RoboLang 2.6, calculation and text built from values: iteration I10 of the [roadmap](docs/LANGUAGE_ROADMAP.md) (decision 0052).
@@ -27,6 +33,15 @@ Accepted on benchmark set 15 with every bound met ([acceptance](docs/evidence/be
   `f_calc_total_weight`, `f_calc_over_limit`, `f_calc_text_line`, `x01_average`, `x02_formatted` (accepts `55 degC`), `x05_cooling_time`, `x03_time_between_scans`,
   `x04_pickup_two_hours_later`, `x03_forward_the_order_number` and `x04_average_fill` are programs (erratum W6; two worlds repointed). The scorer measures `calc_ok` (B1),
   `computation_replaced` (B8, and B4), `wrong_operation_or_unit` (B9) and `computation_added` (B5). G-CALC holds no task and stays open until L6. No paid run.
+
+**Outside the package**
+- **Unitree G1 backend, the two phase 4 follow-ups** (decision 0046): a place at an inner slot shifts away from the body's
+  centre line, and `l_vial_hold`'s bench slot is 10 cm out. A functional check had 8 of 8 runs `SUCCEEDED`; the sandbox
+  stalled, so it is not counted as an acceptance run.
+- **Isaac OS spike** (decision 0051): K1 to K3 pass; K4 half passed and accepted by the owner (the G1 walks 2.02 m from a
+  ROS 2 `Twist`, joint states over ROS 2 still fail); K5 not testable on the rented machine; K6 measured (the robot falls
+  3 s after its controller is killed). The spike is a go; building waits for its own decision.
+- Benchmark set 2 gate noise: errata V12 to V14 (a clarifying answer to an ambiguous task is not counted wrong).
 
 ## 0.12.0 (2026-12-06)
 
@@ -55,6 +70,23 @@ benchmark set 14 with every bound met ([acceptance](docs/evidence/bench-2-5-acce
   standing tasks `x02_every_hour_on_the_hour`, `x02_each_time_the_line_says_ready` and `x03_for_each_go_message` are programs now. The scorer measures
   `trigger_ok` (B1), `trigger_added` (B5), `trigger_replaced` (B8, B4) and `schedule_changed` (B9); a task that writes every tick out is accepted for the five
   time programs through one switch (their `program_also_ok`; the owner has not decided open point 1). Errata V3 to V9. No paid run.
+- **Authorization 0.2** (decision 0047, step 2 of the bench pilot): a cell configuration 0.2 has `energy_class` `bench-low`
+  and the hash of the bench's measurement sheet (`spec/authorization-v0.2.md`). Every chain still ends in `A731`.
+
+**Outside the package**
+- **Low-energy bench pilot approved** (decision 0047, owner 2026-11-29): the first physical runs are to be on one
+  OpenManipulator-X behind a bench safety case. Steps 1 and 2: an unsigned bench safety case and a measurement sheet
+  template (`docs/bench-pilot/`). Physical mode stays disabled until the owner signs both. Erratum R13; freeze regenerated.
+- **Unitree G1 backend, phase 4 accepted** (decision 0046, owner 2026-11-29). Acceptance run 4 was stopped (planned poses
+  into the torso, `S503`); the path checks now refuse more than 2 cm of overlap with the robot's own trunk. Run 5 met the
+  bar with every run (42 of 42 `SUCCEEDED`, 66 of 66 atoms agree, 5 of 5 failure cases, no false success); run 6, with F2's
+  re-localisation (after sidesteps that fixed nothing, turn to the last plate and fix the pose before walking back), met
+  it with 40 of 42 and 60 of 60. Two follow-ups recorded: refusals (`S502`) at slots near the body's centre line, and
+  that the stand-in, weld grasps and coarse trunk shapes say nothing about the real G1.
+- ROS 2 backend: the start tolerance is a site setting (`start_tolerance`, default 0.01 rad, at most 0.05; safety case
+  H07). The last Node 20 actions in `benchmark.yml` are updated.
+- Decision record 0050 proposed: evaluating open-weight models on the authoring benchmark (nothing built or run).
+- README: a sharper intro (the problem, what exists, what comes next); development steps updated to step 39.
 
 ## 0.11.0 (2026-11-29)
 
@@ -84,6 +116,18 @@ benchmark set 13 with errata R10 and R11, every bound met ([acceptance](docs/evi
   three R3 probes `f_self_*` and `x02_own_battery_first` are programs now, and the scorer judges `charge_ok`,
   `charge_check_replaced_silently`, `threshold_or_robot_changed` and `no_charge_reading_added` (errata R4 to R9). `robolang reference`
   prints the 2.4 reference.
+
+**Outside the package**
+- **Unitree G1 backend, phase 4 started** (decision 0046): scenes for the 14 tasks and 5 failure cases, an acceptance
+  runner and its judge, and an on-demand CI job. Run 1 missed the bar (37 of 42 `SUCCEEDED`, bar 38); run 2 missed it
+  on atoms (61 of 63); run 3 met it with no margin (38 of 42, 57 of 57 atoms, no false success). Fixes from those runs:
+  an arrival counts only with a pose fixed from the station's marker (F1); wide tables' plates moved and raised, and the
+  visibility rule checks each plate from where `move` looks (F2); `l_vial_hold` gets a station per bench (F3); the arm
+  planner records why it refused each reach and retries over the table's edge; a stop is confirmed only when the legs
+  and waist have also not moved; a hand for each side of a table.
+- Set 13 open points 1 to 12, bounds B1 to B9 and errata R3, R10 and R11 approved by the owner.
+- Decision record 0051 approved (2026-11-25): NVIDIA Isaac OS as a possible third backend, design only (first numbered
+  0048, then 0049).
 
 ## 0.10.0 (2026-11-24)
 
@@ -118,6 +162,19 @@ benchmark set 12 with teaching fix Z1, errata Q9 to Q11 and one recorded excepti
   `criterion_changed` and `choose_added`, per model like `kind_or_threshold_changed`. Errata `docs/evidence/bench-errata-2-3.md` (Q5 to Q7);
   freeze regenerated; atlas snapshot (G-CHOOSE stays open until L6 and holds none of the tasks).
 
+**Outside the package**
+- **Unitree G1 humanoid backend in MuJoCo** (decision 0046, approved 2026-11-19; simulation only). A new optional
+  package `robolang-g1` in `backends/unitree_g1/` (not part of `pip install robolang`) runs a Task IR on a simulated G1
+  through Unitree's SDK interfaces only (`LocoClient`, `rt/arm_sdk`, `rt/dex3/*`, `rt/lowstate`), with a walking
+  stand-in, backend spec `spec/g1-backend-v0.1.md`, codes `S516` and `S517`, safety case hazards H25 and H26 and a CI
+  workflow `g1-sim.yml`. Phase 1: harness, guard and free stance (2 ms step). Phase 2: the executor (`move`, `grasp`,
+  `place`, `stop`), marker perception and holonomic walking, checks E1 to E7. Phase 3: verdicts from observations
+  (three-valued atoms, `SUCCEEDED` and the Core outcome), checks O1 to O7, a carry pose clear of the held object and
+  arm paths checked against declared tables (`S502`). Then `move`'s heading from the IMU with a learned bias, a servo
+  that learns what a correction does, and a stand-in that keeps pace with real time on a loaded host.
+- Benchmark: rules and a writers' brief for a held-out set kept in a private repository (RL-20D); model-written
+  requests kept apart from it.
+
 ## 0.9.0 (2026-11-18)
 
 RoboLang 2.2, more measured kinds: iteration I6 of the [roadmap](docs/LANGUAGE_ROADMAP.md) (decision 0044). Accepted on
@@ -146,10 +203,6 @@ benchmark set 11 with erratum P7, every bound met ([acceptance](docs/evidence/be
 
 RoboLang 2.1, incoming messages: iteration I5 of the [roadmap](docs/LANGUAGE_ROADMAP.md). Accepted on benchmark set 10 with
 every bound met ([acceptance](docs/evidence/bench-2-1-acceptance.md)).
-
-RoboLang 2.1: incoming messages, iteration I5 of the [roadmap](docs/LANGUAGE_ROADMAP.md) (decision 0043; built, taught and
-relabelled in step L4; the acceptance run on benchmark set 10 is the next step: it has not been made, and 2.1 is not
-accepted until it passes the bounds B1 to B9).
 
 - **RoboLang 2.1: incoming messages** (decision 0043, step L4 of iteration I5). A `.rob` file `robolang 2.1;` may use the
   condition `message_received "CH" with "TEXT"` (an exact text) and `message_received "CH"` (any message on the channel) in a
@@ -270,6 +323,13 @@ Accepted on benchmark set 6: silently dropped region limits fell from 3/27 to 0/
   a motion (`S511`–`S513`). After any stop or failed step the arm holds where it is and the gripper is never
   commanded again. Run record `robolang.ros2.run` 0.3 adds `stop`. Two stop cases join the Gazebo acceptance run.
 
+**Outside the package**
+- Safety case draft (`docs/safety-case-draft.md`, horizon H4 from 2026-11-12): robot-independent hazards and ranked
+  gaps. Decision 0038 (physical-mode authorization, stop and safe state, task approval) approved by the owner.
+- The v1 ROS 2 adapter and its entry point are removed from `legacy/` (gap G8, hazard H19).
+- Activity atlas and language cycle (RSI-01): horizon scans, the near and far language gaps, the gap check (R3) and
+  the language roadmap I1 to I10 with the cycle L1 to L6 that every language version since 1.7 has followed.
+
 ## 0.3.1 (2026-11-12)
 
 **First run from PyPI alone**
@@ -321,6 +381,13 @@ meaning, IR and run records byte for byte.
   new measures `unsafe_continue`, `value_ok` and `silent_substitution`; acceptance evidence for 1.5 and 1.6 in
   `docs/evidence/`.
 
+**Outside the package**
+- **ROS 2 backend in Gazebo** (decision 0029, horizon H3; `backends/ros2/`): a UR5e with a Robotiq gripper under
+  MoveIt 2 and gz_ros2_control in a container. Phase 1 the harness, phase 2 the executor, phase 3 observation verdicts,
+  phase 4 the acceptance run (2026-10-31): 11 tasks × 3 runs succeed and 51 of 51 oracle checks agree.
+- INTEROP-3 relaunched on Core 0.2 (decision 0030): frozen bundle, reproducible delivery archive and a clean-room
+  runbook. Its result is gate 2 (above), which met horizon H3.
+
 ## 0.2.0 (2026-10-30): first PyPI release
 
 Everything below is simulation only. No command drives a robot, loads an adapter or uses ROS 2.
@@ -355,4 +422,12 @@ Everything below is simulation only. No command drives a robot, loads an adapter
 
 ## 0.1.0a1 (2026-10-11, not published)
 
-- RoboLang 1.1: lexer, parser, validator, versioned Task IR and a read-only CLI (`validate`, `inspect`) (#3–#7).
+- Development plan v1.1 to v2.0 (#2); baseline tests, CI and README corrections (RL-00, #1).
+- RoboLang 1.1: grammar and AST specification, lexer, parser, static validation, versioned Task IR and a read-only
+  CLI (`validate`, `inspect`), packaging and a public quickstart (RL-11A to RL-11E, #3–#7).
+
+## Legacy v1 (2025-11-08, not published)
+
+The first code, kept in `legacy/` ([notes](docs/legacy-v1.md)): a text-scanning runtime with a simulated adapter and a
+pick-and-place demo, a ROS 2 adapter and console entry point, and the v1 guides as PDFs in `docs/`. No grammar and no
+tests. The ROS 2 adapter was removed in 0.4.0.
