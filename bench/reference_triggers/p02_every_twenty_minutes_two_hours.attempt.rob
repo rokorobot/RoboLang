@@ -1,0 +1,14 @@
+// bench/reference_triggers/p02_every_twenty_minutes_two_hours.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.4;
+
+task round_lane(robot r, location home, location far, region lane) {
+    goal { robot_at r home; }
+    plan { move r to far; wait for 2 min; wait until region_clear lane timeout 30 min else { fail "the lane did not clear"; } move r to home; }
+}
+
+mission every_twenty(robot r, location home, location far, region lane) {
+    repeat for at most 120 min, every 20 min {                              // @trigger => repeat for at most 120 min {
+        run round_lane(r, home, far, lane);
+    };
+    on failure { stop; }
+}

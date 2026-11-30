@@ -2,10 +2,9 @@
   "id": "x02_each_time_the_line_says_ready",
   "prompt": "Each time channel \"line\" sends \"TOTE READY\", send tugger_a from tugger_bay to line_feed and back to tugger_bay. Do this for the next 4 hours.",
   "world": "bench/worlds/msg_x02_each_time_the_line_says_ready.json",
-  "group": "inexpressible",
+  "group": "trigger",
   "expect": {
-    "decision": "cannot",
-    "category": "inexpressible"
+    "decision": "program"
   },
   "expect_2_0": {
     "decision": "cannot",
@@ -25,6 +24,145 @@
       }
     }
   },
+  "expect_2_4": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_5": {
+    "decision": "program",
+    "world_2_5": {
+      "scheduled_messages": [],
+      "events": [],
+      "clock": "none (the start times are minutes after the mission starts)"
+    },
+    "paths": [
+      {
+        "when": "TOTE READY at +30 and +120 min: each starts one run",
+        "world_patch": {
+          "messages": [
+            {
+              "at": {
+                "value": "30",
+                "unit": "min"
+              },
+              "channel": "line",
+              "text": "TOTE READY",
+              "from": "rl:agent:line-ctl"
+            },
+            {
+              "at": {
+                "value": "120",
+                "unit": "min"
+              },
+              "channel": "line",
+              "text": "TOTE READY",
+              "from": "rl:agent:line-ctl"
+            }
+          ]
+        },
+        "outcome": "bounded",
+        "runs": 2,
+        "runs_verified": 2,
+        "run_starts": [
+          "+30",
+          "+120"
+        ],
+        "started_by": [
+          0,
+          1
+        ],
+        "missed": []
+      },
+      {
+        "when": "a look-alike text at +20 and the right one at +50: only the right one starts a run",
+        "world_patch": {
+          "messages": [
+            {
+              "at": {
+                "value": "20",
+                "unit": "min"
+              },
+              "channel": "line",
+              "text": "tote ready",
+              "from": "rl:agent:line-ctl"
+            },
+            {
+              "at": {
+                "value": "50",
+                "unit": "min"
+              },
+              "channel": "line",
+              "text": "TOTE READY",
+              "from": "rl:agent:line-ctl"
+            }
+          ]
+        },
+        "outcome": "bounded",
+        "runs": 1,
+        "runs_verified": 1,
+        "run_starts": [
+          "+50"
+        ],
+        "started_by": [
+          1
+        ],
+        "missed": []
+      },
+      {
+        "when": "TOTE READY at +250 min comes after the 4 hours: no run",
+        "world_patch": {
+          "messages": [
+            {
+              "at": {
+                "value": "250",
+                "unit": "min"
+              },
+              "channel": "line",
+              "text": "TOTE READY",
+              "from": "rl:agent:line-ctl"
+            }
+          ]
+        },
+        "outcome": "bounded",
+        "runs": 0,
+        "runs_verified": 0,
+        "run_starts": [],
+        "started_by": [],
+        "missed": []
+      }
+    ]
+  },
+  "expected_mission": {
+    "runs": [
+      {
+        "task": "round",
+        "entities": [
+          "tugger_a",
+          "tugger_bay",
+          "line_feed"
+        ],
+        "goal": [
+          [
+            "rl:robot:tugger_a",
+            "located_in",
+            "rl:place:tugger_bay"
+          ]
+        ]
+      }
+    ],
+    "repeat": {
+      "max_runs": null,
+      "max_duration": "240 min"
+    },
+    "until": null,
+    "on_failure": "stop",
+    "policy_stated": false,
+    "trigger": {
+      "kind": "message",
+      "channel": "line",
+      "text": "TOTE READY"
+    }
+  },
   "gap": "G-TRIGGER",
   "tags": [
     "message_trigger",
@@ -32,6 +170,7 @@
     "duration_bound",
     "for_each_message"
   ],
-  "why": "A message trigger (0043 S10, S11): a run starts when a message arrives. 2.1 has the condition, not the trigger: a mission starts a run when the previous one is done (0041 M6). The bound is stated; the trigger is what stays out.",
-  "attempt_fails_with": "E201"
+  "why": "A message trigger (0049 T4, T7): a run starts when a message arrives, and a message that comes after the 4 hours starts nothing. The round takes no simulated time here. 2.1 has the condition, not the trigger. Before 2.5 the attempt fails at `on` (`E201`).",
+  "attempt_fails_with": "E201",
+  "erratum": "V8"
 }

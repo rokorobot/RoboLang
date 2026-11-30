@@ -24,12 +24,13 @@ RUN_RECORD_SCHEMA_VERSION = "1.0"
 # Language version -> run record schema version (robolang-v1.2.md section 8.3; v1.3 section 8.3).
 RUN_RECORD_SCHEMA_VERSIONS = {
     "1.1": "1.0", "1.2": "1.1", "1.3": "1.2", "1.4": "1.3", "1.5": "1.4", "1.6": "1.5", "1.7": "1.6",
-    "1.8": "1.7", "1.9": "1.8", "2.0": "1.8", "2.1": "1.9", "2.2": "1.10", "2.3": "1.11", "2.4": "1.12",
+    "1.8": "1.7", "1.9": "1.8", "2.0": "1.8", "2.1": "1.9", "2.2": "1.10", "2.3": "1.11", "2.4": "1.12", "2.5": "1.12",
 }
 MISSION_RECORD_SCHEMA = "robolang.sim.mission-run"  # RoboLang 2.0 (decision 0041): the record of a mission
 MISSION_RECORD_SCHEMA_VERSION = "1.0"
 MISSION_RECORD_SCHEMA_VERSIONS = {"2.0": "1.0", "2.1": "1.1", "2.2": "1.2",
-                                  "2.3": "1.3", "2.4": "1.4"}  # 1.1 (2.1) adds `messages`; 1.2: 2.2; 1.3: 2.3; 1.4: 2.4
+                                  "2.3": "1.3", "2.4": "1.4",
+                                  "2.5": "1.5"}  # 1.1 (2.1) adds `messages`; 1.2: 2.2; 1.3: 2.3; 1.4: 2.4; 1.5: 2.5
 SEED = re.compile(r"[A-Za-z0-9._-]{1,64}")
 DEFAULT_SEED = "0"
 
@@ -103,7 +104,16 @@ def _received(message) -> dict:
         "text": message.text,
         "from": message.sender,
         "status": "accepted" if message.accepted else "ignored",
+        **({} if message.started_run is None else {"started_run": message.started_run}),  # 2.5 (decision 0049 T4)
     }
+
+
+def _started_by(cause) -> dict:
+    """RoboLang 2.5 (decision 0049 T10): what started a run of a mission with a trigger."""
+    out = {"kind": cause.kind, "t_ms": ms_text(cause.t_ms)}
+    if cause.kind == "message":
+        out.update({"channel": cause.channel, "text": cause.text, "from": cause.sender})
+    return out
 
 
 def _reading(reading) -> dict | None:
@@ -386,8 +396,10 @@ def to_mission_record(
             "t_start_ms": ms_text(entry.t_start_ms),
             "t_end_ms": ms_text(entry.result.end_t_ms),
             "until": entry.until,
+            **({} if entry.started_by is None else {"started_by": _started_by(entry.started_by)}),
             **body,
         })
+    trigger = mission.repeat.trigger if mission.repeat is not None else None
     return {
         "mission_record_schema": MISSION_RECORD_SCHEMA,
         "mission_record_schema_version": MISSION_RECORD_SCHEMA_VERSIONS[document.language_version],
@@ -408,6 +420,8 @@ def to_mission_record(
         "events_applied": [_event(e) for e in result.events_applied],
         **({"messages": [_received(m) for m in result.messages]}
            if document.language_version in since("2.1") else {}),
+        **({"missed": [{"t_ms": ms_text(m.t_ms), "during_run": m.run} for m in result.missed]}
+           if isinstance(trigger, ir.EveryTrigger) else {}),  # 2.5 (decision 0049 T3): every tick a run swallowed
         "end_t_ms": ms_text(result.end_t_ms),
         "final_world": _final_world(result.final_world, True),
     }

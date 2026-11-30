@@ -1,4 +1,4 @@
-"""The shipped RoboLang 2.4 reference, CLI command, examples, vocabulary and benchmark integration."""
+"""The shipped RoboLang 2.5 reference, CLI command, examples, vocabulary and benchmark integration."""
 
 from __future__ import annotations
 import io
@@ -35,7 +35,7 @@ def test_every_complete_rob_example_compiles():
     assert examples
     for index, source in enumerate(examples, start=1):
         result = compile_source(source, f"language-reference-example-{index}.rob")
-        assert result.ir.language_version == "2.4"
+        assert result.ir.language_version == "2.5"
 
 
 def test_reference_names_every_reserved_word_and_annotation_key():
@@ -55,7 +55,7 @@ def test_every_diagnostic_code_in_the_reference_exists_in_the_implementation():
 
 def test_reference_is_2_3_and_teaches_branching_handlers_missions_and_what_stays_out():
     text = reference()
-    assert text.startswith("# RoboLang 2.4 language reference")
+    assert text.startswith("# RoboLang 2.5 language reference")
     for old in ("robolang 1.3;", "robolang 1.4;", "robolang 1.5;", "robolang 1.6;", "robolang 1.7;", "robolang 1.9;"):
         assert old not in text, old
     for new in ("`if", "`else if", "fail \"", "E216", "E307", "E309", "E313", "S261", "S262",
@@ -99,7 +99,7 @@ def test_reference_teaches_measured_values():
                    "**The value is read when the program runs.**", "Never settle a comparison from a description",
                    "arithmetic (an average", "choosing an object by a reading of each candidate"):
         assert phrase in text, phrase
-    assert "robolang 2.4;" in text and "measure r" in text
+    assert "robolang 2.5;" in text and "measure r" in text
 
 
 def test_reference_teaches_that_a_run_time_condition_is_decided_by_an_if_never_by_the_description():
@@ -110,15 +110,16 @@ def test_reference_teaches_that_a_run_time_condition_is_decided_by_an_if_never_b
         assert phrase in text, phrase
 
 
-def test_the_prompts_are_for_2_4():
+def test_the_prompts_are_for_2_5():
     full, minimal = bench.load_prompt("full"), bench.load_prompt("minimal")
     for prompt in (full, minimal):
-        assert prompt.startswith("You write RoboLang 2.4 programs.") and "RoboLang 2.2 programs" not in prompt
-        assert "RoboLang 2.2 cannot say it" not in prompt and "RoboLang 2.4 cannot say it" in prompt
+        assert prompt.startswith("You write RoboLang 2.5 programs.") and "RoboLang 2.2 programs" not in prompt
+        assert "RoboLang 2.2 cannot say it" not in prompt and "RoboLang 2.5 cannot say it" in prompt
         assert '"mission": "<name of the mission>"' in prompt and "needs no mission, and no decline" in prompt
-    assert "measure" in full and "robolang 2.4;" in full and "robolang 2.2;" not in full and "robolang 1.4;" not in full
-    # 2.4 is a delta over 2.3 and every grammar below it down to 1.3: the grammar-only prompt pastes twelve
-    assert "spec/grammar-v2.4.ebnf" in minimal and "spec/grammar-v2.3.ebnf" in minimal and "The twelve files" in minimal
+    assert "measure" in full and "robolang 2.5;" in full and "robolang 2.2;" not in full and "robolang 1.4;" not in full
+    # 2.5 is a delta over 2.4 and every grammar below it down to 1.3: the grammar-only prompt pastes thirteen
+    assert "spec/grammar-v2.5.ebnf" in minimal and "spec/grammar-v2.4.ebnf" in minimal
+    assert "The thirteen files" in minimal
     assert "robolang 2.3;" not in full and "robolang 2.3;" not in minimal
     assert '"choose"' in minimal and "E329" in minimal and "E330" in minimal and "MUST END IN fail" in minimal
     assert "choosing by a reading of each candidate" in minimal and "choosing a person" in minimal
@@ -136,7 +137,8 @@ def test_the_prompts_are_for_2_4():
     assert [f.name for f in bench.GRAMMAR_FILES] == ["grammar-v1.3.ebnf", "grammar-v1.4.ebnf", "grammar-v1.5.ebnf",
                                                      "grammar-v1.6.ebnf", "grammar-v1.7.ebnf", "grammar-v1.8.ebnf",
                                                      "grammar-v1.9.ebnf", "grammar-v2.0.ebnf", "grammar-v2.1.ebnf",
-                                                     "grammar-v2.2.ebnf", "grammar-v2.3.ebnf", "grammar-v2.4.ebnf"]
+                                                     "grammar-v2.2.ebnf", "grammar-v2.3.ebnf", "grammar-v2.4.ebnf",
+                                                     "grammar-v2.5.ebnf"]
     texts = [f.read_text(encoding="utf-8").strip() for f in bench.GRAMMAR_FILES]
     assert all(t in minimal for t in texts)
     assert [minimal.index(t) for t in texts] == sorted(minimal.index(t) for t in texts)
@@ -154,7 +156,7 @@ def test_reference_teaches_missions_and_the_fixed_count_fix():
                    "Every repeat has a hard bound", "no hours, 3 hours are `180 min`", "`E325`", "`E326`", "`S401`",
                    "`S402`", "retry N;", "on failure",
                    "**Not in the language** (decline as `inexpressible`): **no bound**",
-                   "**triggers**", "**nesting**", "**Choosing the next object**",
+                   "**triggers that are not a time or a message**", "**nesting**", "**Choosing the next object**",
                    "Retries count against the bound", "A robot never receives a mission",
                    "never a count that was not asked for"):
         assert phrase in text, phrase
@@ -227,7 +229,7 @@ def test_reference_teaches_incoming_messages():
                    "a message at exactly the timeout counts", "**Never in a goal** (`E327`)",
                    "as the **last step of the plan**", "**Not asked, not added.**", "never a message it receives",
                    "this world has no message service", "`S011`", "`infeasible`", "if it does not come, stop the job",
-                   "**delivery**", "**for each message**", "**the content of a message as a value**", "**patterns**",
+                   "**delivery**", "it is a mission trigger", "**the content of a message as a value**", "**patterns**",
                    "`X608`"):
         assert phrase in text, phrase
     assert "message_received" in tokens.FUTURE_RESERVED  # no new word: reserved since 1.1
@@ -273,7 +275,7 @@ def test_reference_teaches_choosing_at_run_time_2_3():
                    'never "for some entity"', "`E331`", "`E302`", "**`choose` never reads a value.**",
                    "compare the names in an `if`", "**A choice that uses only world facts may come first**",
                    "can be sent to a robot", "**In a mission, each run chooses afresh.**", "no longer there",
-                   "**`choose` is not a loop:**", "**Not in 2.4**", "by a **reading** of each candidate",
+                   "**`choose` is not a loop:**", "**Not in 2.5**", "by a **reading** of each candidate",
                    "acting on **each** candidate", "detecting objects the world does not list",
                    "**choosing a person**", "several choices that depend on each other",
                    "Do not replace a choice"):
@@ -297,8 +299,8 @@ def test_reference_teaches_the_robots_own_charge_2_4():
                    "a `wait for` of a guessed time", "`S013`", "**In a mission**", "**not a bound**", "**In a choice**",
                    "where robot_charge t >= 50 %", "**The robot's own low-battery protection always comes first.**",
                    "never overrides the robot's controller", "**Do not replace a charge check.**", "`robot_ready`",
-                   "**Not in 2.4**", "a self-test and its result", "its faults", "a charge cannot be predicted",
-                   "**arithmetic on a charge**", "**a trigger**", "never what it may send"):
+                   "**Not in 2.5**", "a self-test and its result", "its faults", "a charge cannot be predicted",
+                   "**arithmetic on a charge**", "**an interrupt**", "never what it may send"):
         assert phrase in text, phrase
     for word in ("charge", "robot_charge"):
         assert word not in tokens.RESERVED_V2_0  # recognised by position
@@ -336,3 +338,42 @@ def test_the_world_shown_to_the_model_lists_positions_in_a_world_file_1_8():
                                                          {"id": "c", "position": ["1.5", 2]}]}
     assert bench._locations(world) == ["locations (position x, y in metres): a (no position), b (3, 4), c (1.5, 2)"]
     assert bench._locations({"world_schema_version": "1.7", "locations": ["a", "b"]}) == ["locations: a, b"]
+
+
+def test_reference_teaches_mission_triggers_and_what_stays_out_0049_l4():
+    """Decision 0049 (L4): both triggers, never a bound, skipped ticks, queued messages, the decoy, T11."""
+    text = " ".join(reference().split())
+    assert "## Mission triggers" in text
+    for phrase in ("`every D [from T]`", '`on message_received "CH" [with "TEXT"]`', "**A trigger is never a bound.**",
+                   "**no hours**, an hour is `60 min`", "**\"On the hour\"**", "never a run now in its place",
+                   "**Messages that arrive while a run is going are queued, in order**",
+                   "none is lost and none is merged",
+                   "**A run still going at the next tick is not cut.**", "there is no catch-up", "`missed`",
+                   "so \"until 13:00\" never starts a run at 13:00", "**A channel that says nothing is not an error.**",
+                   "`S011`", "`S237`", "`S403`", "`S401`", "**Do not replace a trigger, and do not add one.**",
+                   '**"Wait 60 minutes between rounds" is not**', "`wait for 60 min`", "**Not in 2.5**",
+                   "**interrupts**",
+                   "**schedules across days**", "**no bound**"):
+        assert phrase in text, phrase
+    assert "G-INTERRUPT" not in text and "G-DATE" not in text  # the atlas names are not the model's business
+
+
+def test_every_example_of_the_trigger_section_shows_only_what_its_request_states_z1():
+    """Lesson Z1: no invented bound, `from` time or condition. Each example's request is in the text just before it."""
+    text = reference()
+    section = text[text.index("## Mission triggers"):text.index("## Incoming messages")]
+    first, second = re.findall(r"```rob\n(.*?)```", section, flags=re.DOTALL)
+    assert "every 60 min from 09:00" in first and "until clock_time >= 13:00" in first
+    assert "Every hour from 09:00 until 13:00" in section  # the request states the `from` and the `until` of the first
+    assert 'on message_received "ops" with "GO"' in second and "at most 3 runs" in second
+    assert "Do this 3 times" in section  # the request states the channel, the text and the count of the second
+    for example in (first, second):
+        assert "on failure" not in example and "for at most" not in example  # no policy and no duration invented
+    assert "robolang 2.5;" in first and "robolang 2.5;" in second
+
+
+def test_the_prompts_say_when_a_trigger_belongs_in_a_mission_and_that_a_wait_between_rounds_is_not_one():
+    for name in ("full", "minimal"):
+        text = " ".join(bench.load_prompt(name).split())
+        assert "A mission's `repeat` has a trigger" in text and "no trigger" in text, name
+        assert "wait 60 minutes between rounds" in text, name

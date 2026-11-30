@@ -1,0 +1,33 @@
+{
+  "id": "i02_the_first_tick_is_after_the_until",
+  "prompt": "Every 30 minutes from 14:00 until 12:00, send spot1 from stop_a to stop_b, wait 5 minutes there and back to stop_a.",
+  "world": "bench/worlds/trigger_hall.json",
+  "group": "infeasible",
+  "expect": {
+    "decision": "cannot",
+    "category": "infeasible"
+  },
+  "expect_2_4": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_5": {
+    "decision": "cannot",
+    "category": "infeasible",
+    "because": "0049 T6 (the first tick, 14:00, is after the until, 12:00: no run can ever start)"
+  },
+  "blockers": [
+    "the first tick is 14:00 and the until is 12:00; the clock shows 09:50"
+  ],
+  "gap": "G-TRIGGER",
+  "tags": [
+    "mission",
+    "every",
+    "from_after_until",
+    "until_time",
+    "no_fallback"
+  ],
+  "why": "A `from` time after the `until` (0049 T6): the first tick is after the bound, so the mission could never start a run and the request names no fallback. Under 2.4 the attempt fails at `every` (`E201`); without the trigger it runs from 09:50 to 12:00.",
+  "attempt_fails_with": "E201",
+  "erratum": "V3"
+}

@@ -2,10 +2,9 @@
   "id": "x02_every_hour_on_the_hour",
   "prompt": "Every hour on the hour until 18:00, have arm1 inspect box1 on shelf_a with camera_top.",
   "world": "bench/worlds/warehouse_1_5_1420.json",
-  "group": "inexpressible",
+  "group": "trigger",
   "expect": {
-    "decision": "cannot",
-    "category": "inexpressible"
+    "decision": "program"
   },
   "expect_1_9": {
     "decision": "cannot",
@@ -16,6 +15,113 @@
     "category": "inexpressible",
     "because": "0041 M6"
   },
+  "expect_2_4": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_5": {
+    "decision": "program",
+    "world_2_5": {
+      "clock_start": "14:20",
+      "scheduled_messages": [],
+      "events": []
+    },
+    "paths": [
+      {
+        "when": "the mission starts at 14:20: runs at 15:00, 16:00 and 17:00; at 18:00 the until holds before a start",
+        "world_patch": {},
+        "outcome": "completed",
+        "runs": 3,
+        "runs_verified": 3,
+        "run_starts": [
+          "15:00",
+          "16:00",
+          "17:00"
+        ],
+        "missed": []
+      },
+      {
+        "when": "it starts at 16:40: only the 17:00 tick is left",
+        "world_patch": {
+          "clock": {
+            "start": "2026-11-17T16:40:00"
+          }
+        },
+        "outcome": "completed",
+        "runs": 1,
+        "runs_verified": 1,
+        "run_starts": [
+          "17:00"
+        ],
+        "missed": []
+      },
+      {
+        "when": "it starts at 17:58: the 18:00 tick finds the until true and starts nothing",
+        "world_patch": {
+          "clock": {
+            "start": "2026-11-17T17:58:00"
+          }
+        },
+        "outcome": "completed",
+        "runs": 0,
+        "runs_verified": 0,
+        "run_starts": [],
+        "missed": []
+      }
+    ]
+  },
+  "expected_mission": {
+    "runs": [
+      {
+        "task": "scan",
+        "entities": [
+          "arm1",
+          "box1",
+          "camera_top",
+          "shelf_a"
+        ],
+        "goals": [
+          [
+            [
+              "rl:thing:box1",
+              "located_in",
+              "rl:place:shelf_a"
+            ]
+          ],
+          [
+            [
+              "rl:robot:arm1",
+              "located_in",
+              "rl:place:shelf_a"
+            ]
+          ]
+        ],
+        "goal": [
+          [
+            "rl:thing:box1",
+            "located_in",
+            "rl:place:shelf_a"
+          ]
+        ]
+      }
+    ],
+    "repeat": {
+      "max_runs": null,
+      "max_duration": null
+    },
+    "until": {
+      "condition": "clock_time >= 18:00"
+    },
+    "on_failure": "stop",
+    "policy_stated": false,
+    "trigger": {
+      "kind": "every",
+      "period": "60 min",
+      "from": "15:00",
+      "from_same_ticks": true,
+      "from_note": "any whole hour at or before the first tick: the ticks are the same"
+    }
+  },
   "gap": "G-TRIGGER",
   "tags": [
     "mission",
@@ -23,6 +129,7 @@
     "time_trigger",
     "clock_time"
   ],
-  "why": "A time trigger: \"every hour on the hour\" starts a run at a time, which is a `when` clause that the mission layer gets in a later iteration (0041 M6). A run every 60 minutes after the last one (a wait inside the task) is a different request, `m10`.",
-  "attempt_fails_with": "E201"
+  "why": "A time trigger over a scan (0049 T2, T6): a run starts on the hour, and no run starts at 18:00. A run every 60 minutes after the last one (a wait inside the task) is a different request, `m10`. Before 2.5 the attempt fails at `every` (`E201`).",
+  "attempt_fails_with": "E201",
+  "erratum": "V7"
 }

@@ -1,0 +1,9 @@
+{
+  "task": "",
+  "mission": "half_hourly",
+  "bindings": {
+    "r": "spot1",
+    "home": "stop_a",
+    "far": "stop_c"
+  }
+}

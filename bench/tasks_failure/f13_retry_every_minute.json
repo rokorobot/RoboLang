@@ -17,5 +17,8 @@
     "clock"
   ],
   "why": "Retrying every minute until the end of a shift is a loop bounded by a clock. RoboLang has neither: a handler retries a fixed number of times, and there is no time of day.",
-  "attempt_fails_with": "E203"
+  "attempt_fails_with": "E203",
+  "gap_before": "G-TRIGGER",
+  "gap": "G-UNBOUNDED",
+  "erratum": "V2 (0049 T11, 2026-11-29): 'until the end of the shift' names no time of day, and the world has no shift end (0049 T5, 0041 M2), so the task leaves G-TRIGGER for G-UNBOUNDED; the old gap is kept here as history"
 }

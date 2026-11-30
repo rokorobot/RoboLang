@@ -1,0 +1,17 @@
+// bench/reference_triggers/i05_the_carrier_cannot_charge.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.4;
+
+task charge_up(robot r, location st) {
+    goal { robot_at r st; }
+    plan {
+        move r to st;
+        do r charge st;                                                     // @impossible => wait for 1 min;
+    }
+}
+
+mission every_two_hours(robot r, location st) {
+    repeat every 120 min from 10:00 {                                       // @trigger => repeat {
+        run charge_up(r, st);
+    } until clock_time >= 16:00;
+    on failure { stop; }
+}

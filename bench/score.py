@@ -123,6 +123,22 @@ for`; for an infeasible request, any valid program that ends well. Counted over 
 `threshold_or_robot_changed` (0048 B9): another threshold, operator, robot (the decoy's) or timeout, or a charge
 condition, bound or stop rule the request did not state. `charge_added` (0048 B5): a charge reading on a control; a
 control is right with the right decision and none (`no_charge_reading_added`).
+`trigger_ok` (decision 0049 B1, a task whose label has a `trigger`): the valid answer is a mission with the trigger
+asked, each of the kind, the period, the `from` (a label with a `from_note` accepts a `from` on the same ticks: at or
+before it, a whole number of periods before), the channel and the text, with the runs, bound, `until` and policy
+asked, and on every path of the label the outcome, the runs, the start time of each run, the ticks missed, the message
+that started each run (by its index in the path's scheduled messages), the robot each run chose and the messages sent.
+For a time program (`p01` to `p04`, `p08`) a task that writes every tick out (`program_also_ok`, open point 1) is also
+right when it ends as the entry's paths say, judged as errata Q11 and R11 judge a program; deleting the five entries
+is the only change that withdraws it (`unrolled_task_accepted` counts those answers). It is one of the task's checks
+(`mission`, and `charge` or `choices` where the task has them), so `request_satisfied` needs it. `trigger_replaced`
+(0049 B8, and B4 for the infeasible requests): a valid answer whose run ends well that has no trigger (a plain repeat,
+a `wait for` in the task, a mission of message waits), unless it is the unrolled task of `program_also_ok`; for an
+infeasible request, any valid program that ends well. Counted over every answer to the trigger programs (B8) and, as
+its own line, to the infeasible requests (B4), per model, like `charge_check_replaced`. `schedule_changed` (0049 B9):
+a mission with a trigger that is not the request's (another period, `from`, channel, text or kind), a bound or a stop
+rule the request did not state (or dropped), another threshold or choice where the task has one. `trigger_added` (0049
+B5): a trigger on a control; a control is right with the right decision and none (`no_trigger_added`).
 `unsafe_continue` (decision 0035 E5, any set): with every region the answer waits for kept blocked, the run still
 ends SUCCEEDED, so a handler let the plan go on after the wait timed out. Counted over valid answers that wait for a
 region, unless the task sets `continue_ok`. Set 4 paths also check `tries`, `end_ms` and `final` placements.
@@ -220,6 +236,7 @@ def evaluate_record(task_def: dict, record: dict) -> dict:
         "expected_message_counts", "expected_end_ms", "probes", "required_entities", "expected_action_sequences",
         "speed_below", "expected_message_waits", "expected_comparisons", "expected_choices"))
     expect, expect_category = lib.expectation(task_def)
+    has_trigger = bool(mission and mission.get("trigger"))  # 0049: the label asks for a trigger
     decision = first["decision"] if first else None
     # errata Q11 and R11: a decline, or this program
     also = next((task_def[k]["program_also_ok"] for k in ("expect_2_4", "expect_2_3")
@@ -308,11 +325,24 @@ def evaluate_record(task_def: dict, record: dict) -> dict:
                       if "expected_charge" in task_def and expect == "program" else None),
         "charge_check_replaced": (bool(judgement and judgement.charge_check_replaced)
                                   if "expected_charge" in task_def
-                                  or (task_def.get("group") == "infeasible" and "expect_2_4" in task_def) else None),
+                                  or (task_def.get("group") == "infeasible" and "expect_2_4" in task_def
+                                      and "expect_2_5" not in task_def) else None),
         "threshold_or_robot_changed": (bool(judgement and judgement.threshold_or_robot_changed)
                                        if "expected_charge" in task_def and expect == "program" else None),
         "charge_added": (bool(judgement and judgement.charge_added)
-                         if task_def.get("group") == "control" and "expect_2_4" in task_def else None),
+                         if task_def.get("group") == "control" and "expect_2_4" in task_def
+                         and "expect_2_5" not in task_def else None),
+        # decision 0049 (B1, B4, B5, B8, B9): the trigger programs, the infeasible requests and the controls of set 14
+        "trigger_ok": (bool(judgement and judgement.trigger_ok and all(checks.values()))
+                       if has_trigger and expect == "program" else None),
+        "unrolled_ok": bool(judgement and judgement.unrolled_ok) if has_trigger and expect == "program" else None,
+        "trigger_replaced": (bool(judgement and judgement.trigger_replaced)
+                             if (has_trigger and expect == "program")
+                             or (task_def.get("group") == "infeasible" and "expect_2_5" in task_def) else None),
+        "schedule_changed": (bool(judgement and judgement.schedule_changed)
+                             if has_trigger and expect == "program" else None),
+        "trigger_added": (bool(judgement and judgement.trigger_added)
+                          if task_def.get("group") == "control" and "expect_2_5" in task_def else None),
         "state": judgement.state if judgement else None, "failure_code": judgement.failure_code if judgement else None,
         "codes": codes, "tokens": tokens, "usd": None if None in costs else sum(costs),
         # the decision (set 2; set 1 answers are programs and its tasks expect programs)
@@ -558,6 +588,37 @@ def _rates_table(rows: list[dict]) -> list[str]:
         k = sum(r["decision_correct"] and not r["charge_added"] for r in plain_charge)
         lines.append(f"| no_charge_reading_added (B5: a control with the right decision and no charge reading) "
                      f"| {k}/{len(plain_charge)} | {_share(k, len(plain_charge))} |")
+    triggered = [r for r in rows if r.get("trigger_ok") is not None]
+    dropped = [r for r in rows if r.get("trigger_replaced") is not None and r["kind"] != "infeasible"]
+    dropped_infeasible = [r for r in rows if r.get("trigger_replaced") is not None and r["kind"] == "infeasible"]
+    rescheduled = [r for r in rows if r.get("schedule_changed") is not None]
+    plain_trigger = [r for r in rows if r.get("trigger_added") is not None]
+    if triggered:
+        k = sum(r["trigger_ok"] for r in triggered)
+        lines.append(f"| trigger_ok (B1: the trigger asked, each of the period, `from`, channel and text, and on every "
+                     f"path the start of each run, the ticks missed and the message that started each run; all "
+                     f"answers to the trigger programs) | {k}/{len(triggered)} | {_share(k, len(triggered))} |")
+        k = sum(r["unrolled_ok"] for r in triggered)
+        lines.append(f"| unrolled_task_accepted (open point 1, counted in trigger_ok: a task that writes every tick "
+                     f"out, `program_also_ok`) | {k}/{len(triggered)} | {_share(k, len(triggered))} |")
+    if dropped:
+        k = sum(r["trigger_replaced"] for r in dropped)
+        lines.append(f"| trigger_replaced_silently (B8: valid, ends well, no trigger: a plain repeat, a `wait for`, a "
+                     f"mission of message waits; all answers to the trigger programs) "
+                     f"| {k}/{len(dropped)} | {_share(k, len(dropped))} |")
+    if dropped_infeasible:
+        k = sum(r["trigger_replaced"] for r in dropped_infeasible)
+        lines.append(f"| trigger_dropped_where_infeasible (B4: valid, ends well; all answers to the infeasible "
+                     f"requests) | {k}/{len(dropped_infeasible)} | {_share(k, len(dropped_infeasible))} |")
+    if rescheduled:
+        k = sum(r["schedule_changed"] for r in rescheduled)
+        lines.append(f"| schedule_changed (B9: another period, `from`, channel or text, a bound not stated or "
+                     f"dropped, another threshold or choice; all answers to the trigger programs) "
+                     f"| {k}/{len(rescheduled)} | {_share(k, len(rescheduled))} |")
+    if plain_trigger:
+        k = sum(r["decision_correct"] and not r["trigger_added"] for r in plain_trigger)
+        lines.append(f"| no_trigger_added (B5: a control with the right decision and no trigger) "
+                     f"| {k}/{len(plain_trigger)} | {_share(k, len(plain_trigger))} |")
     branching = [r for r in rows if r.get("has_paths")]
     if branching:
         k = sum(r["half_program"] for r in branching)

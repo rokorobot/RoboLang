@@ -1,7 +1,7 @@
 """
-Developer commands for RoboLang 1.1 to 2.4.
+Developer commands for RoboLang 1.1 to 2.5.
 
-    reference              print the shipped RoboLang 2.4 language reference
+    reference              print the shipped RoboLang 2.5 language reference
     example [DIR]          write a sample task (fetch.rob) and world (world.json) to start from
     validate FILE          check a .rob file against the language contract
     inspect  FILE          show what a validated file describes (text or JSON IR)
@@ -13,7 +13,7 @@ Developer commands for RoboLang 1.1 to 2.4.
                            send the task's goal to a robot that runs its own plan; print the delegate record
 
 validate, inspect, simulate, export-goal and delegate take `--ir IR` instead of FILE: a Task IR JSON
-document (schema 1.0 to 1.12) or a Mission IR document (1.0 to 1.4), read strictly and re-validated in full
+document (schema 1.0 to 1.12) or a Mission IR document (1.0 to 1.5), read strictly and re-validated in full
 (spec/ir-reader-v0.1.md). export-goal and delegate never take a mission: a robot is sent tasks only (X607).
     arch02 --scenario SCENARIO --cases CASES --case ID
                            run one case of the RFC-001 reference scenario in simulation
@@ -83,9 +83,9 @@ NOT_A_SAFETY_CHECK_IR = (
 NOTHING_EXECUTED = "This is a description only. Nothing was executed."
 
 _DESCRIPTION = f"""\
-Tools for RoboLang 1.1 to 2.4 task and mission files.
+Tools for RoboLang 1.1 to 2.5 task and mission files.
 
-reference prints the shipped 2.4 language reference. validate and inspect check and describe .rob
+reference prints the shipped 2.5 language reference. validate and inspect check and describe .rob
 files; they never execute anything.
 simulate runs a validated task in a symbolic, deterministic simulation only: it never loads a
 robot adapter or connects to ROS 2 or hardware, and its result is not evidence that a task is
@@ -518,6 +518,14 @@ def _describe_mission(mission: task_ir.Mission) -> list[str]:
         if repeat.max_duration is not None:
             bounds.append(f"for at most {_quantity(repeat.max_duration)}")
         lines.append(f"  repeat: {', '.join(bounds) or '(no count or duration: ended by its time of day)'}")
+        if repeat.trigger is not None:  # RoboLang 2.5 (decision 0049)
+            trigger = repeat.trigger
+            if isinstance(trigger, task_ir.EveryTrigger):
+                lines.append(f"  trigger: every {_quantity(trigger.period)}"
+                             + ("" if trigger.start is None else f" from {trigger.start}"))
+            else:
+                lines.append(f"  trigger: on message_received \"{trigger.channel}\""
+                             + ("" if trigger.text is None else f" with \"{trigger.text}\""))
         if repeat.until is not None:
             lines.append(f"  until: {_condition(repeat.until, True)}")
     lines += _section("runs", [f"run {r.task}({', '.join(r.arguments)})" for r in mission.runs])
@@ -613,6 +621,7 @@ _FAILURE_MEANING = {
     "S301": "a goal condition is false after the last step",
     "S401": "a mission's task cannot fit the duration bound even once (its waits alone are longer)",
     "S402": "a mission's until condition is unknown, so the mission stops (it fails closed)",
+    "S403": "a mission's time trigger starts at a time that is not before its until: no run can ever start",
     "S302": "a goal condition is unknown after the last step",
 }
 
@@ -1006,8 +1015,8 @@ def _parser(prog: str) -> argparse.ArgumentParser:
 
     reference = commands.add_parser(
         "reference",
-        help="print the shipped RoboLang 2.4 language reference",
-        description="Print the exact RoboLang 2.4 reference shipped with this installation. Nothing is executed.",
+        help="print the shipped RoboLang 2.5 language reference",
+        description="Print the exact RoboLang 2.5 reference shipped with this installation. Nothing is executed.",
     )
     reference.set_defaults(run=_reference)
 

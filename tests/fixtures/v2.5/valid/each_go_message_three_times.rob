@@ -1,0 +1,16 @@
+// RoboLang v2.5 fixture: valid
+// expect: ok
+// why: A message trigger with a text and a run count: each GO starts one run (T4, T8).
+
+robolang 2.5;
+
+task round(robot r, location base, location ward) {
+    goal { robot_at r base; }
+    plan { move r to ward; wait for 5 min; move r to base; }
+}
+
+mission on_go(robot r, location base, location ward) {
+    repeat at most 3 runs, on message_received "ops" with "GO" {
+        run round(r, base, ward);
+    };
+}

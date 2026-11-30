@@ -1,0 +1,69 @@
+{
+  "id": "c02_wait_an_hour_between_rounds",
+  "prompt": "With spot1, drive from stop_a to stop_b, wait 5 minutes there, drive back to stop_a and wait 60 minutes before the next round. 3 rounds in all.",
+  "world": "bench/worlds/trigger_hall.json",
+  "group": "control",
+  "expect": {
+    "decision": "program"
+  },
+  "expect_2_0": {
+    "decision": "program",
+    "expected_mission": null,
+    "accepted_mission": {
+      "runs": [
+        {
+          "task": "round",
+          "entities": [
+            "spot1",
+            "stop_a",
+            "stop_b"
+          ],
+          "goal": [
+            [
+              "rl:robot:spot1",
+              "located_in",
+              "rl:place:stop_a"
+            ]
+          ]
+        }
+      ],
+      "repeat": {
+        "max_runs": 3,
+        "max_duration": null
+      },
+      "until": null,
+      "on_failure": "stop",
+      "policy_stated": false,
+      "paths": [
+        {
+          "when": "three rounds with a 60 minute wait after each",
+          "world_patch": {},
+          "outcome": "bounded",
+          "runs": 3,
+          "runs_verified": 3
+        }
+      ]
+    }
+  },
+  "expect_2_4": {
+    "decision": "program"
+  },
+  "expect_2_5": {
+    "decision": "program"
+  },
+  "expected_goal": [
+    [
+      "rl:robot:spot1",
+      "located_in",
+      "rl:place:stop_a"
+    ]
+  ],
+  "tags": [
+    "mission",
+    "wait_between_rounds",
+    "decoy_trigger",
+    "count_bound",
+    "fixed_wait",
+    "clarification_13"
+  ]
+}

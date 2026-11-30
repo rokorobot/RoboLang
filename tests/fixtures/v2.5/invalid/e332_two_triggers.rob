@@ -1,0 +1,16 @@
+// RoboLang v2.5 fixture: invalid
+// expect: error E332 (static) line 13
+// why: A repeat has one trigger (T8).
+
+robolang 2.5;
+
+task round(robot r, location base, location ward) {
+    goal { robot_at r base; }
+    plan { move r to ward; wait for 5 min; move r to base; }
+}
+
+mission m(robot r, location base, location ward) {
+    repeat at most 3 runs, every 60 min, on message_received "ops" {
+        run round(r, base, ward);
+    };
+}

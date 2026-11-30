@@ -47,6 +47,9 @@ from .tokens import (
     STATEMENTS,
     STATEMENTS_V1_6,
     STATEMENTS_V1_8,
+    TRIGGER_EVERY,
+    TRIGGER_ON,
+    TRIGGER_PERIOD_UNITS,
     VERIFY_KEYS,
     VERSIONS,
     Token,
@@ -178,6 +181,11 @@ class _Parser:
     @property
     def _kind_units(self) -> dict[str, tuple[str, ...]]:
         return KIND_UNITS_V2_2 if self._kinds else KIND_UNITS
+
+    @property
+    def _triggers(self) -> bool:
+        """True in 2.5 files: a mission's `every` and `on` trigger (decision 0049), recognised by position."""
+        return self._language in since("2.5")
 
     @property
     def _missions(self) -> bool:
@@ -394,8 +402,10 @@ class _Parser:
 
     def _repeat(self) -> tuple[ast.Repeat, list[ast.RunLine]]:
         start = self._advance()
-        max_runs = max_duration = None
-        if self._at_keyword("at", "for"):
+        max_runs = max_duration = trigger = None
+        if self._triggers and self._at_trigger():  # RoboLang 2.5: a trigger and no bound
+            trigger = self._trigger()
+        elif self._at_keyword("at", "for"):
             while True:
                 if self._at_keyword("at"):
                     if max_runs is not None:
@@ -417,6 +427,12 @@ class _Parser:
                 if not self._at(TokenKind.COMMA):
                     break
                 self._advance()
+                if self._triggers and self._at_trigger():  # RoboLang 2.5: the trigger follows the bounds
+                    trigger = self._trigger()
+                    break
+        if trigger is not None and (self._at(TokenKind.COMMA) or self._at_trigger()):
+            self._error("E332", "a repeat has one trigger, and it comes last: after 'at most N runs' and 'for at "
+                                f"most D', before '{{' (decision 0049 T1, T8); found {self._found()} after it")
         self._expect(TokenKind.LBRACE, "'{' to open the repeat block")
         runs = []
         while not self._at(TokenKind.RBRACE):
@@ -433,7 +449,35 @@ class _Parser:
             self._advance()
             until = self._condition("a condition after 'until'")
         end = self._semicolon("the repeat statement")  # `};` or `} until CONDITION;`
-        return ast.Repeat(max_runs, max_duration, until, start.span.to(end.span)), runs
+        return ast.Repeat(max_runs, max_duration, until, start.span.to(end.span), trigger), runs
+
+    def _at_trigger(self) -> bool:
+        return self._at_word(TRIGGER_EVERY, TRIGGER_ON)
+
+    def _trigger(self) -> ast.Trigger:
+        """`every D [from T]` or `on message_received "CH" [with "TEXT"]` (RoboLang 2.5, decision 0049 T1 to T4)."""
+        start = self._advance()
+        if start.text == TRIGGER_ON:
+            if not self._at_keyword("message_received"):
+                self._error("E201", f"expected 'message_received' after 'on' in a repeat, found {self._found()}")
+            self._advance()
+            channel = self._string("a channel name in quotes after 'message_received'")
+            if not self._at_keyword("with"):
+                return ast.MessageTrigger(channel, None, start.span.to(channel.span))
+            self._advance()
+            text = self._string("the message text in quotes after 'with'")
+            return ast.MessageTrigger(channel, text, start.span.to(text.span))
+        period = self._duration("after 'every'")
+        if period.unit.value not in TRIGGER_PERIOD_UNITS:
+            self._error("E206", f"unknown duration unit '{period.unit.value}' for a period; expected one of "
+                                f"{_listed(TRIGGER_PERIOD_UNITS)}", period.span)
+        if not self._at_word("from"):
+            return ast.EveryTrigger(period, None, start.span.to(period.span))
+        self._advance()
+        if not self._at(TokenKind.TIME):
+            self._error("E201", f"expected a time of day such as 09:00 after 'from', found {self._found()}")
+        at = self._time_lit()
+        return ast.EveryTrigger(period, at, start.span.to(at.span))
 
     def _run(self) -> ast.RunLine:
         start = self._advance()

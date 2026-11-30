@@ -10,5 +10,8 @@
   "tags": [
     "clock_time"
   ],
-  "why": "There is no clock; waits are relative durations only."
+  "why": "There is no clock; waits are relative durations only.",
+  "gap_before": "G-TRIGGER",
+  "gap": "G-DATE",
+  "erratum": "V2 (0049 T11, 2026-11-29): 'every morning' is a schedule across days (0049 T11, 0042 T4), so the task leaves G-TRIGGER for G-DATE; the old gap is kept here as history"
 }

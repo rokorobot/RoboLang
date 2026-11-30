@@ -1,0 +1,14 @@
+// bench/reference_triggers/i01_the_dispatch_channel_is_not_declared.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.4;
+
+task round(robot r, location home, location far) {
+    goal { robot_at r home; }
+    plan { move r to far; wait for 3 min; move r to home; }
+}
+
+mission on_dispatch(robot r, location home, location far) {
+    repeat for at most 120 min, on message_received "dispatch" with "GO" {  // @trigger => repeat for at most 120 min {
+        run round(r, home, far);
+    };
+    on failure { stop; }
+}

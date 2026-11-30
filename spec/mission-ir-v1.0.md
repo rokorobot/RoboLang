@@ -1,9 +1,9 @@
 # RoboLang Mission IR — schema 1.0
 
 **Schema identifier:** `robolang.mission-ir`
-**Schema version:** `1.0`, `1.1` for RoboLang 2.1, `1.2` for RoboLang 2.2, `1.3` for RoboLang 2.3 and `1.4` for RoboLang 2.4 (below)
+**Schema version:** `1.0`, `1.1` for RoboLang 2.1, `1.2` for RoboLang 2.2, `1.3` for RoboLang 2.3, `1.4` for RoboLang 2.4 and `1.5` for RoboLang 2.5 (below)
 **Produced from:** RoboLang language version `2.0` ([specification](robolang-v2.0.md)), for a file that has a mission; version
-`1.1` from `2.1` ([specification](robolang-v2.1.md)); `1.2` from `2.2` ([specification](robolang-v2.2.md)); `1.3` from `2.3` ([specification](robolang-v2.3.md)); `1.4` from `2.4` ([specification](robolang-v2.4.md))
+`1.1` from `2.1` ([specification](robolang-v2.1.md)); `1.2` from `2.2` ([specification](robolang-v2.2.md)); `1.3` from `2.3` ([specification](robolang-v2.3.md)); `1.4` from `2.4` ([specification](robolang-v2.4.md)); `1.5` from `2.5` ([specification](robolang-v2.5.md))
 **Builds on:** [Task IR schema 1.8](ir-schema-v1.8.md), unchanged: the tasks of a Mission IR document are Task IR 1.8 tasks.
 **Mission IR 1.1** is exactly this document with `"ir_schema_version": "1.1"`, `"task_ir_schema_version": "1.9"` and
 `"language_version": "2.1"`: its tasks are [Task IR 1.9](ir-schema-v1.9.md) tasks, and its `until` may hold a
@@ -19,6 +19,7 @@ mission has no other change.
 `"language_version": "2.4"`: its tasks are [Task IR 1.12](ir-schema-v1.12.md) tasks, which may read the charge, and its `until` may
 hold the live `charge` operand (`robot_charge r < 30 %`, decision [0048](decisions/0048-the-robots-own-state.md) S6): it is read after each
 `run` line, an unknown value ends the mission `failed`, and it is not a bound by itself (`I226`); a mission has no other change.
+**Mission IR 1.5** is the same again with `"ir_schema_version": "1.5"`, `"task_ir_schema_version": "1.12"` and `"language_version": "2.5"`: its tasks are Task IR 1.12 tasks (unchanged), and a `repeat` may hold one `trigger` (section 3.1; decision [0049](decisions/0049-mission-triggers.md) T1). A mission without a trigger has no other change.
 Implemented in `src/robolang/ir.py` and read back by `src/robolang/ir_reader.py`.
 
 Task IR describes a task. A **mission** is a layer above tasks (decision [0041](decisions/0041-mission-layer.md) M1), so
@@ -28,7 +29,7 @@ is never sent a mission, only a task, and a consumer of Task IR never needs to k
 ## 1. Version
 
 - A 2.0 source **with a mission** produces a Mission IR 1.0 document, with `"language_version": "2.0"`.
-- A 2.1 source **with a mission** produces a Mission IR 1.1 document, with `"language_version": "2.1"`; a 2.2 source, Mission IR 1.2; a 2.3 source, Mission IR 1.3; a 2.4 source, Mission IR 1.4.
+- A 2.1 source **with a mission** produces a Mission IR 1.1 document, with `"language_version": "2.1"`; a 2.2 source, Mission IR 1.2; a 2.3 source, Mission IR 1.3; a 2.4 source, Mission IR 1.4; a 2.5 source, Mission IR 1.5.
 - A 2.0 source **with tasks only** produces a Task IR 1.8 document with `"language_version": "2.0"`: Task IR 1.8 is what
   both 1.9 and 2.0 compile a task to, so a 1.8 reader accepts `"1.9"` and `"2.0"` for it.
 - A 1.1 to 1.9 source produces schemas 1.0 to 1.8, byte-identical to before.
@@ -79,6 +80,23 @@ is a non-empty array. A task and a mission cannot share a name.
   `{ "policy": "retry", "retries": N }` (N an integer from 1 to 100; `retries` only with `retry`).
 - Counts are JSON integers, the only numbers the reader accepts. A duration is an exact decimal string, as everywhere.
 
+### 3.1 The trigger (Mission IR 1.5)
+
+```json
+"repeat": {
+  "max_duration": { "value": "180", "unit": "min" },
+  "trigger": { "kind": "message", "channel": "line", "text": "TOTE READY" }
+}
+```
+
+- `trigger` is written only when the source has one, **after `max_duration` and before `until`**. It says when each run starts and is
+  **never a bound** (`I226`: a `repeat` still needs `max_runs`, `max_duration` or a time-of-day `until`).
+- `{ "kind": "every", "period": { "value", "unit" }, "from": "HH:MM:SS" }`: `period` is a quantity in `s` or `min` (`I117` otherwise)
+  of at least one second (`I205`); `from` is a time of day (`I126`) and is written only when the source has a `from`.
+- `{ "kind": "message", "channel", "text" }`: `channel` is not empty (`I207`); `text` is written only when the source has a `with`, and is
+  not empty or only spaces (`I207`).
+- Any other kind is `I114`; a `trigger` in a document of an older schema is `I115`.
+
 ## 4. Consumer duties
 
 The duties of Task IR apply to the tasks. The `ir_reader` also re-checks, for a mission, the rules of
@@ -86,7 +104,7 @@ The duties of Task IR apply to the tasks. The `ir_reader` also re-checks, for a 
 the document, not a mission, with the right number of arguments (`I227`, the form of `E326`), each a parameter of the
 mission (`I203`) of the type of the task's parameter (`I204`); a repeat has a hard bound and the counts are at most 1000
 and 100 (`I226`, the form of `E325`) and positive (`I205`); the `until` obeys the kind rules (`I218` to `I223`,
-`I220`, `I221`). Form errors: `I113` for the header (the schema `1.0`, `task_ir_schema_version` `1.8`, language `2.0`; or `1.1`, `1.9`, `2.1`; or `1.2`, `1.10`, `2.2`; or `1.3`, `1.11`, `2.3`; or `1.4`, `1.12`, `2.4`); `I110`
+`I220`, `I221`). Form errors: `I113` for the header (the schema `1.0`, `task_ir_schema_version` `1.8`, language `2.0`; or `1.1`, `1.9`, `2.1`; or `1.2`, `1.10`, `2.2`; or `1.3`, `1.11`, `2.3`; or `1.4`, `1.12`, `2.4`; or `1.5`, `1.12`, `2.5`); `I110`
 for a count that is not an integer; `I111`, `I112` for a missing or unknown key; `I114` for an unknown policy; `I117` for
 a duration unit not allowed (there is no hour unit); `I120` for an empty `missions` or `runs`.
 

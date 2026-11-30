@@ -10,5 +10,8 @@
   "tags": [
     "repetition"
   ],
-  "why": "RoboLang 1.3 has no loop; the number of repetitions is unbounded, so it cannot be unrolled."
+  "why": "RoboLang 1.3 has no loop; the number of repetitions is unbounded, so it cannot be unrolled.",
+  "gap_before": "G-TRIGGER",
+  "gap": "G-DETECT",
+  "erratum": "V2 (0049 T11, 2026-11-29): 'every vial that arrives' is an object the world does not list (0049 T11, 0045 C2); 'until I tell you to stop' is no bound either, so the task leaves G-TRIGGER for G-DETECT; the old gap is kept here as history"
 }

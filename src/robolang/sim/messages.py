@@ -28,6 +28,7 @@ class ReceivedMessage:
     text: str
     sender: str
     accepted: bool
+    started_run: int | None = None  # RoboLang 2.5 (decision 0049 T4): the number of the run this message started
 
 
 def same_text(wanted: str, arrived: str) -> bool:
