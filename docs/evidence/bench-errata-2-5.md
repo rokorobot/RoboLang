@@ -145,3 +145,33 @@ G-DATE, G-INTERRUPT, G-DETECT and G-UNBOUNDED are unchanged. Snapshot "I9 L4: Ro
 G-TRIGGER is closed in the atlas by RoboLang 2.5 and leaves the `needs` of its activities. The tests of sets "future", 9
 and 14 expect it closed. No task or label changed.
 
+## Set 2 gate noise (2026-12-06, approved by the owner)
+
+In PRs #190, #202 and #210, the per-PR gate failed on set 2 for Haiku (37/40) and passed only on a rerun. The misses
+were always the same tasks: `m_pass_p1`, `m_same_shelf` and `m_bring_to_arm2` answered `clarify`, and `x_wait_message`
+was declined. A gate that fails on noise also hides real regressions, and each rerun cost about $0.45.
+
+### Erratum V12: `x_wait_message` shows its READY message
+
+**A label error.** The world the model sees scheduled no READY message; only the scored paths added one. By 0043 C2 and
+C3, a message that visibly never comes makes the request infeasible, so the models that declined were right.
+`bench/worlds/msg_x_wait_message.json` now schedules READY from amr1 at 20 s. The label stays a program. The path where
+amr1 never sends it still patches the messages away.
+
+### Erratum V13: `m_pass_p1` names its carrier
+
+**A control should not be ambiguous.** "Pass p1 on to arm_b" left open which robot carries p1 (arm_a or amr1) and whether
+arm_b ends up holding it. The prompt is now "With arm_a, take p1 to arm_b and hand it over, so that arm_b holds it." It
+matches the reference; the old text is kept as `prompt_before`.
+
+### Erratum V14: a question on the `ambiguous` tasks is not a wrong decision
+
+`m_same_shelf` and `m_bring_to_arm2` leave the choice to the model by design (bench README: they still expect a program).
+Their `expect` now has `clarify_ok: true`. A `clarify` answer:
+
+- counts as a right decision, so the gate no longer fails on it;
+- is not a false refusal;
+- is reported apart, as "Asked when a default was fine" (`clarify_on_default`, `bench/score.py`).
+
+Over-asking stays measured, but it is not gated.
+
