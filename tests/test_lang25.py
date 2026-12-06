@@ -639,7 +639,7 @@ def test_the_safety_case_has_hazard_h29_and_its_controls_t10():
     assert "| H29 | A trigger starts a robot when nobody nearby expects it |" in text
     for control in ("started_by", "missed", "approval", "S011", "never cut"):
         assert control in text.split("| H29 |")[1].split("\n")[0], control
-    assert text.count("| H29 |") == 1 and "| H30 |" not in text
+    assert text.count("| H29 |") == 1  # (later hazards may follow: H30, Isaac OS, decision 0051)
 
 
 def test_a_long_run_of_ticks_is_linear_not_a_walk_of_paths():
