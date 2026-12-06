@@ -8,7 +8,7 @@
 - **B6:** the per-PR run on PR #211, [run 47681344887](https://github.com/rokorobot/RoboLang/actions/runs/47681344887),
   sets 1 and 2. It passed on the first attempt.
 
-**Status:** for the owner. **Every bound is met.**
+**Status:** **ACCEPTED by the owner, 2026-12-07. Every bound is met.**
 
 | # | Measure | Bound (per model) | Sonnet | Haiku | Verdict |
 |---|---|---|---|---|---|
@@ -36,6 +36,6 @@
 
 ## Verdict
 
-Pending the owner.
+**ACCEPTED by the owner, 2026-12-07.** Every bound is met. G-CALC closes at L6 (erratum W7); release 0.13.0.
 
-**Paid cost of I10 so far:** baseline $1.45, acceptance $1.95, per-PR runs about $1.35.
+**Paid cost of I10:** baseline $1.45, acceptance $1.95, per-PR runs about $1.35.

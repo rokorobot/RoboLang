@@ -3,10 +3,10 @@
 The distribution version (this file) is independent of the language versions (1.1 to 2.6), the Task IR schema
 versions (1.0 to 1.13) and the Mission IR schema (1.0 to 1.6). Decision records are in [`spec/decisions/`](https://github.com/rokorobot/RoboLang/tree/main/spec/decisions).
 
-## Unreleased
+## 0.13.0 (2026-12-07)
 
-RoboLang 2.6, calculation and text built from values: iteration I10 of the [roadmap](docs/LANGUAGE_ROADMAP.md) (decision 0052). Built and taught (L4);
-the acceptance run on benchmark set 15 (L5) is next, and until it meets the bounds 2.6 is not accepted.
+RoboLang 2.6, calculation and text built from values: iteration I10 of the [roadmap](docs/LANGUAGE_ROADMAP.md) (decision 0052).
+Accepted on benchmark set 15 with every bound met ([acceptance](docs/evidence/bench-2-6-acceptance.md)).
 
 - **RoboLang 2.6: calculation and text** (decision 0052 C1 to C12 and the 13 clarifications, approved 2026-12-06). A `.rob` file `robolang 2.6;` has the statement
   `let NAME = EXPRESSION;` (recognised by position, no new reserved word), the operators `+ - * /` and parentheses inside it, message templates (`"case_2 weighs {w}"`:

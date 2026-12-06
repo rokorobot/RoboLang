@@ -118,8 +118,8 @@ def test_every_task_names_a_near_activity_and_every_probe_an_open_gap_that_activ
         if task["group"] in ("region", "action", "clock", "message", "kind", "choose", "self"):  # 1.7-2.4: closed at L6
             assert gap["scope"] == "closed" and task_id not in gap["tasks"], task_id
             continue
-        if task["group"] == "calc":  # 2.6: programs now; G-CALC stays open until L6 of I10 and holds none of the tasks
-            assert gap["scope"] == "open" and task["gap"] == "G-CALC" and task_id not in gap["tasks"], task_id
+        if task["group"] == "calc":  # 2.6: programs now; G-CALC closed at L6 of I10 and holds none of the tasks
+            assert gap["scope"] == "closed" and task["gap"] == "G-CALC" and task_id not in gap["tasks"], task_id
             continue
         if task["group"] == "trigger":  # 2.5: programs now; G-TRIGGER closed at L6 of I9 and holds none of the tasks
             assert gap["scope"] == "closed" and task["gap"] == "G-TRIGGER" and task_id not in gap["tasks"], task_id
@@ -137,7 +137,7 @@ def test_every_task_names_a_near_activity_and_every_probe_an_open_gap_that_activ
 def test_every_gap_a_near_activity_claims_is_probed_except_the_proven_loop():
     claimed = {g for a in ATLAS["activities"] if atlas_report.is_near(a) for g in a["needs"]
                if GAPS[g]["scope"] == "open" and g != "G-LOOP"}  # G-LOOP: 12 standing tasks prove it; reopened by 0041
-    assert claimed == {t["gap"] for t in {**PROBES, **CALCS}.values()}  # G-TRIGGER: closed at L6 of I9
+    assert claimed == {t["gap"] for t in PROBES.values()}  # G-TRIGGER and G-CALC: closed at L6 of I9 and I10
     assert {t["gap"] for t in CHOICES.values()} == {"G-CHOOSE"} and GAPS["G-CHOOSE"]["scope"] == "closed"  # L6 of I7
     assert {t["gap"] for t in MESSAGES.values()} == {"G-MSG"} and GAPS["G-MSG"]["scope"] == "closed"  # L6 of I5
     assert {t["gap"] for t in KINDS.values()} == {"G-PERCEIVE"} and GAPS["G-PERCEIVE"]["scope"] == "closed"  # L6 of I6

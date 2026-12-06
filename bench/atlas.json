@@ -42,9 +42,10 @@
       "id": "G-CALC",
       "name": "Arithmetic, counting and text built from values",
       "direction": "reasoning",
-      "scope": "open",
-      "scope_note": "0036 V1 excluded it from 1.6. A count of items read by a sensor left this gap in RoboLang 2.2 (I6 L4, 2026-11-18, decision 0044). Decision 0052 (approved 2026-12-06) adds `let NAME = EXPRESSION;`, message templates and `message_received ... as NAME` (RoboLang 2.6, built and taught at I10 L4, 2026-12-06): the 10 calc programs, the 3 probes and 7 standing tasks are programs, the 5 infeasible tasks of set 15 are `infeasible` (errata W5, W6) (`x02_formatted` accepts `55 degC`, open point 13). The gap holds no task now. It stays open until the acceptance run on set 15 (L5) and closes at L6 if every bound is met. What stays out went to its own far gap: G-RATE (the quotient of two readings), G-PATTERN, G-EACH and G-DATE (0052 C12)",
-      "tasks": []
+      "scope": "closed",
+      "scope_note": "Closed 2026-12-07 at L6 of iteration I10: RoboLang 2.6 calculation and text (`let NAME = EXPRESSION;`, templates, `message_received … as NAME`, decision 0052), accepted on set 15 with every bound met (docs/evidence/bench-2-6-acceptance.md). What stays out: rates and other products or quotients of two readings (G-RATE), maximum or sum over a run-time set (G-EACH), patterns in text (G-PATTERN) and dates (G-DATE).",
+      "tasks": [],
+      "closed_in": "RoboLang 2.6"
     },
     {
       "id": "G-ACT",
@@ -352,15 +353,13 @@
       ],
       "maturity": "deployment",
       "horizon": "now",
-      "basis": "DC Velocity (2026-10-26): Agility's Digit has moved over 100,000 totes at GXO's Flowery Branch, Georgia site under a robots-as-a-service contract, and GXO adds Statesville NC and Lebanon TN from early 2027. Agility's CEO calls GXO the first customer to run Digit in live operations under a commercial agreement. L6 (2026-11-17): G-CLOCK closed by RoboLang 1.9 clock readings. L6 (2026-11-18): G-LOOP closed by RoboLang 2.0 missions. L6 (2026-11-24): G-CHOOSE closed by RoboLang 2.3 choices.",
+      "basis": "DC Velocity (2026-10-26): Agility's Digit has moved over 100,000 totes at GXO's Flowery Branch, Georgia site under a robots-as-a-service contract, and GXO adds Statesville NC and Lebanon TN from early 2027. Agility's CEO calls GXO the first customer to run Digit in live operations under a commercial agreement. L6 (2026-11-17): G-CLOCK closed by RoboLang 1.9 clock readings. L6 (2026-11-18): G-LOOP closed by RoboLang 2.0 missions. L6 (2026-11-24): G-CHOOSE closed by RoboLang 2.3 choices. L6 (2026-12-07): G-CALC closed by RoboLang 2.6 calculation and text.",
       "requests": [
         "Move every tote from the inbound conveyor to the outbound conveyor until the shift ends.",
         "Move the totes on the inbound conveyor to cart 3, then tell the shift lead how many you moved.",
         "If you cannot grasp a tote after three tries, leave it and flag it to the lead, then carry on with the next one."
       ],
-      "needs": [
-        "G-CALC"
-      ],
+      "needs": [],
       "forecast": {
         "claim": "Agility Robotics, or another humanoid vendor, publicly names at least five customers with paid humanoid tote-handling operations by 2028-06-30.",
         "due": "2028-06-30",
@@ -380,15 +379,13 @@
       ],
       "maturity": "deployment",
       "horizon": "now",
-      "basis": "The Robot Report (2026-11-06): Boston Dynamics unveiled Stretch Gen 2, rated up to 1,000 cases/hour, and says the Stretch fleet is already running at multiple customer sites (over 100,000 operating hours and tens of millions of boxes). The article names no customers. L6 (2026-11-18): G-LOOP closed by RoboLang 2.0 missions. L6 (2026-11-18): G-PERCEIVE closed by RoboLang 2.2 measured kinds.",
+      "basis": "The Robot Report (2026-11-06): Boston Dynamics unveiled Stretch Gen 2, rated up to 1,000 cases/hour, and says the Stretch fleet is already running at multiple customer sites (over 100,000 operating hours and tens of millions of boxes). The article names no customers. L6 (2026-11-18): G-LOOP closed by RoboLang 2.0 missions. L6 (2026-11-18): G-PERCEIVE closed by RoboLang 2.2 measured kinds. L6 (2026-12-07): G-CALC closed by RoboLang 2.6 calculation and text.",
       "requests": [
         "Unload trailer 4 onto conveyor B and stop when the trailer is empty.",
         "If two cases come up in one pick, put the extra one back on the stack and carry on.",
         "Tell the dock supervisor how many cases you unloaded from trailer 4."
       ],
-      "needs": [
-        "G-CALC"
-      ],
+      "needs": [],
       "forecast": {
         "claim": "Boston Dynamics or a customer publicly reports at least 500 Stretch robots in operation by 2028-12-31.",
         "due": "2028-12-31",
@@ -581,15 +578,13 @@
       ],
       "maturity": "research",
       "horizon": "3-7y",
-      "basis": "arXiv 2511.14759 (Physical Intelligence, 2025-11-18): the pi*0.6 model, trained with offline RL and on-robot experience (RECAP), folds laundry in real homes, assembles boxes and makes espresso, with more than double the throughput and about half the failure rate on hard tasks. A research result, not a product. L6 (2026-11-17): G-ACT closed by RoboLang 1.8 declared actions. L6 (2026-11-18): G-LOOP closed by RoboLang 2.0 missions. L6 (2026-11-18): G-PERCEIVE closed by RoboLang 2.2 measured kinds. L6 (2026-11-24): G-CHOOSE closed by RoboLang 2.3 choices.",
+      "basis": "arXiv 2511.14759 (Physical Intelligence, 2025-11-18): the pi*0.6 model, trained with offline RL and on-robot experience (RECAP), folds laundry in real homes, assembles boxes and makes espresso, with more than double the throughput and about half the failure rate on hard tasks. A research result, not a product. L6 (2026-11-17): G-ACT closed by RoboLang 1.8 declared actions. L6 (2026-11-18): G-LOOP closed by RoboLang 2.0 missions. L6 (2026-11-18): G-PERCEIVE closed by RoboLang 2.2 measured kinds. L6 (2026-11-24): G-CHOOSE closed by RoboLang 2.3 choices. L6 (2026-12-07): G-CALC closed by RoboLang 2.6 calculation and text.",
       "requests": [
         "Fold the laundry in the basket: towels on the left shelf, shirts on the right.",
         "If a piece has a stain, put it in the wash pile instead.",
         "Keep folding until the basket is empty, then tell me how many pieces you folded."
       ],
-      "needs": [
-        "G-CALC"
-      ],
+      "needs": [],
       "forecast": {
         "claim": "A company announces paying customers using a household laundry-folding robot without remote operators by 2029-06-30.",
         "due": "2029-06-30",
@@ -684,15 +679,14 @@
       ],
       "maturity": "demo",
       "horizon": "1-3y",
-      "basis": "Boston Dynamics blog: AIVI-Learning (5S audits, pallet counting, sight-glass levels, gauge reading) went live on Gemini Robotics-ER 1.6 for enrolled customers on 2026-04-08, and is 'designed to continuously learn and adapt' to the facility, with data shared with Boston Dynamics. No customer is named. L6 (2026-11-18): G-PERCEIVE closed by RoboLang 2.2 measured kinds.",
+      "basis": "Boston Dynamics blog: AIVI-Learning (5S audits, pallet counting, sight-glass levels, gauge reading) went live on Gemini Robotics-ER 1.6 for enrolled customers on 2026-04-08, and is 'designed to continuously learn and adapt' to the facility, with data shared with Boston Dynamics. No customer is named. L6 (2026-11-18): G-PERCEIVE closed by RoboLang 2.2 measured kinds. L6 (2026-12-07): G-CALC closed by RoboLang 2.6 calculation and text.",
       "requests": [
         "Learn what a normal pallet count looks like in bay 3 and alert me when it differs.",
         "Add this valve to your inspection route.",
         "Count the pallets in bay 3 and tell me the number."
       ],
       "needs": [
-        "G-TEACH",
-        "G-CALC"
+        "G-TEACH"
       ],
       "forecast": {
         "claim": "Boston Dynamics names at least three customers using AIVI-Learning by 2027-12-31.",
@@ -4160,6 +4154,63 @@
     {
       "date": "2026-12-06",
       "note": "I10 L4: RoboLang 2.6 built and taught",
+      "activities": {
+        "ACT-LOG-001": "deployment now",
+        "ACT-LOG-002": "deployment now",
+        "ACT-MFG-001": "pilot 1-3y",
+        "ACT-MFG-002": "pilot 1-3y",
+        "ACT-RET-001": "deployment now",
+        "ACT-HOS-001": "deployment now",
+        "ACT-HLTH-001": "deployment now",
+        "ACT-ELD-001": "pilot 3-7y",
+        "ACT-HOME-001": "research 3-7y",
+        "ACT-HOME-002": "demo 3-7y",
+        "ACT-INSP-001": "demo now",
+        "ACT-INSP-002": "demo 1-3y",
+        "ACT-SEC-001": "demo 1-3y",
+        "ACT-SAFE-001": "demo 3-7y",
+        "ACT-CON-001": "deployment now",
+        "ACT-AGR-001": "pilot 3-7y",
+        "ACT-EV-001": "pilot 1-3y",
+        "ACT-CLN-001": "deployment now",
+        "ACT-MRC-001": "demo 3-7y",
+        "ACT-MRC-002": "demo 1-3y",
+        "ACT-HRC-001": "research 3-7y",
+        "ACT-HRC-002": "research 3-7y",
+        "ACT-ASM-001": "research 7y+",
+        "ACT-PRED-001": "research 3-7y",
+        "ACT-PRED-002": "research 3-7y",
+        "ACT-AUTO-001": "deployment now",
+        "ACT-AUTO-002": "demo 1-3y",
+        "ACT-AUTO-003": "research 3-7y",
+        "ACT-MFG-003": "demo 1-3y",
+        "ACT-AGR-002": "deployment now",
+        "ACT-SOL-001": "deployment now",
+        "ACT-PRED-003": "concept 3-7y",
+        "ACT-PRED-004": "concept 7y+",
+        "ACT-LRN-001": "concept 3-7y",
+        "ACT-LRN-002": "concept 3-7y",
+        "ACT-AUTO-004": "concept 3-7y",
+        "ACT-SAFE-002": "concept 3-7y",
+        "ACT-CARE-001": "concept 7y+",
+        "ACT-MFG-004": "demo 1-3y",
+        "ACT-HRC-003": "concept 3-7y"
+      },
+      "directions": {
+        "perception": 2.78,
+        "reasoning": 0.68,
+        "prediction": 0.25,
+        "action": 4.52,
+        "learning": 0.75,
+        "cooperation": 1.07,
+        "safety": 0.49,
+        "communication": 0.95,
+        "autonomy": 0.67
+      }
+    },
+    {
+      "date": "2026-12-07",
+      "note": "L6 of I10: G-CALC closed by RoboLang 2.6 calculation and text",
       "activities": {
         "ACT-LOG-001": "deployment now",
         "ACT-LOG-002": "deployment now",

@@ -108,3 +108,9 @@ Each has a 2.6 reference in its set's reference directory, valid and right on ev
 
 `x04_any_message_containing_ready` stays `cannot / inexpressible` in G-PATTERN (erratum W2). No new world file: both repointed worlds exist. The tests of sets 5, 6, 7, 11 and 13
 read the new groups (`calc`) and no longer count these tasks as inexpressible.
+
+## Erratum W7 (2026-12-07, L6): G-CALC closed
+
+G-CALC is closed in the atlas by RoboLang 2.6 and leaves the `needs` of its activities. The tests of sets "future" and 15
+expect it closed. No task or label changed.
+

@@ -950,7 +950,8 @@ def test_only_what_2_6_still_declines_is_in_an_atlas_gap_and_g_calc_holds_none()
     for task_id, gap in in_gaps:
         assert INEXPRESSIBLE[task_id]["gap"] == gap and GAPS[gap]["scope"] == "open"
     assert Counter(gap for _, gap in in_gaps) == {"G-RATE": 1, "G-PATTERN": 1, "G-EACH": 2, "G-DATE": 1}
-    assert GAPS["G-CALC"]["scope"] == "open" and GAPS["G-CALC"]["tasks"] == []  # closes at L6, after the acceptance run
+    assert GAPS["G-CALC"]["scope"] == "closed" and GAPS["G-CALC"]["tasks"] == []  # L6 of I10
+    assert GAPS["G-CALC"]["closed_in"] == "RoboLang 2.6"
     pattern = GAPS["G-PATTERN"]
     assert pattern["scope"] == "open" and pattern["direction"] == "communication" and "0052" in pattern["scope_note"]
     assert "Far" in pattern["scope_note"] and not [a for a in ATLAS["activities"] if "G-PATTERN" in a["needs"]]

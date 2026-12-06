@@ -34,7 +34,8 @@ timeline
     2026-11-24 to 11-29 : 32 · I7 G-CHOOSE → 2.3 choosing at run time (0045), 0.10.0 : 33 · I8 G-SELF → 2.4 the robot's own state (0048), 0.11.0 : 34 · H4-1 G1 phase 4 accepted (0046)
     2026-11-29 : 35 · Low-energy bench pilot approved (0047), steps 1–2 (bench safety case, measurement sheet, authorization 0.2)
     2026-12-06 : 36 · I9 G-TRIGGER → 2.5 mission triggers (0049), 0.12.0
-    Next : 37 · I10 G-CALC : 38 · Owner standards check and buy the arm : 39 · Arm backend, commissioning, bench runs (0047 steps 3–5) : 40 · Partner pilot G7 (not authorized)
+    2026-12-07 : 37 · I10 G-CALC → 2.6 calculation and text (0052), 0.13.0
+    Next : 38 · I11 G-DATE : 39 · Owner standards check and buy the arm : 40 · Arm backend, commissioning, bench runs (0047 steps 3–5) : 41 · Partner pilot G7 (not authorized)
 ```
 
 ## Horizons ([strategy](STRATEGY.md) section 3)
