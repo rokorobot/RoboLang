@@ -18,11 +18,47 @@
 
 # RoboLang
 
-RoboLang is a task language for robots, written mainly by AI systems and reviewed by people.
+**An open, checked language between AI and robots.**
+
+When an AI system turns a request such as *"bring the tray to the pass once it has cooled below
+60 °C"* into robot actions, RoboLang is the layer in between. The model writes a short task;
+RoboLang checks it before anything moves, runs it, and reports success **only when the goal is
+verified from observations**, never because the steps merely ran. When a request cannot be
+expressed or done safely, the right answer is to decline, and RoboLang measures whether models do.
+
 A task declares what must be true before it starts, the **goal** it must achieve, the steps to
-take, and safety limits. RoboLang checks the task statically and runs it in a deterministic,
-symbolic simulation. A run **succeeds only when the goal is verified** in the final world, not
-merely because the steps ran.
+take and its safety limits. Anything uncertain, stale or unknown fails closed.
+
+### Why it exists
+
+Models can already write robot code. The dangerous failure is a program that looks right, passes
+every check and quietly does less than was asked. RoboLang is built to make that failure rare and
+**measurable**: a closed, versioned vocabulary; static checks before a run; goals verified after
+it; and a public benchmark that counts silent failures (half-programs, unsafe continuation after a
+timeout, an `inspect` used where a reading was asked for) for every language change.
+
+### What exists today (open source, Apache 2.0)
+
+- **The language**, versions 1.1 to 2.4, on PyPI (`pip install robolang`, release 0.11.0): formal
+  grammars, versioned Task IR, a validator, a deterministic simulator, 48 decision records and
+  about 4,900 tests.
+- **An AI authoring benchmark** (`bench/`): 15 task sets, each pre-registered with its expected
+  answers and a baseline before the language changes, then an acceptance run after it.
+- **The same `.rob` file in three simulators**: symbolic; Gazebo with a UR5e arm through ROS 2 and
+  MoveIt 2; MuJoCo with a Unitree G1 humanoid. Verdicts come from camera and sensor observations,
+  never from simulator ground truth.
+- **RoboLang Core 0.2**, an open specification for AI-to-robot and robot-to-robot messages. An
+  independent implementation, written from the frozen documents alone, passed all 25
+  interoperability cases (gate 2).
+
+### Where it goes next
+
+- **Open models.** The benchmark so far measures Claude models only. Running it on open-weight
+  models, and publishing the results, would show which open models can write robot tasks safely.
+- **Physics at scale.** More scenes and repeated runs in MuJoCo and Gazebo; an NVIDIA Isaac backend
+  is proposed.
+- **First hardware.** A low-energy bench pilot (an OpenManipulator-X arm) is approved. It runs
+  only behind a signed safety case, with a person granting every run.
 
 > ⚠️ **Simulation only.** Physical robot execution is not implemented or authorized. RoboLang
 > does not replace ROS 2, MoveIt 2, Nav2 or hardware safety controllers. Do not run it against
