@@ -92,16 +92,17 @@ def test_a_bad_duration_is_refused_and_sends_nothing(robot):
     assert set(pub.values()) == {(0.0, 0.0, 0.0)}
 
 
-def test_after_silence_nothing_is_sent(robot):
+def test_after_silence_only_zero_is_sent(robot):
     r, pub = robot()
     r.set_velocity(0.4, 0.0, 0.0, 5.0)
     time.sleep(0.1)
     r.silence()
-    time.sleep(0.1)  # (the loop may be in its last pass)
-    n = len(pub.sent)
+    time.sleep(0.05)  # (the loop may be in its last pass)
+    since = time.monotonic()
     assert r.set_velocity(0.4, 0.0, 0.0, 5.0) == -1
     time.sleep(0.2)
-    assert len(pub.sent) == n and r.commands_sent["set_velocity"] == 1
+    assert set(pub.values(since)) == {(0.0, 0.0, 0.0)}  # the stop: zero velocity, still published
+    assert r.commands_sent["set_velocity"] == 1
 
 
 def test_fsm_id_follows_the_freshness_of_rt_lowcmd(robot):

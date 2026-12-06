@@ -7,8 +7,8 @@ RoboLang never writes `rt/lowcmd` (V8): the controller is the balance.
 
 * `set_velocity` sets the command a 50 Hz thread publishes. The duration is simulation time (`LowState_.tick`); when it
   has passed the command is zero. The thread publishes zero whenever nothing else is commanded, so a stop is a zero
-  velocity. After `silence()` (a fall) nothing is published: the controller reads velocity by capture time, so the last
-  command ages out.
+  velocity. After `silence()` (a fall) no command is accepted and the thread publishes only zero: under Isaac OS zero
+  velocity is the stop (V8), and what the WBC does when its velocity input simply stops is not measured.
 * `fsm_id` stands in for the walking service's state, from `rt/lowcmd`'s freshness.
 * Arm and hand calls raise S508: arm targets need the joint-command combiner (K5), not tested.
 
@@ -111,11 +111,11 @@ class IsaacRobot(Robot):
         period = 1.0 / TWIST_HZ
         next_at = time.monotonic()
         while not self._twist_stop.is_set():
-            if not self.silenced:
-                with self._twist_lock:
-                    twist = self._twist if self.low_tick < self._until_ms else (0.0, 0.0, 0.0)
-                self._publish(*twist)
-                self.twists_published += 1
+            with self._twist_lock:
+                live = not self.silenced and self.low_tick < self._until_ms
+                twist = self._twist if live else (0.0, 0.0, 0.0)
+            self._publish(*twist)
+            self.twists_published += 1
             next_at += period
             delay = next_at - time.monotonic()
             if delay > 0:
@@ -128,8 +128,9 @@ class IsaacRobot(Robot):
         self._twist_thread.join(timeout=2)
 
     def silence(self) -> None:
-        super().silence()
-        self._twist_stop.set()
+        super().silence()  # from here on only zero is published (the Twist thread keeps running)
+        with self._twist_lock:
+            self._twist = (0.0, 0.0, 0.0)
 
     # ------------------------------------------------------------------------------------------ no arms, no hands
 
