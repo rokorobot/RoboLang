@@ -1715,3 +1715,38 @@ mission with a trigger only (a 2.5 mission without one writes what 2.4 does, apa
 
 `ended_by` also has `no_more_messages`, `cannot_start` and `no_clock` (section 23.3). `inputs.language_version` is `2.5`,
 `inputs.ir_schema_version` `1.5` and `inputs.task_ir_schema_version` `1.12`. Earlier sources write their records unchanged, byte for byte.
+
+## 24. RoboLang 2.6: calculation and text built from values
+
+Decision [0051](decisions/0051-calculation-and-text.md); language [robolang-v2.6.md](robolang-v2.6.md). No new world field: a `let` and a
+template read only the bindings the run already holds.
+
+### 24.1 The step `let`
+
+A `let` takes no time and reads nothing from the world. It evaluates its expression over the values of its bindings, **exactly**
+(rationals, never floats): `+` and `-` of one kind in the left operand's unit with the right converted exactly; the uncertainties add; `*`
+and `/` by a plain number scale the value and the uncertainty (the absolute value of the number); `time - time` is an `elapsed`, `time ±
+elapsed` a `time`. A `time` outside `[00:00:00, 24:00:00)` fails the step with `S238` (nothing is bound); the step has no handler. The
+value is bound as a reading of the result's kind with `sensor` `let`. What is **shown** (the record, a template) is the value and the
+uncertainty cut to at most 28 significant digits; the exact value is kept, and every comparison and every later `let` uses it.
+
+### 24.2 Comparisons
+
+A comparison of a computed value is the three-valued comparison of 1.6 V7 over the exact interval `value ± uncertainty`: a count has
+uncertainty 0; an interval that holds the limit is unknown, and an `if` on it fails with `S261`.
+
+### 24.3 Templates and `as`
+
+A `communicate` with a `template` is sent as one message whose text is the pieces with each `{name}` replaced by the rendering of the
+binding: the number as `decimal_text` writes it and the unit symbol, one space between (a `count` has no unit); a `time` as `HH:MM:SS`
+(a fraction of a second is cut off); an `elapsed` as seconds, `N s`, converted from any unit; a `label` or a message text as it is. The
+record's `message.message` is that rendered text. `message_received ... as NAME`, true in a `wait until` or an `if`, binds a reading of
+kind `text`: the text of the first message from an allowed sender, with the text asked for if any, that arrived at or after the start
+of the run, as it arrived, with `sensor` `message` and the time of its arrival.
+
+### 24.4 The run record 1.13
+
+A 2.6 source writes `run_record_schema_version` `1.13` (embedding Task IR 1.13) and a mission `1.6`. Every step has `computed` after
+`reading`: for a `let` `{ "expression", "inputs": [ { "name", ...reading } ], "value", "unit", "uncertainty", "known" }`, null otherwise;
+`known` is false, and `value`, `unit` and `uncertainty` null, for a `let` that failed or did not run. Earlier sources write their
+records unchanged, byte for byte.

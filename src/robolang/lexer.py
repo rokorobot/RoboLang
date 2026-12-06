@@ -1,5 +1,5 @@
 """
-Lexer for RoboLang v1.1 to v2.2 (spec/robolang-v1.1.md, sections 2 and 3).
+Lexer for RoboLang v1.1 to v2.6 (spec/robolang-v1.1.md, sections 2 and 3).
 
 Tokens are produced on demand. The parser uses this to reject an unsupported
 language version (E213) without interpreting the rest of the file; after the
@@ -27,6 +27,7 @@ _PUNCTUATION = {
     ",": TokenKind.COMMA,
     ";": TokenKind.SEMICOLON,
 }
+_CALC = {"=": TokenKind.EQUALS, "+": TokenKind.PLUS, "-": TokenKind.MINUS, "*": TokenKind.STAR, "/": TokenKind.SLASH}
 _BOM = "﻿"
 _AT_SAFETY = "@safety"
 _AT_VERIFY = "@verify"
@@ -44,6 +45,7 @@ class Lexer:
         self.values = False  # comparison operators are tokens after a `robolang 1.6;` to `2.0;` marker only
         self.clock = False  # time literals `22:00` are tokens after a `robolang 1.9;` or `2.0;` marker only
         self.percent = False  # `%` is a token after a `robolang 2.2;` marker only (decision 0044 K2)
+        self.calc = False  # `= + - * /` are tokens after a `robolang 2.6;` marker only (decision 0051 C1, C2)
 
     def set_language(self, version: str):
         """Switch to the words and annotations of language `version` (a `robolang` marker was read)."""
@@ -53,6 +55,7 @@ class Lexer:
         self.values = version in since("1.6")
         self.clock = version in since("1.9")
         self.percent = version in since("2.2")
+        self.calc = version in since("2.6")
 
     # -------- helpers --------
 
@@ -112,6 +115,9 @@ class Lexer:
             return self._take(_PUNCTUATION[ch], 1)
         if self.percent and ch == "%":
             return self._take(TokenKind.PERCENT, 1)
+        if self.calc and ch in _CALC and not (ch == "=" and self._peek(1) == "=") \
+                and not (ch == "/" and self._peek(1) == "*"):
+            return self._take(_CALC[ch], 1)
         if self.values and ch in "<>=!":
             return self._operator()
         if ch == "/" and self._peek(1) == "*":

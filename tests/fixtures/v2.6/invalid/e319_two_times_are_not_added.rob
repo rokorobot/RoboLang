@@ -1,0 +1,14 @@
+// RoboLang v2.6 fixture: invalid
+// expect: error E319 (static) line 12
+// why: A time and a time cannot be added: subtract them, or add a duration (C3).
+
+robolang 2.6;
+
+task t(robot r, object a, object b, sensor s, location l) {
+    goal { robot_at r l; }
+    plan {
+        measure r time as t1;
+        measure r time as t2;
+        let x = t1 + t2;
+    }
+}

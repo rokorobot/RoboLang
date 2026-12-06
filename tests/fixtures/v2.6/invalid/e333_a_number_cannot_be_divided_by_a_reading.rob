@@ -1,0 +1,15 @@
+// RoboLang v2.6 fixture: invalid
+// expect: error E333 (static) line 13
+// why: / takes the plain number on the right only.
+
+robolang 2.6;
+
+task t(robot r, object a, object b, sensor s, location l) {
+    goal { robot_at r l; }
+    plan {
+        move r to l;
+        measure r mass of a using s as wa;
+        measure r mass of b using s as wb;
+        let x = 2 / wa;
+    }
+}

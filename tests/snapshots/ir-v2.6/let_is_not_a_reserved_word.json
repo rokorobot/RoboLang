@@ -1,0 +1,74 @@
+{
+  "ir_schema": "robolang.task-ir",
+  "ir_schema_version": "1.13",
+  "language_version": "2.6",
+  "tasks": [
+    {
+      "name": "t",
+      "parameters": [
+        {
+          "name": "r",
+          "type": "robot"
+        },
+        {
+          "name": "let",
+          "type": "object"
+        },
+        {
+          "name": "s",
+          "type": "sensor"
+        },
+        {
+          "name": "l",
+          "type": "location"
+        }
+      ],
+      "safety": [],
+      "preconditions": [],
+      "goal": [
+        {
+          "kind": "robot_at",
+          "robot": "r",
+          "location": "l"
+        }
+      ],
+      "steps": [
+        {
+          "kind": "move",
+          "robot": "r",
+          "target": "l"
+        },
+        {
+          "kind": "measure",
+          "robot": "r",
+          "reading": "mass",
+          "object": "let",
+          "sensor": "s",
+          "binding": "mass"
+        },
+        {
+          "kind": "let",
+          "binding": "let2",
+          "expression": {
+            "kind": "binary",
+            "op": "*",
+            "left": {
+              "kind": "binding",
+              "name": "mass"
+            },
+            "right": {
+              "kind": "quantity",
+              "value": "2"
+            }
+          }
+        },
+        {
+          "kind": "communicate",
+          "robot": "r",
+          "channel": "lead",
+          "binding": "let2"
+        }
+      ]
+    }
+  ]
+}

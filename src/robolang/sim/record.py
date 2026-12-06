@@ -17,6 +17,7 @@ from .outcome import core_outcome
 from ..tokens import CLOCK_KINDS, since
 from .clock import clock_text
 from .values import ms_text
+from ..measured import expression_text
 from .world import WORLD_SCHEMA_VERSION
 
 RUN_RECORD_SCHEMA = "robolang.sim.run"
@@ -25,12 +26,13 @@ RUN_RECORD_SCHEMA_VERSION = "1.0"
 RUN_RECORD_SCHEMA_VERSIONS = {
     "1.1": "1.0", "1.2": "1.1", "1.3": "1.2", "1.4": "1.3", "1.5": "1.4", "1.6": "1.5", "1.7": "1.6",
     "1.8": "1.7", "1.9": "1.8", "2.0": "1.8", "2.1": "1.9", "2.2": "1.10", "2.3": "1.11", "2.4": "1.12", "2.5": "1.12",
+    "2.6": "1.13",
 }
 MISSION_RECORD_SCHEMA = "robolang.sim.mission-run"  # RoboLang 2.0 (decision 0041): the record of a mission
 MISSION_RECORD_SCHEMA_VERSION = "1.0"
 MISSION_RECORD_SCHEMA_VERSIONS = {"2.0": "1.0", "2.1": "1.1", "2.2": "1.2",
                                   "2.3": "1.3", "2.4": "1.4",
-                                  "2.5": "1.5"}  # 1.1 (2.1) adds `messages`; 1.2: 2.2; 1.3: 2.3; 1.4: 2.4; 1.5: 2.5
+                                  "2.5": "1.5", "2.6": "1.6"}  # 1.1 (2.1) adds `messages`; 1.2: 2.2; ...
 SEED = re.compile(r"[A-Za-z0-9._-]{1,64}")
 DEFAULT_SEED = "0"
 
@@ -136,6 +138,26 @@ def _reading(reading) -> dict | None:
     }
 
 
+def _computation(step) -> dict | None:
+    """
+    RoboLang 2.6 (decision 0051 C9): what a `let` computed. `expression` as written (with the parentheses it needs),
+    `inputs` the values it read, `value`, `unit` and `uncertainty` of the result (null with `known` false when the step
+    failed: a time that left the day, S238). Null for every other step.
+    """
+    if not isinstance(step.step, ir.Let):
+        return None
+    computation, reading = step.computation, step.reading
+    known = reading is not None
+    return {
+        "expression": expression_text(ir.neutral_expression(step.step.expression)),
+        "inputs": [] if computation is None else [{"name": n, **_reading(v)} for n, v in computation.inputs],
+        "value": ir.decimal_text(reading.value) if known else None,
+        "unit": reading.unit if known else None,
+        "uncertainty": ir.decimal_text(reading.uncertainty) if known else None,
+        "known": known,
+    }
+
+
 def _message(message, values: bool = False) -> dict | None:
     if message is None:
         return None
@@ -182,7 +204,8 @@ def _action(request) -> dict | None:
     }
 
 
-def _step(step, branching: bool, handlers: bool = False, values: bool = False, actions: bool = False) -> dict:
+def _step(step, branching: bool, handlers: bool = False, values: bool = False, actions: bool = False,
+          calc: bool = False) -> dict:
     # An `if` is written without its branches, and a step without its failure handler: they are steps of their
     # own, in the same array.
     if isinstance(step.step, ir.If):
@@ -200,6 +223,7 @@ def _step(step, branching: bool, handlers: bool = False, values: bool = False, a
         "t_end_ms": _time(step.t_end_ms),
         "observation": _observation(step.observation),
         **({"reading": _reading(step.reading)} if values else {}),
+        **({"computed": _computation(step)} if calc else {}),
         "message": _message(step.message, values),
         **({"action": _action(step.action)} if actions else {}),
         "condition_result": None if step.condition_result is None else step.condition_result.value,
@@ -316,6 +340,7 @@ def to_record(
     handlers = language_version in since("1.5")
     values = language_version in since("1.6")
     actions = language_version in since("1.8")
+    calc = language_version in since("2.6")
     return {
         "run_record_schema": RUN_RECORD_SCHEMA,
         "run_record_schema_version": RUN_RECORD_SCHEMA_VERSIONS[language_version],
@@ -333,7 +358,7 @@ def to_record(
         **({} if result.goal is None else {"goal": _results(result.goal, branching)}),
         **({"decisions": [_decision(d) for d in result.decisions]} if branching else {}),
         **({"choices": [choice_entry(c) for c in result.choices]} if language_version in since("2.3") else {}),
-        "steps": [_step(s, branching, handlers, values, actions) for s in result.steps],
+        "steps": [_step(s, branching, handlers, values, actions, calc) for s in result.steps],
         "events_applied": [_event(e) for e in result.events_applied],
         **({"messages": [_received(m) for m in result.messages]} if language_version in since("2.1") else {}),
         "end_t_ms": ms_text(result.end_t_ms),

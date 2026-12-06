@@ -1,0 +1,15 @@
+// RoboLang v2.6 fixture: invalid
+// expect: error E334 (static) line 13
+// why: A template names a visible binding (C5, C10).
+
+robolang 2.6;
+
+task t(robot r, object a, object b, sensor s, location l) {
+    goal { robot_at r l; }
+    plan {
+        move r to l;
+        measure r mass of a using s as wa;
+        measure r mass of b using s as wb;
+        communicate r to "lead" with "total is {total}";
+    }
+}

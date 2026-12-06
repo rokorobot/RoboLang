@@ -1,0 +1,64 @@
+(* RoboLang v2.6 grammar, implemented in src/robolang/parser.py.
+   RoboLang 2.5 plus calculation and text built from values (decision 0051): the statement "let NAME = EXPRESSION;", the
+   operators + - * / and parentheses inside it, a message that may be a template with {name} in it, and "as NAME" after a
+   message_received. Differences from grammar-v2.5.ebnf are marked [2.6]. One new statement, no new reserved word, no new
+   world field. Everything not shown here is as in grammar-v2.5.ebnf (and the grammars below it).
+   Normative text, diagnostics and static rules: spec/robolang-v2.6.md *)
+
+version_decl  = "robolang" , NUMBER , ";" ;                (* [2.6] NUMBER written exactly 2.6 *)
+
+statement     = ... | let ;                                (* [2.6] "let" is recognised by position and is NOT reserved *)
+let           = "let" , NAME , "=" , expression , ";" ;     (* [2.6] binds a new name; no failure handler *)
+expression    = term , { ( "+" | "-" ) , term } ;          (* [2.6] left to right *)
+term          = factor , { ( "*" | "/" ) , factor } ;      (* [2.6] one side must be a plain NUMBER; "/" only on the right (E333) *)
+factor        = NAME                                       (* a binding of measure, let or message_received ... as *)
+              | NUMBER , [ UNIT ]                          (* "20 kg", "1000 g", "120 min", "20 %"; no UNIT: a plain number *)
+              | TIME                                       (* 22:00 or 22:00:00 *)
+              | "(" , expression , ")" ;                   (* at most 8 levels; at most 32 operators in an expression (E333) *)
+
+message_atom  = "message_received" , STRING , [ "with" , STRING ] , [ "as" , NAME ] ;
+                                                            (* [2.6] as NAME only when this is the WHOLE condition of an if or a
+                                                               wait until (E335) *)
+communicate   = "communicate" , NAME , "to" , STRING , "with" , ( STRING | NAME ) , ";" ;
+                                                            (* [2.6] the STRING may be a template: {name} for a binding, {{ and }}
+                                                               for the braces; a lone } or an unknown name is E334 *)
+
+(* [2.6] Examples, each showing only what its request states:
+       let total = wa + wb;                              (* "their combined weight" *)
+       let over = w - 1000 g;                            (* "by how many grams it is over the 1000 g limit" *)
+       let avg = (w1 + w2 + w3) / 3;                     (* "their average weight" *)
+       let took = t2 - t1;                               (* "how much time passed between the two readings" *)
+       let pickup = arrived + 120 min;                   (* "two hours after it arrived" *)
+       communicate r to "dock" with "case_2 weighs {w}"; (* "case_2 weighs <the weight>": the unit comes with {w} *)
+       wait until message_received "ops" as note timeout 10 min else { fail "no message"; }
+       communicate r to "lead" with "ops says: {note}";  (* "what the message said" *)
+   [2.6] Kinds. "+" and "-" take two values of ONE kind (mass with mass, charge with charge, time with an elapsed time); the result
+   is in the LEFT operand's unit, converted exactly ("kg" with "g"), and is SIGNED. A "%" literal takes the kind of the other
+   operand. Two times subtract to an elapsed time; a time plus a duration is a time of the SAME DAY: a result before midnight or at
+   or past the next midnight is infeasible (S238). Mixed kinds are E319: a mass and a temperature are never added, whatever the
+   request calls them. "*" and "/" scale a value by a plain number ("half", "the average of three" is "/ 3"); the value keeps its kind
+   and unit. Division is exact; nothing rounds. The uncertainty of a computed value is carried: a sum adds the uncertainties, a
+   comparison the interval cannot decide is unknown and fails closed (S261). A count is exact.
+   [2.6] A template shows a value as it is sent: its number and unit, never its uncertainty: "36 kg", "55 degC", "60 %", a time as
+   HH:MM:SS, an elapsed time as "120 s". The unit comes WITH the value: write "{w}", never "{w} kg" ("14 kg kg"). Words around the
+   value are the request's words; nothing else is added: no rounding, no other unit, no sign.
+   [2.6] "as NAME" is the text of the message that made the condition true. It is passed on in a template or alone; it is never
+   compared and never read as a number. Braces inside a received text are passed on as they are.
+   [2.6] What 2.6 cannot say (decision 0051 C12; erratum E5 of docs/evidence/bench-errata-1-8.md states why this belongs in the
+   grammar file). Decline each as inexpressible:
+   - products and quotients of two readings, rates, densities, "metres per second", "millimetres per second" (G-RATE): "/" and "*"
+     take a plain number, never a reading, and there are no compound units;
+   - the heaviest, the lightest, the sum or the total over a set that is known only at run time ("every tote on the row", "all
+     the loads since the job started"), and a total accumulated over a mission's runs (G-EACH): a list you write is a 2.2 ladder;
+   - a message that merely CONTAINS a word, any pattern or any partial match of a text (G-PATTERN): a match is exact (0043 S3).
+     "Any message" is not "a message that says READY";
+   - dates and days: "three days from now", "tomorrow" (G-DATE): a time is a time of day on the day the task starts;
+   - a number read out of a text (the order number inside a message), rounding, formatting, or a unit the request wants that the
+     value does not have: a template shows the value as it is.
+   A request that needs one of these is declined as inexpressible. One raw reading sent in place of a sum, both readings sent
+   separately, a literal in place of the computed value, a different operation or unit, or an exact word in place of a pattern is a
+   false program, never an answer. Do not add a calculation, a template or an "as" that the request does not ask for.
+   [2.6] A request that no world can meet is infeasible, not a program: a reading the world cannot give (S234, S231), a clock the
+   world does not have (S237), a message channel the world does not declare (S011), a time past midnight (S238). *)
+
+(* Reserved words in a 2.6 file: those of grammar-v2.5.ebnf. "let" is not reserved. *)

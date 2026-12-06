@@ -22,7 +22,9 @@ from pathlib import Path
 
 from . import nodes as ast
 from .diagnostics import MAX_ERRORS, Diagnostic, RoboLangError
-from .measured import AREA_KINDS, Atom, Operand, Scopes, View
+from .measured import (
+    AREA_KINDS, TEXT, Atom, EBin, ELit, ERef, ETime, Operand, Scopes, View, parse_template,
+)
 from .nodes import ParamType, Span
 from .paths import double_grasps, goalless_path
 from .parser import ParseResult, parse_recovering
@@ -75,7 +77,9 @@ def _holding_test(condition, positive: bool = True):
 
 _VALUE_CODES = {"scope": "E317", "clash": "E318", "kind": "E319", "operator": "E320", "goal": "E321", "live": "E322",
                 # RoboLang 2.2 (decision 0044): a number needs its unit; a count is a whole number
-                "unit": "E206", "count": "E328"}
+                "unit": "E206", "count": "E328",
+                # RoboLang 2.6 (decision 0051): a product or quotient of readings; division by zero; a template name
+                "scale": "E333", "zero": "E305", "template": "E334"}
 
 
 def _operand(node) -> Operand:
@@ -107,22 +111,47 @@ def _atoms(condition: ast.Condition):
         yield Atom(_operand(condition.left), condition.op, _operand(condition.right), condition.span)
 
 
-def _view(statement: ast.Statement) -> View:
-    """The shape `measured.Scopes` reads from a statement."""
+def _expression(node: ast.Expression):
+    """A `let` expression as `measured.Scopes` and the simulator read it."""
+    if isinstance(node, ast.Name):
+        return ERef(node.text, node.span)
+    if isinstance(node, ast.QuantityLit):
+        return ELit(node.value, node.unit, node.span)
+    if isinstance(node, ast.TimeLit):
+        return ETime(node.seconds, node.span)
+    return EBin(node.op, _expression(node.left), _expression(node.right), node.span)
+
+
+def _message_binding(condition: ast.Condition) -> ast.Name | None:
+    """The name a condition binds with `message_received ... as NAME` (2.6): only a lone atom can (E335 otherwise)."""
+    return condition.binding if isinstance(condition, ast.MessageReceived) else None
+
+
+def _view(statement: ast.Statement, calc: bool = False) -> View:
+    """The shape `measured.Scopes` reads from a statement. `calc`: a 2.6 file, whose messages are templates."""
     if isinstance(statement, ast.Fail):
         return View("fail")
+    if isinstance(statement, ast.Let):
+        return View(let=(statement.name.text, _expression(statement.expression), statement.name.span))
     if isinstance(statement, ast.If):
         goals = tuple(c for branch in (statement.then, statement.orelse) if branch is not None and branch.goal
                       for c in branch.goal.conditions)
+        bound = _message_binding(statement.condition)
         return View("if", statement.condition, goals=goals, then=statement.then.statements,
-                    orelse=statement.orelse.statements if statement.orelse else ())
+                    orelse=statement.orelse.statements if statement.orelse else (),
+                    then_bind=None if bound is None else (bound.text, TEXT, bound.span))
     handler = statement.handler.statements if getattr(statement, "handler", None) is not None else None
     if isinstance(statement, (ast.Measure, ast.MeasureClock, ast.MeasureCharge)):
         return View(handler=handler, measure=(statement.binding.text, statement.kind.text, statement.binding.span))
     if isinstance(statement, ast.WaitUntil):
-        return View(condition=statement.condition, live_ok=True, handler=handler)
+        bound = _message_binding(statement.condition)
+        return View(condition=statement.condition, live_ok=True, handler=handler,
+                    measure=None if bound is None else (bound.text, TEXT, bound.span))
     if isinstance(statement, ast.Communicate) and isinstance(statement.message, ast.Name):
         return View(send=_operand(statement.message))
+    if isinstance(statement, ast.Communicate) and calc:  # RoboLang 2.6: the names a template holds (E334 if unknown)
+        parts, _ = parse_template(statement.message.value)  # a malformed template was reported by the statement
+        return View(template=tuple((name, statement.message.span) for kind, name in parts if kind == "name"))
     return View(handler=handler)
 
 
@@ -167,6 +196,8 @@ class _Validator:
         self._language = None
         self._mission_names: set[str] = set()
         self._chosen: set[str] = set()  # RoboLang 2.3: the names a `choose` binds, visible here (also in _params)
+        self._calc = False  # RoboLang 2.6: `let`, templates and `as`
+        self._as_ok: set[int] = set()  # the `message_received ... as` atoms that stand alone as a condition (E335)
         self._measured: set[str] = set()  # the names a `measure` has bound so far in the plan
         self._owner = "task"  # what the names in scope are parameters of: "task", or "mission" (RoboLang 2.0)
 
@@ -207,6 +238,7 @@ class _Validator:
         self._values = language in since("1.6")
         self._kinds = language in since("2.2")
         self._charging_language = language in since("2.4")
+        self._calc = language in since("2.6")
         seen: dict[str, ast.Name] = {}
         for task in program.tasks:
             first = seen.setdefault(task.name.text, task.name)
@@ -342,7 +374,7 @@ class _Validator:
 
     def _bindings(self, task: ast.Task, params: dict[str, ParamType]):
         """RoboLang 1.6 (decision 0036): bindings, kinds, units and where a comparison may stand."""
-        scopes = Scopes({p: t.value for p, t in params.items()}, _view, _atoms,
+        scopes = Scopes({p: t.value for p, t in params.items()}, lambda s: _view(s, self._calc), _atoms,
                         lambda rule, message, at: self._report(_VALUE_CODES[rule], message, at))
         scopes.forbid((c for block in (task.pre, task.goal) if block is not None for c in block.conditions),
                       "a 'pre' or 'goal' block")
@@ -541,6 +573,13 @@ class _Validator:
             self._use(condition.robot, ParamType.ROBOT, "holding")
             self._use(condition.obj, ParamType.OBJECT, "holding")
         elif isinstance(condition, ast.MessageReceived):  # RoboLang 2.1 (decision 0043 S1, C11)
+            if condition.binding is not None:
+                if id(condition) not in self._as_ok:
+                    self._error("E335", "'as NAME' binds the text of the message that made a condition true, so it "
+                                        "is allowed only when the whole condition of an 'if' or a 'wait until' is "
+                                        "this one 'message_received' (decision 0051 C6)", condition.binding.span)
+                self._binding_is_new(condition.binding)
+                self._measured.add(condition.binding.text)
             self._not_empty(condition.channel, "channel name")
             if condition.text is not None and condition.text.value.strip(" ") == "":
                 self._error("E307", "empty string: a message text must not be empty, or only spaces, which are "
@@ -597,10 +636,15 @@ class _Validator:
                 self._not_empty(statement.value, "value")
         elif isinstance(statement, ast.WaitFor):
             self._positive(statement.duration.value, "duration", statement.duration.span)
+        elif isinstance(statement, ast.Let):  # RoboLang 2.6 (decision 0051 C1): the expression is typed by `Scopes`
+            self._binding_is_new(statement.name)
+            self._measured.add(statement.name.text)
         elif isinstance(statement, ast.WaitUntil):
+            self._as_alone(statement.condition)
             self._condition(statement.condition)
             self._positive(statement.timeout.value, "timeout", statement.timeout.span)
         elif isinstance(statement, ast.If):
+            self._as_alone(statement.condition)
             self._condition(statement.condition)
             for branch in (statement.then, statement.orelse):
                 if branch is not None:
@@ -619,6 +663,10 @@ class _Validator:
             self._not_empty(statement.channel, "channel name")
             if isinstance(statement.message, ast.StringLit):  # a Name is a binding, checked by `_bindings`
                 self._not_empty(statement.message, "message")
+                if self._calc:  # RoboLang 2.6 (decision 0051 C5): braces are a template; the names are `Scopes`'
+                    _, problem = parse_template(statement.message.value)
+                    if problem:
+                        self._error("E334", problem, statement.message.span)
 
     # -------- choose (RoboLang 2.3, decision 0045) --------
 
@@ -629,6 +677,11 @@ class _Validator:
                                 "choices that depend on each other are not in RoboLang 2.3 (decision 0045 C9); "
                                 "use a parameter", name.span)
         self._use(name, expected, context)
+
+    def _as_alone(self, condition: ast.Condition):
+        """RoboLang 2.6 (0051 C6): `as NAME` is allowed where the whole condition is the one `message_received`."""
+        if isinstance(condition, ast.MessageReceived):
+            self._as_ok.add(id(condition))
 
     def _binding_is_new(self, binding: ast.Name):
         """E318: a binding of `measure` must not share a name with an entity a `choose` bound (RoboLang 2.3)."""

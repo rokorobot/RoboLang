@@ -1,5 +1,5 @@
 """
-Abstract syntax tree for RoboLang v1.1 to v2.5 (robolang-v1.1.md section 7, v1.2 section 6, v1.3 section 6).
+Abstract syntax tree for RoboLang v1.1 to v2.6 (robolang-v1.1.md section 7, v1.2 section 6, v1.3 section 6).
 
 Nodes are immutable and record the source faithfully: names are unresolved,
 units are kept as written and nothing is normalized. Binding and type checks
@@ -240,11 +240,15 @@ class InState:
 
 @dataclass(frozen=True)
 class MessageReceived:
-    """RoboLang 2.1 (decision 0043 S1): `message_received "CH" with "TEXT"`; `text` is None without the `with`."""
+    """
+    RoboLang 2.1 (0043 S1): `message_received "CH" with "TEXT"`; `text` is None without the `with`. RoboLang 2.6
+    (decision 0051 C6): `as NAME` binds the text of the message that made the condition true.
+    """
 
     channel: StringLit
     text: StringLit | None
     span: Span
+    binding: Name | None = None
 
 
 Condition = Union[RobotReady, RegionClear, ObjectExists, SensorOk, ObjectAt, RobotAt, Holding, And, Or, Not, Compare,
@@ -440,8 +444,34 @@ class Choose:
     handler: Branch | None = None
 
 
+@dataclass(frozen=True)
+class BinaryOp:
+    """
+    RoboLang 2.6 (decision 0051 C2): `left op right` in a `let` expression, `op` one of `+ - * /`. Parentheses are not
+    nodes: they only group. An operand is a Name (a binding), a QuantityLit (`unit` None: a plain number), a TimeLit or
+    another BinaryOp.
+    """
+
+    op: str
+    left: Expression
+    right: Expression
+    span: Span
+
+
+Expression = Union[Name, QuantityLit, TimeLit, BinaryOp]
+
+
+@dataclass(frozen=True)
+class Let:
+    """RoboLang 2.6 (decision 0051 C1): `let NAME = EXPRESSION;` binds a new name to a computed value. No handler."""
+
+    name: Name
+    expression: Expression
+    span: Span
+
+
 Statement = Union[Move, Grasp, Place, Inspect, Measure, MeasureClock, MeasureCharge, Do, WaitFor, WaitUntil,
-                  Communicate, If, Fail, Choose]
+                  Communicate, If, Fail, Choose, Let]
 # the statements with a failure handler
 HANDLED = (Move, Grasp, Place, Inspect, Measure, MeasureClock, MeasureCharge, Do, WaitUntil, Choose)
 

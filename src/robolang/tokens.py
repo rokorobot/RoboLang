@@ -15,6 +15,11 @@ class TokenKind(Enum):
     STRING = "string"
     SPEED_UNIT = "speed unit"
     PERCENT = "%"  # RoboLang 2.2 files only: the unit of a `fill` or `confidence` (decision 0044 K2)
+    PLUS = "+"  # RoboLang 2.6 files only: the operators of a `let` expression and its `=` (decision 0051 C1, C2)
+    MINUS = "-"
+    STAR = "*"
+    SLASH = "/"
+    EQUALS = "="
     OPERATOR = "comparison operator"  # RoboLang 1.6 files only
     AT_SAFETY = "@safety"
     AT_VERIFY = "@verify"  # RoboLang 1.3 files only
@@ -108,8 +113,18 @@ LIVE_CHARGE = "robot_charge"
 TRIGGER_EVERY = "every"
 TRIGGER_ON = "on"
 TRIGGER_PERIOD_UNITS = ("s", "min")  # T2: no `ms` and no `h` (0042); the period is at least one second
+# RoboLang 2.6 adds calculation and text built from values (decision 0051): the statement `let NAME = EXPRESSION;`
+# (C1), the operators `+ - * /` and parentheses in it (C2), message templates `"... {name} ..."` (C5) and `as NAME`
+# after a `message_received` (C6). `let` is recognised by position and is not reserved (C1): a 2.5 program that uses it
+# as a name still parses, and in a file below 2.6 `let` is an unknown statement (E203) and `=`, `+`, `-`, `*` are E101.
+LET_WORD = "let"
+CALC_OPERATORS = ("+", "-", "*", "/")
+MAX_EXPRESSION_DEPTH = 8  # parentheses inside one expression (E333), as MAX_CONDITION_DEPTH bounds a condition
+MAX_EXPRESSION_OPERATORS = 32  # operators in one expression (E333): a tree is never deeper than this
+MAX_DIGITS = 28  # a computed value shows at most this many significant digits (decision 0051 clarification 10)
 # Every language version, oldest first. `since("1.6")` is the versions from 1.6 on.
-VERSIONS = ("1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "2.0", "2.1", "2.2", "2.3", "2.4", "2.5")
+VERSIONS = ("1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "2.0", "2.1", "2.2", "2.3", "2.4", "2.5",
+            "2.6")
 
 
 def since(first: str) -> tuple[str, ...]:
@@ -122,7 +137,7 @@ RESERVED_BY_VERSION = {
     "1.2": RESERVED_V1_2, "1.3": RESERVED_V1_3, "1.4": RESERVED_V1_4, "1.5": RESERVED_V1_4, "1.6": RESERVED_V1_6,
     "1.7": RESERVED_V1_6, "1.8": RESERVED_V1_8, "1.9": RESERVED_V1_9, "2.0": RESERVED_V2_0,
     "2.1": RESERVED_V2_0, "2.2": RESERVED_V2_0, "2.3": RESERVED_V2_0, "2.4": RESERVED_V2_0,
-    "2.5": RESERVED_V2_0,
+    "2.5": RESERVED_V2_0, "2.6": RESERVED_V2_0,
 }
 
 # Recognized only in their grammatical position; not reserved.

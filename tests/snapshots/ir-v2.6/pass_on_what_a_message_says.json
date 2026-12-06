@@ -1,0 +1,77 @@
+{
+  "ir_schema": "robolang.task-ir",
+  "ir_schema_version": "1.13",
+  "language_version": "2.6",
+  "tasks": [
+    {
+      "name": "t",
+      "parameters": [
+        {
+          "name": "r",
+          "type": "robot"
+        },
+        {
+          "name": "a",
+          "type": "object"
+        },
+        {
+          "name": "b",
+          "type": "object"
+        },
+        {
+          "name": "s",
+          "type": "sensor"
+        },
+        {
+          "name": "l",
+          "type": "location"
+        }
+      ],
+      "safety": [],
+      "preconditions": [],
+      "goal": [
+        {
+          "kind": "robot_at",
+          "robot": "r",
+          "location": "l"
+        }
+      ],
+      "steps": [
+        {
+          "kind": "move",
+          "robot": "r",
+          "target": "l"
+        },
+        {
+          "kind": "wait_until",
+          "condition": {
+            "kind": "message_received",
+            "channel": "ops",
+            "binding": "note"
+          },
+          "timeout": {
+            "value": "10",
+            "unit": "min"
+          },
+          "else": [
+            {
+              "kind": "fail",
+              "reason": "no message"
+            }
+          ]
+        },
+        {
+          "kind": "communicate",
+          "robot": "r",
+          "channel": "lead",
+          "template": [
+            "ops says: ",
+            {
+              "name": "note"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

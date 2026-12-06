@@ -1,0 +1,13 @@
+// RoboLang v2.6 fixture: invalid
+// expect: error E206 (syntax) line 11
+// why: A unit is one of the kinds' units.
+
+robolang 2.6;
+
+task t(robot r, object a, object b, sensor s, location l) {
+    goal { robot_at r l; }
+    plan {
+        measure r mass of a using s as wa;
+        let x = wa + 5 pounds;
+    }
+}

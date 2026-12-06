@@ -1,0 +1,15 @@
+// RoboLang v2.6 fixture: valid
+// expect: ok
+// why: A % literal takes the kind of the other operand: a charge (point 6).
+
+robolang 2.6;
+
+task t(robot r, object a, object b, sensor s, location l) {
+    goal { robot_at r l; }
+    plan {
+        move r to l;
+        measure r charge as c;
+        let spare = c - 20 %;
+        communicate r to "lead" with spare;
+    }
+}

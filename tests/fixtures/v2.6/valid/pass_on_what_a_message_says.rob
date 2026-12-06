@@ -1,0 +1,14 @@
+// RoboLang v2.6 fixture: valid
+// expect: ok
+// why: as NAME binds the text of the message that made the wait true (C6).
+
+robolang 2.6;
+
+task t(robot r, object a, object b, sensor s, location l) {
+    goal { robot_at r l; }
+    plan {
+        move r to l;
+        wait until message_received "ops" as note timeout 10 min else { fail "no message"; }
+        communicate r to "lead" with "ops says: {note}";
+    }
+}

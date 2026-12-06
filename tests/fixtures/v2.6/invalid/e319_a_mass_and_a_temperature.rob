@@ -1,0 +1,14 @@
+// RoboLang v2.6 fixture: invalid
+// expect: error E319 (static) line 12
+// why: Two kinds that look addable are not the same kind (C2).
+
+robolang 2.6;
+
+task t(robot r, object a, object b, sensor s, location l) {
+    goal { robot_at r l; }
+    plan {
+        measure r mass of a using s as wa;
+        measure r temperature of b using s as tb;
+        let x = wa + tb;
+    }
+}

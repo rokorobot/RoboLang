@@ -1,0 +1,13 @@
+// RoboLang v2.6 fixture: invalid
+// expect: error E333 (static) line 11
+// why: An expression has at most 8 levels of parentheses.
+
+robolang 2.6;
+
+task t(robot r, object a, object b, sensor s, location l) {
+    goal { robot_at r l; }
+    plan {
+        measure r mass of a using s as wa;
+        let x = (((((((((wa)))))))));
+    }
+}

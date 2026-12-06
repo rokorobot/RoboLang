@@ -1,0 +1,15 @@
+// RoboLang v2.6 fixture: valid
+// expect: ok
+// why: A template writes each value with its unit (C5); {{ and }} are the braces.
+
+robolang 2.6;
+
+task t(robot r, object a, object b, sensor s, location l) {
+    goal { robot_at r l; }
+    plan {
+        move r to l;
+        measure r mass of a using s as wa;
+        measure r mass of b using s as wb;
+        communicate r to "pass" with "a is {wa}, b is {wb} {{ok}}";
+    }
+}

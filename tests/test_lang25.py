@@ -592,7 +592,7 @@ def test_version_shows_language_2_5_and_mission_ir_1_5(capsys):
     code, _, _ = cli("--version")
     out = capsys.readouterr().out
     assert code == 0
-    assert "2.3, 2.4 and 2.5" in out and "1.11 and 1.12" in out and "1.4 and 1.5)" in out
+    assert "2.4, 2.5 and 2.6" in out and "1.12 and 1.13" in out and "1.5 and 1.6)" in out
 
 
 # -------- the specification, the grammar, the economy and the safety case --------
@@ -639,7 +639,7 @@ def test_the_safety_case_has_hazard_h29_and_its_controls_t10():
     assert "| H29 | A trigger starts a robot when nobody nearby expects it |" in text
     for control in ("started_by", "missed", "approval", "S011", "never cut"):
         assert control in text.split("| H29 |")[1].split("\n")[0], control
-    assert text.count("| H29 |") == 1 and "| H30 |" not in text
+    assert text.count("| H29 |") == 1
 
 
 def test_a_long_run_of_ticks_is_linear_not_a_walk_of_paths():

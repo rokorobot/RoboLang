@@ -1,5 +1,5 @@
 """
-Developer commands for RoboLang 1.1 to 2.5.
+Developer commands for RoboLang 1.1 to 2.6.
 
     reference              print the shipped RoboLang 2.5 language reference
     example [DIR]          write a sample task (fetch.rob) and world (world.json) to start from
@@ -13,7 +13,7 @@ Developer commands for RoboLang 1.1 to 2.5.
                            send the task's goal to a robot that runs its own plan; print the delegate record
 
 validate, inspect, simulate, export-goal and delegate take `--ir IR` instead of FILE: a Task IR JSON
-document (schema 1.0 to 1.12) or a Mission IR document (1.0 to 1.5), read strictly and re-validated in full
+document (schema 1.0 to 1.13) or a Mission IR document (1.0 to 1.6), read strictly and re-validated in full
 (spec/ir-reader-v0.1.md). export-goal and delegate never take a mission: a robot is sent tasks only (X607).
     arch02 --scenario SCENARIO --cases CASES --case ID
                            run one case of the RFC-001 reference scenario in simulation
@@ -57,6 +57,7 @@ from .delegate import Plan, delegate
 from .delegate_peer import DEFAULT_LEASE_MS, lease_ms
 from .export_goal import ExportError, default_recipient, export_goal, valid_participant
 from .ir_reader import IRDiagnostic, IRError, read_ir
+from .measured import expression_text
 from .nodes import Program
 from .sim import DEFAULT_SEED, SEED, World, WorldError, load_world, mission_run_id, mission_task, run_id
 from .sim import run_mission, sha256_normalized, to_json, to_mission_record, to_record
@@ -83,7 +84,7 @@ NOT_A_SAFETY_CHECK_IR = (
 NOTHING_EXECUTED = "This is a description only. Nothing was executed."
 
 _DESCRIPTION = f"""\
-Tools for RoboLang 1.1 to 2.5 task and mission files.
+Tools for RoboLang 1.1 to 2.6 task and mission files.
 
 reference prints the shipped 2.5 language reference. validate and inspect check and describe .rob
 files; they never execute anything.
@@ -390,7 +391,8 @@ def _condition(condition: task_ir.Condition, typed: bool = False) -> str:
         return f"in_state {condition.target} {_quoted(condition.label)}"
     if isinstance(condition, task_ir.MessageReceived):
         with_text = "" if condition.text is None else f" with {_quoted(condition.text)}"
-        return f"message_received {_quoted(condition.channel)}{with_text}"
+        bound = "" if condition.binding is None else f" as {condition.binding}"  # RoboLang 2.6 (decision 0051 C6)
+        return f"message_received {_quoted(condition.channel)}{with_text}{bound}"
     if isinstance(condition, task_ir.Compare):
         return f"{_value(condition.left, typed)} {condition.op} {_value(condition.right, typed)}"
     # A new condition kind must be rendered here explicitly, never shown as another kind.
@@ -439,6 +441,11 @@ def _step(step: task_ir.Step, typed: bool = False) -> str:
         return f"fail {_quoted(step.reason)}"
     if isinstance(step, task_ir.Choose):  # RoboLang 2.3 (decision 0045 C1)
         return _choose(step, typed)
+    if isinstance(step, task_ir.Let):  # RoboLang 2.6 (decision 0051 C1)
+        return f"let {step.binding} = {expression_text(task_ir.neutral_expression(step.expression))}"
+    if step.template is not None:  # RoboLang 2.6 (decision 0051 C5)
+        text = _quoted(task_ir.template_text(step.template))
+        return f"communicate {step.robot} to {_quoted(step.channel)} with {text}"
     if step.binding is not None:  # RoboLang 1.6: the typed value of a `measure`
         return f"communicate {step.robot} to {_quoted(step.channel)} with {step.binding}"
     return f"communicate {step.robot} to {_quoted(step.channel)} with {_quoted(step.message)}"
@@ -992,7 +999,7 @@ def _input_arguments(command: argparse.ArgumentParser, what: str, note: str = ""
         "--ir",
         metavar="IR",
         help=(
-            "path to a Task IR JSON file (schema 1.0 to 1.12) instead of FILE. It is read strictly and "
+            "path to a Task IR JSON file (schema 1.0 to 1.13) instead of FILE. It is read strictly and "
             f"re-validated in full, whatever versions it claims (spec/ir-reader-v0.1.md){note}"
         ),
     )
