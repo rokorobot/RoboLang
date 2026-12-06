@@ -53,7 +53,8 @@ REGION_Y, REGION_Z = (0.56, 0.76), (0.91, 1.09)  # a region in the plate's frame
 # with the hand of that side (measured on the robot's own model: quick from 0.05 to 0.20 m, a minute of search with the
 # waist leaning at 0.22 m, none at 0.01 or 0.28 m), so a table holds two boxes for one hand and three for both:
 # "R" and "L" for two (one hand each), "R1" and "R2" for two of the right hand, "L1" and "L2" for two of the left.
-SLOT = {"M": -0.10, "R": -0.12, "L": 0.12, "R1": -0.20, "R2": -0.07, "L1": 0.07, "L2": 0.20}
+SLOT = {"M": -0.10, "R": -0.12, "L": 0.12, "R1": -0.20, "R2": -0.07, "L1": 0.07, "L2": 0.20,
+        "LB": 0.10}  # LB: l_vial_hold's bench
 SLOT_HALF = 0.06
 PAD = {"pos": [0.55, 2.5, PLATE["z"]], "facing": -1.570796325}  # a plate with no table: a place only the robot goes to
 
@@ -150,14 +151,16 @@ TASKS: dict[str, dict] = {
     },
     "l_vial_hold": {  # the bench and the spinner on one table, the spinner seen from the bench.
         # The left hand moves vial a, so that the right hand, which shows vial b to the camera at the end, is 30 cm from
-        # a. Each has its own station, 13 cm apart, with its slot 7 cm to the left of its pelvis: the robot steps from
-        # the one to the other (a direct move). With one shared station the place, the box 13 cm further in than the
-        # grasp and the table's corner beside the swinging arm, failed in runs 1 and 3 (S502) and once after (S503)
-        # (F3). The robot stands 1.30 m from the plates, so the regions lie 5 cm nearer them: the place is then 0.35 m
-        # ahead, as from the place stations.
+        # a. Vial a stands 10 cm to the left of the bench's pelvis ("LB"): at 7 cm, a robot that stood 3 cm to the left
+        # had it 3.7 cm from the body's centre line, where every path met the torso or the table (S502, acceptance run
+        # 6, l_vial_hold_3). The bench and the spinner have a station each, 13 cm apart (the spinner's slot 7 cm to the
+        # left of its pelvis): the robot steps from the one to the other (a direct move). With one shared station
+        # the place, the box 13 cm further in than the grasp and the table's corner beside the swinging arm, failed
+        # in runs 1 and 3 (S502) and once after (S503) (F3). The robot stands 1.30 m from the plates, so the regions
+        # lie 5 cm nearer them: the place is then 0.35 m ahead, as from the place stations.
         "units": {"a": (A, STAND_GRASP, True), "b": (B, STAND_GRASP, False)},
-        "locations": {"bench": ("a", "L1"), "fridge": ("b", None)},
-        "objects": {"a": ("a", "L1"), "b": ("b", "M")},
+        "locations": {"bench": ("a", "LB"), "fridge": ("b", None)},
+        "objects": {"a": ("a", "LB"), "b": ("b", "M")},
         "extra": {"spin": ("a", 0.0, 0.13, "L1")},
         "region_z": {"a": (0.86, 1.04)},
     },

@@ -131,6 +131,10 @@ CONTACT_OVERLAP_M = 0.01  # (see above)
 # it. Measured: with three slots on one table the outer one was out of reach in 2 of 3 runs when the robot stood 2-5 cm
 # off, inside its tolerance (docs/evidence/g1-phase4-acceptance.md).
 PLACE_SHIFTS_M = (0.015, 0.03)
+# ... but a target nearer the body's centre line than this is shifted away from it: near the body the arm's way out and
+# back comes into the table's margin and the trunk, and a shift toward the centre line made it worse (acceptance run 6,
+# a_sort_three_5: the inner slot's target moved to 2.4 and 0.9 cm from the centre line, S502).
+PLACE_INNER_M = 0.10
 PLACE_INSIDE_M = 0.03  # twice the verdict's margin (observe.REGION_MARGIN_M)
 PLACE_ABOVE_M = 0.012  # the object is released this far above the table's surface and drops (the hand then clears it)
 RAISED_ABOVE_PRE_M = (0.12, 0.10, 0.08, 0.06, 0.04)  # the hand is raised this far above the pre-grasp height, in turn
@@ -1625,10 +1629,12 @@ class G1Operations:
         # the marker frame is (x right, y up, z out) with a vertical panel: y is the height above the marker's centre
         half = obj["half_size"]
         accept = self._place_accept(side, half, self.robot.low_q.copy())
-        # across the region (the marker frame's x), the way that brings the target toward the pelvis's centre line
-        toward = -1.0 if (reading.rotation @ np.array([1.0, 0.0, 0.0]))[1] * (
-            reading.rotation @ target_marker + reading.position
-        )[1] > 0 else 1.0
+        # across the region (the marker frame's x): toward the pelvis's centre line for a target far out to the side,
+        # away from it for one near the body (PLACE_INNER_M), where the paths, not the reach, are what refuse
+        lateral = float((reading.rotation @ target_marker + reading.position)[1])
+        toward = -1.0 if (reading.rotation @ np.array([1.0, 0.0, 0.0]))[1] * lateral > 0 else 1.0
+        if abs(lateral) < PLACE_INNER_M:
+            toward = -toward
         room = (hi[0] - lo[0]) / 2 - PLACE_INSIDE_M
         shifts = [0.0] + [d for d in PLACE_SHIFTS_M if d <= room + 1e-9]
         for k, shift in enumerate(shifts):

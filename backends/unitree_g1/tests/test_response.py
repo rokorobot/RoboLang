@@ -485,3 +485,45 @@ def test_after_fruitless_sidesteps_the_robot_fixes_its_pose_on_the_last_plate_be
     true_xy, turns, walked_from, events = run(True)  # a fix came during the sidesteps: no turn, walk from it
     again = [e for e in events if e["event"] == "approach_again"][0]
     assert turns == [] and walked_from and again["relocalized"] is None
+
+
+def test_a_place_near_the_body_shifts_away_from_the_centre_line():
+    """Acceptance run 6 (a_sort_three_5): the inner slot's place was refused on its paths, and the shift toward the
+    centre line made it worse. A target nearer than PLACE_INNER_M to the centre line now shifts away from it."""
+    import numpy as np
+
+    from robolang_g1.executor import BackendFailure
+    from robolang_g1.ops import PLACE_INNER_M
+
+    class Stop(Exception):
+        pass
+
+    ops = _ops()
+    shelf = ops.stations["shelf"]
+    R = np.array([[0.0, 0.0, -1.0], [-1.0, 0.0, 0.0], [0.0, 1.0, 0.0]])
+
+    class Reading:  # the plate 5 cm further left than in the site: the region centre is 5 cm right of the body
+        confidence, rotation, position = 0.95, R, np.array([1.35, 0.50, -0.6])
+
+    ops.held = {"object": "box", "hand": "right", "offset_in_hand": np.zeros(3), "fingers_down_deg": 0}
+    ops.station = "shelf"
+    ops._reposition = lambda: {}
+    ops._arm_stance = lambda model: model
+    ops._place_accept = lambda side, half, start: None
+    ops.robot = type("R", (), {"low_q": np.zeros(29)})()
+    ops.look = lambda frames=4, ids=None: {shelf["marker"]["id"]: Reading()}
+    ops.now_ms = lambda: 0
+    tried = []
+
+    def plan_reach(side, target_for, **kw):
+        tried.append(target_for(np.eye(3)))
+        if len(tried) < 3:
+            raise BackendFailure("S502", "no clear path for the arm")
+        raise Stop
+
+    ops._plan_reach = plan_reach
+    with pytest.raises(Stop):
+        ops.place("box", "shelf")
+    lateral = [round(float(t[1]), 3) for t in tried]
+    assert abs(lateral[0]) < PLACE_INNER_M
+    assert lateral == pytest.approx([-0.05, -0.065, -0.08])  # away from the centre line, further to the right

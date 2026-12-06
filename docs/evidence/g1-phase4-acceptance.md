@@ -343,6 +343,19 @@ that the new step does what it should, not that it removes a failure seen here. 
     waypoint into the torso (S503); now it is refused before anything moves. The bench's slot, 7 cm out, is too near
     the body for a 3 cm error. Follow-up.
 
+**The two follow-ups, done** (2026-12-06, accepted by the owner with phase 4 on 2026-11-29):
+
+- **A place near the body shifts away from the centre line.** A target nearer than 10 cm to it (`PLACE_INNER_M`) now
+  moves 1.5 then 3 cm further out if the centre is refused; one further out still moves toward it, as before.
+- **`l_vial_hold`'s bench slot is 10 cm out** (it was 7 cm); the spinner's station and slot are unchanged.
+
+Checked in the simulator, 4 runs of each task ([`followups-check.json`](g1-phase4/followups-check.json)): **8 of 8
+`SUCCEEDED`**, but none counts under 0046 U13. The sandbox's virtual machine stalled throughout (worst seconds 0.06–0.19
+of real time, 18–109 stalls a run, the loop neither computing nor waiting for a CPU), so this is a functional check,
+not an acceptance run. At the bench the vial was 7.1–8.0 cm from the body's centre line at the grasp (at 7 cm out it
+would have been 4–5 cm, where run 6 refused). No place needed its shift in these runs, so the shift's new direction is
+checked by its unit test only.
+
 **F4. Phase 2's E2 had its own scene fault, found and fixed in CI during these runs** (pull request #192): its
 out-of-reach box was enlarged so that its marker would be read, but the executor was told the original 8 cm box, read
 the 10.7 cm marker as 5.7 cm, put the box at half its distance and reached for it. The scene is now also the
