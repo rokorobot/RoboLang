@@ -64,7 +64,7 @@ Same image and Isaac OS commit, a new RTX 4090 box. Source, scripts and logs:
   `joint_state_subscriber`, cause `kInvalidArgument` (`run_export/`). Without the export the same graph runs. The cause
   was not found in the time left; one guess is the export's timestamp or name check, not verified.
 
-**K4: half passed.** The robot walks 2 m from a ROS 2 node; joint states do not come back over ROS 2.
+**K4: half passed.** The robot walks 2 m from a ROS 2 node; joint states do not come back over ROS 2. **Accepted as is by the owner, 2026-12-06:** RoboLang reads joint states from `rt/lowstate` directly.
 
 ## K5: not tested
 

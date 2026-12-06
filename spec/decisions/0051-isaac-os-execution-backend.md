@@ -2,8 +2,8 @@
 
 **Date:** 2026-11-25
 **Status:** **APPROVED by the owner, 2026-11-25**: V1–V10 as recommended, and open points 1–4 as recommended
-(section 7). Proposed the same day. **Nothing is built yet** (V10): the next step is the spike of section 5, after the G1
-acceptance run. Design only: no code, no new dependency, nothing here enables physical
+(section 7). Proposed the same day. **Spike of section 5: go, 2026-12-06** (K4 accepted as half passed; see "Spike
+results"). **Nothing is built yet** (V10): the next step is the owner's decision to build. Design only: no code, no new dependency, nothing here enables physical
 execution ([0038](0038-physical-mode-authorization-stop-approval.md); strategy H4).
 **Applies to:** a possible third optional backend package, `robolang-isaac` in `backends/isaac_os/`; one
 new hazard in the [safety case draft](../../docs/safety-case-draft.md); a spike on a rented GPU machine.
@@ -118,10 +118,13 @@ minutes, 899 Cloud Credits. Isaac OS from the owner's fork at `a4ab23f` (`v0.11.
 | K6 | **Measured.** The controller process killed while the robot stood: the robot held about 3 s on the last joint targets, then fell (tilt 98°, pelvis 0.11 m, 1 m away) | hazard H30 confirmed in simulation |
 
 **Verdict (updated after K4):** K1–K3 pass, K6 is measured, K4 is half passed: walking from ROS 2 works, joint states
-over ROS 2 do not yet. The no-go rule needs K1–K4. **For the owner:** either accept K4 as it stands (RoboLang can read
-the joint states from `rt/lowstate` directly, as the G1 backend already does), or spend about half a GPU hour on the
-`to_ros2` failure first. Until one of these is decided, nothing is built (V10). The `unitree_sim` start-up
-configuration error is worth reporting upstream, by the owner (open point 4).
+over ROS 2 do not yet.
+
+**Decided by the owner, 2026-12-06:** "accept K4 as is". RoboLang reads joint states from `rt/lowstate` directly, as the
+G1 backend already does, so ROS 2 carries only the commands. **The spike is a go.** By V10, building still waits for its
+own decision to build; K5 (arm targets) was not run, and without it a build covers walking only (`grasp` and `place`
+refused with S508). The `to_ros2` joint-state failure is a follow-up, and the `unitree_sim` start-up configuration error
+is worth reporting upstream, by the owner (open point 4).
 
 ## 6. Risks
 
