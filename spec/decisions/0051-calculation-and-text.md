@@ -1,7 +1,9 @@
 # Decision record 0051: Calculation and text built from values (I10, G-CALC, RoboLang 2.6)
 
 **Date:** 2026-12-06
-**Status:** **PROPOSED, for the owner.** This is step L2 of iteration I10 in the
+**Status:** **APPROVED by the owner, 2026-12-06**: C1–C12 as recommended. Expressions appear only in `let` (C1),
+messages may be templates (C5), `message_received … as NAME` is included (C6), and G-PATTERN is split off (C7). This is
+step L2 of iteration I10 in the
 [language roadmap](../../docs/LANGUAGE_ROADMAP.md). L1 is done: G-CALC is first in the generated
 [suggested order](../../docs/plans/humanoid-activities.md#suggested-order-of-language-work).
 **Applies to (when decided):**
@@ -101,7 +103,7 @@ task weigh_two(robot r, object a, object b, sensor scale) {
 
 **Stays out:** `x04_any_message_containing_ready` moves to G-PATTERN.
 
-## Open points for the owner
+## Open points (answered 2026-12-06)
 
 1. **Where expressions live (C1):** only in `let`, rather than inline in `if` and messages? I recommend only in `let`,
    so that every computed value is recorded.
@@ -110,6 +112,11 @@ task weigh_two(robot r, object a, object b, sensor scale) {
 3. **Message content (C6):** include `as NAME` in 2.6? I recommend yes. It is small, 0043 S11 planned it, and it closes
    `x03_forward_the_order_number`.
 4. **G-PATTERN (C7):** split "contains" off now as a far gap, so that G-CALC can close at L6? I recommend yes.
+
+## Owner's answers (2026-12-06)
+
+The owner approved C1–C12 as recommended. This answers open points 1–4: expressions only in `let`, templates,
+`as NAME`, and G-PATTERN as a far gap.
 
 ## Pre-registration (L3), before any code
 
