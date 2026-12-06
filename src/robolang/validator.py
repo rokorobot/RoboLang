@@ -26,7 +26,7 @@ from .measured import AREA_KINDS, Atom, Operand, Scopes, View
 from .nodes import ParamType, Span
 from .paths import double_grasps, goalless_path
 from .parser import ParseResult, parse_recovering
-from .tokens import LIVE_CLOCK, MAX_MISSION_RUNS, MAX_REGION_LIMITS, MAX_RETRIES
+from .tokens import CHARGE_KIND, LIVE_CLOCK, MAX_MISSION_RUNS, MAX_REGION_LIMITS, MAX_RETRIES, since
 
 
 def _parts(statement: ast.Statement):
@@ -89,6 +89,8 @@ def _operand(node) -> Operand:
         return Operand("live", node.span, kind=node.kind.text)
     if isinstance(node, ast.LiveClock):  # RoboLang 1.9
         return Operand("clock", node.span, kind=LIVE_CLOCK[node.word.text])
+    if isinstance(node, ast.LiveCharge):  # RoboLang 2.4
+        return Operand("charge", node.span, kind=CHARGE_KIND)
     if isinstance(node, ast.TimeLit):
         return Operand("time", node.span)
     return Operand("text", node.span)
@@ -115,7 +117,7 @@ def _view(statement: ast.Statement) -> View:
         return View("if", statement.condition, goals=goals, then=statement.then.statements,
                     orelse=statement.orelse.statements if statement.orelse else ())
     handler = statement.handler.statements if getattr(statement, "handler", None) is not None else None
-    if isinstance(statement, (ast.Measure, ast.MeasureClock)):
+    if isinstance(statement, (ast.Measure, ast.MeasureClock, ast.MeasureCharge)):
         return View(handler=handler, measure=(statement.binding.text, statement.kind.text, statement.binding.span))
     if isinstance(statement, ast.WaitUntil):
         return View(condition=statement.condition, live_ok=True, handler=handler)
@@ -199,11 +201,12 @@ class _Validator:
     def _program(self, program: ast.Program):
         language = program.version.version if program.version is not None else None
         self._language = language
-        self._typed_sensors = language in ("1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "2.0", "2.1", "2.2", "2.3")
-        self._branching = language in ("1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "2.0", "2.1", "2.2", "2.3")
-        self._handlers = language in ("1.5", "1.6", "1.7", "1.8", "1.9", "2.0", "2.1", "2.2", "2.3")
-        self._values = language in ("1.6", "1.7", "1.8", "1.9", "2.0", "2.1", "2.2", "2.3")
-        self._kinds = language in ("2.2", "2.3")
+        self._typed_sensors = language in since("1.3")
+        self._branching = language in since("1.4")
+        self._handlers = language in since("1.5")
+        self._values = language in since("1.6")
+        self._kinds = language in since("2.2")
+        self._charging_language = language in since("2.4")
         seen: dict[str, ast.Name] = {}
         for task in program.tasks:
             first = seen.setdefault(task.name.text, task.name)
@@ -240,6 +243,8 @@ class _Validator:
         repeat = mission.repeat
         if repeat is not None:
             self._checked(self._bound, repeat)
+            if repeat.trigger is not None:
+                self._checked(self._trigger, repeat.trigger)
             if repeat.until is not None:
                 self._condition(repeat.until)
                 scopes = Scopes({p: t.value for p, t in self._params.items()},
@@ -264,7 +269,24 @@ class _Validator:
             self._positive(repeat.max_duration.value, "the duration bound", repeat.max_duration.span)
         if repeat.max_runs is None and repeat.max_duration is None and not time_bound(repeat.until):
             self._error("E325", "a repeat needs a hard bound (decision 0041 M2): 'at most N runs', 'for at most "
-                                "D', or an 'until clock_time >= T' that ends it at a time of day", repeat.span)
+                                "D', or an 'until clock_time >= T' that ends it at a time of day"
+                                + ("; a trigger is never a bound (decision 0049 T5)" if repeat.trigger else ""),
+                         repeat.span)
+
+    def _trigger(self, trigger: ast.Trigger):
+        """RoboLang 2.5 (decision 0049 T8): a time trigger's period is positive, at least one second."""
+        if isinstance(trigger, ast.EveryTrigger):
+            period = trigger.period
+            seconds = period.value * (60 if period.unit is ast.DurationUnit.MIN else 1)
+            if period.value <= 0:
+                self._error("E305", "the period of 'every' must be greater than zero", period.span)
+            if seconds < 1:
+                self._error("E305", "the period of 'every' is at least 1 s (decision 0049 T2)", period.span)
+        else:  # the checks of a `message_received` condition (E307)
+            self._not_empty(trigger.channel, "channel name")
+            if trigger.text is not None and trigger.text.value.strip(" ") == "":
+                self._error("E307", "empty string: a message text must not be empty, or only spaces, which are "
+                                    "trimmed (decision 0043 S3)", trigger.text.span)
 
     def _run(self, run: ast.RunLine, tasks: dict[str, ast.Task]):
         """E326, E303, E304: a `run` names a task of the file and gives it arguments of the right types."""
@@ -529,6 +551,8 @@ class _Validator:
         elif isinstance(condition, ast.Compare):
             if isinstance(condition.left, ast.LiveReading):  # a binding is checked by `_bindings`
                 self._live(condition.left)
+            elif isinstance(condition.left, ast.LiveCharge):  # RoboLang 2.4 (decision 0048 S3): a robot parameter
+                self._use(condition.left.robot, ParamType.ROBOT, "robot_charge")
         else:
             self._sensor(condition.sensor, "sensor_ok")
 
@@ -559,6 +583,10 @@ class _Validator:
                 self._use(statement.obj, ParamType.OBJECT, "measure")
             self._sensor(statement.sensor, "measure ... using")
         elif isinstance(statement, ast.MeasureClock):  # RoboLang 1.9 (decision 0042 T1): the robot is recorded
+            self._binding_is_new(statement.binding)
+            self._measured.add(statement.binding.text)
+            self._use(statement.robot, ParamType.ROBOT, "measure")
+        elif isinstance(statement, ast.MeasureCharge):  # RoboLang 2.4 (decision 0048 S1, point 4): any robot parameter
             self._binding_is_new(statement.binding)
             self._measured.add(statement.binding.text)
             self._use(statement.robot, ParamType.ROBOT, "measure")
@@ -655,6 +683,8 @@ class _Validator:
                 stack.extend(node.operands)
             elif isinstance(node, ast.Not):
                 stack.append(node.operand)
+            elif isinstance(node, ast.Compare) and self._charge_test(node, name, kind):
+                names = True  # RoboLang 2.4 (decision 0048 S7): the chosen robot's charge is a world fact
             elif isinstance(node, (ast.Compare, ast.MessageReceived)):
                 what = "a message" if isinstance(node, ast.MessageReceived) else "a reading or the clock"
                 self._error("E330", f"'where' states world facts only, not {what}: a reading is a sequence of robot "
@@ -671,6 +701,25 @@ class _Validator:
             self._condition(condition)
         finally:
             del self._params[name]
+
+    def _charge_test(self, node: ast.Compare, name: str, kind: ParamType) -> bool:
+        """
+        RoboLang 2.4 (decision 0048 S7, point 5): `robot_charge t >= 50 %` in the `where` of a choice of a robot `t`
+        is a world fact that the fleet manager reports: the one reading a `where` may state. It names the chosen robot
+        and compares with a literal (no binding exists there); anything else keeps E330.
+        """
+        left, right = node.left, node.right
+        if not (self._charging_language and kind is ParamType.ROBOT and isinstance(left, ast.LiveCharge)
+                and left.robot.text == name and isinstance(right, ast.QuantityLit)):
+            return False
+        if right.unit is None:  # the rules of `measured.Scopes`, which do not read a `where`
+            self._report("E206", "a charge needs its unit: write '50 %'", right.span)
+        elif right.unit != "%":
+            self._report("E319", f"'{right.unit}' is not a unit of charge (charge is in %)", right.span)
+        if node.op not in ("<", "<=", ">", ">="):
+            self._report("E320", f"charge is compared with '<', '<=', '>' or '>=', not '{node.op}': a reading has an "
+                                 "uncertainty, so equality is almost never decidable", node.span)
+        return True
 
     # -------- individual rules --------
 

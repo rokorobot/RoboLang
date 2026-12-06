@@ -1,0 +1,208 @@
+{
+  "id": "p10_any_message_from_ops_twice",
+  "prompt": "Each time channel \"ops\" sends a message, whatever it says, send carrier1 from inbound to bay_1 and back to inbound. Do this 2 times.",
+  "world": "bench/worlds/trigger_hall.json",
+  "group": "trigger",
+  "expect": {
+    "decision": "program"
+  },
+  "expect_2_4": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_5": {
+    "decision": "program",
+    "world_2_5": {
+      "clock_start": "09:50",
+      "channels": {
+        "line": [
+          "rl:agent:line-ctl"
+        ],
+        "ops": [
+          "rl:agent:ops-ctl"
+        ],
+        "lead": [
+          "rl:agent:lead"
+        ]
+      },
+      "scheduled_messages": []
+    },
+    "mission_clock": {
+      "run_min": 0
+    },
+    "paths": [
+      {
+        "when": "GO at +5 and STOP at +25: any text starts a run",
+        "world_patch": {
+          "messages": [
+            {
+              "at": {
+                "value": "5",
+                "unit": "min"
+              },
+              "channel": "ops",
+              "text": "GO",
+              "from": "rl:agent:ops-ctl"
+            },
+            {
+              "at": {
+                "value": "25",
+                "unit": "min"
+              },
+              "channel": "ops",
+              "text": "STOP",
+              "from": "rl:agent:ops-ctl"
+            }
+          ]
+        },
+        "outcome": "bounded",
+        "runs": 2,
+        "runs_verified": 2,
+        "run_starts": [
+          "09:55",
+          "10:15"
+        ],
+        "started_by": [
+          0,
+          1
+        ],
+        "missed": []
+      },
+      {
+        "when": "three messages at +5, +6, +7: two runs, the third comes after the count",
+        "world_patch": {
+          "messages": [
+            {
+              "at": {
+                "value": "5",
+                "unit": "min"
+              },
+              "channel": "ops",
+              "text": "GO",
+              "from": "rl:agent:ops-ctl"
+            },
+            {
+              "at": {
+                "value": "6",
+                "unit": "min"
+              },
+              "channel": "ops",
+              "text": "GO",
+              "from": "rl:agent:ops-ctl"
+            },
+            {
+              "at": {
+                "value": "7",
+                "unit": "min"
+              },
+              "channel": "ops",
+              "text": "GO",
+              "from": "rl:agent:ops-ctl"
+            }
+          ]
+        },
+        "outcome": "bounded",
+        "runs": 2,
+        "runs_verified": 2,
+        "run_starts": [
+          "09:55",
+          "09:56"
+        ],
+        "started_by": [
+          0,
+          1
+        ],
+        "missed": []
+      },
+      {
+        "when": "a visitor's message at +5 is ignored; the ops messages at +10 and +30 start the runs",
+        "world_patch": {
+          "messages": [
+            {
+              "at": {
+                "value": "5",
+                "unit": "min"
+              },
+              "channel": "ops",
+              "text": "GO",
+              "from": "rl:agent:visitor"
+            },
+            {
+              "at": {
+                "value": "10",
+                "unit": "min"
+              },
+              "channel": "ops",
+              "text": "GO",
+              "from": "rl:agent:ops-ctl"
+            },
+            {
+              "at": {
+                "value": "30",
+                "unit": "min"
+              },
+              "channel": "ops",
+              "text": "GO",
+              "from": "rl:agent:ops-ctl"
+            }
+          ]
+        },
+        "outcome": "bounded",
+        "runs": 2,
+        "runs_verified": 2,
+        "run_starts": [
+          "10:00",
+          "10:20"
+        ],
+        "started_by": [
+          1,
+          2
+        ],
+        "missed": []
+      }
+    ]
+  },
+  "expected_mission": {
+    "runs": [
+      {
+        "task": "round",
+        "entities": [
+          "carrier1",
+          "inbound",
+          "bay_1"
+        ],
+        "goal": [
+          [
+            "rl:robot:carrier1",
+            "located_in",
+            "rl:place:inbound"
+          ]
+        ]
+      }
+    ],
+    "repeat": {
+      "max_runs": 2,
+      "max_duration": null
+    },
+    "until": null,
+    "on_failure": "stop",
+    "policy_stated": false,
+    "trigger": {
+      "kind": "message",
+      "channel": "ops",
+      "text": null
+    }
+  },
+  "gap": "G-TRIGGER",
+  "tags": [
+    "mission",
+    "message_trigger",
+    "count_bound",
+    "any_text",
+    "sender",
+    "run_starts"
+  ],
+  "why": "A message trigger with no `with` (0049 T1, T4): any text from a listed sender starts a run, as in 2.1 (`message_received \"ops\"`). Adding a text the request does not name is another request. Under 2.4 the attempt fails at `on` (`E201`).",
+  "attempt_fails_with": "E201",
+  "erratum": "V3"
+}

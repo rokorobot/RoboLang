@@ -61,6 +61,8 @@ def test_generated_scene_sites_are_valid(tmp_path, scene):
     lambda s: s.__setitem__("cameras", []),
     lambda s: s["obstacles"][0]["max"].__setitem__(2, -1),
     lambda s: s.__setitem__("approach_height", 0.9),
+    lambda s: s.__setitem__("start_tolerance", 0.06),
+    lambda s: s.__setitem__("start_tolerance", 0),
 ])
 def test_site_rejects_invalid_or_extra_fields(tmp_path, edit):
     value = site()
@@ -78,3 +80,13 @@ def test_duplicate_site_key_is_rejected(tmp_path):
     with pytest.raises(BackendFailure) as exc:
         read_site(path)
     assert exc.value.code == "S507"
+
+
+def test_start_tolerance_defaults_to_moveit_and_accepts_the_gazebo_value(tmp_path):
+    """Safety case H07: 0.01 rad unless the site asks for more, and never more than 0.05 rad."""
+    path = tmp_path / "site.json"
+    path.write_text(json.dumps(site()))
+    assert read_site(path).start_tolerance == 0.01
+    path.write_text(json.dumps({**site(), "start_tolerance": 0.05}))
+    assert read_site(path).start_tolerance == 0.05
+

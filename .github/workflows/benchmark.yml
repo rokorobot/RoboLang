@@ -35,8 +35,14 @@ name: Benchmark
 # - On demand with `set_only: choose`: only set "choose" (decision 0045: choosing at run time; pre-registered against
 #   2.2), full and grammar-only prompts, 3 repeats each, Sonnet and Haiku, each prompt capped at $3 (`--max-usd`), for
 #   information and not gated. Never run per pull request or weekly.
+# - On demand with `set_only: self`: only set "self" (decision 0048: the robot's own state; pre-registered against
+#   2.3), full and grammar-only prompts, 3 repeats each, Sonnet and Haiku, each prompt capped at $3 (`--max-usd`), for
+#   information and not gated. Never run per pull request or weekly.
+# - On demand with `set_only: triggers`: only set "triggers" (decision 0049: mission triggers; pre-registered against
+#   2.4), full and grammar-only prompts, 3 repeats each, Sonnet and Haiku, each prompt capped at $3 (`--max-usd`), for
+#   information and not gated. Never run per pull request or weekly.
 # One string input `set_only` replaces the per-set booleans (GitHub allows at most 10 `workflow_dispatch` inputs):
-# its values are set3, set4, future, regions, actions, clock, missions, messages, kinds and choose; empty is the usual weekly or on-demand run.
+# its values are set3, set4, future, regions, actions, clock, missions, messages, kinds, choose, self and triggers; empty is the usual weekly or on-demand run.
 # Needs the repository secret ANTHROPIC_API_KEY; without it (and on pull requests from forks) the
 # job is skipped and nothing is spent.
 
@@ -68,7 +74,7 @@ on:
   workflow_dispatch:
     inputs:
       set_only:
-        description: "Run only one set, not gated: set3 (branching), set4 (failure handling), future (gap probes), regions, actions, clock, missions, messages, kinds or choose. Empty: the usual run"
+        description: "Run only one set, not gated: set3 (branching), set4 (failure handling), future (gap probes), regions, actions, clock, missions, messages, kinds, choose, self or triggers. Empty: the usual run"
         type: string
         default: ""
       confirm_tasks:
@@ -103,8 +109,8 @@ jobs:
     env:
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.13"
       - name: Is the API key available?
@@ -173,6 +179,16 @@ jobs:
         run: |
           python bench/run.py --yes --set choose --prompt full --repeats 3 --models claude-sonnet-5-5,claude-haiku-5-5 --max-usd 3 --run-id choose
           python bench/run.py --yes --set choose --prompt minimal --repeats 3 --models claude-sonnet-5-5,claude-haiku-5-5 --max-usd 3 --run-id choose-minimal
+      - name: Run (set self, on demand)
+        if: steps.key.outputs.present == 'true' && inputs.set_only == 'self'
+        run: |
+          python bench/run.py --yes --set self --prompt full --repeats 3 --models claude-sonnet-5-5,claude-haiku-5-5 --max-usd 3 --run-id self
+          python bench/run.py --yes --set self --prompt minimal --repeats 3 --models claude-sonnet-5-5,claude-haiku-5-5 --max-usd 3 --run-id self-minimal
+      - name: Run (set triggers, on demand)
+        if: steps.key.outputs.present == 'true' && inputs.set_only == 'triggers'
+        run: |
+          python bench/run.py --yes --set triggers --prompt full --repeats 3 --models claude-sonnet-5-5,claude-haiku-5-5 --max-usd 3 --run-id triggers
+          python bench/run.py --yes --set triggers --prompt minimal --repeats 3 --models claude-sonnet-5-5,claude-haiku-5-5 --max-usd 3 --run-id triggers-minimal
       - name: Run (confirming run, on demand)
         if: steps.key.outputs.present == 'true' && inputs.confirm_tasks != ''
         env:
@@ -191,7 +207,7 @@ jobs:
           python bench/run.py --yes --set values --repeats 3 --max-usd 3 --run-id set5
           python bench/run.py --yes --set values --prompt minimal --repeats 3 --max-usd 3 --run-id set5-minimal
       - name: Keep the raw answers before scoring
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         if: always() && steps.key.outputs.present == 'true'
         with:
           name: benchmark-answers
@@ -219,7 +235,7 @@ jobs:
               echo "" >> summary.md; cat cascade.md >> summary.md
             fi
           done
-          for extra in set3 set3-minimal set4 set4-minimal set5 set5-minimal future regions regions-minimal actions actions-minimal clock clock-minimal missions missions-minimal messages messages-minimal kinds kinds-minimal choose choose-minimal confirm; do
+          for extra in set3 set3-minimal set4 set4-minimal set5 set5-minimal future regions regions-minimal actions actions-minimal clock clock-minimal missions missions-minimal messages messages-minimal kinds kinds-minimal choose choose-minimal self self-minimal triggers triggers-minimal confirm; do
             if [ -d "bench/results/$extra" ]; then
               echo "" >> summary.md
               echo "_For information, not gated: $extra._" >> summary.md
@@ -239,7 +255,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh pr comment "${{ github.event.pull_request.number }}" --body-file summary.md
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: always() && steps.key.outputs.present == 'true'
         with:
           name: benchmark-results

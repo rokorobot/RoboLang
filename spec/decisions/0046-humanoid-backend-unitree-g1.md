@@ -3,7 +3,8 @@
 **Date:** 2026-11-19
 **Status:** **APPROVED by the owner, 2026-11-19**: U1–U13 as recommended, and open points 1–4 as recommended
 (section 6). Proposed and reviewed the same day (section 8). Direction given by the owner: "use Unitree G1 open SDK
-and a good simulator for it". Phase 1 (section 7) starts. **Physical execution stays unauthorized**
+and a good simulator for it". Phase 1 (section 7) starts. Phases 1–4 are done; **phase 4 (the acceptance run) accepted by
+the owner, 2026-11-29**: "Phase 4 accepted; the two follow-ups as recorded" ("Resolved in phase 4"). **Physical execution stays unauthorized**
 ([0038](0038-physical-mode-authorization-stop-approval.md); strategy H4).
 **Applies to:** a new optional package `robolang-g1` in `backends/unitree_g1/` (not part of
 `pip install robolang`), a new `spec/g1-backend-v0.1.md`, two new run failure codes, a CI workflow `g1-sim.yml`, an
@@ -224,6 +225,40 @@ the oracle, 0 false successes ([evidence](../../docs/evidence/g1-phase3-observat
 
 Found and fixed: the grasp and place arm paths went through the tables (invisible, because the simulated hands do not
 collide). Every arm motion is now checked for clearance first, with S502 if no clear path exists.
+
+## Resolved in phase 4 (2026-11-26 to 2026-11-29): the acceptance run
+
+**The bar of section 3 is met** (evidence: [g1-phase4-acceptance.md](../../docs/evidence/g1-phase4-acceptance.md)). The
+family is the 14 tasks of section 3, item 1: no task left it. The 5 scripted failure cases end `FAILED` with their codes
+in every run. **No run of any of the six acceptance runs ended `SUCCEEDED` with its goal unmet.**
+
+| Run | Code | `SUCCEEDED` (bar 38 of 42) | Atoms agreeing (bar 98%) | Bar |
+|---|---|---|---|---|
+| 1 | first scenes | 37 | 54 of 55 | not met |
+| 2 | direct `move`, place shift, dock plate | 39 | 61 of 63 (96.8%) | not met |
+| 3 | dock plate raised, plate check | 38 | 57 of 57 | met, no margin |
+| 4 | F1–F3, waypoint over the edge | stopped after 22 runs (3 × S503) | | stopped |
+| 5 | arm kept out of the trunk | **42** | **66 of 66** | **met** |
+| 6 | F2 re-localisation (`main` since #199) | **40** | **60 of 60** | **met** |
+
+What the runs changed in the backend, each in its own pull request and each with x86 CI (P1–P6, E1–E7, O1–O7) green:
+`move` goes straight to a station the robot already stands beside; an arrival counts only with a real marker fix
+(F1); after fruitless sidesteps the robot walks to the approach point, re-localising first on the last plate (F2);
+a place out of reach at the region's centre aims nearer the robot; a reach refused on its path is planned again over
+the table's edge; every path is checked against the robot's own trunk (more than 2 cm of overlap refused); a stop is
+confirmed only when the legs have not travelled. In the scenes: wide tables' plates moved and raised, the dock's
+plate raised, `l_vial_hold`'s spinner its own station, and the visibility rule checks every plate from where `move`
+looks for it.
+
+**Known limits, accepted as follow-ups (not part of the bar):**
+- Both failures of run 6 are refusals before the arm moves (S502), at slots near the body's centre line: the place's
+  shift goes toward the centre line, which is wrong for an inner slot (`a_sort_three`); `l_vial_hold`'s bench slot,
+  7 cm out, is too near the body for a 3 cm standing error.
+- The walking stand-in is not Unitree's controller, grasps are welds, and the trunk overlap limit is set on the
+  model's coarse collision shapes: none of it says how the real G1 behaves (section 5).
+
+**Accepted by the owner, 2026-11-29:** "Phase 4 accepted; the two follow-ups as recorded". Physical execution stays
+unauthorized (open point 3: the G1 stays a simulation target).
 
 ## 8. Review and corrections (2026-11-19)
 

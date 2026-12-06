@@ -1,0 +1,16 @@
+// RoboLang v2.5 fixture: invalid
+// expect: error E325 (static) line 13
+// why: A trigger is never a bound: every hour with no count, duration or time of day is for ever (T5).
+
+robolang 2.5;
+
+task round(robot r, location base, location ward) {
+    goal { robot_at r base; }
+    plan { move r to ward; wait for 5 min; move r to base; }
+}
+
+mission m(robot r, location base, location ward) {
+    repeat every 60 min from 09:00 {
+        run round(r, base, ward);
+    };
+}

@@ -1,0 +1,16 @@
+// RoboLang v2.5 fixture: valid
+// expect: ok
+// why: A time trigger with no from and a duration: the first run starts with the mission (T2, T5).
+
+robolang 2.5;
+
+task round(robot r, location base, location ward) {
+    goal { robot_at r base; }
+    plan { move r to ward; wait for 5 min; move r to base; }
+}
+
+mission every_twenty(robot r, location base, location ward) {
+    repeat for at most 120 min, every 20 min {
+        run round(r, base, ward);
+    };
+}

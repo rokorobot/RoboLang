@@ -261,12 +261,72 @@ def approach_ops(kin, site_name):
     o.kin = kin
     o.site = S.load_site(Path(__file__).resolve().parents[1] / "robolang_g1" / "sites" / f"{site_name}.json")
     o.stations = {s["name"]: s for s in o.site["stations"]}
+    o.tracker, o.robot = None, None  # no robot: the belief heading is the one set
+    o._xy, o._heading0 = [0.0, 0.0], 0.0
     return o
 
 
-def test_a_shuffle_turn_moves_the_belief_back_as_the_robot_does(kin):
+def test_a_shuffle_moves_the_belief_back_as_the_robot_does_and_leaves_the_heading_to_the_imu(kin):
     o = approach_ops(kin, "pick_place")
     o.pose = [1.0, 2.0, math.pi / 2]  # facing +y
-    o._dead_reckon(0.0, 0.3, 0.2, ops.SHUFFLE_S, shuffle=True)
+    o._dead_reckon(0.0, 0.3, 0.2, ops.SHUFFLE_S, True, 0, 1200)
     assert o.pose[0] == pytest.approx(1.0, abs=1e-9) and o.pose[1] == pytest.approx(2.0 - ops.SHUFFLE_BACK_M)
-    assert o.pose[2] > math.pi / 2  # and it turned
+    assert o.pose[2] == pytest.approx(math.pi / 2)  # the commanded yaw rate does not turn the belief (heading.py does)
+
+
+@needs_assets
+def test_a_path_refused_by_the_tables_is_planned_again_over_the_edge_and_the_waypoint_is_checked_both_ways(
+    kin, default
+):
+    """F3: near the body's centre line every reach was refused on the leg from the raised pose to the pose above the
+    target. The planner tries again with a waypoint between them; only for a path the tables refused."""
+    o = clearance_ops(kin, default)
+    o._solve = lambda side, target, R, seeds, waist: (o.q_carry.copy() + 0.01, {"position_error_m": 0.0})
+    seen = []
+
+    def path_refused_without_via(plan):
+        seen.append(len(plan["via"]))
+        if plan["via"]:
+            return True, {"clear": True}
+        return False, {"closest": {"over_limit_m": -0.02, "group": "hand", "leg": "raised->above"}}
+
+    plan = o._plan_reach("right", lambda R: BOX_CENTRE, extra=(("lift", (0.0, 0.0, 0.1)),),
+                         accept=path_refused_without_via)
+    assert len(plan["via"]) == 1 and seen[-1] == 1 and 0 in seen
+    o.events = []
+    with pytest.raises(ops.BackendFailure) as err:  # a carry the robot cannot make: no second pass
+        o._plan_reach("right", lambda R: BOX_CENTRE, extra=(("lift", (0.0, 0.0, 0.1)),),
+                      accept=lambda plan: (False, "no carry pose clears the object from every link by 2 cm"))
+    refused = [e for e in o.events if e["event"] == "reach_refused"][-1]
+    assert err.value.code == "S502" and set(refused["stages"]) == {"carry"}
+    # the waypoint is on the way out and on the way back, in both checks
+    names = []
+    o._plan_carry = lambda *a: o.q_carry.copy()
+    o._path_clearance = lambda side, legs, held=None: names.append([f"{lg['from']}->{lg['to']}" for lg in legs]) or {
+        "clear": True}
+    q = o.q_carry.copy()
+    plan = {"raised": q, "via": [q + 0.02], "above": q, "pre": q, "grasp": q, "lift": q}
+    o._grasp_accept("right", BOX_CENTRE, (0.04, 0.04, 0.04), q)(plan)
+    assert "raised->over the edge" in names[-1] and "over the edge->above" in names[-1]
+    assert "above->over the edge" in names[-1] and "over the edge->raised" in names[-1]
+    o.held = {"offset_in_hand": np.zeros(3), "rotation_in_hand": np.eye(3)}
+    o._place_accept("right", (0.04, 0.04, 0.04), q)(plan)
+    assert "raised->over the edge" in names[-1] and "over the edge->raised" in names[-1]
+
+
+@needs_assets
+def test_a_path_whose_arm_goes_into_the_trunk_is_refused(kin, default):
+    """Acceptance run 4: planned poses 2.9-4.6 cm into the torso (collision shapes) stopped the arm against it (S503).
+    The path check measures the arm and the hand against the pelvis and the torso and refuses more than
+    SELF_OVERLAP_M of overlap."""
+    o = clearance_ops(kin, default)
+    standing = o.q_carry.copy()
+    assert o.clr.to_body("left", standing)[0] > -ops.SELF_OVERLAP_M
+    inward = standing.copy()
+    inward[16], inward[18] = -0.6, 1.2  # the left shoulder rolled in and the elbow bent: the arm across the chest
+    dist, link, trunk = o.clr.to_body("left", inward)
+    assert dist < -ops.SELF_OVERLAP_M and trunk == "torso_link" and link.startswith("left_")
+    leg = o._leg(("carry", standing), ("across", inward))
+    info = o._path_clearance("left", [leg])
+    assert info["clear"] is False and info["closest"]["group"] == "self"
+    assert o._path_clearance("left", [o._leg(("carry", standing), ("carry", standing))])["clear"] is True

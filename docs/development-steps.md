@@ -1,16 +1,16 @@
 # RoboLang development steps
 
-A one-page history of RoboLang, from the legacy v1 code to RoboLang 2.2, iteration I7 of the
-[language roadmap](LANGUAGE_ROADMAP.md) and the Unitree G1 humanoid backend. Sources:
+A one-page history of RoboLang, from the legacy v1 code to RoboLang 2.4, iteration I8 of the
+[language roadmap](LANGUAGE_ROADMAP.md), the Unitree G1 humanoid backend and the bench pilot. Sources:
 [development plan](DEVELOPMENT_PLAN.md), [strategy](STRATEGY.md), [language roadmap](LANGUAGE_ROADMAP.md),
-[decision records](../spec/decisions/) 0001–0046 and git history up to 2026-11-22.
+[decision records](../spec/decisions/) 0001–0048 and git history up to 2026-11-29.
 
 > ⚠️ Everything below is simulation only. Physical execution is not authorized.
 
 The Mermaid diagram below is the editable source. Update it when a step lands.
-[`development-steps.png`](development-steps.png) is a snapshot as of 2026-11-24, rendered from
+[`development-steps.png`](development-steps.png) is a snapshot as of 2026-11-29, rendered from
 [`development-steps.html`](development-steps.html): update the `steps` list there too, then re-render with
-`chromium --headless --screenshot=docs/development-steps.png --window-size=1500,1680 docs/development-steps.html`.
+`chromium --headless --screenshot=docs/development-steps.png --window-size=1500,1840 docs/development-steps.html`.
 
 ```mermaid
 timeline
@@ -29,17 +29,18 @@ timeline
     2026-11-11 to 11-13 : 19 · Release 0.3.0 (1.5, 1.6, Core 0.2) and 0.3.1 : 20 · H4 starts, safety case draft, 0038 physical-mode authorization (still refused, A731) : 21 · G8 v1 ROS 2 adapter removed from legacy/ (H19)
     2026-11-16 to 11-17 : 22 · RSI-01 activity atlas, foresight R2, gap check R3, language cycle L1–L6 (D5)
     2026-11-17 : 23 · I1 G-PATH → 1.7 region limits (0039), 0.4.0 : 24 · I2 G-ACT → 1.8 declared actions (0040), 0.5.0 : 25 · I3 G-CLOCK → 1.9 clock readings (0042), 0.6.0
-    2026-11-18 : 26 · I4 G-LOOP → 2.0 mission layer (0041), 0.7.0 : 27 · I5 G-MSG → 2.1 incoming messages (0043), 0.8.0 : 28 · I6 G-PERCEIVE → 2.2 more measured kinds (0044), 0.9.0 tagged : 29 · I7 G-CHOOSE L1–L2, 0045 approved
+    2026-11-18 : 26 · I4 G-LOOP → 2.0 mission layer (0041), 0.7.0 : 27 · I5 G-MSG → 2.1 incoming messages (0043), 0.8.0 : 28 · I6 G-PERCEIVE → 2.2 more measured kinds (0044), 0.9.0 : 29 · I7 G-CHOOSE L1–L2, 0045 approved
     2026-11-19 to 11-22 : 30 · H4-1 Unitree G1 humanoid backend in MuJoCo (0046), phases 1–3, simulation only : 31 · Held-out benchmark set rules (RL-20D)
-    2026-11-24 : 32 · I7 G-CHOOSE → 2.3 choosing at run time (0045), 0.10.0 tagged
-    Next : 33 · I8 G-SELF : 34 · 0.10.0 on PyPI (owner approval) : 35 · Physical hardware (not authorized)
+    2026-11-24 to 11-29 : 32 · I7 G-CHOOSE → 2.3 choosing at run time (0045), 0.10.0 : 33 · I8 G-SELF → 2.4 the robot's own state (0048), 0.11.0 : 34 · H4-1 G1 phase 4 accepted (0046)
+    2026-11-29 : 35 · Low-energy bench pilot approved (0047), steps 1–2 (bench safety case, measurement sheet, authorization 0.2)
+    Next : 36 · I9 G-TRIGGER, set 14 : 37 · Owner standards check and buy the arm : 38 · Arm backend, commissioning, bench runs (0047 steps 3–5) : 39 · Partner pilot G7 (not authorized)
 ```
 
 ## Horizons ([strategy](STRATEGY.md) section 3)
 
-| Horizon | Target | State on 2026-11-24 |
+| Horizon | Target | State on 2026-11-29 |
 |---|---|---|
-| H1 Trust the basics | ~Nov 2026 | Nearly met: reference shipped, PyPI live, accuracy 97.5–100% in single runs; the deciding three-repeat run (2026-11-16) is not recorded in the strategy |
-| H2 Express real requests | ~Q1 2027 | Met 2026-10-30. Since then 1.5 to 2.2 built and accepted on pre-registered sets 4–11 |
+| H1 Trust the basics | ~Nov 2026 | Nearly met: reference shipped, PyPI live; the 2026-11-16 weekly run passed but is not recorded in the strategy; the 11-23 run failed on an API error |
+| H2 Express real requests | ~Q1 2027 | Met 2026-10-30. Since then 1.5 to 2.4 built and accepted on pre-registered sets |
 | H3 Leave the symbolic world | ~Q2 2027 | Met 2026-11-10: Gazebo task family passes; gate 2 passed with an independent Core 0.2 implementation |
-| H4 Earn hardware | ~H2 2027 | Current horizon since 2026-11-12: safety case draft, 0038 steps 1–3 and the G1 backend phases 1–3, all in simulation. Physical mode not authorized |
+| H4 Earn hardware | ~H2 2027 | Current horizon since 2026-11-12: safety case draft, 0038 steps 1–3, G1 backend accepted in MuJoCo (2026-11-29), bench pilot approved (0047 steps 1–2). Physical mode not authorized |

@@ -1,0 +1,9 @@
+{
+  "task": "",
+  "mission": "on_line",
+  "bindings": {
+    "r": "spot2",
+    "home": "stop_b",
+    "far": "stop_c"
+  }
+}

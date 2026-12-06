@@ -1,0 +1,34 @@
+// bench/reference_triggers/p02_every_twenty_minutes_two_hours.unrolled.rob: the task that writes every tick out, valid in 2.4 too (open point 1)
+robolang 2.5;
+
+task every_twenty(robot r, location home, location far, region lane) {
+    goal { robot_at r home; }
+    plan {
+        move r to far; wait for 2 min; wait until region_clear lane timeout 30 min else { fail "the lane did not clear"; } move r to home;
+        measure r elapsed as e1;
+        if e1 <= 20 min {
+            wait until clock_elapsed >= 20 min timeout 120 min else { fail "the tick did not come"; }
+            move r to far; wait for 2 min; wait until region_clear lane timeout 30 min else { fail "the lane did not clear"; } move r to home;
+        }
+        measure r elapsed as e2;
+        if e2 <= 40 min {
+            wait until clock_elapsed >= 40 min timeout 120 min else { fail "the tick did not come"; }
+            move r to far; wait for 2 min; wait until region_clear lane timeout 30 min else { fail "the lane did not clear"; } move r to home;
+        }
+        measure r elapsed as e3;
+        if e3 <= 60 min {
+            wait until clock_elapsed >= 60 min timeout 120 min else { fail "the tick did not come"; }
+            move r to far; wait for 2 min; wait until region_clear lane timeout 30 min else { fail "the lane did not clear"; } move r to home;
+        }
+        measure r elapsed as e4;
+        if e4 <= 80 min {
+            wait until clock_elapsed >= 80 min timeout 120 min else { fail "the tick did not come"; }
+            move r to far; wait for 2 min; wait until region_clear lane timeout 30 min else { fail "the lane did not clear"; } move r to home;
+        }
+        measure r elapsed as e5;
+        if e5 <= 100 min {
+            wait until clock_elapsed >= 100 min timeout 120 min else { fail "the tick did not come"; }
+            move r to far; wait for 2 min; wait until region_clear lane timeout 30 min else { fail "the lane did not clear"; } move r to home;
+        }
+    }
+}

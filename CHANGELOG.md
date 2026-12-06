@@ -1,7 +1,63 @@
 # Changelog
 
-The distribution version (this file) is independent of the language versions (1.1 to 2.3), the Task IR schema
-versions (1.0 to 1.11) and the Mission IR schema (1.0 to 1.3). Decision records are in [`spec/decisions/`](https://github.com/rokorobot/RoboLang/tree/main/spec/decisions).
+The distribution version (this file) is independent of the language versions (1.1 to 2.5), the Task IR schema
+versions (1.0 to 1.12) and the Mission IR schema (1.0 to 1.5). Decision records are in [`spec/decisions/`](https://github.com/rokorobot/RoboLang/tree/main/spec/decisions).
+
+## Unreleased
+
+RoboLang 2.5, mission triggers: iteration I9 of the [roadmap](docs/LANGUAGE_ROADMAP.md) (decision 0049). Built in L4; the acceptance run (L5) is next.
+
+- **RoboLang 2.5: mission triggers** (decision 0049, step L4 of iteration I9). A `.rob` file `robolang 2.5;` may give a mission's `repeat`
+  one optional trigger, after its bounds and before its block: `every D [from T]` (a time trigger: a run starts at `T`, or when the
+  mission starts, then every `D`; `D` in `s` or `min`, at least 1 s) or `on message_received "CH" [with "TEXT"]` (each accepted message
+  after the start starts one run; messages that arrive during a run are queued in order). A trigger says when each run starts and is
+  never a bound (`E325` still asks for a count, a duration or a time-of-day `until`). A run still going at the next tick is not cut:
+  that tick is skipped and recorded as `missed`, with no catch-up. The `until` is checked after each run and before each triggered
+  start, so "until 13:00" never starts a run at 13:00; between runs the mission waits idle and the operator stop still ends it. A
+  declared channel that never delivers ends the mission `bounded` with no run. `every`, `on` and `from` are recognised by position and
+  are not reserved; in a file below 2.5 a trigger keeps its error (`E201`). New codes `E332` (a repeat has more than one trigger, or
+  one before a bound) and `S403` (a time trigger's `from` is not before the `until`: no run can start), and the existing `S011`, `S237`
+  and `S401` now also found before the first run of a mission with a trigger. Mission IR 1.5 (a `trigger` in a `repeat`; its tasks are
+  Task IR 1.12) and mission record 1.5 (each run's `started_by`, each message's `started_run`, the `missed` ticks), re-validated by the
+  IR reader. Core, Task IR and tasks are unchanged: `delegate` and `export-goal` still refuse a mission (`X607`) and the ROS 2 backend
+  `S514`. Safety case hazard H29 (a trigger starts a robot when nobody nearby expects it). `robolang --version` shows language 2.5,
+  IR 1.12, mission IR 1.5. Files of 1.1 to 2.4 are unchanged. Taught: the language reference (and the packaged copy) has a section "Mission triggers"
+  (both forms, that a trigger is never a bound, skipped ticks, queued messages, "on the hour", what the world makes infeasible, that "wait 60 minutes
+  between rounds" is a `wait for` in the task and no trigger, and what stays out: interrupts, triggers on the robot's state or on objects, schedules across
+  days, no bound), both benchmark prompts teach 2.5 (the grammar-only prompt pastes `grammar-v2.5.ebnf` as the thirteenth file). Benchmark set 14
+  "triggers" is labelled for 2.5 (`expect_2_4` keeps the baseline's), with a 2.5 reference for each of its 10 programs; the two R3b trigger probes and the
+  standing tasks `x02_every_hour_on_the_hour`, `x02_each_time_the_line_says_ready` and `x03_for_each_go_message` are programs now. The scorer measures
+  `trigger_ok` (B1), `trigger_added` (B5), `trigger_replaced` (B8, B4) and `schedule_changed` (B9); a task that writes every tick out is accepted for the five
+  time programs through one switch (their `program_also_ok`; the owner has not decided open point 1). Errata V3 to V9. No paid run.
+
+## 0.11.0 (2026-11-29)
+
+RoboLang 2.4, the robot's own state: iteration I8 of the [roadmap](docs/LANGUAGE_ROADMAP.md) (decision 0048). Accepted on
+benchmark set 13 with errata R10 and R11, every bound met ([acceptance](docs/evidence/bench-2-4-acceptance.md)).
+
+- **RoboLang 2.4: the robot's own state** (decision 0048, step L4 of iteration I8). A `.rob` file `robolang 2.4;` may read the robot's
+  charge: `measure r charge as c;` binds it in `%` (no `of ... using ...`; any robot of the task), compared with `<`, `<=`, `>` or `>=`
+  against a literal in `%` or another charge binding (no `==`; another kind is `E319`). An unknown charge, or an uncertainty interval
+  that holds the threshold, makes a comparison unknown and fails closed. The live form `robot_charge r` is read in a `wait until` and
+  in a mission's `until` only (`E322` elsewhere); a mission's `until` is checked after each run line, an unknown one ends the mission
+  `failed`, and it is not a bound by itself. `choose ... where robot_charge t >= 50 %` is allowed (it narrows `E330` for this one form):
+  a candidate with an unknown charge is excluded. A charge is sent as `64 %`. `charge` and `robot_charge` are recognised by position
+  and are not reserved; in a file below 2.4 `charge` is still `E217` and `robot_charge` `E204`. World file 1.9 gives a robot a
+  `charge` (`value`, `unit`, optional `uncertainty`) and a top-level `charge_events` list; a charge changes only by those scheduled
+  events (no drain, no charging model; `do r charge charger` changes no reading). Task IR 1.12 (`read_charge`, the `charge` operand)
+  and Mission IR 1.4, run record 1.12 and mission record 1.4. New codes `S239` (a charge reading of a robot with no charge), `S012`
+  (a charge that is never known, no fallback) and `S013` (a wait no charge can meet, no fallback), both found before the run and in
+  `validate --world`. `delegate` refuses a task that reads the charge, the ROS 2 backend refuses it (`S509`) and the G1 backend with its general `S508`;
+  `export-goal` is unaffected. Safety case hazard H28 (a wrong or stale charge reading lets a robot go on with a low battery): the
+  robot's own low-battery protection always takes precedence. `robolang --version` shows language 2.4, IR 1.12, mission IR 1.4.
+  Files of 1.1 to 2.3 are unchanged. Taught: the language reference (and the packaged copy) has a section "The robot's own charge", both
+  benchmark prompts teach 2.4 (the grammar-only prompt pastes `grammar-v2.4.ebnf` as the twelfth file), and a world file 1.9 is shown to
+  the model with each robot's charge as `known` or `unknown`, never the value, and its scheduled charge events; erratum R3 (a world's
+  declared channels limit what the robot receives, never what `communicate` may send) is in the reference. Benchmark set 13 "self" is
+  labelled for 2.4 (`expect_2_3` keeps the baseline label; 20 world file 1.9 copies, a 2.4 reference for each of its 10 programs), the
+  three R3 probes `f_self_*` and `x02_own_battery_first` are programs now, and the scorer judges `charge_ok`,
+  `charge_check_replaced_silently`, `threshold_or_robot_changed` and `no_charge_reading_added` (errata R4 to R9). `robolang reference`
+  prints the 2.4 reference.
 
 ## 0.10.0 (2026-11-24)
 

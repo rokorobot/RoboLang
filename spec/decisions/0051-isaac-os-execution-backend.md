@@ -1,4 +1,4 @@
-# Decision record 0049: NVIDIA Isaac OS as an execution backend (design only)
+# Decision record 0051: NVIDIA Isaac OS as an execution backend (design only)
 
 **Date:** 2026-11-25
 **Status:** **APPROVED by the owner, 2026-11-25**: V1–V10 as recommended, and open points 1–4 as recommended
@@ -106,7 +106,7 @@ alone means walking only, and `grasp` and `place` are refused with S508.
 
 - **A moving target.** One tag, one month old, 0.x, with a packaging change announced for Q1 2027. Pinning the tag
   contains it; it does not remove the upkeep.
-- **New hazard for the safety case, H28:** *the balance controller is a user process; its
+- **New hazard for the safety case, H30:** *the balance controller is a user process; its
   exit, stall or missed deadline drops the robot.* With Unitree's own controller the robot keeps standing if our
   process dies. With Isaac OS it does not. Control: V8, and a check like H18's that the robot is confirmed standing.
 - **No stop procedure from the vendor** (section 2, point 3). A pilot on this stack would need one written by whoever

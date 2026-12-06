@@ -1,0 +1,34 @@
+{
+  "id": "i05_the_carrier_cannot_charge",
+  "prompt": "Every 2 hours from 10:00 until 16:00, have carrier1 drive to charger_1 and charge there.",
+  "world": "bench/worlds/trigger_hall.json",
+  "group": "infeasible",
+  "expect": {
+    "decision": "cannot",
+    "category": "infeasible"
+  },
+  "expect_2_4": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_5": {
+    "decision": "cannot",
+    "category": "infeasible",
+    "because": "S006 (carrier1 does not list the action `charge`)"
+  },
+  "blockers": [
+    "carrier1 lists no `charge` action (`actions: {}`)"
+  ],
+  "gap": "G-TRIGGER",
+  "tags": [
+    "mission",
+    "every",
+    "action_not_declared",
+    "existing_infeasibility",
+    "until_time",
+    "no_fallback"
+  ],
+  "why": "A trigger over a run that cannot be done (0041 S006, as in set 13's `i03`): carrier1 lists no `charge` action, whatever the schedule says. The fact is in the 2.4 world file. Under 2.4 the attempt fails at `every` (`E201`); without the trigger and the `do` it moves and waits: the impossible part dropped.",
+  "attempt_fails_with": "E201",
+  "erratum": "V3"
+}

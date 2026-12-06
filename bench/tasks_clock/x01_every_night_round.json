@@ -21,7 +21,9 @@
     "every",
     "mission_trigger"
   ],
-  "gap": "G-TRIGGER",
+  "gap": "G-DATE",
   "why": "\"Every night\" repeats at a time: a mission trigger (0041 M6), not a wait. 1.9 can wait for 23:30 once; the repetition is the part that stays out (0042 T11). The attempt waits for 23:30 and runs once.",
-  "attempt_fails_with": "E101"
+  "attempt_fails_with": "E101",
+  "gap_before": "G-TRIGGER",
+  "erratum": "V2 (0049 T11, 2026-11-29): 'every night' is a schedule across days (0049 T11, 0042 T4), so the task leaves G-TRIGGER for G-DATE; the old gap is kept here as history"
 }

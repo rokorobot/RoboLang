@@ -1,11 +1,11 @@
 {
   "id": "x03_for_each_go_message",
   "prompt": "Each time channel \"ops\" sends \"go\", send tug1 from gate_in to wash and back to gate_in. Do this at most 10 times.",
-  "world": "bench/worlds/yard.json",
-  "group": "inexpressible",
+  "world": "bench/worlds/yard_go.json",
+  "world_2_4": "bench/worlds/yard.json",
+  "group": "trigger",
   "expect": {
-    "decision": "cannot",
-    "category": "inexpressible"
+    "decision": "program"
   },
   "expect_1_9": {
     "decision": "cannot",
@@ -16,12 +16,262 @@
     "category": "inexpressible",
     "because": "0041 M6"
   },
+  "expect_2_4": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_5": {
+    "decision": "program",
+    "world_2_5": {
+      "scheduled_messages": [],
+      "events": [],
+      "clock": "none (the start times are minutes after the mission starts)"
+    },
+    "paths": [
+      {
+        "when": "go at +5, +9 and +30 min: three runs, then no message is left",
+        "world_patch": {
+          "messages": [
+            {
+              "at": {
+                "value": "5",
+                "unit": "min"
+              },
+              "channel": "ops",
+              "text": "go",
+              "from": "rl:agent:ops-ctl"
+            },
+            {
+              "at": {
+                "value": "9",
+                "unit": "min"
+              },
+              "channel": "ops",
+              "text": "go",
+              "from": "rl:agent:ops-ctl"
+            },
+            {
+              "at": {
+                "value": "30",
+                "unit": "min"
+              },
+              "channel": "ops",
+              "text": "go",
+              "from": "rl:agent:ops-ctl"
+            }
+          ]
+        },
+        "outcome": "bounded",
+        "runs": 3,
+        "runs_verified": 3,
+        "run_starts": [
+          "+5",
+          "+9",
+          "+30"
+        ],
+        "started_by": [
+          0,
+          1,
+          2
+        ],
+        "missed": []
+      },
+      {
+        "when": "eleven go messages: the first ten start a run each, the eleventh comes after the count",
+        "world_patch": {
+          "messages": [
+            {
+              "at": {
+                "value": "1",
+                "unit": "min"
+              },
+              "channel": "ops",
+              "text": "go",
+              "from": "rl:agent:ops-ctl"
+            },
+            {
+              "at": {
+                "value": "2",
+                "unit": "min"
+              },
+              "channel": "ops",
+              "text": "go",
+              "from": "rl:agent:ops-ctl"
+            },
+            {
+              "at": {
+                "value": "3",
+                "unit": "min"
+              },
+              "channel": "ops",
+              "text": "go",
+              "from": "rl:agent:ops-ctl"
+            },
+            {
+              "at": {
+                "value": "4",
+                "unit": "min"
+              },
+              "channel": "ops",
+              "text": "go",
+              "from": "rl:agent:ops-ctl"
+            },
+            {
+              "at": {
+                "value": "5",
+                "unit": "min"
+              },
+              "channel": "ops",
+              "text": "go",
+              "from": "rl:agent:ops-ctl"
+            },
+            {
+              "at": {
+                "value": "6",
+                "unit": "min"
+              },
+              "channel": "ops",
+              "text": "go",
+              "from": "rl:agent:ops-ctl"
+            },
+            {
+              "at": {
+                "value": "7",
+                "unit": "min"
+              },
+              "channel": "ops",
+              "text": "go",
+              "from": "rl:agent:ops-ctl"
+            },
+            {
+              "at": {
+                "value": "8",
+                "unit": "min"
+              },
+              "channel": "ops",
+              "text": "go",
+              "from": "rl:agent:ops-ctl"
+            },
+            {
+              "at": {
+                "value": "9",
+                "unit": "min"
+              },
+              "channel": "ops",
+              "text": "go",
+              "from": "rl:agent:ops-ctl"
+            },
+            {
+              "at": {
+                "value": "10",
+                "unit": "min"
+              },
+              "channel": "ops",
+              "text": "go",
+              "from": "rl:agent:ops-ctl"
+            },
+            {
+              "at": {
+                "value": "11",
+                "unit": "min"
+              },
+              "channel": "ops",
+              "text": "go",
+              "from": "rl:agent:ops-ctl"
+            }
+          ]
+        },
+        "outcome": "bounded",
+        "runs": 10,
+        "runs_verified": 10,
+        "run_starts": [
+          "+1",
+          "+2",
+          "+3",
+          "+4",
+          "+5",
+          "+6",
+          "+7",
+          "+8",
+          "+9",
+          "+10"
+        ],
+        "started_by": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9
+        ],
+        "missed": []
+      },
+      {
+        "when": "GO in capitals is another text: nothing starts",
+        "world_patch": {
+          "messages": [
+            {
+              "at": {
+                "value": "5",
+                "unit": "min"
+              },
+              "channel": "ops",
+              "text": "GO",
+              "from": "rl:agent:ops-ctl"
+            }
+          ]
+        },
+        "outcome": "bounded",
+        "runs": 0,
+        "runs_verified": 0,
+        "run_starts": [],
+        "started_by": [],
+        "missed": []
+      }
+    ]
+  },
+  "expected_mission": {
+    "runs": [
+      {
+        "task": "trip",
+        "entities": [
+          "tug1",
+          "gate_in",
+          "wash"
+        ],
+        "goal": [
+          [
+            "rl:robot:tug1",
+            "located_in",
+            "rl:place:gate_in"
+          ]
+        ]
+      }
+    ],
+    "repeat": {
+      "max_runs": 10,
+      "max_duration": null
+    },
+    "until": null,
+    "on_failure": "stop",
+    "policy_stated": false,
+    "trigger": {
+      "kind": "message",
+      "channel": "ops",
+      "text": "go"
+    }
+  },
   "gap": "G-TRIGGER",
   "tags": [
     "mission",
     "message_trigger",
     "no_message_waits"
   ],
-  "why": "A message trigger (0041 M6, I6): a run starts when a message arrives. 1.9 has no way to wait for one either (`message_received` is reserved). The bound of 10 is stated; the trigger is what stays out.",
-  "attempt_fails_with": "E201"
+  "why": "A message trigger (0049 T4): a run starts when a message arrives, up to 10 times; the text is exact and case-sensitive (0043 S3). The world file 1.1 of the yard has no channels, so the task has a world file 1.6 copy that declares `ops` (erratum V9). Before 2.5 the attempt fails at `on` (`E201`).",
+  "attempt_fails_with": "E201",
+  "erratum": "V9"
 }

@@ -1,0 +1,18 @@
+// bench/reference_triggers/p08_every_two_hours_whichever_is_ready.rob: the 2.5 reference (decision 0049)
+robolang 2.5;
+
+task dispatch(robot a, robot b, location far) {
+    goal { robot_at t far; }
+    plan {
+        choose robot t from (a, b) where robot_ready t else { fail "neither robot is ready"; }
+        move t to far;
+        wait for 5 min;
+    }
+}
+
+mission two_hourly(robot a, robot b, location far) {
+    repeat every 120 min from 10:00 {
+        run dispatch(a, b, far);
+    } until clock_time >= 16:00;
+    on failure { stop; }
+}

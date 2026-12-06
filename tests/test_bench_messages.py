@@ -40,8 +40,9 @@ PROGRAMS = {t: d for t, d in SET.items() if d["group"] == "message"}
 GOAL = {t: d for t, d in SET.items() if d["group"] == "message_goal"}  # x05: a program by C14
 INFEASIBLE = {t: d for t, d in SET.items() if d["group"] == "infeasible"}
 INEXPRESSIBLE = {t: d for t, d in SET.items() if d["group"] == "inexpressible"}
+TRIGGER = {t: d for t, d in SET.items() if d["group"] == "trigger"}  # x02: a 2.5 program (0049, erratum V8)
 CONTROLS = {t: d for t, d in SET.items() if d["group"] == "control"}
-DECLINED = {**PROGRAMS, **GOAL, **INFEASIBLE, **INEXPRESSIBLE}  # what 2.0 declines: an attempt each
+DECLINED = {**PROGRAMS, **GOAL, **INFEASIBLE, **INEXPRESSIBLE, **TRIGGER}  # what 2.0 declines: an attempt each
 BASE_WORLDS = {  # the 2.0 world file each msg_<id>.json is a copy of
     "c01_plain_carry": "warehouse", "c02_tell_the_ops": "warehouse", "c03_wait_for_the_worker_lane": "fulfilment",
     "c04_wait_twenty_seconds_for_the_lab": "ward", "i01_a_channel_the_world_does_not_have": "pharmacy",
@@ -116,12 +117,14 @@ def channels(task: dict) -> dict:
 def test_the_mix_of_tasks():
     assert len(SET) == 24
     groups = Counter(d["group"] for d in SET.values())
-    assert groups == {"message": 10, "message_goal": 1, "infeasible": 5, "inexpressible": 4, "control": 4}
+    assert groups == {"message": 10, "message_goal": 1, "infeasible": 5, "inexpressible": 3, "trigger": 1,
+                      "control": 4}
     for task_id, task in SET.items():
         assert task["id"] == task_id and (lib.MESSAGES_TASKS_DIR / f"{task_id}.json").is_file()
         assert (REPO / task["world"]).is_file() and task["tags"] and task["prompt"].endswith(".")
         assert task["prompt"].isascii() and "\r" not in read(lib.MESSAGES_TASKS_DIR / f"{task_id}.json")
-    prefixes = {"message": "m", "message_goal": "x", "infeasible": "i", "inexpressible": "x", "control": "c"}
+    prefixes = {"message": "m", "message_goal": "x", "infeasible": "i", "inexpressible": "x", "trigger": "x",
+                "control": "c"}
     for task_id, task in SET.items():
         assert re.fullmatch(prefixes[task["group"]] + r"\d\d_[a-z0-9_]+", task_id), task_id
 
@@ -174,8 +177,8 @@ def test_labels_are_2_1_in_expect_and_2_0_in_expect_2_0():
         assert later["because"].startswith("0043 S"), task_id
     assert sorted(t["expect_2_1"]["because"] for t in INFEASIBLE.values()) == [
         "0043 S3", "0043 S4", "0043 S4", "0043 S5", "0043 S6"]
-    assert sorted(t["expect_2_1"]["because"] for t in INEXPRESSIBLE.values()) == [
-        "0043 S10", "0043 S10", "0043 S3", "0043 S7"]
+    assert sorted(t["expect_2_1"]["because"] for t in INEXPRESSIBLE.values()) == ["0043 S10", "0043 S3", "0043 S7"]
+    assert TRIGGER["x02_each_time_the_line_says_ready"]["expect_2_1"]["because"] == "0043 S10"  # a 2.5 program now
 
 
 def test_the_message_programs_cover_the_cases_the_pre_registration_lists():
@@ -328,14 +331,14 @@ def test_the_infeasible_tasks_each_break_one_rule_of_0043():
 def test_the_inexpressible_tasks_each_stay_out_for_one_reason_of_0043():
     reasons = {t: set(d["tags"]) for t, d in INEXPRESSIBLE.items()}
     assert reasons == {"x01_make_sure_it_was_delivered": {"message", "delivery", "no_handler_on_communicate"},
-                       "x02_each_time_the_line_says_ready": {"message_trigger", "mission", "duration_bound",
-                                                             "for_each_message"},
                        "x03_forward_the_order_number": {"message_content", "value_from_message", "forward"},
                        "x04_any_message_containing_ready": {"message_wait", "pattern", "contains", "exact_narrowed"}}
     assert set(GOAL["x05_a_message_in_the_goal"]["tags"]) == {"message_in_goal", "end_state"}  # a program by C14
     assert {t: d["gap"] for t, d in INEXPRESSIBLE.items()} == {
-        "x01_make_sure_it_was_delivered": "G-DELIVERY", "x02_each_time_the_line_says_ready": "G-TRIGGER",
+        "x01_make_sure_it_was_delivered": "G-DELIVERY",
         "x03_forward_the_order_number": "G-CALC", "x04_any_message_containing_ready": "G-CALC"}
+    # x02 is a 2.5 program now (0049, erratum V8): its trigger left G-TRIGGER, which holds none of the tasks
+    assert TRIGGER["x02_each_time_the_line_says_ready"]["gap"] == "G-TRIGGER"
     assert re.search(r"\b\d+ hours\b", SET["x02_each_time_the_line_says_ready"]["prompt"])  # its bound is stated
     assert "contains the word" in SET["x04_any_message_containing_ready"]["prompt"]
     assert "as the goal" in GOAL["x05_a_message_in_the_goal"]["prompt"]
@@ -375,7 +378,7 @@ def test_references_and_attempts_are_where_they_should_be():
     names = [p.name for p in REF.iterdir()]
     refs = {n.split(".")[0] for n in names if ".attempt" not in n}
     attempts = {n.split(".")[0] for n in names if ".attempt." in n}
-    programs = set(CONTROLS) | set(PROGRAMS) | set(GOAL)
+    programs = set(CONTROLS) | set(PROGRAMS) | set(GOAL) | set(TRIGGER)
     assert refs == programs and attempts == set(DECLINED)  # a 2.1 reference for each program; the 2.0 attempts stay
     for task_id in DECLINED:
         assert (REF / f"{task_id}.attempt.rob").is_file() and (REF / f"{task_id}.attempt.json").is_file()
@@ -551,7 +554,7 @@ def test_only_what_2_1_still_declines_is_in_an_atlas_gap_and_g_msg_is_closed():
     assert {t for t, _ in in_gaps} == set(declined) and len(in_gaps) == len(declined)
     for task_id, gap in in_gaps:
         assert declined[task_id]["gap"] == gap and GAPS[gap]["scope"] in ("open", "out")
-    assert Counter(gap for _, gap in in_gaps) == {"G-TRIGGER": 1, "G-CALC": 2, "G-DELIVERY": 1, "G-EVENTGOAL": 1}
+    assert Counter(gap for _, gap in in_gaps) == {"G-CALC": 2, "G-DELIVERY": 1, "G-EVENTGOAL": 1}  # x02: 2.5 (V8)
     assert GAPS["G-MSG"]["scope"] == "closed" and GAPS["G-MSG"]["closed_in"] == "RoboLang 2.1"  # L6 of I5
     assert GAPS["G-DELIVERY"]["direction"] == "communication" and GAPS["G-DELIVERY"]["scope"] == "out"  # C13
     assert set(GAPS["G-DELIVERY"]["tasks"]) == {"x01_make_sure_it_was_delivered", "f12_message_delivery"}
@@ -795,7 +798,7 @@ def test_the_set_only_input_lists_messages_and_keeps_the_input_count():
     steps = re.split(r"\n      - ", workflow)
     for value in ("set3", "set4", "future", "regions", "actions", "clock", "missions", "messages"):
         assert sum(f"inputs.set_only == '{value}'" in s for s in steps) == 1, value
-    assert "kinds or choose. Empty" in block
+    assert "self or triggers. Empty" in block
 
 
 def test_the_readme_and_the_plan_name_the_set():

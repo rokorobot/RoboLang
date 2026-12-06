@@ -1,0 +1,10 @@
+{
+  "task": "",
+  "mission": "carry_new",
+  "bindings": {
+    "r": "carrier1",
+    "item": "crate_1",
+    "src": "inbound",
+    "dst": "bay_1"
+  }
+}

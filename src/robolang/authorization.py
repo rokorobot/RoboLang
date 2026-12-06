@@ -1,5 +1,6 @@
 """
-Physical-run authorization documents (decision 0038 step 2; spec/authorization-v0.1.md).
+Physical-run authorization documents (decision 0038 step 2; spec/authorization-v0.1.md, and 0.2 for the cell
+configuration of a low-energy bench, decision 0047 B6; spec/authorization-v0.2.md).
 
 Three signed documents form a chain: a cell configuration signed by the owner, a task approval
 signed by a reviewer, and a run grant signed by an operator. `check_chain` reads all three
@@ -22,6 +23,8 @@ from .core.signatures import ED25519, Key, ed25519_available, verify_ed25519
 from .ir import TaskIR, to_dict
 
 VERSION = "0.1"
+CELL_VERSIONS = ("0.1", "0.2")  # 0.2 adds `energy_class` and `measurement_sheet` (0047 B6)
+ENERGY_CLASSES = ("bench-low",)  # 0047 section 3
 CELL = "robolang.cell_configuration"
 APPROVAL = "robolang.task_approval"
 GRANT = "robolang.run_grant"
@@ -53,6 +56,8 @@ _FIELDS = {
         "signature": "signature",
     },
 }
+_CELL_V02 = {**_FIELDS[CELL], "energy_class": "energy_class",
+             "measurement_sheet": {"record": "text", "sha256": "sha256"}}
 
 
 class AuthorizationError(Exception):
@@ -113,9 +118,11 @@ def read(data: bytes | dict, kind: str, name: str) -> dict:
             raise AuthorizationError("A701", name, "", f"not valid JSON: {exc}") from None
     if not isinstance(doc, dict):
         raise AuthorizationError("A701", name, "", "must be a JSON object")
-    if doc.get("kind") != kind or doc.get("version") != VERSION:
-        raise AuthorizationError("A701", name, "", f"expected kind {kind!r} and version {VERSION!r}")
-    _object(doc, _FIELDS[kind], "", name)
+    versions = CELL_VERSIONS if kind == CELL else (VERSION,)
+    if doc.get("kind") != kind or doc.get("version") not in versions:
+        raise AuthorizationError("A701", name, "", f"expected kind {kind!r} and version " +
+                                 " or ".join(repr(v) for v in versions))
+    _object(doc, _CELL_V02 if (kind, doc["version"]) == (CELL, "0.2") else _FIELDS[kind], "", name)
     return doc
 
 
@@ -189,6 +196,7 @@ _FORMS = {
     "keys": _is_keys,
     "safe_state": lambda v: v == SAFE_STATE,
     "mode": lambda v: v == "physical",
+    "energy_class": lambda v: v in ENERGY_CLASSES,
     "signature": lambda v: isinstance(v, dict) and set(v) == {"alg", "key", "value"}
     and all(isinstance(x, str) for x in v.values()) and _KEY_REF.fullmatch(v["key"]) is not None,
 }
@@ -268,6 +276,7 @@ def check_chain(ir: TaskIR, cell_data, approval_data, grant_data, owner_keys: Ma
 
 
 def refuse_physical(chain: Chain) -> AuthorizationError:
-    """What every caller does with a valid chain in this release."""
+    """What every caller does with a valid chain in this release, a `bench-low` cell included (0047 delivery step 4
+    is the only change that may lift it, for one signed cell)."""
     del chain
     return AuthorizationError(NOT_ENABLED, "grant", "/mode", "physical mode is not enabled in this release")

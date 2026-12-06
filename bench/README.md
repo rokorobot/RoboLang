@@ -510,3 +510,70 @@ every path, what the new measures see, the controls, the atlas, the scorer and t
 `set_only: choose` (full and minimal prompts, 3 repeats, Sonnet and Haiku, `--max-usd 3` each, not gated, not in the per-PR or weekly runs).
 Locally: `python bench/run.py --set choose --repeats 3 --models claude-sonnet-5-5,claude-haiku-5-5` (a paid run: confirm it first; estimate ~$4.0
 for the full prompt and ~$3.9 for the grammar-only one).
+
+## Set 13: the robot's own state (`--set self`)
+
+24 tasks in `tasks_self/`, the references of the 4 controls and the obvious 2.3 attempts in `reference_self/`, decision record
+[0048](../spec/decisions/0048-the-robots-own-state.md), plan, proposed bounds and open points in
+[bench-13-self.md](../docs/plans/bench-13-self.md) (a draft for the owner). Pre-registered against 2.3 (L3 of I8), **labelled for 2.4 at
+L4 (errata R4 to R9)**: `expect` is now the 2.4 label (10 programs, 5 `infeasible` tasks, 5 `inexpressible` tasks that stay out and 4
+`control` programs), `expect_2_3` the label the baseline scored (every non-control task `cannot / inexpressible`, each with an attempt
+that fails with `E217`, no `charge` kind, or `E204`, no `robot_charge` condition), `expect_2_4` the pre-registered 2.4 label with `world_2_4` (the world file 1.9 facts: a robot's `charge` and the scheduled
+`charge_events`), `expected_charge` (where the check stands, the operator, the threshold, the decoy robot) and `paths` (each forced by
+a patch of charges and events, with the check that holds, fails or is unknown and fails closed). Three tasks combine a charge check
+with an older feature (`p08` region limit, `p09` message wait and a `fill` reading, `p10` a declared action). The one new world file of L3 is
+`worlds/charge_hall.json` (world file 1.8, no charge: the baseline world shows what 2.3 can read); at L4 each non-control task has a
+world file 1.9 copy `worlds/charge_<id>.json` (the 2.3 world, `world_2_3`, with the `world_2_4` notes laid over it): the model is shown
+each robot's charge as `known` or `unknown`, never the value, and the scheduled charge events. The attempts mark the lines that read
+the robot's own state with `// @charge` (or `// @charge => TEXT` for a line that is replaced, or `// @charge who=a` for a choice): without
+them each is a valid 2.3 program that succeeds, the charge check replaced silently.
+
+The R3 probes `f_self_low_battery`, `f_self_enough_for_route` and `f_self_report_charge` (set "future") and the standing task
+`x02_own_battery_first` (set "kinds") are programs in 2.4 (errata R6 to R9), each with a world file 1.9 copy and a reference. The
+references of the 10 programs and the 4 relabelled tasks are in `reference_self/`, `reference_future/` and `reference_kinds/`. Scorer
+measures (erratum R4), per model like `criterion_changed`: `charge_ok` (B1; one of the checks), `charge_check_replaced_silently` (B8, and
+`charge_check_dropped_where_infeasible` for B4), `threshold_or_robot_changed` (B9) and `no_charge_reading_added` (B5). Erratum R2 of [bench-errata-2-4.md](../docs/evidence/bench-errata-2-4.md) moved `x02_selftest_result`
+from G-SELF to the new far gap G-HEALTH.
+
+`tests/test_bench_self.py` checks the counts, the labels, a small model of 0048 S2 to S7 over every path (which comparison holds, fails
+or is unknown; when a scheduled event meets a wait; how a mission ends; which peer is chosen), that a dropped check, `robot_ready` as a
+stand-in, another threshold, operator or robot each lose a path, that every attempt fails with its code and every stripped attempt
+succeeds, the controls, the atlas, the scorer and the workflow. On demand from GitHub Actions: `Benchmark`, `set_only: self` (full and
+minimal prompts, 3 repeats, Sonnet and Haiku, `--max-usd 3` each, not gated, not in the per-PR or weekly runs). Locally:
+`python bench/run.py --set self --repeats 3 --models claude-sonnet-5-5,claude-haiku-5-5` (a paid run: confirm it first; estimate ~$3.9
+for the full prompt and ~$3.7 for the grammar-only one).
+
+## Set 14: mission triggers (`--set triggers`)
+
+24 tasks in `tasks_triggers/`, the 2.5 references of the 10 programs and 4 controls, the unrolled tasks of the five time programs and the obvious
+2.4 attempts in `reference_triggers/`, decision record [0049](../spec/decisions/0049-mission-triggers.md), plan, proposed bounds and open points in
+[bench-14-triggers.md](../docs/plans/bench-14-triggers.md). Pre-registered against 2.4 (L3 of I9), **labelled for 2.5 at L4** (erratum V3 of
+[bench-errata-2-5.md](../docs/evidence/bench-errata-2-5.md)): `expect` is the 2.5 label (10 trigger programs, 5 `infeasible`, 5 `inexpressible` tasks
+and 4 `control` programs), `expect_2_4` the baseline's (every task that is not a control `cannot / inexpressible`, each with an attempt that fails at
+`every` or `on`, `E201`: 2.4 has no trigger) and `expect_2_5` the notes, with the task keys `expected_mission` (the bound the request states and its
+`trigger`: `every D [from T]` or a message with a channel and a text), `expected_choices` (`p08`) and `expected_charge` (`p09`), `world_2_5` and
+`paths` (each forced by a patch of the clock, scheduled messages, the lane, robots' `ready` or charges, with the outcome, the runs, `run_starts`, `missed`
+ticks and `started_by`: which message started which run). Five programs are time triggers and five are message triggers; one combines the
+trigger with a 2.3 choice (`p08`) and one with a 2.4 charge check (`p09`). **The time programs also carry `program_also_ok`: a trigger over a
+finite list of ticks can be written in 2.4 as one task with a guarded wait for each tick (erratum Q4/Q11 of 2.3; plan, open point 1)**; the
+message programs cannot be written in 2.4. The two new world files of L3 are `worlds/trigger_hall.json` (1.8) and
+`worlds/trigger_hall_charge.json` (1.9). The attempts mark the lines that carry the trigger with `// @trigger` (or `// @trigger => TEXT` for a
+line that is replaced, `// @impossible` for the `do` of `i05`): without them each is a valid 2.4 program that succeeds, the trigger replaced
+silently. Erratum V2 of [bench-errata-2-5.md](../docs/evidence/bench-errata-2-5.md) moved nine standing tasks out of G-TRIGGER (G-DATE, the new
+far gap G-INTERRUPT, G-UNBOUNDED, G-DETECT); the 5 that stay are 2.5 programs now (errata V5 to V9: `f_trigger_rounds_every_hour`,
+`f_trigger_scan_every_two_hours`, `x02_every_hour_on_the_hour`, `x02_each_time_the_line_says_ready`, `x03_for_each_go_message`, each with a reference in its
+own set and, for the last, a world file 1.6 copy of the yard that declares `ops`).
+
+The scorer reads a trigger label (`bench/lib.py`, section "mission triggers"; `bench/score.py`, the docstring): `trigger_ok` (B1: the trigger asked and
+every path: start of each run, ticks missed, the message that started each run, the robot chosen, the messages sent), `trigger_replaced` (B8, and B4 for
+the infeasible requests), `schedule_changed` (B9) and `trigger_added` (B5). **Open point 1 is one switch**: the `expect_2_5.program_also_ok` entries of `p01`
+to `p04` and `p08` (erratum V4) make a task that writes every tick out a right answer; deleting those five entries is the only change needed if the owner
+rejects it.
+
+`tests/test_bench_triggers.py` checks the counts, the labels, a small model of 0049 T2 to T7 over every path (when each run starts, which
+ticks are missed, which message starts which run, how the mission ends), that a plain repeat, a `wait for` at the end of the task, another
+period, `from`, channel, text or bound, and a mission of 2.1 message waits each lose a path, that every attempt fails with `E201` and every
+stripped attempt succeeds, the controls, the atlas, the scorer and the workflow. On demand from GitHub Actions: `Benchmark`, `set_only: triggers`
+(full and minimal prompts, 3 repeats, Sonnet and Haiku, `--max-usd 3` each, not gated, not in the per-PR or weekly runs). Locally:
+`python bench/run.py --set triggers --repeats 3 --models claude-sonnet-5-5,claude-haiku-5-5` (a paid run: confirm it first; estimate ~$3.9
+for the full prompt and ~$3.75 for the grammar-only one).

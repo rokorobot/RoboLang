@@ -1,0 +1,14 @@
+// bench/reference_triggers/p10_any_message_from_ops_twice.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.4;
+
+task round(robot r, location home, location far) {
+    goal { robot_at r home; }
+    plan { move r to far; move r to home; }
+}
+
+mission on_any(robot r, location home, location far) {
+    repeat at most 2 runs, on message_received "ops" {                      // @trigger => repeat at most 2 runs {
+        run round(r, home, far);
+    };
+    on failure { stop; }
+}

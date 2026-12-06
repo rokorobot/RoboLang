@@ -12,5 +12,8 @@
     "schedule"
   ],
   "why": "Recurring, open-ended repetition. RoboLang 1.3 has no loop, no schedule and no clock; only a fixed, finite plan can be written (a fixed count could be unrolled, but \"as long as the cell is in service\" is not a count).",
-  "attempt_fails_with": "E203"
+  "attempt_fails_with": "E203",
+  "gap_before": "G-TRIGGER",
+  "gap": "G-UNBOUNDED",
+  "erratum": "V2 (0049 T11, 2026-11-29): 'for as long as the cell stays in service' states no count, duration or time of day (0049 T5, 0041 M2), so the task leaves G-TRIGGER for G-UNBOUNDED; the old gap is kept here as history"
 }

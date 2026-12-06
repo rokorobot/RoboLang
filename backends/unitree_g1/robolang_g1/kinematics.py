@@ -338,6 +338,20 @@ class Clearance:
             out[name] = (dist, link, box)
         return out
 
+    BODY = ("pelvis", "waist_yaw_link", "waist_roll_link", "torso_link")
+
+    def to_body(self, side: str, q29, hand_q=None) -> tuple[float, str, str]:
+        """The smallest distance from the arm and the hand of `side` to the robot's own trunk (pelvis, waist, torso), as
+        (distance, link of the arm, trunk link); negative when their collision shapes overlap. The simulator makes them
+        collide; the path checks keep the arm out of the trunk (`ops.SELF_OVERLAP_M`)."""
+        self._pose(q29, {side: hand_q} if hand_q is not None else None)
+        m = self.model
+        trunk = [g for b in self.BODY for g in self.links.get(b, [])]
+        dist, pair = self._min(self.arm_geoms[side] + self.hand_geoms[side], trunk)
+        if pair is None:
+            return dist, "", ""
+        return dist, m.body(m.geom_bodyid[pair[0]]).name, m.body(m.geom_bodyid[pair[1]]).name
+
     def held_to_links(self, side: str, q29) -> tuple[float, str]:
         """The smallest distance from the held object to any link of the robot except the hand that holds it (its
         wrist's last link, palm and fingers touch it by design): (distance, link)."""

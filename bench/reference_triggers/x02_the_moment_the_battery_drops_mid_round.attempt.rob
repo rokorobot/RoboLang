@@ -1,0 +1,20 @@
+// bench/reference_triggers/x02_the_moment_the_battery_drops_mid_round.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.4;
+
+task recharge_round(robot r, location home, location far, location charger) {
+    goal { robot_at r home; }
+    plan {
+        move r to charger;
+        do r charge charger;
+        move r to far;
+        wait for 10 min;
+        move r to home;
+    }
+}
+
+mission patrol(robot r, location home, location far, location charger) {
+    repeat for at most 120 min, on robot_charge r < 25 % {                  // @trigger => repeat for at most 120 min {
+        run recharge_round(r, home, far, charger);
+    };
+    on failure { stop; }
+}

@@ -1,0 +1,16 @@
+// RoboLang v2.5 fixture: invalid
+// expect: error E206 (syntax) line 13
+// why: A period is in s or min: there is no hour unit (T2).
+
+robolang 2.5;
+
+task round(robot r, location base, location ward) {
+    goal { robot_at r base; }
+    plan { move r to ward; wait for 5 min; move r to base; }
+}
+
+mission m(robot r, location base, location ward) {
+    repeat at most 3 runs, every 1 h {
+        run round(r, base, ward);
+    };
+}

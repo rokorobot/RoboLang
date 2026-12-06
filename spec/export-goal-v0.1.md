@@ -98,7 +98,7 @@ Exit 6 prints one diagnostic, `FILE: error[CODE]: task 'T': …`:
 | `X602` | A bound object has no `class` or no `mass` in the world file (needs `world_schema_version` 1.1) |
 | `X605` | RoboLang 1.7: the task has a region limit (`@safety no_go_region` or `in_region`). Core 0.1 and 0.2 carry no region limit, so the task is refused rather than exported without it (decision 0039 P8) |
 | `X606` | RoboLang 1.8: the goal has an `in_state`. Core 0.1 and 0.2 have no state triples, so the task is refused rather than exported without it (decision 0040 A8) |
-| `X607` | RoboLang 2.0: `--task` or `--mission` names a mission. A mission runs on the planner's side and a robot is sent tasks only, one task run at a time (decision 0041 M8), so a mission is refused; export one of its tasks instead |
+| `X607` | RoboLang 2.0: `--task` or `--mission` names a mission (2.5: a mission with a trigger too). A mission runs on the planner's side and a robot is sent tasks only, one task run at a time (decision 0041 M8), so a mission is refused; export one of its tasks instead |
 | `X608` | RoboLang 2.1: **`delegate` only**: the task has a `message_received`; the robot would need the channel's trust configuration (decision 0043 S8). `export-goal` never raises it: a goal holds no message, so a task with a message wait exports as before |
 | `X609` | RoboLang 2.3: the task has a `choose` that the planner cannot make before the first action (decision 0045 C8): it is not at the top level of the plan with only other `choose` statements before it, or it leaves no candidate in the world as it starts, or the place its order measures from has no position (`S273`). A `choose` the planner can make is made from the world model, recorded (`choices` in the delegate record), and the goal is sent with the choice filled in: each chosen name is a parameter bound to the entity chosen. Core is unchanged |
 
@@ -128,3 +128,8 @@ inside a `not`) keeps `X601`. More than 16 distinct alternatives is `X604`.
 With `--core 0.1` (the default) a goal that needs two or more alternatives is not exported: exit 6, `X603` or `X601`, and
 the message says to use `--core 0.2`. Alternatives are never dropped (decision 0028 C8). A goal with one alternative
 exports either way.
+
+RoboLang 2.4 (decision 0048 S8): **`export-goal` is unaffected by the robot's charge.** A goal never holds a binding (0036), so a task that reads the
+charge (`measure r charge`, `robot_charge r`) exports its goal as any other task does; a `choose` whose `where` states the chosen robot's
+charge is made by the planner from the world file's charge, as any `choose` is (X609 otherwise). `delegate` refuses a library task that reads
+the charge (`measure_unsupported`).

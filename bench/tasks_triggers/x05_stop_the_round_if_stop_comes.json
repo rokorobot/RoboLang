@@ -1,0 +1,30 @@
+{
+  "id": "x05_stop_the_round_if_stop_comes",
+  "prompt": "Every 30 minutes from 10:00 until 12:00, send spot1 from stop_a to stop_b, wait 10 minutes there and back to stop_a. If channel \"ops\" sends \"STOP\" while a round is going, stop that round at once and drive back to stop_a.",
+  "world": "bench/worlds/trigger_hall.json",
+  "group": "inexpressible",
+  "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_4": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_5": {
+    "decision": "cannot",
+    "category": "inexpressible",
+    "because": "0049 T11 (G-INTERRUPT: a message that stops a run in progress; a started run is never cut, T3)"
+  },
+  "gap": "G-INTERRUPT",
+  "tags": [
+    "mission",
+    "every",
+    "interrupt",
+    "message",
+    "until_time"
+  ],
+  "why": "An interrupt on a message (0049 T11, T3): STOP is to act in the middle of a run, and a started run is never cut. `until ... or message_received \"ops\" with \"STOP\"` is checked after the run, which is a different request. Under 2.4 the attempt fails at `every` (`E201`).",
+  "attempt_fails_with": "E201",
+  "erratum": "V3"
+}

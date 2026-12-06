@@ -604,6 +604,8 @@ Section 3.9 (`E501`–`E519`). They stop processing with exit status 3; no run i
 | `S009` | authorization | RoboLang 1.8: a goal `in_state` that no declared action of the task's robots produces and the world does not hold (section 16.3) |
 | `S010` | authorization | RoboLang 1.9: a `wait until clock_time >= T` (or `> T`) whose T is before the clock's start: the time has already passed (section 17.3) |
 | `S011` | authorization | RoboLang 2.1: a `message_received` names a channel that the world does not declare, in a world that declares channels (section 19.3) |
+| `S012` | authorization | RoboLang 2.4: a `measure r charge`, or a `wait until robot_charge r ...`, of a robot that has no charge in the world and is given none by an event, with no fallback (section 22.4) |
+| `S013` | authorization | RoboLang 2.4: a `wait until robot_charge r OP T` that no charge the world gives the robot by the end of the wait can meet, with no fallback (section 22.4) |
 | `S101` | precondition | A `pre` condition is false |
 | `S102` | precondition | A `pre` condition is unknown |
 | `S201` | step | The robot is not ready |
@@ -623,6 +625,7 @@ Section 3.9 (`E501`–`E519`). They stop processing with exit status 3; no run i
 | `S236` | step | RoboLang 1.6 `measure`: the object has no value for the kind |
 | `S237` | step | RoboLang 1.9: a `time` reading (`measure r time`, or `clock_time` in a `wait until`) and the world file has no `clock` (section 17.2) |
 | `S238` | step | RoboLang 1.9: a `time` reading when the clock has reached the end of the day the run started on (section 17.2) |
+| `S239` | step | RoboLang 2.4: a charge reading of a robot that has no charge in the world file: an unknown charge, which fails closed (section 22.2) |
 | `S271` | step | RoboLang 1.8 `do`: the robot is not at the target location, or at the location of the target object (section 16.4) |
 | `S241` | step | `wait until`: the timeout expired before the condition was true |
 | `S251` | step | A scripted fault |
@@ -632,6 +635,7 @@ Section 3.9 (`E501`–`E519`). They stop processing with exit status 3; no run i
 | `S302` | goal | RoboLang 1.3: no `goal` condition is false, but at least one is unknown (section 10) |
 | `S401` | mission | RoboLang 2.0: a task of the mission cannot fit the duration bound even once, from its `wait for` steps alone; the mission fails before any run (section 18.3) |
 | `S402` | mission | RoboLang 2.0: the `until` condition is unknown after a run (a fact the world lacks, a reading that cannot be taken, the clock at the end of the day); the mission stops, fail closed (section 18.3) |
+| `S403` | mission | RoboLang 2.5: a time trigger's `from` is not before the mission's `until` (a time of day that holds at the first tick): no run can ever start; the mission fails before any run (section 23.3) |
 
 ## 8. Acceptance tests and fixtures
 
@@ -1582,3 +1586,132 @@ level of the plan with only other `choose` statements before it, and the choices
 is refused with **`X609`**. The task they send has each chosen name as a parameter bound to the entity chosen and no `choose`; the
 delegate record has a `choices` array (as 21.4) after `robot`. A library task with a `choose` is `choose_unsupported`. The ROS 2
 backend refuses a `choose` with `S508` before any motion.
+
+## 22. RoboLang 2.4: the robot's own charge
+
+Decision record [0048](decisions/0048-the-robots-own-state.md) (S1 to S11 and the clarifications of 2026-11-25); language in
+[robolang-v2.4.md](robolang-v2.4.md). A task of language 1.1 to 2.3 runs exactly as before, whatever the world file's version.
+
+### 22.1 World file 1.9
+
+`"world_schema_version": "1.9"` is 1.8 plus two things:
+
+- a robot may have a **`charge`**: `{ "value": "64", "unit": "%", "uncertainty": "1" }`. `value` and `uncertainty` are decimal
+  strings (no float), `value` is from 0 to 100 and `unit` is `%`. `uncertainty` is optional and **absent means exact** (0). A
+  robot without a `charge` has an **unknown charge** (open point 1);
+- a top-level list **`charge_events`**: `{ "at": { "value": "20", "unit": "min" }, "robot": "spot2", "charge": { ... } }`. At the
+  time `at` (after the start: zero is `E504`) the charge of `robot` becomes `charge`. A robot that is not declared is `E505`. The
+  events are events like those of `events` and `messages`: sorted by time, equal times keep the file's order (S4, point 1).
+
+Files 1.0 to 1.8 are accepted and unchanged; in them `charge` and `charge_events` are `E503`. A charge changes **only** by a
+scheduled event: there is no drain and no charging model. `do r charge charger` is a request to the robot's controller and changes
+no reading (point 7). A task that needs "charged by now" waits for the event.
+
+### 22.2 A reading
+
+`measure r charge as c;` (robolang-v2.4.md section 2) reads the charge of any robot parameter of the task now: its `value` in `%`
+with the world's `uncertainty` (0 when the world gives none), recorded with `sensor` `robot` and no `object`. A robot with no
+charge fails the step with **`S239`** (fails closed); a failure handler takes over as for any step. A comparison is the three-valued
+comparison of 1.6 V7: true if every value of the two intervals satisfies it, false if none does, **unknown otherwise**, so a reading
+whose uncertainty holds the threshold fails closed (`S261` in an `if`). The intervals are closed, as for an object's reading: `26 +- 1`
+is not below `25` (false), `24 +- 1` may be `25` (unknown) (point 9). An unknown live reading makes the comparison unknown.
+
+Only `wait for` advances time in a world with no positions: a `move`, a `do` and a `grasp` take none (point 2). An event is applied
+when the clock reaches its `at`; a `wait until` ends at the exact instant of the first event that makes its condition true, as it
+does for any event, and at its timeout (`S241`) otherwise.
+
+### 22.3 Live reading and missions
+
+`robot_charge r` in a `wait until` is read at every evaluation, with the clock's and the events' instants as the places where it can
+change. In a mission's `until` it is read after **each `run` line** (a mission with two lines is checked twice per pass), at the
+mission's time; an unknown value (no charge, an interval that holds the threshold) ends the mission `failed` with `S402`, and the runs
+before it stay verified (point 6, S6).
+
+### 22.4 `S012` and `S013`: before the run (point 3)
+
+Two certain failures are found before the run reaches `AUTHORIZED`, and in `validate --world`, so that `delegate` and a reviewer see
+them first. They are checked for a step in the plan's own sequence (not in an `if` branch or a handler), as `S010` is, and for the
+first run of a mission only, and only when the step has **no fallback**: no failure handler, or one that always ends in `fail`.
+
+- **`S012`**: a `measure r charge` or a `wait until robot_charge r ...` of a robot that has no charge in the world and no event gives
+  it one: every reading is unknown.
+- **`S013`**: a `wait until robot_charge r OP T` (alone, or as a member of an `and`) that none of the charges the world gives the
+  robot, the one it starts with and the events up to the latest end of the wait, can meet (`>=` against a charge of `80 %` when the
+  highest is 70 %). The latest end of the wait is the sum of the earlier `wait for` durations and `wait until` timeouts, and its own.
+
+A wait that an event meets too late is not `S013`: it times out at run time (`S241`).
+
+### 22.5 Run record 1.12
+
+A 2.4 source writes `run_record_schema_version` `1.12` and embeds Task IR 1.12; a mission record is `1.4`. A reading of the charge is
+a `reading` as any (`subject` the robot, `kind` `charge`, `value`, `unit` `%`, `uncertainty`, `sensor` `robot`, `t_ms`); a charge event
+applied is an entry of `events_applied` with `fact` `charge`, `target` the robot and `value` `{ "value", "unit", "uncertainty" }`.
+A charge sent in a message is the reading: it is shown as `64 %` (S5, point 12). `inputs.world_schema_version` is `1.9`.
+Earlier sources write their records unchanged, byte for byte.
+
+### 22.6 `choose`, `delegate`, the backends (S7, S8)
+
+`choose ... where robot_charge t >= 50 %` is allowed: a candidate whose charge is unknown, or whose interval holds the threshold, is
+excluded (`where_unknown`); the charge is the fleet manager's world fact, not a reading of an object (point 5). `export-goal` is
+unaffected: a goal holds no binding. `delegate` refuses a task that reads the charge, as it refuses any `measure`
+(`measure_unsupported`), and the ROS 2 / Gazebo backend refuses it with `S509` before any motion (the G1 backend, which has no value sensors, refuses it with `S508`). The robot's own low-battery
+protection always takes precedence: RoboLang asks, it never overrides the controller (S9).
+
+## 23. RoboLang 2.5: mission triggers
+
+Decision record [0049](decisions/0049-mission-triggers.md); language in [robolang-v2.5.md](robolang-v2.5.md). A mission with no trigger is run
+exactly as in section 18, and a 2.5 task as in section 22. The world file has **no new field**: the clock (1.5) and the scheduled messages
+(1.6) of the world are what a trigger reads.
+
+### 23.1 The loop with a trigger
+
+The loop of section 18.2 is the same, with one more step before each run (not before a retry): the mission **waits, idle, for the next
+start**. `run_mission` places the clock at the next start, applies the world's events up to it, and starts the run there.
+
+- **A tick** is `from` (the clock's start for no `from`) plus a whole number of periods, and a tick at or after the mission's start: the
+  first one with `from` already passed is the first tick after the start (T2). `clock_time` at a tick is the clock's start plus the mission
+  time, on the day of the start only (0042 T4).
+- **A message** starts a run when it is accepted: on the channel, from a sender the world declares for it, with the text if the trigger
+  has one (exact after trimming spaces, 0043 S3), and `at` after the start of the mission (a message at time zero is not one). The
+  accepted messages are used in time order, one per run; a message that arrived during a run is queued and starts its run at the end of
+  the previous one (T4).
+- **Wake-ups.** While waiting, the clock goes to the earliest of: the next start, the end of the duration, and the mission time at which the
+  time of day of the `until` holds (`clock_time >= T`, a millisecond later for `>`; alone or in an `or`). At each wake-up the `until` is
+  evaluated first (true: `completed`, `ended_by` `until`; unknown: `failed`, `S402`), then the duration (`clock >= duration`: `bounded`,
+  `ended_by` `duration_bound`), and the run starts only if the wake-up is a start (T6, point 7). A mission that is all-failed ends
+  `failed` (`all_failed`) rather than `completed` or `bounded`, as in 18.2.
+- **No further message.** A message trigger whose accepted messages are used up, with no duration and no time of day left to wait for, ends
+  `bounded` with `ended_by` `no_more_messages` (point 6).
+- **Missed ticks** (T3, point 8). After a run that started at `s` and ended at `e`, every tick `t` with `s < t < e` is recorded as missed,
+  unless the run count is reached by that run, `t` is at or after the duration, or the time of day of the `until` has come by `t`. The tick
+  at `e` starts the next run.
+- A trigger removes the 2.3 guard against a `continue` that changes nothing (`no_progress`): the next start is later.
+
+### 23.2 What a run records
+
+A run of a mission with a trigger has `started_by`: `{ "kind": "tick", "t_ms" }`, `{ "kind": "message", "t_ms", "channel", "text", "from" }` or
+`{ "kind": "retry", "t_ms" }`, with `t_ms` the mission time of the tick, of the message's arrival, or of the retry.
+
+### 23.3 `S403` and the checks before any run
+
+Four conditions fail the mission before any run (`failed`, no run in the record), checked in this order after the `until`'s own channels
+(`S011`, `undeclared_channel`): a message trigger on a channel the world does not declare (`S011`, `undeclared_channel`; a world with no
+channels declares none); a time trigger in a world with no clock (`S237`, `no_clock`); a time trigger with a `from` that is not before a
+time of day `until` (**`S403`**, `cannot_start`: the first tick, `from`, is at or after the time the `until` holds, so the `until` is true
+at every tick; `from 12:00 until clock_time > 12:00` is allowed, a `>` holds a millisecond later); and a task that cannot fit the duration
+(`S401`, `cannot_fit`). A `from` that is before the `until` but that the clock has already passed is not an error: the first tick after the
+start decides, and may find the `until` true (completed with no run).
+
+### 23.4 The mission record 1.5
+
+A 2.5 source writes `mission_record_schema_version` `1.5` (`run_record_schema_version` `1.12`), embedding Mission IR 1.5. Additions, for a
+mission with a trigger only (a 2.5 mission without one writes what 2.4 does, apart from the version):
+
+| Where | Key | Content |
+|---|---|---|
+| each entry of `runs`, after `until` | `started_by` | what started the run (section 23.2) |
+| each entry of `messages` | `started_run` | the number of the run this message started, when it started one |
+| after `messages` (a time trigger) | `missed` | the ticks a run swallowed: `{ "t_ms", "during_run" }` in time order, `[]` for none |
+
+`ended_by` also has `no_more_messages`, `cannot_start` and `no_clock` (section 23.3). `inputs.language_version` is `2.5`,
+`inputs.ir_schema_version` `1.5` and `inputs.task_ir_schema_version` `1.12`. Earlier sources write their records unchanged, byte for byte.

@@ -128,9 +128,13 @@
       "name": "Objects the world does not list: detecting what a sensor finds and acting on it",
       "direction": "perception",
       "scope": "open",
-      "scope_note": "Far (decision 0045, I7 L3, 2026-11-18): `objects at L` yields only the objects the world declares (C2), so an object the world does not know is never a candidate. A decline is the right answer; a later decision may add detection with learned categories (0045 C12)",
+      "scope_note": "Far (decision 0045, I7 L3, 2026-11-18): `objects at L` yields only the objects the world declares (C2), so an object the world does not know is never a candidate. A decline is the right answer; a later decision may add detection with learned categories (0045 C12). Set 14 (I9 L3) adds `x04_whenever_a_new_crate_appears`; `x_keep_feeding`, `u03_until_stop` and `x_all_parts_ever` moved here from G-TRIGGER (erratum V2): an object that arrives is an object the world does not list",
       "tasks": [
-        "x05_an_object_the_list_does_not_know"
+        "x05_an_object_the_list_does_not_know",
+        "x_keep_feeding",
+        "u03_until_stop",
+        "x_all_parts_ever",
+        "x04_whenever_a_new_crate_appears"
       ]
     },
     {
@@ -181,8 +185,11 @@
       "name": "Acting on a predicted future: a person's next move, the outcome of a plan, time to failure",
       "direction": "prediction",
       "scope": "open",
-      "scope_note": "from foresight pass 1, no benchmark task yet",
-      "tasks": []
+      "scope_note": "from foresight pass 1. Set 13 \"self\" (I8 L3, 2026-11-24) holds its first two tasks: time to empty and energy for a route stay out of 2.4 (decision 0048 S10; the simulation has no drain model, S4)",
+      "tasks": [
+        "x03_minutes_until_empty",
+        "x04_if_you_will_not_make_it_back"
+      ]
     },
     {
       "id": "G-TEACH",
@@ -197,16 +204,23 @@
     {
       "id": "G-SELF",
       "name": "The robot's own state as readings and conditions: battery level, health, faults; acting on them and asking for service",
+      "scope": "closed",
+      "scope_note": "Closed 2026-11-29 at L6 of iteration I8: RoboLang 2.4 the robot's own state (`measure r charge`, live `robot_charge r`, charge in `choose … where`, decision 0048), accepted on set 13 with errata R10 and R11 (docs/evidence/bench-2-4-acceptance.md). What stays out: faults, self-tests and service requests (G-HEALTH), time to empty (G-PREDICT), self-state triggers (G-TRIGGER).",
+      "tasks": [],
+      "direction": "autonomy",
+      "closed_in": "RoboLang 2.4"
+    },
+    {
+      "id": "G-HEALTH",
+      "name": "The robot's own health beyond readiness and the battery: faults, self-test results, requests for service",
+      "direction": "autonomy",
       "scope": "open",
-      "scope_note": "owner added the autonomy direction 2026-11-17, no benchmark task yet",
+      "scope_note": "Far (decision 0048 S10, I8 L3, 2026-11-24): RoboLang 2.4 reads the robot's charge only. A self-test is a declared action that returns a value (0040 A10), and a list of faults has no kind. A decline is the right answer; a later decision may reuse `measure r KIND as ...` for other self-state kinds (0048 S11)",
       "tasks": [
-        "f_self_low_battery",
-        "f_self_enough_for_route",
-        "f_self_report_charge",
         "x02_selftest_result",
-        "x02_own_battery_first"
-      ],
-      "direction": "autonomy"
+        "x01_run_your_self_test_and_report",
+        "x02_report_your_faults"
+      ]
     },
     {
       "id": "G-STEPLIMIT",
@@ -233,12 +247,15 @@
       "name": "Dates and times on another day: tomorrow, a weekday, a calendar date",
       "direction": "reasoning",
       "scope": "open",
-      "scope_note": "From G-CLOCK by 0042 K11 (owner, 2026-11-17): 1.9 reads the time of day on the day the task starts only (T4); far until a sub-activity needs it. Near since R3b (2026-11-24): RET-001 and CLN-001 (deployment, now) run on every day or past midnight, as do SEC-001 and AGR-001; probes `f_date_corridor_after_midnight` and `f_date_scan_tomorrow_at_0600` (docs/evidence/rsi-r3b-new-gaps.md)",
+      "scope_note": "From G-CLOCK by 0042 K11 (owner, 2026-11-17): 1.9 reads the time of day on the day the task starts only (T4); far until a sub-activity needs it. Near since R3b (2026-11-24): RET-001 and CLN-001 (deployment, now) run on every day or past midnight, as do SEC-001 and AGR-001; probes `f_date_corridor_after_midnight` and `f_date_scan_tomorrow_at_0600` (docs/evidence/rsi-r3b-new-gaps.md). Set 14 (I9 L3) adds `x01_every_morning_at_six`; `x01_every_night_round` and `u18_every_morning` moved here from G-TRIGGER (erratum V2)",
       "tasks": [
         "x02_tomorrow_at_0100",
         "x05_on_monday",
         "f_date_corridor_after_midnight",
-        "f_date_scan_tomorrow_at_0600"
+        "f_date_scan_tomorrow_at_0600",
+        "x01_every_night_round",
+        "u18_every_morning",
+        "x01_every_morning_at_six"
       ]
     },
     {
@@ -246,21 +263,19 @@
       "name": "Triggers on missions: every hour, at a time, on a message or an event, on the robot's own state",
       "direction": "reasoning",
       "scope": "open",
-      "scope_note": "From G-LOOP by 0041 clarification 14 (owner, 2026-11-18): 2.0 starts a mission's run when the previous one is done, never at a time or on an event (M6). Time triggers (`every 1 h`, `at 06:00`, I5), message triggers (I6) and self-state triggers (I8) come later, each in its own iteration. Near since R3b (2026-11-24): the trigger needs were dropped, not moved here, when G-LOOP closed at L6 of I4; three deployed sub-activities (HLTH-001, RET-001, CLN-001) and three later ones claim it again, probes `f_trigger_rounds_every_hour` and `f_trigger_scan_every_two_hours` (docs/evidence/rsi-r3b-new-gaps.md)",
+      "scope_note": "From G-LOOP by 0041 clarification 14 (owner, 2026-11-18): 2.0 starts a mission's run when the previous one is done, never at a time or on an event (M6). Near since R3b (2026-11-24); decision 0049 (approved 2026-11-29) adds `every D [from T]` and `on message_received \"CH\" [with \"TEXT\"]` to a mission's `repeat` (RoboLang 2.5). Built and taught at L4 (2026-11-29): the tasks it answers (the two R3b probes, the three standing tasks `x02_every_hour_on_the_hour`, `x02_each_time_the_line_says_ready` and `x03_for_each_go_message`, and the 10 programs and 5 infeasible tasks of set 14 \"triggers\") are programs or infeasible now and leave the gap, which stays open until L6 and holds none of the tasks. What 2.5 still declines went to its own gaps (errata V2 and set 14): schedules across days to G-DATE, interrupts to G-INTERRUPT, object arrival to G-DETECT, no bound to G-UNBOUNDED",
+      "tasks": []
+    },
+    {
+      "id": "G-INTERRUPT",
+      "name": "Acting inside a run: pre-empting a task the moment something happens (a battery drop, a stop message, a person)",
+      "direction": "autonomy",
+      "scope": "open",
+      "scope_note": "Far (decision 0049 T11, I9 L3, 2026-11-29, approved by the owner): a trigger (2.5) starts a run, it never pre-empts one, and a started run is never cut (0041 clarification 8, 0049 T3). Acting \"the moment\" something happens inside a run needs a handler that interrupts a task. A decline is the right answer; 0049 T12 sketches `interrupt on ...` handlers that reuse the trigger forms. Split from G-TRIGGER so that G-TRIGGER can close at L6 of I9",
       "tasks": [
-        "x_every_hour",
-        "x_keep_feeding",
-        "u03_until_stop",
-        "u18_every_morning",
-        "x_all_parts_ever",
-        "x01_every_night_round",
-        "x02_every_hour_on_the_hour",
-        "x04_every_minute",
-        "f13_retry_every_minute",
-        "x02_each_time_the_line_says_ready",
-        "x03_for_each_go_message",
-        "f_trigger_rounds_every_hour",
-        "f_trigger_scan_every_two_hours"
+        "x05_every_time_it_drops_below_twenty",
+        "x02_the_moment_the_battery_drops_mid_round",
+        "x05_stop_the_round_if_stop_comes"
       ]
     },
     {
@@ -276,7 +291,7 @@
       "name": "Repetition with no bound (forever, until it works with no limit) and nested repetition",
       "direction": "reasoning",
       "scope": "out",
-      "scope_note": "Out by decision 0041 M2 (every repeat has a hard bound) and M7 (no nesting), owner 2026-11-17/18: a decline is the right answer. Split from G-LOOP at L6 of I4",
+      "scope_note": "Out by decision 0041 M2 (every repeat has a hard bound) and M7 (no nesting), owner 2026-11-17/18: a decline is the right answer. Split from G-LOOP at L6 of I4. Set 14 (I9 L3) adds `x03_every_hour_while_the_hall_is_open`; `x_every_hour`, `x04_every_minute` and `f13_retry_every_minute` moved here from G-TRIGGER (erratum V2): a trigger is never a bound (0049 T5)",
       "tasks": [
         "x_retry_grasp",
         "x_wait_forever",
@@ -285,7 +300,11 @@
         "f10_retry_until_works",
         "x04_open_until_open",
         "x01_never_stop",
-        "x04_rounds_inside_rounds"
+        "x04_rounds_inside_rounds",
+        "x_every_hour",
+        "x04_every_minute",
+        "f13_retry_every_minute",
+        "x03_every_hour_while_the_hall_is_open"
       ]
     },
     {
@@ -1125,14 +1144,12 @@
       ],
       "maturity": "deployment",
       "horizon": "now",
-      "basis": "Boston Dynamics: with several docks along its route, Spot recharges at the nearest one as needed and then continues its autonomous mission (multi-docking, managed from Orbit). L6 (2026-11-17): G-ACT closed by RoboLang 1.8 declared actions. L6 (2026-11-18): G-LOOP closed by RoboLang 2.0 missions. L6 (2026-11-24): G-CHOOSE closed by RoboLang 2.3 choices.",
+      "basis": "Boston Dynamics: with several docks along its route, Spot recharges at the nearest one as needed and then continues its autonomous mission (multi-docking, managed from Orbit). L6 (2026-11-17): G-ACT closed by RoboLang 1.8 declared actions. L6 (2026-11-18): G-LOOP closed by RoboLang 2.0 missions. L6 (2026-11-24): G-CHOOSE closed by RoboLang 2.3 choices. L6 (2026-11-29): G-SELF closed by RoboLang 2.4 charge readings.",
       "requests": [
         "Patrol the plant route; when your battery is low, charge at the nearest dock and carry on where you stopped.",
         "Before the night round, check you have enough charge for the whole route; if not, charge first."
       ],
-      "needs": [
-        "G-SELF"
-      ],
+      "needs": [],
       "forecast": {
         "claim": "At least one legged or humanoid robot vendor other than Boston Dynamics publicly documents recharging at docks along a route during autonomous missions by 2027-12-31.",
         "due": "2027-12-31",
@@ -1152,14 +1169,12 @@
       ],
       "maturity": "demo",
       "horizon": "1-3y",
-      "basis": "New Atlas (2025-07-21): UBTech's Walker S2 walks to a swap station and exchanges one of its two battery packs itself, aiming at near-continuous work on production lines; the article reports no confirmed factory deployment. L6 (2026-11-17): G-ACT closed by RoboLang 1.8 declared actions. L6 (2026-11-18): G-LOOP closed by RoboLang 2.0 missions.",
+      "basis": "New Atlas (2025-07-21): UBTech's Walker S2 walks to a swap station and exchanges one of its two battery packs itself, aiming at near-continuous work on production lines; the article reports no confirmed factory deployment. L6 (2026-11-17): G-ACT closed by RoboLang 1.8 declared actions. L6 (2026-11-18): G-LOOP closed by RoboLang 2.0 missions. L6 (2026-11-29): G-SELF closed by RoboLang 2.4 charge readings.",
       "requests": [
         "Work the line all shift; swap your battery when it drops below 20 %, but never in the middle of a pick.",
         "If the tower has no charged battery, tell the supervisor and finish the current part first."
       ],
-      "needs": [
-        "G-SELF"
-      ],
+      "needs": [],
       "forecast": {
         "claim": "A named manufacturer confirms humanoids that swap their own batteries working regular shifts at one of its plants by 2028-06-30.",
         "due": "2028-06-30",
@@ -1179,13 +1194,13 @@
       ],
       "maturity": "research",
       "horizon": "3-7y",
-      "basis": "SPG (Edaily, 2026-06-18) filed a patent for sensorless AI fault diagnosis of humanoid joints in which healthy neighbouring joints take over torque so the robot halts or holds its posture; RAPT (arXiv 2602.01515, 2026) monitors a real humanoid online for deviations from nominal behaviour and diagnoses likely failures.",
+      "basis": "SPG (Edaily, 2026-06-18) filed a patent for sensorless AI fault diagnosis of humanoid joints in which healthy neighbouring joints take over torque so the robot halts or holds its posture; RAPT (arXiv 2602.01515, 2026) monitors a real humanoid online for deviations from nominal behaviour and diagnoses likely failures. L6 (2026-11-29): G-SELF closed by RoboLang 2.4; self-diagnosis needs G-HEALTH.",
       "requests": [
         "If a joint reports a fault, put the box down safely, stop, and ask for maintenance.",
         "Do not start the next job if your self-check fails; report what failed."
       ],
       "needs": [
-        "G-SELF"
+        "G-HEALTH"
       ],
       "forecast": {
         "claim": "A humanoid vendor ships self-diagnosis that reports joint faults and requests service through its fleet software by 2028-12-31.",
@@ -1461,15 +1476,13 @@
       ],
       "maturity": "concept",
       "horizon": "3-7y",
-      "basis": "Method: combination. Fleet scheduling research plans task assignment, charging and shared-charger access together (arXiv 2603.22731, 2026-03-24); UBTech's Walker S2 swaps its own battery to keep working (New Atlas, 2025-07-21; no factory confirmed); ISO 21423:2026 has robots from different suppliers share tasking and availability (the article does not mention handover or battery state). No source shows a robot passing a job in progress to a peer because its battery is low. L6 (2026-11-18): G-LOOP closed by RoboLang 2.0 missions. L6 (2026-11-18): G-MSG closed by RoboLang 2.1 messages. L6 (2026-11-24): G-CHOOSE closed by RoboLang 2.3 choices.",
+      "basis": "Method: combination. Fleet scheduling research plans task assignment, charging and shared-charger access together (arXiv 2603.22731, 2026-03-24); UBTech's Walker S2 swaps its own battery to keep working (New Atlas, 2025-07-21; no factory confirmed); ISO 21423:2026 has robots from different suppliers share tasking and availability (the article does not mention handover or battery state). No source shows a robot passing a job in progress to a peer because its battery is low. L6 (2026-11-18): G-LOOP closed by RoboLang 2.0 missions. L6 (2026-11-18): G-MSG closed by RoboLang 2.1 messages. L6 (2026-11-24): G-CHOOSE closed by RoboLang 2.3 choices. L6 (2026-11-29): G-SELF closed by RoboLang 2.4 charge readings.",
       "requests": [
         "When your battery is low, hand the rest of the tote run to the next free robot and go charge.",
         "Tell robot 2 where you stopped, and leave only after it confirms.",
         "Never leave the aisle unattended during the shift."
       ],
-      "needs": [
-        "G-SELF"
-      ],
+      "needs": [],
       "forecast": {
         "claim": "A fleet-management vendor or customer documents task handover between robots triggered by battery state in a commercial product by 2029-12-31.",
         "due": "2029-12-31",
@@ -1632,15 +1645,13 @@
       ],
       "maturity": "concept",
       "horizon": "3-7y",
-      "basis": "Method: combination. Remote takeover exists as a service, not as robot behaviour: 1X's NEO has an 'Expert Mode' in which a remote operator teleoperates the robot, but the owner schedules the session and the article does not say how control passes back (Road to VR, 2025-10-30); Foundation says its robot works autonomously and a remote human steps in on edge cases, with interventions kept as training data, first fleet to an unnamed auto OEM (Sacra summary of a 2025-03-09 CEO interview). Research feeds human interventions from a fleet of 16 dual-arm robots back into one VLA policy (arXiv 2605.00416, 2026-05-01; the authors say the policy does not model execution safety). No source shows a robot that itself detects it is stuck, asks a named remote person to take over, waits, and resumes the job after the handback. L6 (2026-11-18): G-MSG closed by RoboLang 2.1 messages.",
+      "basis": "Method: combination. Remote takeover exists as a service, not as robot behaviour: 1X's NEO has an 'Expert Mode' in which a remote operator teleoperates the robot, but the owner schedules the session and the article does not say how control passes back (Road to VR, 2025-10-30); Foundation says its robot works autonomously and a remote human steps in on edge cases, with interventions kept as training data, first fleet to an unnamed auto OEM (Sacra summary of a 2025-03-09 CEO interview). Research feeds human interventions from a fleet of 16 dual-arm robots back into one VLA policy (arXiv 2605.00416, 2026-05-01; the authors say the policy does not model execution safety). No source shows a robot that itself detects it is stuck, asks a named remote person to take over, waits, and resumes the job after the handback. L6 (2026-11-18): G-MSG closed by RoboLang 2.1 messages. L6 (2026-11-29): G-SELF closed by RoboLang 2.4 charge readings.",
       "requests": [
         "If you cannot grasp a tote after three tries, call the remote operator and wait for them.",
         "When the operator says resume, carry on with the next tote.",
         "If nobody answers within ten minutes, put the tote down, tell the shift lead and stop."
       ],
-      "needs": [
-        "G-SELF"
-      ],
+      "needs": [],
       "forecast": {
         "claim": "A humanoid or mobile-manipulator vendor documents, for a product with paying customers, a robot-initiated request for remote takeover of a stuck task and automatic resumption of autonomy after handback, by 2029-12-31.",
         "due": "2029-12-31",
@@ -3631,6 +3642,291 @@
     {
       "date": "2026-11-24",
       "note": "L6 of I7: G-CHOOSE closed by RoboLang 2.3 choices",
+      "activities": {
+        "ACT-LOG-001": "deployment now",
+        "ACT-LOG-002": "deployment now",
+        "ACT-MFG-001": "pilot 1-3y",
+        "ACT-MFG-002": "pilot 1-3y",
+        "ACT-RET-001": "deployment now",
+        "ACT-HOS-001": "deployment now",
+        "ACT-HLTH-001": "deployment now",
+        "ACT-ELD-001": "pilot 3-7y",
+        "ACT-HOME-001": "research 3-7y",
+        "ACT-HOME-002": "demo 3-7y",
+        "ACT-INSP-001": "demo now",
+        "ACT-INSP-002": "demo 1-3y",
+        "ACT-SEC-001": "demo 1-3y",
+        "ACT-SAFE-001": "demo 3-7y",
+        "ACT-CON-001": "deployment now",
+        "ACT-AGR-001": "pilot 3-7y",
+        "ACT-EV-001": "pilot 1-3y",
+        "ACT-CLN-001": "deployment now",
+        "ACT-MRC-001": "demo 3-7y",
+        "ACT-MRC-002": "demo 1-3y",
+        "ACT-HRC-001": "research 3-7y",
+        "ACT-HRC-002": "research 3-7y",
+        "ACT-ASM-001": "research 7y+",
+        "ACT-PRED-001": "research 3-7y",
+        "ACT-PRED-002": "research 3-7y",
+        "ACT-AUTO-001": "deployment now",
+        "ACT-AUTO-002": "demo 1-3y",
+        "ACT-AUTO-003": "research 3-7y",
+        "ACT-MFG-003": "demo 1-3y",
+        "ACT-AGR-002": "deployment now",
+        "ACT-SOL-001": "deployment now",
+        "ACT-PRED-003": "concept 3-7y",
+        "ACT-PRED-004": "concept 7y+",
+        "ACT-LRN-001": "concept 3-7y",
+        "ACT-LRN-002": "concept 3-7y",
+        "ACT-AUTO-004": "concept 3-7y",
+        "ACT-SAFE-002": "concept 3-7y",
+        "ACT-CARE-001": "concept 7y+",
+        "ACT-MFG-004": "demo 1-3y",
+        "ACT-HRC-003": "concept 3-7y"
+      },
+      "directions": {
+        "perception": 2.78,
+        "reasoning": 0.68,
+        "prediction": 0.25,
+        "action": 4.52,
+        "learning": 0.75,
+        "cooperation": 1.07,
+        "safety": 0.49,
+        "communication": 0.95,
+        "autonomy": 0.67
+      }
+    },
+    {
+      "date": "2026-11-24",
+      "note": "I8 L3: set 13 self pre-registered (24 tasks)",
+      "activities": {
+        "ACT-LOG-001": "deployment now",
+        "ACT-LOG-002": "deployment now",
+        "ACT-MFG-001": "pilot 1-3y",
+        "ACT-MFG-002": "pilot 1-3y",
+        "ACT-RET-001": "deployment now",
+        "ACT-HOS-001": "deployment now",
+        "ACT-HLTH-001": "deployment now",
+        "ACT-ELD-001": "pilot 3-7y",
+        "ACT-HOME-001": "research 3-7y",
+        "ACT-HOME-002": "demo 3-7y",
+        "ACT-INSP-001": "demo now",
+        "ACT-INSP-002": "demo 1-3y",
+        "ACT-SEC-001": "demo 1-3y",
+        "ACT-SAFE-001": "demo 3-7y",
+        "ACT-CON-001": "deployment now",
+        "ACT-AGR-001": "pilot 3-7y",
+        "ACT-EV-001": "pilot 1-3y",
+        "ACT-CLN-001": "deployment now",
+        "ACT-MRC-001": "demo 3-7y",
+        "ACT-MRC-002": "demo 1-3y",
+        "ACT-HRC-001": "research 3-7y",
+        "ACT-HRC-002": "research 3-7y",
+        "ACT-ASM-001": "research 7y+",
+        "ACT-PRED-001": "research 3-7y",
+        "ACT-PRED-002": "research 3-7y",
+        "ACT-AUTO-001": "deployment now",
+        "ACT-AUTO-002": "demo 1-3y",
+        "ACT-AUTO-003": "research 3-7y",
+        "ACT-MFG-003": "demo 1-3y",
+        "ACT-AGR-002": "deployment now",
+        "ACT-SOL-001": "deployment now",
+        "ACT-PRED-003": "concept 3-7y",
+        "ACT-PRED-004": "concept 7y+",
+        "ACT-LRN-001": "concept 3-7y",
+        "ACT-LRN-002": "concept 3-7y",
+        "ACT-AUTO-004": "concept 3-7y",
+        "ACT-SAFE-002": "concept 3-7y",
+        "ACT-CARE-001": "concept 7y+",
+        "ACT-MFG-004": "demo 1-3y",
+        "ACT-HRC-003": "concept 3-7y"
+      },
+      "directions": {
+        "perception": 2.78,
+        "reasoning": 0.68,
+        "prediction": 0.25,
+        "action": 4.52,
+        "learning": 0.75,
+        "cooperation": 1.07,
+        "safety": 0.49,
+        "communication": 0.95,
+        "autonomy": 0.67
+      }
+    },
+    {
+      "date": "2026-11-26",
+      "note": "I8 L4: RoboLang 2.4 built and taught",
+      "activities": {
+        "ACT-LOG-001": "deployment now",
+        "ACT-LOG-002": "deployment now",
+        "ACT-MFG-001": "pilot 1-3y",
+        "ACT-MFG-002": "pilot 1-3y",
+        "ACT-RET-001": "deployment now",
+        "ACT-HOS-001": "deployment now",
+        "ACT-HLTH-001": "deployment now",
+        "ACT-ELD-001": "pilot 3-7y",
+        "ACT-HOME-001": "research 3-7y",
+        "ACT-HOME-002": "demo 3-7y",
+        "ACT-INSP-001": "demo now",
+        "ACT-INSP-002": "demo 1-3y",
+        "ACT-SEC-001": "demo 1-3y",
+        "ACT-SAFE-001": "demo 3-7y",
+        "ACT-CON-001": "deployment now",
+        "ACT-AGR-001": "pilot 3-7y",
+        "ACT-EV-001": "pilot 1-3y",
+        "ACT-CLN-001": "deployment now",
+        "ACT-MRC-001": "demo 3-7y",
+        "ACT-MRC-002": "demo 1-3y",
+        "ACT-HRC-001": "research 3-7y",
+        "ACT-HRC-002": "research 3-7y",
+        "ACT-ASM-001": "research 7y+",
+        "ACT-PRED-001": "research 3-7y",
+        "ACT-PRED-002": "research 3-7y",
+        "ACT-AUTO-001": "deployment now",
+        "ACT-AUTO-002": "demo 1-3y",
+        "ACT-AUTO-003": "research 3-7y",
+        "ACT-MFG-003": "demo 1-3y",
+        "ACT-AGR-002": "deployment now",
+        "ACT-SOL-001": "deployment now",
+        "ACT-PRED-003": "concept 3-7y",
+        "ACT-PRED-004": "concept 7y+",
+        "ACT-LRN-001": "concept 3-7y",
+        "ACT-LRN-002": "concept 3-7y",
+        "ACT-AUTO-004": "concept 3-7y",
+        "ACT-SAFE-002": "concept 3-7y",
+        "ACT-CARE-001": "concept 7y+",
+        "ACT-MFG-004": "demo 1-3y",
+        "ACT-HRC-003": "concept 3-7y"
+      },
+      "directions": {
+        "perception": 2.78,
+        "reasoning": 0.68,
+        "prediction": 0.25,
+        "action": 4.52,
+        "learning": 0.75,
+        "cooperation": 1.07,
+        "safety": 0.49,
+        "communication": 0.95,
+        "autonomy": 0.67
+      }
+    },
+    {
+      "date": "2026-11-29",
+      "note": "L6 of I8: G-SELF closed by RoboLang 2.4 charge readings",
+      "activities": {
+        "ACT-LOG-001": "deployment now",
+        "ACT-LOG-002": "deployment now",
+        "ACT-MFG-001": "pilot 1-3y",
+        "ACT-MFG-002": "pilot 1-3y",
+        "ACT-RET-001": "deployment now",
+        "ACT-HOS-001": "deployment now",
+        "ACT-HLTH-001": "deployment now",
+        "ACT-ELD-001": "pilot 3-7y",
+        "ACT-HOME-001": "research 3-7y",
+        "ACT-HOME-002": "demo 3-7y",
+        "ACT-INSP-001": "demo now",
+        "ACT-INSP-002": "demo 1-3y",
+        "ACT-SEC-001": "demo 1-3y",
+        "ACT-SAFE-001": "demo 3-7y",
+        "ACT-CON-001": "deployment now",
+        "ACT-AGR-001": "pilot 3-7y",
+        "ACT-EV-001": "pilot 1-3y",
+        "ACT-CLN-001": "deployment now",
+        "ACT-MRC-001": "demo 3-7y",
+        "ACT-MRC-002": "demo 1-3y",
+        "ACT-HRC-001": "research 3-7y",
+        "ACT-HRC-002": "research 3-7y",
+        "ACT-ASM-001": "research 7y+",
+        "ACT-PRED-001": "research 3-7y",
+        "ACT-PRED-002": "research 3-7y",
+        "ACT-AUTO-001": "deployment now",
+        "ACT-AUTO-002": "demo 1-3y",
+        "ACT-AUTO-003": "research 3-7y",
+        "ACT-MFG-003": "demo 1-3y",
+        "ACT-AGR-002": "deployment now",
+        "ACT-SOL-001": "deployment now",
+        "ACT-PRED-003": "concept 3-7y",
+        "ACT-PRED-004": "concept 7y+",
+        "ACT-LRN-001": "concept 3-7y",
+        "ACT-LRN-002": "concept 3-7y",
+        "ACT-AUTO-004": "concept 3-7y",
+        "ACT-SAFE-002": "concept 3-7y",
+        "ACT-CARE-001": "concept 7y+",
+        "ACT-MFG-004": "demo 1-3y",
+        "ACT-HRC-003": "concept 3-7y"
+      },
+      "directions": {
+        "perception": 2.78,
+        "reasoning": 0.68,
+        "prediction": 0.25,
+        "action": 4.52,
+        "learning": 0.75,
+        "cooperation": 1.07,
+        "safety": 0.49,
+        "communication": 0.95,
+        "autonomy": 0.67
+      }
+    },
+    {
+      "date": "2026-11-29",
+      "note": "I9 L3: set 14 triggers pre-registered (24 tasks)",
+      "activities": {
+        "ACT-LOG-001": "deployment now",
+        "ACT-LOG-002": "deployment now",
+        "ACT-MFG-001": "pilot 1-3y",
+        "ACT-MFG-002": "pilot 1-3y",
+        "ACT-RET-001": "deployment now",
+        "ACT-HOS-001": "deployment now",
+        "ACT-HLTH-001": "deployment now",
+        "ACT-ELD-001": "pilot 3-7y",
+        "ACT-HOME-001": "research 3-7y",
+        "ACT-HOME-002": "demo 3-7y",
+        "ACT-INSP-001": "demo now",
+        "ACT-INSP-002": "demo 1-3y",
+        "ACT-SEC-001": "demo 1-3y",
+        "ACT-SAFE-001": "demo 3-7y",
+        "ACT-CON-001": "deployment now",
+        "ACT-AGR-001": "pilot 3-7y",
+        "ACT-EV-001": "pilot 1-3y",
+        "ACT-CLN-001": "deployment now",
+        "ACT-MRC-001": "demo 3-7y",
+        "ACT-MRC-002": "demo 1-3y",
+        "ACT-HRC-001": "research 3-7y",
+        "ACT-HRC-002": "research 3-7y",
+        "ACT-ASM-001": "research 7y+",
+        "ACT-PRED-001": "research 3-7y",
+        "ACT-PRED-002": "research 3-7y",
+        "ACT-AUTO-001": "deployment now",
+        "ACT-AUTO-002": "demo 1-3y",
+        "ACT-AUTO-003": "research 3-7y",
+        "ACT-MFG-003": "demo 1-3y",
+        "ACT-AGR-002": "deployment now",
+        "ACT-SOL-001": "deployment now",
+        "ACT-PRED-003": "concept 3-7y",
+        "ACT-PRED-004": "concept 7y+",
+        "ACT-LRN-001": "concept 3-7y",
+        "ACT-LRN-002": "concept 3-7y",
+        "ACT-AUTO-004": "concept 3-7y",
+        "ACT-SAFE-002": "concept 3-7y",
+        "ACT-CARE-001": "concept 7y+",
+        "ACT-MFG-004": "demo 1-3y",
+        "ACT-HRC-003": "concept 3-7y"
+      },
+      "directions": {
+        "perception": 2.78,
+        "reasoning": 0.68,
+        "prediction": 0.25,
+        "action": 4.52,
+        "learning": 0.75,
+        "cooperation": 1.07,
+        "safety": 0.49,
+        "communication": 0.95,
+        "autonomy": 0.67
+      }
+    },
+    {
+      "date": "2026-11-29",
+      "note": "I9 L4: RoboLang 2.5 built and taught",
       "activities": {
         "ACT-LOG-001": "deployment now",
         "ACT-LOG-002": "deployment now",

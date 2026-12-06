@@ -1,0 +1,14 @@
+// bench/reference_triggers/x05_stop_the_round_if_stop_comes.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.4;
+
+task round(robot r, location home, location far) {
+    goal { robot_at r home; }
+    plan { move r to far; wait for 10 min; move r to home; }
+}
+
+mission patrol(robot r, location home, location far) {
+    repeat every 30 min from 10:00 {                                        // @trigger => repeat {
+        run round(r, home, far);
+    } until clock_time >= 12:00 or message_received "ops" with "STOP";
+    on failure { stop; }
+}

@@ -1,0 +1,1319 @@
+[
+ {
+  "case": "grasp_y_1",
+  "err": [
+   0,
+   0,
+   0
+  ],
+  "result": "ok",
+  "s": 2.4,
+  "trace": null
+ },
+ {
+  "case": "grasp_y_1",
+  "err": [
+   0.03,
+   0,
+   0
+  ],
+  "result": "ok",
+  "s": 1.2,
+  "trace": null
+ },
+ {
+  "case": "grasp_y_1",
+  "err": [
+   -0.03,
+   0,
+   0
+  ],
+  "result": "ok",
+  "s": 0.9,
+  "trace": null
+ },
+ {
+  "case": "grasp_y_1",
+  "err": [
+   0,
+   0.03,
+   0
+  ],
+  "result": "ok",
+  "s": 1.0,
+  "trace": null
+ },
+ {
+  "case": "grasp_y_1",
+  "err": [
+   0,
+   -0.03,
+   0
+  ],
+  "result": "S502",
+  "s": 82.8,
+  "trace": {
+   "t_ms": 0,
+   "event": "reach_refused",
+   "side": "right",
+   "target_in_pelvis": [
+    0.28,
+    -0.04,
+    0.002
+   ],
+   "stages": {
+    "path_clearance": 51,
+    "carry": 12,
+    "no_raised_pose_ik": 3
+   },
+   "refusals": [
+    {
+     "waist_rad": 0.0,
+     "fingers_down_deg": 0,
+     "over_limit_m": -0.0026,
+     "group": "hand",
+     "link": "right_hand_middle_1_link",
+     "box": "a_table",
+     "leg": "raised->above",
+     "at": 0.44
+    },
+    {
+     "waist_rad": 0.0,
+     "fingers_down_deg": 0,
+     "over_limit_m": -0.0421,
+     "group": "hand",
+     "link": "right_hand_middle_1_link",
+     "box": "a_table",
+     "leg": "raised->above",
+     "at": 0.56
+    },
+    {
+     "waist_rad": 0.0,
+     "fingers_down_deg": 0,
+     "over_limit_m": -0.0151,
+     "group": "hand",
+     "link": "right_hand_middle_1_link",
+     "box": "a_table",
+     "leg": "raised->above",
+     "at": 0.56
+    },
+    {
+     "waist_rad": 0.0,
+     "fingers_down_deg": 0,
+     "over_limit_m": -0.0301,
+     "group": "hand",
+     "link": "right_hand_middle_1_link",
+     "box": "a_table",
+     "leg": "raised->above",
+     "at": 0.67
+    },
+    {
+     "waist_rad": 0.0,
+     "fingers_down_deg": 0,
+     "over_limit_m": -0.0258,
+     "group": "hand",
+     "link": "right_hand_middle_1_link",
+     "box": "a_table",
+     "leg": "raised->above",
+     "at": 0.56
+    },
+    {
+     "waist_rad": 0.0,
+     "fingers_down_deg": 0,
+     "over_limit_m": -0.0403,
+     "group": "hand",
+     "link": "right_hand_middle_1_link",
+     "box": "a_table",
+     "leg": "raised->above",
+     "at": 0.56
+    },
+    {
+     "waist_rad": 0.0,
+     "fingers_down_deg": 0,
+     "over_limit_m": -0.0452,
+     "group": "hand",
+     "link": "right_hand_middle_1_link",
+     "box": "a_table",
+     "leg": "raised->above",
+     "at": 0.67
+    },
+    {
+     "waist_rad": 0.0,
+     "fingers_down_deg": 15,
+     "over_limit_m": -0.011,
+     "group": "hand",
+     "link": "right_hand_middle_1_link",
+     "box": "a_table",
+     "leg": "pre-grasp->grasp",
+     "at": 1.0
+    },
+    {
+     "waist_rad": 0.0,
+     "fingers_down_deg": 15,
+     "over_limit_m": -0.0545,
+     "group": "hand",
+     "link": "right_hand_middle_1_link",
+     "box": "a_table",
+     "leg": "raised->above",
+     "at": 0.56
+    },
+    {
+     "waist_rad": 0.0,
+     "fingers_down_deg": 15,
+     "over_limit_m": -0.0201,
+     "group": "hand",
+     "link": "right_hand_middle_1_link",
+     "box": "a_table",
+     "leg": "raised->above",
+     "at": 0.56
+    },
+    {
+     "waist_rad": 0.0,
+     "fingers_down_deg": 15,
+     "over_limit_m": -0.0528,
+     "group": "hand",
+     "link": "right_hand_middle_1_link",
+     "box": "a_table",
+     "leg": "raised->above",
+     "at": 0.56
+    },
+    {
+     "waist_rad": 0.0,
+     "fingers_down_deg": 15,
+     "over_limit_m": -0.0372,
+     "group": "hand",
+     "link": "right_hand_middle_1_link",
+     "box": "a_table",
+     "leg": "raised->above",
+     "at": 0.56
+    },
+    {
+     "waist_rad": 0.0,
+     "fingers_down_deg": 15,
+     "over_limit_m": -0.0596,
+     "group": "hand",
+     "link": "right_hand_middle_1_link",
+     "box": "a_table",
+     "leg": "raised->above",
+     "at": 0.67
+    },
+    {
+     "waist_rad": 0.0,
+     "fingers_down_deg": 15,
+     "over_limit_m": -0.0526,
+     "group": "hand",
+     "link": "right_hand_middle_1_link",
+     "box": "a_table",
+     "leg": "raised->above",
+     "at": 0.56
+    },
+    {
+     "waist_rad": 0.0,
+     "fingers_down_deg": 15,
+     "over_limit_m": -0.066,
+     "group": "hand",
+     "link": "right_hand_middle_1_link",
+     "box": "a_table",
+     "leg": "raised->above",
+     "at": 0.67
+    },
+    {
+     "waist_rad": 0.0,
+     "fingers_down_deg": 15,
+     "over_limit_m": -0.0543,
+     "group": "hand",
+     "link": "right_hand_middle_1_link",
+     "box": "a_table",
+     "leg": "raised->above",
+     "at": 0.56
+    },
+    {
+     "waist_rad": 0.0,
+     "fingers_down_deg": 15,
+     "over_limit_m": -0.0693,
+     "group": "hand",
+     "link": "right_hand_middle_1_link",
+     "box": "a_table",
+     "leg": "raised->above",
+     "at": 0.67
+    },
+    {
+     "waist_rad": 0.0,
+     "fingers_down_deg": 30,
+     "why": "no carry pose clears the object from every link by 2 cm"
+    },
+    {
+     "waist_rad": 0.0,
+     "fingers_down_deg": 30,
+     "why": "no carry pose clears the object from every link by 2 cm"
+    },
+    {
+     "waist_rad": 0.0,
+     "fingers_down_deg": 30,
+     "why": "no carry pose clears the object from every link by 2 cm"
+    },
+    {
+     "waist_rad": 0.0,
+     "fingers_down_deg": 30,
+     "why": "no carry pose clears the object from every link by 2 cm"
+    },
+    {
+     "waist_rad": 0.15,
+     "fingers_down_deg": 0,
+     "over_limit_m": -0.0026,
+     "group": "hand",
+     "link": "right_hand_middle_1_link",
+     "box": "a_table",
+     "leg": "raised->above",
+     "at": 0.44
+    },
+    {
+     "waist_rad": 0.15,
+     "fingers_down_deg": 0,
+     "over_limit_m": -0.0421,
+     "group": "hand",
+     "link": "right_hand_middle_1_link",
+     "box": "a_table",
+     "leg": "raised->above",
+     "at": 0.56
+    },
+    {
+     "waist_rad": 0.15,
+     "fingers_down_deg": 0,
+     "over_limit_m": -0.0151,
+     "group": "hand",
+     "link": "right_hand_middle_1_link",
+     "box": "a_table",
+     "leg": "raised->above",
+     "at": 0.56
+    }
+   ]
+  }
+ },
+ {
+  "case": "grasp_y_1",
+  "err": [
+   0,
+   0,
+   0.06
+  ],
+  "result": "ok",
+  "s": 0.8,
+  "trace": null
+ },
+ {
+  "case": "grasp_y_1",
+  "err": [
+   0,
+   0,
+   -0.06
+  ],
+  "result": "ok",
+  "s": 0.8,
+  "trace": null
+ },
+ {
+  "case": "grasp_y_2",
+  "err": [
+   0.03,
+   0.03,
+   0.06
+  ],
+  "result": "ok",
+  "s": 2.4,
+  "trace": null
+ },
+ {
+  "case": "grasp_y_2",
+  "err": [
+   -0.03,
+   -0.03,
+   -0.06
+  ],
+  "result": "S502",
+  "s": 160.2,
+  "trace": {
+   "t_ms": 0,
+   "event": "reach_refused",
+   "side": "right",
+   "target_in_pelvis": [
+    0.3118,
+    -0.0213,
+    0.002
+   ],
+   "stages": {
+    "no_grasp_ik": 1,
+    "path_clearance": 44,
+    "carry": 24,
+    "no_raised_pose_ik": 3
+   },
+   "refusals": [
+    {
+     "waist_rad": 0.0,
+     "fingers_down_deg": 15,
+     "over_limit_m": -0.0203,
+     "group": "hand",
+     "link": "right_hand_middle_1_link",
+     "box": "a_table",
+     "leg": "raised->above",
+     "at": 0.56
+    },
+    {
+     "waist_rad": 0.0,
+     "fingers_down_deg": 15,
+     "over_limit_m": -0.0446,
+     "group": "hand",
+     "link": "right_hand_middle_1_link",
+     "box": "a_table",
+     "leg": "raised->above",
+     "at": 0.67
+    },
+    {
+     "waist_rad": 0.0,
+     "fingers_down_deg": 15,
+     "over_limit_m": -0.0299,
+     "group": "hand",
+     "link": "right_hand_middle_1_link",
+     "box": "a_table",
+     "leg": "raised->above",
+     "at": 0.56
+    },
+    {
+     "waist_rad": 0.0,
+     "fingers_down_deg": 15,
+     "over_limit_m": -0.0554,
+     "group": "hand",
+     "link": "right_hand_middle_1_link",
+     "box": "a_table",
+     "leg": "raised->above",
+     "at": 0.67
+    },
+    {
+     "waist_rad": 0.0,
+     "fingers_down_deg": 15,
+     "over_limit_m": -0.0364,
+     "group": "hand",
+     "link": "right_hand_middle_1_link",
+     "box": "a_table",
+     "leg": "raised->above",
+     "at": 0.56
+    },
+    {
+     "waist_rad": 0.0,
+     "fingers_down_deg": 15,
+     "over_limit_m": -0.0632,
+     "group": "hand",
+     "link": "right_hand_middle_1_link",
+     "box": "a_table",
+     "leg": "raised->above",
+     "at": 0.67
+    },
+    {
+     "waist_rad": 0.0,
+     "fingers_down_deg": 15,
+     "over_limit_m": -0.0465,
+     "group": "hand",
+     "link": "right_hand_middle_1_link",
+     "box": "a_table",
+     "leg": "raised->above",
+     "at": 0.67
+    },
+    {
+     "waist_rad": 0.0,
+     "fingers_down_deg": 15,
+     "over_limit_m": -0.062,
+     "group": "hand",
+     "link": "right_hand_middle_1_link",
+     "box": "a_table",
+     "leg": "raised->above",
+     "at": 0.67
+    },
+    {
+     "waist_rad": 0.0,
+     "fingers_down_deg": 15,
+     "over_limit_m": -0.0606,
+     "group": "hand",
+     "link": "right_hand_middle_1_link",
+     "box": "a_table",
+     "leg": "raised->above",
+     "at": 0.67
+    },
+    {
+     "waist_rad": 0.0,
+     "fingers_down_deg": 15,
+     "over_limit_m": -0.0584,
+     "group": "hand",
+     "link": "right_hand_middle_1_link",
+     "box": "a_table",
+     "leg": "raised->above",
+     "at": 0.67
+    },
+    {
+     "waist_rad": 0.0,
+     "fingers_down_deg": 30,
+     "why": "no carry pose clears the object from every link by 2 cm"
+    },
+    {
+     "waist_rad": 0.0,
+     "fingers_down_deg": 30,
+     "why": "no carry pose clears the object from every link by 2 cm"
+    },
+    {
+     "waist_rad": 0.0,
+     "fingers_down_deg": 30,
+     "why": "no carry pose clears the object from every link by 2 cm"
+    },
+    {
+     "waist_rad": 0.0,
+     "fingers_down_deg": 30,
+     "why": "no carry pose clears the object from every link by 2 cm"
+    },
+    {
+     "waist_rad": 0.0,
+     "fingers_down_deg": 30,
+     "why": "no carry pose clears the object from every link by 2 cm"
+    },
+    {
+     "waist_rad": 0.0,
+     "fingers_down_deg": 30,
+     "why": "no carry pose clears the object from every link by 2 cm"
+    },
+    {
+     "waist_rad": 0.0,
+     "fingers_down_deg": 30,
+     "why": "no carry pose clears the object from every link by 2 cm"
+    },
+    {
+     "waist_rad": 0.0,
+     "fingers_down_deg": 30,
+     "why": "no carry pose clears the object from every link by 2 cm"
+    },
+    {
+     "waist_rad": 0.15,
+     "fingers_down_deg": 0,
+     "over_limit_m": -0.0104,
+     "group": "hand",
+     "link": "right_hand_middle_1_link",
+     "box": "a_table",
+     "leg": "raised->above",
+     "at": 0.56
+    },
+    {
+     "waist_rad": 0.15,
+     "fingers_down_deg": 0,
+     "over_limit_m": -0.0305,
+     "group": "hand",
+     "link": "right_hand_middle_1_link",
+     "box": "a_table",
+     "leg": "raised->above",
+     "at": 0.67
+    },
+    {
+     "waist_rad": 0.15,
+     "fingers_down_deg": 0,
+     "over_limit_m": -0.0231,
+     "group": "hand",
+     "link": "right_hand_middle_1_link",
+     "box": "a_table",
+     "leg": "raised->above",
+     "at": 0.56
+    },
+    {
+     "waist_rad": 0.15,
+     "fingers_down_deg": 0,
+     "over_limit_m": -0.037,
+     "group": "hand",
+     "link": "right_hand_middle_1_link",
+     "box": "a_table",
+     "leg": "raised->above",
+     "at": 0.67
+    },
+    {
+     "waist_rad": 0.15,
+     "fingers_down_deg": 0,
+     "over_limit_m": -0.0334,
+     "group": "hand",
+     "link": "right_hand_middle_1_link",
+     "box": "a_table",
+     "leg": "raised->above",
+     "at": 0.56
+    },
+    {
+     "waist_rad": 0.15,
+     "fingers_down_deg": 0,
+     "over_limit_m": -0.0406,
+     "group": "hand",
+     "link": "right_hand_middle_1_link",
+     "box": "a_table",
+     "leg": "raised->above",
+     "at": 0.56
+    }
+   ]
+  }
+ },
+ {
+  "case": "grasp_y_2",
+  "err": [
+   0.03,
+   -0.03,
+   -0.06
+  ],
+  "result": "S502",
+  "s": 85.4,
+  "trace": {
+   "t_ms": 0,
+   "event": "reach_refused",
+   "side": "right",
+   "target_in_pelvis": [
+    0.2519,
+    -0.0249,
+    0.002
+   ],
+   "stages": {
+    "path_clearance": 45,
+    "carry": 12,
+    "no_raised_pose_ik": 3
+   },
+   "refusals": [
+    {
+     "waist_rad": 0.0,
+     "fingers_down_deg": 0,
+     "over_limit_m": -0.0155,
+     "group": "hand",
+     "link": "right_hand_middle_1_link",
+     "box": "a_table",
+     "leg": "raised->above",
+     "at": 0.56
+    },
+    {
+     "waist_rad": 0.0,
+     "fingers_down_deg": 0,
+     "over_limit_m": -0.0383,
+     "group": "hand",
+     "link": "right_hand_middle_1_link",
+     "box": "a_table",
+     "leg": "raised->above",
+     "at": 0.67
+    },
+    {
+     "waist_rad": 0.0,
+     "fingers_down_deg": 0,
+     "over_limit_m": -0.0278,
+     "group": "hand",
+     "link": "right_hand_middle_1_link",
+     "box": "a_table",
+     "leg": "raised->above",
+     "at": 0.56
+    },
+    {
+     "waist_rad": 0.0,
+     "fingers_down_deg": 0,
+     "over_limit_m": -0.0433,
+     "group": "hand",
+     "link": "right_hand_middle_1_link",
+     "box": "a_table",
+     "leg": "raised->above",
+     "at": 0.67
+    },
+    {
+     "waist_rad": 0.0,
+     "fingers_down_deg": 0,
+     "over_limit_m": -0.0377,
+     "group": "hand",
+     "link": "right_hand_middle_1_link",
+     "box": "a_table",
+     "leg": "raised->above",
+     "at": 0.56
+    },
+    {
+     "waist_rad": 0.0,
+     "fingers_down_deg": 0,
+     "over_limit_m": -0.0387,
+     "group": "hand",
+     "link": "right_hand_middle_1_link",
+     "box": "a_table",
+     "leg": "raised->above",
+     "at": 0.56
+    },
+    {
+     "waist_rad": 0.0,
+     "fingers_down_deg": 0,
+     "over_limit_m": -0.0546,
+     "group": "hand",
+     "link": "right_hand_middle_1_link",
+     "box": "a_table",
+     "leg": "raised->above",
+     "at": 0.67
+    },
+    {
+     "waist_rad": 0.0,
+     "fingers_down_deg": 15,
+     "over_limit_m": -0.0327,
+     "group": "hand",
+     "link": "right_hand_middle_1_link",
+     "box": "a_table",
+     "leg": "raised->above",
+     "at": 0.56
+    },
+    {
+     "waist_rad": 0.0,
+     "fingers_down_deg": 15,
+     "over_limit_m": -0.0621,
+     "group": "hand",
+     "link": "right_hand_middle_1_link",
+     "box": "a_table",
+     "leg": "raised->above",
+     "at": 0.67
+    },
+    {
+     "waist_rad": 0.0,
+     "fingers_down_deg": 15,
+     "over_limit_m": -0.0465,
+     "group": "hand",
+     "link": "right_hand_middle_1_link",
+     "box": "a_table",
+     "leg": "raised->above",
+     "at": 0.56
+    },
+    {
+     "waist_rad": 0.0,
+     "fingers_down_deg": 15,
+     "over_limit_m": -0.071,
+     "group": "hand",
+     "link": "right_hand_middle_1_link",
+     "box": "a_table",
+     "leg": "raised->above",
+     "at": 0.67
+    },
+    {
+     "waist_rad": 0.0,
+     "fingers_down_deg": 15,
+     "over_limit_m": -0.0491,
+     "group": "hand",
+     "link": "right_hand_middle_1_link",
+     "box": "a_table",
+     "leg": "raised->above",
+     "at": 0.56
+    },
+    {
+     "waist_rad": 0.0,
+     "fingers_down_deg": 15,
+     "over_limit_m": -0.0709,
+     "group": "hand",
+     "link": "right_hand_middle_1_link",
+     "box": "a_table",
+     "leg": "raised->above",
+     "at": 0.67
+    },
+    {
+     "waist_rad": 0.0,
+     "fingers_down_deg": 15,
+     "over_limit_m": -0.0619,
+     "group": "hand",
+     "link": "right_hand_middle_1_link",
+     "box": "a_table",
+     "leg": "raised->above",
+     "at": 0.67
+    },
+    {
+     "waist_rad": 0.0,
+     "fingers_down_deg": 15,
+     "over_limit_m": -0.0619,
+     "group": "hand",
+     "link": "right_hand_middle_1_link",
+     "box": "a_table",
+     "leg": "raised->above",
+     "at": 0.67
+    },
+    {
+     "waist_rad": 0.0,
+     "fingers_down_deg": 30,
+     "why": "no carry pose clears the object from every link by 2 cm"
+    },
+    {
+     "waist_rad": 0.0,
+     "fingers_down_deg": 30,
+     "why": "no carry pose clears the object from every link by 2 cm"
+    },
+    {
+     "waist_rad": 0.0,
+     "fingers_down_deg": 30,
+     "why": "no carry pose clears the object from every link by 2 cm"
+    },
+    {
+     "waist_rad": 0.0,
+     "fingers_down_deg": 30,
+     "why": "no carry pose clears the object from every link by 2 cm"
+    },
+    {
+     "waist_rad": 0.15,
+     "fingers_down_deg": 0,
+     "over_limit_m": -0.0156,
+     "group": "hand",
+     "link": "right_hand_middle_1_link",
+     "box": "a_table",
+     "leg": "raised->above",
+     "at": 0.56
+    },
+    {
+     "waist_rad": 0.15,
+     "fingers_down_deg": 0,
+     "over_limit_m": -0.0384,
+     "group": "hand",
+     "link": "right_hand_middle_1_link",
+     "box": "a_table",
+     "leg": "raised->above",
+     "at": 0.67
+    },
+    {
+     "waist_rad": 0.15,
+     "fingers_down_deg": 0,
+     "over_limit_m": -0.0278,
+     "group": "hand",
+     "link": "right_hand_middle_1_link",
+     "box": "a_table",
+     "leg": "raised->above",
+     "at": 0.56
+    },
+    {
+     "waist_rad": 0.15,
+     "fingers_down_deg": 0,
+     "over_limit_m": -0.0433,
+     "group": "hand",
+     "link": "right_hand_middle_1_link",
+     "box": "a_table",
+     "leg": "raised->above",
+     "at": 0.67
+    },
+    {
+     "waist_rad": 0.15,
+     "fingers_down_deg": 0,
+     "over_limit_m": -0.0377,
+     "group": "hand",
+     "link": "right_hand_middle_1_link",
+     "box": "a_table",
+     "leg": "raised->above",
+     "at": 0.56
+    }
+   ]
+  }
+ },
+ {
+  "case": "grasp_y_2",
+  "err": [
+   -0.03,
+   0.03,
+   0.06
+  ],
+  "result": "ok",
+  "s": 1.2,
+  "trace": null
+ },
+ {
+  "case": "grasp_y_2",
+  "err": [
+   0.04,
+   -0.02,
+   0.04
+  ],
+  "result": "ok",
+  "s": 1.0,
+  "trace": null
+ },
+ {
+  "case": "grasp_y_2",
+  "err": [
+   -0.02,
+   0.04,
+   -0.05
+  ],
+  "result": "ok",
+  "s": 0.9,
+  "trace": null
+ },
+ {
+  "case": "grasp_y_2",
+  "err": [
+   0.02,
+   0.02,
+   -0.06
+  ],
+  "result": "ok",
+  "s": 0.9,
+  "trace": null
+ },
+ {
+  "case": "place_x_1",
+  "err": [
+   0,
+   0,
+   0
+  ],
+  "result": "ok",
+  "s": 3.7,
+  "trace": null
+ },
+ {
+  "case": "place_x_1",
+  "err": [
+   0.03,
+   0,
+   0
+  ],
+  "result": "ok",
+  "s": 1.7,
+  "trace": null
+ },
+ {
+  "case": "place_x_1",
+  "err": [
+   -0.03,
+   0,
+   0
+  ],
+  "result": "ok",
+  "s": 1.9,
+  "trace": null
+ },
+ {
+  "case": "place_x_1",
+  "err": [
+   0,
+   0.03,
+   0
+  ],
+  "result": "ok",
+  "s": 1.8,
+  "trace": null
+ },
+ {
+  "case": "place_x_1",
+  "err": [
+   0,
+   -0.03,
+   0
+  ],
+  "result": "ok",
+  "s": 1.8,
+  "trace": null
+ },
+ {
+  "case": "place_x_1",
+  "err": [
+   0,
+   0,
+   0.06
+  ],
+  "result": "ok",
+  "s": 1.6,
+  "trace": null
+ },
+ {
+  "case": "place_x_1",
+  "err": [
+   0,
+   0,
+   -0.06
+  ],
+  "result": "ok",
+  "s": 1.8,
+  "trace": null
+ },
+ {
+  "case": "place_x_2",
+  "err": [
+   0.03,
+   0.03,
+   0.06
+  ],
+  "result": "ok",
+  "s": 3.6,
+  "trace": null
+ },
+ {
+  "case": "place_x_2",
+  "err": [
+   -0.03,
+   -0.03,
+   -0.06
+  ],
+  "result": "ok",
+  "s": 2.1,
+  "trace": null
+ },
+ {
+  "case": "place_x_2",
+  "err": [
+   0.03,
+   -0.03,
+   -0.06
+  ],
+  "result": "S502",
+  "s": 3.2,
+  "trace": {
+   "t_ms": 0,
+   "event": "reach_refused",
+   "side": "right",
+   "target_in_pelvis": [
+    0.3199,
+    -0.0181,
+    0.0217
+   ],
+   "stages": {
+    "path_clearance": 24
+   },
+   "refusals": [
+    {
+     "waist_rad": 0.0,
+     "fingers_down_deg": 0,
+     "over_limit_m": -0.0038,
+     "group": "hand",
+     "link": "right_hand_middle_1_link",
+     "box": "b_table",
+     "leg": "above->raised",
+     "at": 0.33
+    },
+    {
+     "waist_rad": 0.0,
+     "fingers_down_deg": 0,
+     "over_limit_m": -0.0275,
+     "group": "hand",
+     "link": "right_hand_middle_1_link",
+     "box": "b_table",
+     "leg": "above->raised",
+     "at": 0.33
+    },
+    {
+     "waist_rad": 0.0,
+     "fingers_down_deg": 0,
+     "over_limit_m": -0.0061,
+     "group": "held",
+     "link": "right_wrist_yaw_link",
+     "box": "b_table",
+     "leg": "raised->above",
+     "at": 0.56
+    },
+    {
+     "waist_rad": 0.0,
+     "fingers_down_deg": 0,
+     "over_limit_m": -0.0316,
+     "group": "hand",
+     "link": "right_hand_middle_1_link",
+     "box": "b_table",
+     "leg": "above->raised",
+     "at": 0.33
+    },
+    {
+     "waist_rad": 0.0,
+     "fingers_down_deg": 0,
+     "over_limit_m": -0.0129,
+     "group": "held",
+     "link": "right_wrist_yaw_link",
+     "box": "b_table",
+     "leg": "raised->above",
+     "at": 0.56
+    },
+    {
+     "waist_rad": 0.0,
+     "fingers_down_deg": 0,
+     "over_limit_m": -0.0296,
+     "group": "hand",
+     "link": "right_hand_middle_1_link",
+     "box": "b_table",
+     "leg": "above->raised",
+     "at": 0.33
+    },
+    {
+     "waist_rad": 0.0,
+     "fingers_down_deg": 0,
+     "over_limit_m": -0.0196,
+     "group": "hand",
+     "link": "right_hand_middle_1_link",
+     "box": "b_table",
+     "leg": "above->raised",
+     "at": 0.44
+    },
+    {
+     "waist_rad": 0.0,
+     "fingers_down_deg": 0,
+     "over_limit_m": -0.0246,
+     "group": "hand",
+     "link": "right_hand_middle_1_link",
+     "box": "b_table",
+     "leg": "above->raised",
+     "at": 0.44
+    },
+    {
+     "waist_rad": 0.15,
+     "fingers_down_deg": 0,
+     "over_limit_m": -0.0028,
+     "group": "hand",
+     "link": "right_hand_middle_1_link",
+     "box": "b_table",
+     "leg": "above->raised",
+     "at": 0.33
+    },
+    {
+     "waist_rad": 0.15,
+     "fingers_down_deg": 0,
+     "over_limit_m": -0.0275,
+     "group": "hand",
+     "link": "right_hand_middle_1_link",
+     "box": "b_table",
+     "leg": "above->raised",
+     "at": 0.33
+    },
+    {
+     "waist_rad": 0.15,
+     "fingers_down_deg": 0,
+     "over_limit_m": -0.0053,
+     "group": "held",
+     "link": "right_wrist_yaw_link",
+     "box": "b_table",
+     "leg": "raised->above",
+     "at": 0.56
+    },
+    {
+     "waist_rad": 0.15,
+     "fingers_down_deg": 0,
+     "over_limit_m": -0.0308,
+     "group": "hand",
+     "link": "right_hand_middle_1_link",
+     "box": "b_table",
+     "leg": "above->raised",
+     "at": 0.33
+    },
+    {
+     "waist_rad": 0.15,
+     "fingers_down_deg": 0,
+     "over_limit_m": -0.0122,
+     "group": "held",
+     "link": "right_wrist_yaw_link",
+     "box": "b_table",
+     "leg": "raised->above",
+     "at": 0.56
+    },
+    {
+     "waist_rad": 0.15,
+     "fingers_down_deg": 0,
+     "over_limit_m": -0.0285,
+     "group": "hand",
+     "link": "right_hand_middle_1_link",
+     "box": "b_table",
+     "leg": "above->raised",
+     "at": 0.33
+    },
+    {
+     "waist_rad": 0.15,
+     "fingers_down_deg": 0,
+     "over_limit_m": -0.0195,
+     "group": "hand",
+     "link": "right_hand_middle_1_link",
+     "box": "b_table",
+     "leg": "above->raised",
+     "at": 0.44
+    },
+    {
+     "waist_rad": 0.15,
+     "fingers_down_deg": 0,
+     "over_limit_m": -0.0239,
+     "group": "hand",
+     "link": "right_hand_middle_1_link",
+     "box": "b_table",
+     "leg": "above->raised",
+     "at": 0.44
+    },
+    {
+     "waist_rad": 0.3,
+     "fingers_down_deg": 0,
+     "over_limit_m": -0.0028,
+     "group": "hand",
+     "link": "right_hand_middle_1_link",
+     "box": "b_table",
+     "leg": "above->raised",
+     "at": 0.33
+    },
+    {
+     "waist_rad": 0.3,
+     "fingers_down_deg": 0,
+     "over_limit_m": -0.0275,
+     "group": "hand",
+     "link": "right_hand_middle_1_link",
+     "box": "b_table",
+     "leg": "above->raised",
+     "at": 0.33
+    },
+    {
+     "waist_rad": 0.3,
+     "fingers_down_deg": 0,
+     "over_limit_m": -0.0053,
+     "group": "held",
+     "link": "right_wrist_yaw_link",
+     "box": "b_table",
+     "leg": "raised->above",
+     "at": 0.56
+    },
+    {
+     "waist_rad": 0.3,
+     "fingers_down_deg": 0,
+     "over_limit_m": -0.0308,
+     "group": "hand",
+     "link": "right_hand_middle_1_link",
+     "box": "b_table",
+     "leg": "above->raised",
+     "at": 0.33
+    },
+    {
+     "waist_rad": 0.3,
+     "fingers_down_deg": 0,
+     "over_limit_m": -0.0122,
+     "group": "held",
+     "link": "right_wrist_yaw_link",
+     "box": "b_table",
+     "leg": "raised->above",
+     "at": 0.56
+    },
+    {
+     "waist_rad": 0.3,
+     "fingers_down_deg": 0,
+     "over_limit_m": -0.0285,
+     "group": "hand",
+     "link": "right_hand_middle_1_link",
+     "box": "b_table",
+     "leg": "above->raised",
+     "at": 0.33
+    },
+    {
+     "waist_rad": 0.3,
+     "fingers_down_deg": 0,
+     "over_limit_m": -0.0195,
+     "group": "hand",
+     "link": "right_hand_middle_1_link",
+     "box": "b_table",
+     "leg": "above->raised",
+     "at": 0.44
+    },
+    {
+     "waist_rad": 0.3,
+     "fingers_down_deg": 0,
+     "over_limit_m": -0.0239,
+     "group": "hand",
+     "link": "right_hand_middle_1_link",
+     "box": "b_table",
+     "leg": "above->raised",
+     "at": 0.44
+    }
+   ]
+  }
+ },
+ {
+  "case": "place_x_2",
+  "err": [
+   -0.03,
+   0.03,
+   0.06
+  ],
+  "result": "ok",
+  "s": 1.7,
+  "trace": null
+ },
+ {
+  "case": "place_x_2",
+  "err": [
+   0.04,
+   -0.02,
+   0.04
+  ],
+  "result": "ok",
+  "s": 1.5,
+  "trace": null
+ },
+ {
+  "case": "place_x_2",
+  "err": [
+   -0.02,
+   0.04,
+   -0.05
+  ],
+  "result": "ok",
+  "s": 1.7,
+  "trace": null
+ },
+ {
+  "case": "place_x_2",
+  "err": [
+   0.02,
+   0.02,
+   -0.06
+  ],
+  "result": "ok",
+  "s": 1.6,
+  "trace": null
+ },
+ {
+  "case": "v_g1",
+  "err": [
+   0,
+   -0.03,
+   0
+  ],
+  "result": "ok",
+  "s": 84.3,
+  "trace": null
+ },
+ {
+  "case": "v_g1",
+  "err": [
+   -0.03,
+   -0.03,
+   -0.06
+  ],
+  "result": "ok",
+  "s": 167.6,
+  "trace": null
+ },
+ {
+  "case": "v_g2",
+  "err": [
+   0.03,
+   -0.03,
+   -0.06
+  ],
+  "result": "ok",
+  "s": 84.0,
+  "trace": null
+ },
+ {
+  "case": "v_g2",
+  "err": [
+   0,
+   -0.04,
+   0
+  ],
+  "result": "ok",
+  "s": 121.0,
+  "trace": null
+ },
+ {
+  "case": "v_p",
+  "err": [
+   0.03,
+   -0.03,
+   -0.06
+  ],
+  "result": "ok",
+  "s": 4.8,
+  "trace": null
+ },
+ {
+  "case": "v_p",
+  "err": [
+   0,
+   -0.04,
+   -0.06
+  ],
+  "result": "ok",
+  "s": 3.6,
+  "trace": null
+ }
+]

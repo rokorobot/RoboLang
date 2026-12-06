@@ -1,0 +1,14 @@
+// bench/reference_triggers/x04_whenever_a_new_crate_appears.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.4;
+
+task carry(robot r, object item, location src, location dst) {
+    goal { object_at item dst; }
+    plan { move r to src; grasp r item; move r to dst; place r item at dst; }
+}
+
+mission carry_new(robot r, object item, location src, location dst) {
+    repeat every 5 min {                                                    // @trigger => repeat at most 1 runs {
+        run carry(r, item, src, dst);
+    } until clock_time >= 17:00;                                            // @trigger => };
+    on failure { stop; }
+}

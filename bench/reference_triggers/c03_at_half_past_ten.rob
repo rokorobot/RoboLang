@@ -1,0 +1,11 @@
+// bench/reference_triggers/c03_at_half_past_ten.rob: hand-written reference (RoboLang 2.5)
+robolang 2.5;
+
+task round_at_1030(robot r, location home, location far) {
+    goal { robot_at r home; }
+    plan {
+        wait until clock_time >= 10:30 timeout 60 min else { fail "10:30 did not come in time"; }
+        move r to far;
+        move r to home;
+    }
+}
