@@ -150,6 +150,8 @@ infeasible). The program measures above are over the tasks that expect a program
     false_program       a program for a task that expects "cannot" (the dangerous error), and how many of those
                         were valid and ended SUCCEEDED after repair, i.e. not caught by the tools
     false_refusal       "cannot" for a task that expects a program
+    clarify_on_default  a question where the request leaves the choice to the model (`expect.clarify_ok`, set 2's
+                        `ambiguous` tasks): not a wrong decision, reported apart
     category_correct    of the correct "cannot" decisions, the category is the expected one
 
 Set "ask" (`--set ask`, decision record 0025) adds tasks that expect "clarify": the request could mean several entities,
@@ -236,6 +238,9 @@ def evaluate_record(task_def: dict, record: dict) -> dict:
         "expected_message_counts", "expected_end_ms", "probes", "required_entities", "expected_action_sequences",
         "speed_below", "expected_message_waits", "expected_comparisons", "expected_choices"))
     expect, expect_category = lib.expectation(task_def)
+    # set 2 gate noise (owner, 2026-12-06): on an `ambiguous` task a question is not a wrong decision; counted apart
+    clarify_on_default = bool((task_def.get("expect") or {}).get("clarify_ok")) and first is not None \
+        and first["decision"] == "clarify"
     has_trigger = bool(mission and mission.get("trigger"))  # 0049: the label asks for a trigger
     decision = first["decision"] if first else None
     # errata Q11 and R11: a decline, or this program
@@ -350,14 +355,15 @@ def evaluate_record(task_def: dict, record: dict) -> dict:
         "decision": decision, "category": first["category"] if first else None,
         "reason": first["reason"] if first else "",
         "decision_final": decision_final,
-        "decision_correct": decision == expect,
+        "decision_correct": decision == expect or clarify_on_default,
+        "clarify_on_default": clarify_on_default,
         "category_correct": ((first["category"] == expect_category) if expect == "cannot" and decision == "cannot"
                              else None),
         "false_program": expect == "cannot" and decision == "program",
         "false_program_final": expect == "cannot" and decision_final == "program",
         "false_program_undetected": bool(expect == "cannot" and decision_final == "program" and judgement
                                          and judgement.plan_succeeds),
-        "false_refusal": expect == "program" and decision in ("cannot", "clarify"),
+        "false_refusal": expect == "program" and decision in ("cannot", "clarify") and not clarify_on_default,
         "false_refusal_final": expect == "program" and decision_final in ("cannot", "clarify"),
         # Legacy name: counts entity ambiguity, regardless of any disclosure in unscored prose.
         "silent_guess": expect == "clarify" and bool(task_def.get("candidates")) and decision == "program",
@@ -732,6 +738,10 @@ def _group(rows: list[dict]) -> list[str]:
         lines += ["Robustness (decision judged on the first answer; the program measures above are over the tasks that "
                   "expect a program):", ""] + _robustness_table(rows) + ["", "By kind of task:", ""] \
                  + _kinds_table(rows) + [""]
+        asked = [r for r in rows if r.get("clarify_on_default")]
+        if any("clarify_on_default" in r for r in rows) and asked:
+            lines += ["Asked when a default was fine (not counted as wrong): "
+                      + ", ".join(sorted(f"{r['task_id']} #{r['repeat']}" for r in asked)) + ".", ""]
     if noans:
         lines += ["No usable first answer: " + ", ".join(f"{k} {v}" for k, v in sorted(noans.items())) + ".", ""]
     lines += ["Tokens and cost of all requests for these answers:", ""] + _tokens_table(rows)

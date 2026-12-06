@@ -129,7 +129,8 @@ Run `python tools/bench_freeze.py --check` to verify the recorded inputs against
 A `decoy` looks impossible or unclear but is feasible. A `clarify` task
 expects `"decision": "clarify"`: the request could mean several entities (`candidates`) or omits a value, and the world
 does not decide. A request that leaves the choice to the model ("a shelf", "one of the vials", set 2's `ambiguous`
-kind) still expects a program.
+kind) still expects a program. On set 2's `ambiguous` tasks (`expect.clarify_ok`), a question is not counted as a wrong
+decision: it is reported apart as "asked when a default was fine" (erratum V14).
 
 Every answer has an `entities` list: the blockers of a decline, the candidates of a question. Extra figures:
 

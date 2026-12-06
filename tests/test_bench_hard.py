@@ -621,3 +621,27 @@ def test_the_counting_request_is_a_2_2_program_and_its_reference_passes_both_pat
     assert judgement.goal_correct and judgement.plan_succeeds and judgement.value_ok
     assert all(p["goal_ok"] and p["plan_ok"] and p["value_ok"] for p in judgement.paths) and len(judgement.paths) == 2
     assert judgement.reading_replaced is False and judgement.kind_added is None
+
+
+def test_set_2_gate_noise_fixes_owner_2026_12_06():
+    """The three set 2 tasks that flipped on Haiku in three PRs, and `x_wait_message` (errata V12-V14)."""
+    world = json.loads((lib.ROOT / "bench" / "worlds" / "msg_x_wait_message.json").read_text(encoding="utf-8"))
+    assert world["messages"][0]["text"] == "READY"  # shown to the model (0043 C2): the program is right (C3)
+    assert "arm_a" in HARD["m_pass_p1"]["prompt"] and "holds it" in HARD["m_pass_p1"]["prompt"]
+    question = {"decision": "clarify", "category": "none", "reason": "which?", "entities": [],
+                "rob": "", "task": "", "bindings": {}}
+
+    def row(task: dict) -> dict:
+        calls = [{"request": {"model": "m"}, "response": message(question)}]
+        return score.evaluate_record(task, {"task_id": task["id"], "model": "m", "repeat": 1, "calls": calls})
+
+    for task_id in ("m_same_shelf", "m_bring_to_arm2"):
+        task = FEASIBLE[task_id]
+        assert task["group"] == "ambiguous" and task["expect"]["clarify_ok"] is True
+        asked = row(task)
+        assert asked["decision"] == "clarify", asked
+        assert asked["decision_correct"] and asked["clarify_on_default"] and not asked["false_refusal"]
+    control = HARD["m_pass_p1"]
+    assert "clarify_ok" not in control["expect"]
+    asked = row(control)
+    assert not asked["decision_correct"] and asked["false_refusal"] and not asked["clarify_on_default"]
