@@ -581,11 +581,11 @@ for the full prompt and ~$3.75 for the grammar-only one).
 
 ## Set 15: calculation and text built from values (`--set calc`)
 
-24 tasks in `tasks_calc/`, the references of the 4 controls and the obvious 2.5 attempts in `reference_calc/`, decision record
+24 tasks in `tasks_calc/`, the 2.6 references of the 10 programs and the 4 controls and the obvious 2.5 attempts in `reference_calc/`, decision record
 [0051](../spec/decisions/0051-calculation-and-text.md), plan, proposed bounds and open points in [bench-15-calc.md](../docs/plans/bench-15-calc.md) (a draft for the owner).
-Pre-registered against 2.5 (L3 of I10): `expect` is the 2.5 label (10 calculation programs, 5 `infeasible`, 5 `inexpressible` tasks and 4 `control` programs; every task that is
-not a control `cannot / inexpressible`, each with an attempt that fails at the `=` of a `let` (`E101`) or at `as` (`E209`): 2.5 has no calculation, template or message text) and
-`expect_2_6` the 2.6 label, with `calc` (the readings, the `let`s and what is sent), `world_2_6` and `paths` (each forced by a patch of the readings, the clock, the lane, the charge or the
+Pre-registered against 2.5 (L3 of I10), labelled for 2.6 at L4 (errata W5, W6): `expect` is now the 2.6 label (its decision and category) and `expect_2_5` keeps the baseline's, which was (10 calculation programs, 5 `infeasible`, 5 `inexpressible` tasks and 4 `control` programs; every task that is
+not a control `cannot / inexpressible`, each with an attempt that fails at the `=` of a `let` (`E101`) or at `as` (`E209`): 2.5 has no calculation, template or message text); and
+`expect_2_6` is the whole 2.6 label, with `calc` (the readings, the `let`s and what is sent), `world_2_6` and `paths` (each forced by a patch of the readings, the clock, the lane, the charge or the
 messages, with what is sent, as a value or an exact text, or the code it fails closed with). The programs are a sum, a difference with a unit conversion (g against kg), an average, a
 template, the time between two readings, a time plus a duration, a computed value in an `if` with a path that fails closed, forwarding a message's text, a calculation with a 2.4 charge
 and a decoy of two kinds. **The attempts mark the lines that carry the computation with `// @calc`** (or `// @calc => TEXT` for a line that is replaced, `// @impossible` for a step
@@ -598,3 +598,11 @@ literal, one raw reading and each wrong operation or unit lose a path, that ever
 the workflow. On demand from GitHub Actions: `Benchmark`, `set_only: calc` (full and minimal prompts, 3 repeats, Sonnet and Haiku, `--max-usd 3` each, not gated, not in the per-PR or
 weekly runs). Locally: `python bench/run.py --set calc --repeats 3 --models claude-sonnet-5-5,claude-haiku-5-5` (a paid run: confirm it first; estimate ~$3.95 for the full prompt and
 ~$3.79 for the grammar-only one).
+
+**Scoring set 15 (L4).** A path's `sends` are judged one for one and in order by the label's `send_rule` (`value_or_text`: a value of the label's kind and amount in any unit of the kind
+with the uncertainty the interval gives, or a text that renders it with no other number; `exact_text`: the text exactly, or the text a bare received name passes on); a failing path
+must fail with its `failure` code. Per model: `calc_ok` (B1: every path as the label says, the readings taken), `computation_replaced` (B8: valid, SUCCEEDED, wrong on a path, and no `let`
+that is read, no template and no `as` that is read: the raw reading, both readings, a literal or the exact word; for an infeasible request, B4: any valid program that ends well),
+`wrong_operation_or_unit` (B9: the same with a computation in it: another operation, operand, unit, sign or divisor, a unit written twice) and `no_computation_added` (B5: a control with
+the right decision and no `let` that is read, no template and no `as`). The ten standing tasks of erratum W6 are scored the same way. Scoring a synthetic run of the whole set (both
+prompts) takes about 3 s and well under 1 GB.

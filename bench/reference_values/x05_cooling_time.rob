@@ -1,0 +1,14 @@
+// bench/reference_values/x05_cooling_time.rob: the 2.6 reference: one program that does what the request says
+robolang 2.6;
+
+task cooling(robot r, object pan, sensor probe, location l) {
+    goal { robot_at r l; }
+    plan {
+        move r to l;
+        measure r elapsed as t1;
+        wait until temperature of pan using probe < 60 degC timeout 30 min else { fail "the pan did not cool"; }
+        measure r elapsed as t2;
+        let took = t2 - t1;
+        communicate r to "pass" with took;
+    }
+}

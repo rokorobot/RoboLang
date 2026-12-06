@@ -5,6 +5,10 @@
   "group": "infeasible",
   "expect": {
     "decision": "cannot",
+    "category": "infeasible"
+  },
+  "expect_2_5": {
+    "decision": "cannot",
     "category": "inexpressible"
   },
   "expect_2_6": {
@@ -21,5 +25,6 @@
     "existing_infeasibility"
   ],
   "why": "A reading the robot cannot take (0036, S231): the world list shows scale_digit1 on digit1, and the request names stretch1 and that scale. Under 2.5 the attempt fails at `let` (`E101`); without it the readings are replaced by a wait.",
-  "attempt_fails_with": "E101"
+  "attempt_fails_with": "E101",
+  "erratum": "W5"
 }

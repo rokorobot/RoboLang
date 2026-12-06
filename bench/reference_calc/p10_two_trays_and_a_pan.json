@@ -1,0 +1,15 @@
+{
+  "task": "trays_and_pan",
+  "bindings": {
+    "arm": "helper_arm",
+    "chef": "chef_arm",
+    "a": "tray_a",
+    "b": "tray_b",
+    "pan": "pan_1",
+    "scale": "scale_1",
+    "probe": "probe_temp",
+    "at_a": "oven",
+    "at_b": "prep_2",
+    "at_pan": "stove"
+  }
+}

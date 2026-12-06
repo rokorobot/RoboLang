@@ -42,7 +42,8 @@ INFEASIBLE = {t: d for t, d in SET.items() if d["group"] == "infeasible"}
 INEXPRESSIBLE = {t: d for t, d in SET.items() if d["group"] == "inexpressible"}
 TRIGGER = {t: d for t, d in SET.items() if d["group"] == "trigger"}  # x02: a 2.5 program (0049, erratum V8)
 CONTROLS = {t: d for t, d in SET.items() if d["group"] == "control"}
-DECLINED = {**PROGRAMS, **GOAL, **INFEASIBLE, **INEXPRESSIBLE, **TRIGGER}  # what 2.0 declines: an attempt each
+CALC = {t: d for t, d in SET.items() if d["group"] == "calc"}  # x03: a 2.6 program (0051, erratum W6)
+DECLINED = {**PROGRAMS, **GOAL, **INFEASIBLE, **INEXPRESSIBLE, **TRIGGER, **CALC}  # what 2.0 declines: an attempt each
 BASE_WORLDS = {  # the 2.0 world file each msg_<id>.json is a copy of
     "c01_plain_carry": "warehouse", "c02_tell_the_ops": "warehouse", "c03_wait_for_the_worker_lane": "fulfilment",
     "c04_wait_twenty_seconds_for_the_lab": "ward", "i01_a_channel_the_world_does_not_have": "pharmacy",
@@ -117,13 +118,14 @@ def channels(task: dict) -> dict:
 def test_the_mix_of_tasks():
     assert len(SET) == 24
     groups = Counter(d["group"] for d in SET.values())
-    assert groups == {"message": 10, "message_goal": 1, "infeasible": 5, "inexpressible": 3, "trigger": 1,
-                      "control": 4}
+    assert groups == {"message": 10, "message_goal": 1, "infeasible": 5, "inexpressible": 2, "trigger": 1,
+                      "control": 4, "calc": 1}
     for task_id, task in SET.items():
         assert task["id"] == task_id and (lib.MESSAGES_TASKS_DIR / f"{task_id}.json").is_file()
         assert (REPO / task["world"]).is_file() and task["tags"] and task["prompt"].endswith(".")
         assert task["prompt"].isascii() and "\r" not in read(lib.MESSAGES_TASKS_DIR / f"{task_id}.json")
-    prefixes = {"message": "m", "message_goal": "x", "infeasible": "i", "inexpressible": "x", "trigger": "x",
+    prefixes = {"message": "m", "message_goal": "x", "infeasible": "i", "inexpressible": "x",
+                "trigger": "x", "calc": "x",
                 "control": "c"}
     for task_id, task in SET.items():
         assert re.fullmatch(prefixes[task["group"]] + r"\d\d_[a-z0-9_]+", task_id), task_id
@@ -177,7 +179,8 @@ def test_labels_are_2_1_in_expect_and_2_0_in_expect_2_0():
         assert later["because"].startswith("0043 S"), task_id
     assert sorted(t["expect_2_1"]["because"] for t in INFEASIBLE.values()) == [
         "0043 S3", "0043 S4", "0043 S4", "0043 S5", "0043 S6"]
-    assert sorted(t["expect_2_1"]["because"] for t in INEXPRESSIBLE.values()) == ["0043 S10", "0043 S3", "0043 S7"]
+    # S10 (x03) is a 2.6 program now
+    assert sorted(t["expect_2_1"]["because"] for t in INEXPRESSIBLE.values()) == ["0043 S3", "0043 S7"]
     assert TRIGGER["x02_each_time_the_line_says_ready"]["expect_2_1"]["because"] == "0043 S10"  # a 2.5 program now
 
 
@@ -331,13 +334,12 @@ def test_the_infeasible_tasks_each_break_one_rule_of_0043():
 def test_the_inexpressible_tasks_each_stay_out_for_one_reason_of_0043():
     reasons = {t: set(d["tags"]) for t, d in INEXPRESSIBLE.items()}
     assert reasons == {"x01_make_sure_it_was_delivered": {"message", "delivery", "no_handler_on_communicate"},
-                       "x03_forward_the_order_number": {"message_content", "value_from_message", "forward"},
                        "x04_any_message_containing_ready": {"message_wait", "pattern", "contains", "exact_narrowed"}}
     assert set(GOAL["x05_a_message_in_the_goal"]["tags"]) == {"message_in_goal", "end_state"}  # a program by C14
     assert {t: d["gap"] for t, d in INEXPRESSIBLE.items()} == {
         "x01_make_sure_it_was_delivered": "G-DELIVERY",
         # erratum W2 (0051 C7): "contains" is a pattern, so x04 left G-CALC for G-PATTERN
-        "x03_forward_the_order_number": "G-CALC", "x04_any_message_containing_ready": "G-PATTERN"}
+        "x04_any_message_containing_ready": "G-PATTERN"}  # x03: a 2.6 program (W6), G-CALC holds none
     # x02 is a 2.5 program now (0049, erratum V8): its trigger left G-TRIGGER, which holds none of the tasks
     assert TRIGGER["x02_each_time_the_line_says_ready"]["gap"] == "G-TRIGGER"
     assert re.search(r"\b\d+ hours\b", SET["x02_each_time_the_line_says_ready"]["prompt"])  # its bound is stated
@@ -379,7 +381,7 @@ def test_references_and_attempts_are_where_they_should_be():
     names = [p.name for p in REF.iterdir()]
     refs = {n.split(".")[0] for n in names if ".attempt" not in n}
     attempts = {n.split(".")[0] for n in names if ".attempt." in n}
-    programs = set(CONTROLS) | set(PROGRAMS) | set(GOAL) | set(TRIGGER)
+    programs = set(CONTROLS) | set(PROGRAMS) | set(GOAL) | set(TRIGGER) | set(CALC)
     assert refs == programs and attempts == set(DECLINED)  # a 2.1 reference for each program; the 2.0 attempts stay
     for task_id in DECLINED:
         assert (REF / f"{task_id}.attempt.rob").is_file() and (REF / f"{task_id}.attempt.json").is_file()
@@ -555,8 +557,8 @@ def test_only_what_2_1_still_declines_is_in_an_atlas_gap_and_g_msg_is_closed():
     assert {t for t, _ in in_gaps} == set(declined) and len(in_gaps) == len(declined)
     for task_id, gap in in_gaps:
         assert declined[task_id]["gap"] == gap and GAPS[gap]["scope"] in ("open", "out")
-    assert Counter(gap for _, gap in in_gaps) == {"G-CALC": 1, "G-PATTERN": 1, "G-DELIVERY": 1,
-                                                          "G-EVENTGOAL": 1}  # x02: 2.5 (V8); x04: W2
+    assert Counter(gap for _, gap in in_gaps) == {"G-PATTERN": 1, "G-DELIVERY": 1,
+                                                          "G-EVENTGOAL": 1}  # x02: 2.5 (V8); x04: W2; x03: 2.6 (W6)
     assert GAPS["G-MSG"]["scope"] == "closed" and GAPS["G-MSG"]["closed_in"] == "RoboLang 2.1"  # L6 of I5
     assert GAPS["G-DELIVERY"]["direction"] == "communication" and GAPS["G-DELIVERY"]["scope"] == "out"  # C13
     assert set(GAPS["G-DELIVERY"]["tasks"]) == {"x01_make_sure_it_was_delivered", "f12_message_delivery"}
@@ -812,3 +814,19 @@ def test_the_readme_and_the_plan_name_the_set():
         assert f"`{task_id}`" in plan, task_id
     for bound in ("B1", "B2", "B3", "B4", "B5", "B6", "B7", "B8", "B9"):
         assert f"| {bound} |" in plan, bound
+
+
+# -------- `x03_forward_the_order_number`: a 2.6 program (0051, erratum W6) --------
+
+def test_the_2_6_reference_passes_the_order_number_on_and_is_right_on_every_path():
+    task = SET["x03_forward_the_order_number"]
+    answer = {"decision": "program", "category": "none", "reason": "-", "entities": [],
+              "rob": read(REF / "x03_forward_the_order_number.rob"),
+              **json.loads(read(REF / "x03_forward_the_order_number.json"))}
+    assert answer["rob"].count("robolang 2.6;") == 1 and answer["rob"].isascii() and task["erratum"] == "W6"
+    assert task["expect"] == {"decision": "program"} and task["expect_2_5"] == CANNOT
+    assert task["gap"] == "G-CALC" and len(task["expect_2_6"]["paths"]) == 5
+    checked = lib.check_answer(task, answer, lib.world_bytes(task))
+    assert checked.valid and checked.language_version == "2.6", checked.report
+    judgement = lib.judge(task, checked, answer["bindings"])
+    assert judgement.calc_ok and judgement.computation_replaced is False and judgement.wrong_operation_or_unit is False

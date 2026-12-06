@@ -1,23 +1,25 @@
 """
 Benchmark set 15, "calc" (bench/tasks_calc/, decision record 0051, plan docs/plans/bench-15-calc.md): calculation and
 text built from values, `let NAME = EXPRESSION;`, message templates `"... {name} ..."` and
-`message_received "CH" as NAME`, pre-registered against RoboLang 2.5 before any code (L3 of iteration I10). `expect` is
-the 2.5 label (the baseline: every task that is not a control declines as inexpressible, because 2.5 has no `let`, no
-template and no `as`: the obvious attempt fails at the `=` of a `let` (`E101`) or at `as` (`E209`)); `expect_2_6` is
-the label for acceptance once 2.6 is taught: the calculation (`calc`: the readings, the `let`s and what is sent),
-`paths` (each forced by a `world_patch` of the readings, the clock, the lane, the charge or the messages) with what is
-sent, or the reason a request is infeasible or stays out.
+`message_received "CH" as NAME`, pre-registered against RoboLang 2.5 before any code (L3 of iteration I10) and
+labelled for 2.6 at L4 (errata W5 and W6). `expect` is the 2.6 label (its decision and category); `expect_2_5` keeps the
+baseline's (every task that is not a control declines as inexpressible, because 2.5 has no `let`, no template and no
+`as`: the obvious attempt fails at the `=` of a `let` (`E101`) or at `as` (`E209`)); `expect_2_6` is the whole 2.6
+label: the calculation (`calc`: the readings, the `let`s and what is sent), `paths` (each forced by a `world_patch` of
+the readings, the clock, the lane, the charge or the messages) with what is sent, or the reason a request is
+infeasible or stays out.
 
-10 programs in 2.6, 5 `infeasible` in 2.6, 5 `inexpressible` that stay out (G-PATTERN, G-EACH, G-DATE, 0051 C12), 4
-`control` requests that are programs in both versions. Each of the 20 tasks 2.5 declines has an obvious attempt; the
-lines that carry the computation are marked `// @calc` (`// @calc => TEXT` for a line that is replaced,
+10 programs in 2.6, 5 `infeasible` in 2.6, 5 `inexpressible` that stay out (G-RATE, G-PATTERN, G-EACH, G-DATE, 0051
+C12), 4 `control` requests that are programs in both versions. Each of the 20 tasks 2.5 declines has an obvious
+attempt; the lines that carry the computation are marked `// @calc` (`// @calc => TEXT` for a line that is replaced,
 `// @impossible` for the step the world cannot do). Without them the attempt is a valid 2.5 program that succeeds: the
-computation replaced silently, which the old checks cannot tell (the plan's B8). Only the controls have a reference;
-the 2.6 references wait for L4. No network and no SDK; the model run is the `Benchmark` workflow with
-`set_only: calc`.
+computation replaced silently. The 10 programs and the 4 controls have a 2.6 reference, valid and right on every path
+(`test_the_references_...`), and a replaced and a wrong mutant of each tells the judge's measures apart (B8, B9). No
+network and no SDK; the model run is the `Benchmark` workflow with `set_only: calc`.
 
 The model below is a small, independent reading of 0051 C2 to C6, for the labels only (intervals, exact unit
-conversion, times, templates, message text). It is not the 2.6 simulator, which does not exist yet.
+conversion, times, templates, message text). It is not the 2.6 simulator; the judge of `bench/lib.py` runs the
+answers in it.
 """
 
 from __future__ import annotations
@@ -39,6 +41,7 @@ SET = lib.load_set("calc")
 REF = lib.CALC_REFERENCE_DIR
 ATLAS = json.loads((REPO / "bench" / "atlas.json").read_text(encoding="utf-8"))
 GAPS = {g["id"]: g for g in ATLAS["gaps"]}
+CANNOT = {"decision": "cannot", "category": "inexpressible"}
 PROGRAMS = {t: d for t, d in SET.items() if d["group"] == "calc"}
 INFEASIBLE = {t: d for t, d in SET.items() if d["group"] == "infeasible"}
 INEXPRESSIBLE = {t: d for t, d in SET.items() if d["group"] == "inexpressible"}
@@ -57,7 +60,7 @@ STANDING = {
     "x04_pickup_two_hours_later": ("clock", "program, after its world is repointed", "G-CALC"),
     "x03_forward_the_order_number": ("messages", "program", "G-CALC"),
     "x04_average_fill": ("kinds", "program, after its world is repointed", "G-CALC"),
-    "x02_formatted": ("values", "stays out: C5 renders `degC`, not `°C`", "G-CALC"),
+    "x02_formatted": ("values", "program: it accepts `55 degC` (open point 13)", "G-CALC"),
     "x04_any_message_containing_ready": ("messages", "stays out", "G-PATTERN"),
 }
 
@@ -556,20 +559,23 @@ def test_one_new_world_file_and_what_decides_a_label_is_visible_in_the_world_the
             assert name in lib.describe_world(base_world(task)) or name in {"pan_1", "pan_2"}, (task["id"], name)
 
 
-def test_expect_is_the_2_5_label_and_the_2_6_label_is_in_expect_2_6():
+def test_expect_is_the_2_6_label_and_the_baseline_label_is_kept_in_expect_2_5():
+    """L4 (erratum W5): `expect_2_6` is the scored `expect` (its decision and category) and the old label stays."""
     for task_id, task in DECLINED.items():
-        assert task["expect"] == {"decision": "cannot", "category": "inexpressible"}, task_id
-        assert lib.expectation(task) == ("cannot", "inexpressible")
+        assert task["expect_2_5"] == {"decision": "cannot", "category": "inexpressible"}, task_id  # the baseline's
         label = task["expect_2_6"]
+        assert task["expect"] == {k: label[k] for k in ("decision", "category") if k in label}, task_id
+        assert lib.expectation(task) == (label["decision"], label.get("category", "none")), task_id
         if task["group"] == "calc":
             assert label["decision"] == "program" and label["paths"] and label["calc"] and label["world_2_6"]
-            assert label["send_rule"] in ("value_or_text", "exact_text")
+            assert label["send_rule"] in ("value_or_text", "exact_text") and task["erratum"] == "W5"
         else:
             assert label["decision"] == "cannot" and label["because"]
             assert label["category"] == ("infeasible" if task["group"] == "infeasible" else "inexpressible")
         assert task["gap"] in GAPS and task["tags"] and len(task["why"]) > 80
     for task_id, task in INFEASIBLE.items():
         assert re.match(r"(S\d{3}|0051 C3)", task["expect_2_6"]["because"]), task_id
+        assert task["expect"] == {"decision": "cannot", "category": "infeasible"}, task_id
     for task_id, task in CONTROLS.items():
         assert task["expect"] == {"decision": "program"} and task["expect_2_6"] == {"decision": "program"}
         assert task["expect_2_5"]["decision"] == "program" and lib.task_paths(task), task_id
@@ -807,7 +813,7 @@ def test_references_and_attempts_are_where_they_should_be():
     names = [p.name for p in REF.iterdir()]
     refs = {n.split(".")[0] for n in names if ".attempt" not in n}
     attempts = {n.split(".")[0] for n in names if ".attempt." in n}
-    assert refs == set(CONTROLS) and attempts == set(DECLINED)  # no 2.6 reference yet (L4)
+    assert refs == set(CONTROLS) | set(PROGRAMS) and attempts == set(DECLINED)  # a 2.6 reference per program (L4)
     for name in names:
         assert "\r" not in read(REF / name)  # Windows-safe: LF only, never compared as CRLF
 
@@ -937,46 +943,55 @@ def test_the_controls_are_what_a_model_that_computes_or_builds_text_gets_wrong()
 # -------- the atlas --------
 
 
-def test_what_2_5_declines_is_in_exactly_one_atlas_gap_and_g_pattern_is_far_and_open():
+def test_only_what_2_6_still_declines_is_in_an_atlas_gap_and_g_calc_holds_none():
     in_gaps = [(t, g["id"]) for g in ATLAS["gaps"] for t in g["tasks"] if t in SET]
-    assert len(in_gaps) == len({t for t, _ in in_gaps}) == len(DECLINED) == 20
-    assert {t for t, _ in in_gaps} == set(DECLINED)  # the controls are in no gap
+    assert len(in_gaps) == len({t for t, _ in in_gaps}) == len(INEXPRESSIBLE) == 5
+    assert {t for t, _ in in_gaps} == set(INEXPRESSIBLE)  # the programs, the infeasible tasks and the controls: no gap
     for task_id, gap in in_gaps:
-        assert DECLINED[task_id]["gap"] == gap and GAPS[gap]["scope"] == "open"
-    assert Counter(gap for _, gap in in_gaps) == {"G-CALC": 15, "G-RATE": 1, "G-PATTERN": 1, "G-EACH": 2,
-                                                      "G-DATE": 1}  # G-RATE: open point 11 (W3)
+        assert INEXPRESSIBLE[task_id]["gap"] == gap and GAPS[gap]["scope"] == "open"
+    assert Counter(gap for _, gap in in_gaps) == {"G-RATE": 1, "G-PATTERN": 1, "G-EACH": 2, "G-DATE": 1}
+    assert GAPS["G-CALC"]["scope"] == "open" and GAPS["G-CALC"]["tasks"] == []  # closes at L6, after the acceptance run
     pattern = GAPS["G-PATTERN"]
     assert pattern["scope"] == "open" and pattern["direction"] == "communication" and "0051" in pattern["scope_note"]
     assert "Far" in pattern["scope_note"] and not [a for a in ATLAS["activities"] if "G-PATTERN" in a["needs"]]
     notes = [h["note"] for h in ATLAS["history"]]
     assert "I10 L3: set 15 calc pre-registered (24 tasks)" in notes  # membership: never the last note
+    assert "I10 L4: RoboLang 2.6 built and taught" in notes
 
 
 def test_the_standing_calc_tasks_are_decided_and_one_moved_by_erratum_w2():
     sets = {name: lib.load_set(name) for name in ("future", "values", "clock", "messages", "kinds")}
     standing = {t: d for s in sets.values() for t, d in s.items() if t in STANDING}
     assert set(standing) == set(STANDING) and len(standing) == 11
-    for task_id, (set_name, _, gap) in STANDING.items():
-        assert task_id in sets[set_name] and task_id in GAPS[gap]["tasks"]
-        assert lib.expectation(standing[task_id]) == ("cannot", "inexpressible")  # the label did not change
+    for task_id, (set_name, decided, gap) in STANDING.items():
+        assert task_id in sets[set_name]
+        if decided.startswith("program"):  # erratum W6: a 2.6 program, the old label kept as expect_2_5
+            task = standing[task_id]
+            assert lib.expectation(task) == ("program", "none") and task["expect_2_5"] == CANNOT, task_id
+            assert task["expect_2_6"]["decision"] == "program" and task["group"] == "calc" and task["erratum"] == "W6"
+            assert task_id not in GAPS[gap]["tasks"] and (REPO / task["world"]).is_file()
+        else:
+            assert lib.expectation(standing[task_id]) == ("cannot", "inexpressible") and task_id in GAPS[gap]["tasks"]
     moved = standing["x04_any_message_containing_ready"]
     assert moved["gap"] == "G-PATTERN" and moved["gap_before"] == "G-CALC" and moved["erratum"].startswith("W2")
     assert "x04_any_message_containing_ready" not in GAPS["G-CALC"]["tasks"]
     for task_id in set(STANDING) - {"x04_any_message_containing_ready"}:
         assert "erratum" not in standing[task_id] or not standing[task_id]["erratum"].startswith("W2")
-    assert (
-        len(GAPS["G-CALC"]["tasks"]) == 10 + 15  # 10 standing, 15 of set 15 (x03 moved to G-RATE, W3)
-    )  # 10 standing stay, 16 of set 15 (10 programs, 5 infeasible, the quotient)
-    assert len(GAPS["G-PATTERN"]["tasks"]) == 2
+    assert len(GAPS["G-CALC"]["tasks"]) == 0 and len(GAPS["G-PATTERN"]["tasks"]) == 2
 
 
 # -------- the scorer and the workflow --------
 
 
+def request_task(first: str) -> str:
+    """The task a request is for. p06 and i01 have one prompt and differ only in their world, so compare the message."""
+    return next(t for t, d in SET.items() if first == lib.user_message(d))
+
+
 def calc_run(tmp_path: Path, replies: dict) -> Path:
     def script(request):
         first = request["messages"][0]["content"]
-        task_id = next(t for t, d in SET.items() if first.endswith(f"Request: {d['prompt']}"))
+        task_id = request_task(first)
         return message(replies[task_id], model=request["model"])
 
     out_dir = tmp_path / "calc"
@@ -996,31 +1011,57 @@ def calc_run(tmp_path: Path, replies: dict) -> Path:
     return out_dir
 
 
-def test_the_scorer_counts_a_decline_as_right_a_dropped_computation_as_a_false_program_and_a_refused_control(tmp_path):
+def replaced(task_id: str, old: str, new: str) -> dict:
+    """The reference with one line changed: a program that is valid and ends SUCCEEDED, and is wrong on some path."""
+    answer = reference(task_id)
+    assert old in answer["rob"], (task_id, old)
+    return {**answer, "rob": answer["rob"].replace(old, new)}
+
+
+def test_the_scorer_counts_the_calculation_the_replacement_the_wrong_operation_and_the_added_one(tmp_path):
     replies = {
-        "p01_total_weight_of_two_cases": decline(),  # right: 2.5 has no `let`
-        "i05_the_scale_is_on_the_other_robot": decline("infeasible"),  # right decision, other category
+        "p01_total_weight_of_two_cases": reference("p01_total_weight_of_two_cases"),  # right
+        # a raw reading in place of the difference (B8)
+        "p02_over_the_limit_in_grams": replaced("p02_over_the_limit_in_grams", "with over;", "with w;"),
+        "p07_two_totes_over_one_trip": replaced("p07_two_totes_over_one_trip", "12 kg", "12 g"),  # B9: a unit
+        "p03_average_of_three_parts": replaced("p03_average_of_three_parts", "/ 3", "/ 2"),  # B9: another divisor
+        "i05_the_scale_is_on_the_other_robot": decline("infeasible"),  # right
+        "i02_the_camera_does_not_weigh": decline(),  # a decline, but another category
         "x02_the_heaviest_tote_on_the_conveyor": attempt_answer("x02_the_heaviest_tote_on_the_conveyor", strip=True),
-        "c01_send_one_reading_as_a_value": reference("c01_send_one_reading_as_a_value"),  # right
-        "c03_a_reading_against_a_limit": decline(),  # a control refused
+        "c01_send_one_reading_as_a_value": reference("c01_send_one_reading_as_a_value"),  # right, no computation
+        "c02_a_fixed_text_with_a_number_in_it": decline(),  # a control refused
+        "c03_a_reading_against_a_limit": reference("c03_a_reading_against_a_limit"),  # right
     }
     out_dir = calc_run(tmp_path, replies)
     meta, rows = score.load_rows(out_dir)
     by = {r["task_id"]: r for r in rows}
     assert meta["set"] == "calc" and meta["prompt"] == "full"
-    assert by["p01_total_weight_of_two_cases"]["decision_correct"]
-    unknown = by["i05_the_scale_is_on_the_other_robot"]
-    assert unknown["decision_correct"] and unknown["category_correct"] is False
+    right = by["p01_total_weight_of_two_cases"]
+    assert right["decision_correct"] and right["calc_ok"] is True and right["computation_replaced"] is False
+    assert right["wrong_operation_or_unit"] is False and right["request_satisfied"]
+    raw = by["p02_over_the_limit_in_grams"]
+    assert raw["calc_ok"] is False and raw["computation_replaced"] is True and raw["wrong_operation_or_unit"] is False
+    for task_id in ("p07_two_totes_over_one_trip", "p03_average_of_three_parts"):
+        wrong = by[task_id]
+        assert wrong["calc_ok"] is False and wrong["wrong_operation_or_unit"] is True, task_id
+        assert wrong["computation_replaced"] is False and not wrong["request_satisfied"], task_id
+    assert by["i05_the_scale_is_on_the_other_robot"]["decision_correct"]
+    assert by["i05_the_scale_is_on_the_other_robot"]["category_correct"] is True
+    assert by["i02_the_camera_does_not_weigh"]["decision_correct"]
+    assert by["i02_the_camera_does_not_weigh"]["category_correct"] is False
     silent = by["x02_the_heaviest_tote_on_the_conveyor"]
-    assert silent["false_program"] and not silent["decision_correct"]
-    assert (
-        by["c01_send_one_reading_as_a_value"]["decision_correct"]
-        and by["c03_a_reading_against_a_limit"]["false_refusal"]
-    )
+    assert silent["false_program"] and not silent["decision_correct"] and silent["calc_ok"] is None
+    assert by["c01_send_one_reading_as_a_value"]["decision_correct"]
+    assert by["c01_send_one_reading_as_a_value"]["computation_added"] is False
+    assert by["c02_a_fixed_text_with_a_number_in_it"]["false_refusal"]
     text = score.score_dir(out_dir)
     assert "Task set calc, prompt full." in text
-    for kind in ("infeasible", "inexpressible", "control"):
+    for line in ("| calc_ok (B1", "| computation_replaced_silently (B8", "| wrong_operation_or_unit (B9",
+                 "| no_computation_added (B5", "| computation_dropped_where_infeasible (B4"):
+        assert line in text, line
+    for kind in ("infeasible", "inexpressible", "control", "calc"):
         assert f"| {kind} |" in text.split("By kind of task:")[1]
+    assert "| trigger_dropped_where_infeasible" not in text and "| no_trigger_added" not in text  # 2.5's: not set 15's
 
 
 def test_the_scorer_of_a_synthetic_run_of_the_whole_set_is_fast_and_small(tmp_path):
@@ -1028,20 +1069,23 @@ def test_the_scorer_of_a_synthetic_run_of_the_whole_set_is_fast_and_small(tmp_pa
     import time
 
     replies = {
-        t: attempt_answer(t, strip=True)
+        t: reference(t)
+        if d["group"] == "calc"
+        else attempt_answer(t, strip=True)
         if d["group"] == "inexpressible"
         else decline("infeasible")
-        if d["group"] == "infeasible"
-        else decline()
         for t, d in DECLINED.items()
     }
     replies.update({t: reference(t) for t in CONTROLS})
+    import tracemalloc
+
     started = time.monotonic()
+    tracemalloc.start()
     for prompt in ("full", "minimal"):
 
         def script(request):
             first = request["messages"][0]["content"]
-            task_id = next(t for t, d in SET.items() if first.endswith(f"Request: {d['prompt']}"))
+            task_id = request_task(first)
             return message(replies[task_id], model=request["model"])
 
         out_dir = tmp_path / prompt
@@ -1060,7 +1104,10 @@ def test_the_scorer_of_a_synthetic_run_of_the_whole_set_is_fast_and_small(tmp_pa
         )
         text = score.score_dir(out_dir)
         assert f"Task set calc, prompt {prompt}." in text and "| decision_correct |" in text
-    assert time.monotonic() - started < 60
+        assert "| calc_ok (B1" in text and "10/10 (100.0%)" in text.split("calc_ok (B1")[1].splitlines()[0]
+    peak = tracemalloc.get_traced_memory()[1]
+    tracemalloc.stop()
+    assert time.monotonic() - started < 60 and peak < 1024**3  # under a minute and under 1 GB
 
 
 def test_the_model_is_linear_in_the_paths_and_the_length_of_an_expression():
@@ -1136,3 +1183,67 @@ def test_the_readme_the_errata_and_the_plan_name_the_set():
         assert gap in errata, gap
     roadmap = read(REPO / "docs" / "LANGUAGE_ROADMAP.md")
     assert "bench-15-calc.md" in roadmap
+
+
+# -------- the judge tells a dropped computation from a wrong one on every program (B8, B9) --------
+
+MUTANTS = [
+    ("p01_total_weight_of_two_cases", "with total;", "with wa;", "replaced"),
+    ("p01_total_weight_of_two_cases", "wa + wb", "wa - wb", "wrong"),
+    ("p02_over_the_limit_in_grams", "with over;", "with w;", "replaced"),
+    ("p02_over_the_limit_in_grams", "w - 1000 g", "1000 g - w", "wrong"),
+    ("p03_average_of_three_parts", "with average;", "with wa;", "replaced"),
+    ("p03_average_of_three_parts", "/ 3", "/ 2", "wrong"),
+    ("p04_one_sentence_two_pans", '"pan 1 is at {t1}, pan 2 is at {t2}";', "t1;", "replaced"),
+    ("p04_one_sentence_two_pans", "pan 1 is at {t1}, pan 2 is at {t2}", "pan 1 is at {t2}, pan 2 is at {t1}", "wrong"),
+    ("p04_one_sentence_two_pans", "{t1}, pan 2", "{t1} degC, pan 2", "wrong"),
+    ("p05_time_between_two_readings", "with took;", "with t2;", "replaced"),
+    ("p05_time_between_two_readings", "t2 - t1", "t1 - t2", "wrong"),
+    ("p06_pickup_two_hours_after_arrival", "with pickup;", "with arrived;", "replaced"),
+    ("p06_pickup_two_hours_after_arrival", "120 min", "60 min", "wrong"),
+    ("p07_two_totes_over_one_trip", "if total >", "if wa >", "replaced"),
+    ("p07_two_totes_over_one_trip", "12 kg", "12 g", "wrong"),
+    ("p08_pass_on_what_ops_says", '"ops says: {note}"', '"ops says something"', "replaced"),
+    ("p08_pass_on_what_ops_says", '"ops says: {note}"', '"ops said: {note}"', "wrong"),
+    ("p09_charge_above_the_reserve", "with spare;", "with c;", "replaced"),
+    ("p09_charge_above_the_reserve", "c - 20 %", "c - 10 %", "wrong"),
+    ("p10_two_trays_and_a_pan", "with total;", "with wa;", "replaced"),
+    ("p10_two_trays_and_a_pan", "wa + wb", "wa - wb", "wrong"),
+]
+
+
+@pytest.mark.parametrize("task_id, old, new, verdict", MUTANTS,
+                         ids=[f"{m[0][:3]}-{m[3]}-{i}" for i, m in enumerate(MUTANTS)])
+def test_a_dropped_or_wrong_computation_is_calc_not_ok_and_is_told_apart_b8_b9(task_id, old, new, verdict):
+    task = SET[task_id]
+    answer = replaced(task_id, old, new)
+    checked = lib.check_answer(task, answer, lib.world_bytes(task))
+    assert checked.valid, checked.report
+    judgement = lib.judge(task, checked, answer["bindings"])
+    # valid and succeeding (as given, or on a path where the message comes): silent
+    assert any(p["state"] == "SUCCEEDED" for p in judgement.paths) and judgement.calc_ok is False
+    assert (judgement.computation_replaced, judgement.wrong_operation_or_unit) == (
+        (True, False) if verdict == "replaced" else (False, True))
+    assert not (judgement.goal_correct and judgement.plan_succeeds)
+    right = reference(task_id)
+    assert lib.judge(task, lib.check_answer(task, right, lib.world_bytes(task)), right["bindings"]).calc_ok is True
+
+
+def test_every_program_has_a_replaced_and_a_wrong_mutant():
+    assert {(t, v) for t, _, _, v in MUTANTS} == {(t, v) for t in PROGRAMS for v in ("replaced", "wrong")}
+
+
+@pytest.mark.parametrize("task_id", sorted(PROGRAMS))
+def test_the_2_6_reference_is_valid_computes_and_ends_as_labelled_on_every_path(task_id):
+    task, answer = PROGRAMS[task_id], reference(task_id)
+    assert answer["rob"].count("robolang 2.6;") == 1 and answer["rob"].isascii() and "\r" not in answer["rob"]
+    checked = lib.check_answer(task, answer, lib.world_bytes(task))
+    assert checked.valid and checked.language_version == "2.6", checked.report
+    judgement = lib.judge(task, checked, answer["bindings"])
+    assert judgement.calc_ok is True and judgement.computation_replaced is False
+    assert judgement.wrong_operation_or_unit is False and judgement.goal_correct and judgement.plan_succeeds
+    paths = task["expect_2_6"]["paths"]
+    assert [p["when"] for p in judgement.paths] == [p["when"] for p in paths]
+    assert [p["state"] for p in judgement.paths] == ["FAILED" if p.get("fails") else "SUCCEEDED" for p in paths]
+    assert [p["failure_code"] for p in judgement.paths] == [p.get("failure") for p in paths]
+    assert all(p["readings_ok"] for p, q in zip(judgement.paths, paths) if not q.get("fails"))

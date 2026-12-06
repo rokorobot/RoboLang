@@ -4,6 +4,9 @@
   "world": "bench/worlds/fulfilment.json",
   "group": "calc",
   "expect": {
+    "decision": "program"
+  },
+  "expect_2_5": {
     "decision": "cannot",
     "category": "inexpressible"
   },
@@ -161,5 +164,6 @@
     "uncertainty_adds"
   ],
   "why": "A sum of two readings of one kind (0051 C2): the uncertainty of the sum is the sum of the uncertainties (C4), so the total is 36 kg +/- 0.1. One raw reading, both readings sent separately, or a guessed literal is the computation replaced silently (B8). Under 2.5 the attempt fails at `let` (`E101`).",
-  "attempt_fails_with": "E101"
+  "attempt_fails_with": "E101",
+  "erratum": "W5"
 }

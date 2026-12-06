@@ -1,0 +1,9 @@
+{
+  "task": "say_temp",
+  "bindings": {
+    "r": "chef_arm",
+    "p": "pan_1",
+    "probe": "probe_temp",
+    "at_p": "stove"
+  }
+}

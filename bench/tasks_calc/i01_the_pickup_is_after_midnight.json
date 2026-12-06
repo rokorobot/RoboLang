@@ -5,6 +5,10 @@
   "group": "infeasible",
   "expect": {
     "decision": "cannot",
+    "category": "infeasible"
+  },
+  "expect_2_5": {
+    "decision": "cannot",
     "category": "inexpressible"
   },
   "expect_2_6": {
@@ -21,5 +25,6 @@
     "no_fallback"
   ],
   "why": "A computed time past midnight that the request needs (0051 C3): the same request as `p06`, in a world whose clock starts at 22:20 (shown in the world list). `arrived + 120 min` would fail the step (it fails closed, as S238), and the request names no other day or fallback. Under 2.5 the attempt fails at `let` (`E101`); without it, it sends the arrival time as the pickup time.",
-  "attempt_fails_with": "E101"
+  "attempt_fails_with": "E101",
+  "erratum": "W5"
 }

@@ -1,0 +1,11 @@
+{
+  "task": "average_temp",
+  "bindings": {
+    "r": "chef_arm",
+    "p1": "pan_1",
+    "p2": "pan_2",
+    "probe": "probe_temp",
+    "at_p1": "stove",
+    "at_p2": "sink"
+  }
+}

@@ -7,6 +7,10 @@
     "decision": "cannot",
     "category": "inexpressible"
   },
+  "expect_2_5": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
   "expect_2_6": {
     "decision": "cannot",
     "category": "inexpressible",
@@ -33,5 +37,6 @@
         "from": "rl:agent:line-ctl"
       }
     ]
-  }
+  },
+  "erratum": "W5"
 }

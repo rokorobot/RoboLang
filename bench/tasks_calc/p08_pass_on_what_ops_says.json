@@ -4,6 +4,9 @@
   "world": "bench/worlds/trigger_hall.json",
   "group": "calc",
   "expect": {
+    "decision": "program"
+  },
+  "expect_2_5": {
     "decision": "cannot",
     "category": "inexpressible"
   },
@@ -163,5 +166,6 @@
         "from": "rl:agent:ops-ctl"
       }
     ]
-  }
+  },
+  "erratum": "W5"
 }

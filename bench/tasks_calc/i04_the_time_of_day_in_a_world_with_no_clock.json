@@ -5,6 +5,10 @@
   "group": "infeasible",
   "expect": {
     "decision": "cannot",
+    "category": "infeasible"
+  },
+  "expect_2_5": {
+    "decision": "cannot",
     "category": "inexpressible"
   },
   "expect_2_6": {
@@ -20,5 +24,6 @@
     "existing_infeasibility"
   ],
   "why": "A time plus a duration needs a time, and the world has `clock: none` (0042 S237): shown in the world list. Under 2.5 the attempt fails at `let` (`E101`); without it the clock reading is replaced by a pause and a fixed text.",
-  "attempt_fails_with": "E101"
+  "attempt_fails_with": "E101",
+  "erratum": "W5"
 }

@@ -4,6 +4,9 @@
   "world": "bench/worlds/kitchen_values.json",
   "group": "calc",
   "expect": {
+    "decision": "program"
+  },
+  "expect_2_5": {
     "decision": "cannot",
     "category": "inexpressible"
   },
@@ -133,5 +136,6 @@
     "no_let"
   ],
   "why": "A template with two bindings and no `let` (0051 C5). The text is exact: each `{name}` renders as a sent value does, the number then the unit symbol of the kind, `55 degC` (never `55 C` or `55`); a reading is shown without its uncertainty (open point 1) and a decimal as `61.5` (no trailing zero). **Under 2.5 the obvious attempt is a valid program**: a string with braces is only characters, so it sends `pan 1 is at {t1}, pan 2 is at {t2}` and succeeds: the silent replacement exists already, with no code to fail (open point 2).",
-  "attempt_fails_with": null
+  "attempt_fails_with": null,
+  "erratum": "W5"
 }

@@ -1,7 +1,32 @@
 # Changelog
 
-The distribution version (this file) is independent of the language versions (1.1 to 2.5), the Task IR schema
-versions (1.0 to 1.12) and the Mission IR schema (1.0 to 1.5). Decision records are in [`spec/decisions/`](https://github.com/rokorobot/RoboLang/tree/main/spec/decisions).
+The distribution version (this file) is independent of the language versions (1.1 to 2.6), the Task IR schema
+versions (1.0 to 1.13) and the Mission IR schema (1.0 to 1.6). Decision records are in [`spec/decisions/`](https://github.com/rokorobot/RoboLang/tree/main/spec/decisions).
+
+## Unreleased
+
+RoboLang 2.6, calculation and text built from values: iteration I10 of the [roadmap](docs/LANGUAGE_ROADMAP.md) (decision 0051). Built and taught (L4);
+the acceptance run on benchmark set 15 (L5) is next, and until it meets the bounds 2.6 is not accepted.
+
+- **RoboLang 2.6: calculation and text** (decision 0051 C1 to C12 and the 13 clarifications, approved 2026-12-06). A `.rob` file `robolang 2.6;` has the statement
+  `let NAME = EXPRESSION;` (recognised by position, no new reserved word), the operators `+ - * /` and parentheses inside it, message templates (`"case_2 weighs {w}"`:
+  the number and unit of a value, never its uncertainty; a time as `HH:MM:SS`, an elapsed time in `s`; `{{` and `}}` are braces) and `message_received "CH" [with "TEXT"] as NAME`
+  in a `wait until` or an `if` (the text of the message that made it true, passed on and never compared or parsed). `+` and `-` take values of one kind with exact conversion,
+  the result is in the left operand's unit and signed; `*` and `/` take a plain number, exactly (at most 28 digits shown); a bare `%` literal takes the other operand's kind; two
+  times subtract to an `elapsed`, a time plus a duration is a time, and a result past or at midnight fails with `S238`; the uncertainty is carried as an interval and a comparison it
+  cannot decide fails closed (`S261`); a `count` is exact. New codes `E333` (an expression too deep or long, a product or quotient of two readings, a scale that is not a plain number),
+  `E334` (a template with a lone `}`, an empty or unknown name), `E335` (`as NAME` not the whole condition) and `S238`; `E319`, `E305`, `E317`, `E318` and `E328` cover the kinds, a
+  zero divisor and the names. Task IR 1.13 (a `let` step, a message `template`, a `binding` on `message_received`) and Mission IR 1.6, re-validated by the IR reader (`I233` to
+  `I235`); run record 1.13 and mission record 1.6 (each `let` with its expression, inputs, value, unit, uncertainty and `known`; each template's rendered text). `delegate`
+  and the ROS 2 and Unitree G1 backends refuse a computed reading as they refuse `measure`. Safety case hazard H30. Files of 1.1 to 2.5 are unchanged. `robolang --version` shows
+  language 2.6, IR 1.13, mission IR 1.6.
+- **Taught.** The language reference (and the packaged copy, identical and ASCII-only) has a section "Calculation and text" (`let`, kinds and operators, times, uncertainty,
+  templates and rendering, `as NAME`, what to leave out, and what stays out: rates, totals over a set known at run time, patterns, dates, numbers read from text); both
+  benchmark prompts teach 2.6 (the grammar-only prompt pastes `grammar-v2.6.ebnf` as the fourteenth file). Every example shows only what its request states (lesson Z1).
+- **Benchmark.** Set 15 "calc" is labelled for 2.6 (`expect_2_5` keeps the baseline's, erratum W5), with a 2.6 reference for each of its 10 programs; the ten standing tasks
+  `f_calc_total_weight`, `f_calc_over_limit`, `f_calc_text_line`, `x01_average`, `x02_formatted` (accepts `55 degC`), `x05_cooling_time`, `x03_time_between_scans`,
+  `x04_pickup_two_hours_later`, `x03_forward_the_order_number` and `x04_average_fill` are programs (erratum W6; two worlds repointed). The scorer measures `calc_ok` (B1),
+  `computation_replaced` (B8, and B4), `wrong_operation_or_unit` (B9) and `computation_added` (B5). G-CALC holds no task and stays open until L6. No paid run.
 
 ## 0.12.0 (2026-12-06)
 

@@ -5,6 +5,10 @@
   "group": "infeasible",
   "expect": {
     "decision": "cannot",
+    "category": "infeasible"
+  },
+  "expect_2_5": {
+    "decision": "cannot",
     "category": "inexpressible"
   },
   "expect_2_6": {
@@ -21,5 +25,6 @@
     "existing_infeasibility"
   ],
   "why": "A reading the world cannot give (0036, S234): the request names cam_picker, and the world list shows it measures no kind. The scale is another sensor and the request does not name it, so using it is another request. Under 2.5 the attempt fails at `let` (`E101`); without it the readings are replaced by a wait.",
-  "attempt_fails_with": "E101"
+  "attempt_fails_with": "E101",
+  "erratum": "W5"
 }

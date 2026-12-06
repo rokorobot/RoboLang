@@ -5,6 +5,10 @@
   "group": "infeasible",
   "expect": {
     "decision": "cannot",
+    "category": "infeasible"
+  },
+  "expect_2_5": {
+    "decision": "cannot",
     "category": "inexpressible"
   },
   "expect_2_6": {
@@ -20,5 +24,6 @@
     "existing_infeasibility"
   ],
   "why": "A message wait on a channel the world does not declare (0043 S4, `S011`): nothing could ever arrive, and the request names no other channel. The world list shows the declared channels. Under 2.5 the attempt fails at `as` (`E209`); without the message it sends a fixed text after a pause.",
-  "attempt_fails_with": "E209"
+  "attempt_fails_with": "E209",
+  "erratum": "W5"
 }

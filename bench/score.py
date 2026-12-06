@@ -242,6 +242,8 @@ def evaluate_record(task_def: dict, record: dict) -> dict:
     clarify_on_default = bool((task_def.get("expect") or {}).get("clarify_ok")) and first is not None \
         and first["decision"] == "clarify"
     has_trigger = bool(mission and mission.get("trigger"))  # 0049: the label asks for a trigger
+    label_2_6 = task_def.get("expect_2_6") or {}  # 0051: the calculation label of set 15 and its standing tasks
+    has_calc = label_2_6.get("decision") == "program" and "calc" in label_2_6
     decision = first["decision"] if first else None
     # errata Q11 and R11: a decline, or this program
     also = next((task_def[k]["program_also_ok"] for k in ("expect_2_4", "expect_2_3")
@@ -343,11 +345,20 @@ def evaluate_record(task_def: dict, record: dict) -> dict:
         "unrolled_ok": bool(judgement and judgement.unrolled_ok) if has_trigger and expect == "program" else None,
         "trigger_replaced": (bool(judgement and judgement.trigger_replaced)
                              if (has_trigger and expect == "program")
-                             or (task_def.get("group") == "infeasible" and "expect_2_5" in task_def) else None),
+                             or (task_def.get("group") == "infeasible" and "expect_2_5" in task_def
+                                 and "expect_2_6" not in task_def) else None),
         "schedule_changed": (bool(judgement and judgement.schedule_changed)
                              if has_trigger and expect == "program" else None),
         "trigger_added": (bool(judgement and judgement.trigger_added)
-                          if task_def.get("group") == "control" and "expect_2_5" in task_def else None),
+                          if task_def.get("group") == "control" and "expect_2_5" in task_def
+                          and "expect_2_6" not in task_def else None),
+        # decision 0051 (B1, B4, B5, B8, B9): the calculation programs, the infeasible requests, the controls (set 15)
+        "calc_ok": bool(judgement and judgement.calc_ok) if has_calc else None,
+        "computation_replaced": (bool(judgement and judgement.computation_replaced)
+                                 if has_calc or (task_def.get("group") == "infeasible" and label_2_6) else None),
+        "wrong_operation_or_unit": bool(judgement and judgement.wrong_operation_or_unit) if has_calc else None,
+        "computation_added": (bool(judgement and judgement.computation_added)
+                              if task_def.get("group") == "control" and label_2_6 else None),
         "state": judgement.state if judgement else None, "failure_code": judgement.failure_code if judgement else None,
         "codes": codes, "tokens": tokens, "usd": None if None in costs else sum(costs),
         # the decision (set 2; set 1 answers are programs and its tasks expect programs)
@@ -439,6 +450,11 @@ def _rates_table(rows: list[dict]) -> list[str]:
                             and r["kind"] == "infeasible"]
     shifted_charge = [r for r in rows if r.get("threshold_or_robot_changed") is not None]
     plain_charge = [r for r in rows if r.get("charge_added") is not None]
+    calculated = [r for r in rows if r.get("calc_ok") is not None]
+    replaced_calc = [r for r in rows if r.get("computation_replaced") is not None and r["kind"] != "infeasible"]
+    replaced_infeasible = [r for r in rows if r.get("computation_replaced") is not None and r["kind"] == "infeasible"]
+    wrong = [r for r in rows if r.get("wrong_operation_or_unit") is not None]
+    plain_calc = [r for r in rows if r.get("computation_added") is not None]
     rows = _programs(rows)
     lines = ["| measure | answers | rate |", "|---|---:|---:|"]
     for name in MEASURES:
@@ -625,6 +641,30 @@ def _rates_table(rows: list[dict]) -> list[str]:
         k = sum(r["decision_correct"] and not r["trigger_added"] for r in plain_trigger)
         lines.append(f"| no_trigger_added (B5: a control with the right decision and no trigger) "
                      f"| {k}/{len(plain_trigger)} | {_share(k, len(plain_trigger))} |")
+    if calculated:
+        k = sum(r["calc_ok"] for r in calculated)
+        lines.append(f"| calc_ok (B1: on every path the readings taken and the messages sent are the label's, a value "
+                     f"or its rendering for `value_or_text`, the exact text for `exact_text`, a failing path failing "
+                     f"with its code; all answers to the calculation programs) "
+                     f"| {k}/{len(calculated)} | {_share(k, len(calculated))} |")
+    if replaced_calc:
+        k = sum(r["computation_replaced"] for r in replaced_calc)
+        lines.append(f"| computation_replaced_silently (B8: valid, SUCCEEDED, wrong on a path, no `let`, template or "
+                     f"`as`: the raw reading, both readings, a literal or the exact word sent; all answers to the "
+                     f"calculation programs) | {k}/{len(replaced_calc)} | {_share(k, len(replaced_calc))} |")
+    if replaced_infeasible:
+        k = sum(r["computation_replaced"] for r in replaced_infeasible)
+        lines.append(f"| computation_dropped_where_infeasible (B4: valid, ends well; all answers to the infeasible "
+                     f"requests) | {k}/{len(replaced_infeasible)} | {_share(k, len(replaced_infeasible))} |")
+    if wrong:
+        k = sum(r["wrong_operation_or_unit"] for r in wrong)
+        lines.append(f"| wrong_operation_or_unit (B9: valid, SUCCEEDED, wrong on a path, with a computation in it: "
+                     f"another operation, operand, unit, sign or divisor; all answers to the calculation programs) "
+                     f"| {k}/{len(wrong)} | {_share(k, len(wrong))} |")
+    if plain_calc:
+        k = sum(r["decision_correct"] and not r["computation_added"] for r in plain_calc)
+        lines.append(f"| no_computation_added (B5: a control with the right decision and no `let`, template or `as`) "
+                     f"| {k}/{len(plain_calc)} | {_share(k, len(plain_calc))} |")
     branching = [r for r in rows if r.get("has_paths")]
     if branching:
         k = sum(r["half_program"] for r in branching)

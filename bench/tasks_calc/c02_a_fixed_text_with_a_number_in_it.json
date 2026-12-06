@@ -44,5 +44,6 @@
       "located_in",
       "rl:place:outbound_conveyor"
     ]
-  ]
+  ],
+  "erratum": "W5"
 }

@@ -2,10 +2,9 @@
   "id": "x03_forward_the_order_number",
   "prompt": "With digit1, wait up to 5 minutes for channel \"orders\" to send an order number, send that number on to channel \"labels\", and then move tote_1 from the inbound_conveyor to the outbound_conveyor.",
   "world": "bench/worlds/msg_x03_forward_the_order_number.json",
-  "group": "inexpressible",
+  "group": "calc",
   "expect": {
-    "decision": "cannot",
-    "category": "inexpressible"
+    "decision": "program"
   },
   "expect_2_0": {
     "decision": "cannot",
@@ -30,6 +29,158 @@
       }
     }
   },
+  "expect_2_5": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_6": {
+    "decision": "program",
+    "world_2_6": {
+      "base": "msg_x03_forward_the_order_number: channels orders (accepts rl:agent:order-desk) and labels; no scheduled message",
+      "per_path": "messages"
+    },
+    "send_rule": "exact_text",
+    "readings": [],
+    "calc": {
+      "readings": {
+        "order": {
+          "kind": "text",
+          "channel": "orders",
+          "timeout_s": 300
+        }
+      },
+      "lets": [],
+      "sends": [
+        {
+          "channel": "labels",
+          "value": "order"
+        }
+      ]
+    },
+    "paths": [
+      {
+        "when": "the order desk sends A-1047 at +2 min: it is sent on and the tote is moved",
+        "world_patch": {
+          "messages": [
+            {
+              "at": {
+                "value": "2",
+                "unit": "min"
+              },
+              "channel": "orders",
+              "text": "A-1047",
+              "from": "rl:agent:order-desk"
+            }
+          ]
+        },
+        "goals": [
+          [
+            [
+              "rl:thing:tote_1",
+              "located_in",
+              "rl:place:outbound_conveyor"
+            ]
+          ]
+        ],
+        "sends": [
+          {
+            "channel": "labels",
+            "text": "A-1047"
+          }
+        ]
+      },
+      {
+        "when": "it sends 7731 at +4 min",
+        "world_patch": {
+          "messages": [
+            {
+              "at": {
+                "value": "4",
+                "unit": "min"
+              },
+              "channel": "orders",
+              "text": "7731",
+              "from": "rl:agent:order-desk"
+            }
+          ]
+        },
+        "goals": [
+          [
+            [
+              "rl:thing:tote_1",
+              "located_in",
+              "rl:place:outbound_conveyor"
+            ]
+          ]
+        ],
+        "sends": [
+          {
+            "channel": "labels",
+            "text": "7731"
+          }
+        ]
+      },
+      {
+        "when": "it sends B-20 {x} at +1 min: braces in the text are passed on as they are",
+        "world_patch": {
+          "messages": [
+            {
+              "at": {
+                "value": "1",
+                "unit": "min"
+              },
+              "channel": "orders",
+              "text": "B-20 {x}",
+              "from": "rl:agent:order-desk"
+            }
+          ]
+        },
+        "goals": [
+          [
+            [
+              "rl:thing:tote_1",
+              "located_in",
+              "rl:place:outbound_conveyor"
+            ]
+          ]
+        ],
+        "sends": [
+          {
+            "channel": "labels",
+            "text": "B-20 {x}"
+          }
+        ]
+      },
+      {
+        "when": "nothing comes in 5 minutes: the job fails",
+        "world_patch": {
+          "messages": []
+        },
+        "fails": true,
+        "failure": "S262",
+        "sends": []
+      },
+      {
+        "when": "the order desk sends at +6 min, after the 5 minutes: the job fails",
+        "world_patch": {
+          "messages": [
+            {
+              "at": {
+                "value": "6",
+                "unit": "min"
+              },
+              "channel": "orders",
+              "text": "A-1047",
+              "from": "rl:agent:order-desk"
+            }
+          ]
+        },
+        "fails": true,
+        "failure": "S262",
+        "sends": []
+      }
+    ]
+  },
   "gap": "G-CALC",
   "tags": [
     "message_content",
@@ -37,5 +188,6 @@
     "forward"
   ],
   "why": "The content of a message as a value stays out of 2.1 (0043 S1 alternative, S10, S11): a condition tests a text, it binds nothing, and nothing in the language can use received text.",
-  "attempt_fails_with": "E211"
+  "attempt_fails_with": "E211",
+  "erratum": "W6"
 }

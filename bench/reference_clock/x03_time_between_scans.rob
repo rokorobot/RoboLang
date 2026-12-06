@@ -1,0 +1,16 @@
+// bench/reference_clock/x03_time_between_scans.rob: the 2.6 reference: one program that does what the request says
+robolang 2.6;
+
+task two_scans(robot r, object a, object b, location sa, location sb, sensor camera) {
+    goal { robot_at r sb; }
+    plan {
+        move r to sa;
+        inspect r a using camera;
+        measure r elapsed as t1;
+        move r to sb;
+        inspect r b using camera;
+        measure r elapsed as t2;
+        let gap = t2 - t1;
+        communicate r to "lead" with gap;
+    }
+}

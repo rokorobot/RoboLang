@@ -4,6 +4,9 @@
   "world": "bench/worlds/trigger_hall_charge.json",
   "group": "calc",
   "expect": {
+    "decision": "program"
+  },
+  "expect_2_5": {
     "decision": "cannot",
     "category": "inexpressible"
   },
@@ -130,5 +133,6 @@
     "percent_literal"
   ],
   "why": "A computation combined with a 2.4 reading (0051 C2, 0048): `measure r charge as c; let spare = c - 20 %;`. 2.4 says arithmetic on a charge is not in the language. The kind of the literal `20 %` (charge, fill or confidence all use `%`) is open point 6. Every path is at or above the reserve; below it is open point 4.",
-  "attempt_fails_with": "E101"
+  "attempt_fails_with": "E101",
+  "erratum": "W5"
 }

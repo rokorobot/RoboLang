@@ -1,0 +1,10 @@
+// bench/reference_calc/p08_pass_on_what_ops_says.rob: the 2.6 reference: one program that does what the request says
+robolang 2.6;
+
+task pass_on(robot r, location home) {
+    goal { robot_at r home; }
+    plan {
+        wait until message_received "ops" as note timeout 10 min else { fail "nothing from ops"; }
+        communicate r to "lead" with "ops says: {note}";
+    }
+}

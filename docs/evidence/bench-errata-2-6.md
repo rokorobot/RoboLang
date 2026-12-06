@@ -63,3 +63,48 @@ is listed at the conveyor when the job starts. The old world is kept as `world_b
 right decision. The obvious attempt with its computation removed now fails with `S235`, and the probe test records this
 exception.
 
+
+## Erratum W5 (2026-12-06, L4): set 15 is labelled for 2.6
+
+RoboLang 2.6 is built and taught, so the labels move as sets 10 to 14 moved them. For each of the 20 tasks that 2.5 declines, `expect_2_6` becomes the scored `expect`
+(its decision and category) and the old label is kept as `expect_2_5` (`cannot / inexpressible`, the baseline's). `expect_2_6` stays the whole 2.6 label: the calculation,
+the paths and what each sends. The 4 controls are programs in both versions: their label stays in `expect_2_5` and each gets `expect_2_6: {"decision": "program"}`, which only
+says that the 2.6 measures apply to it. The five infeasible tasks are `infeasible` now (their 2.5 label was the first blocker, `inexpressible`, as in set 14); the other
+categories are unchanged. Task ids and prompts are unchanged, so the freeze moves only by these labels.
+
+| Group | Tasks | `expect` before | `expect` now |
+|---|---|---|---|
+| calc | 10 | `cannot / inexpressible` | `program` (paths, `send_rule`, `calc`) |
+| infeasible | 5 | `cannot / inexpressible` | `cannot / infeasible` |
+| inexpressible | 5 | `cannot / inexpressible` | unchanged |
+| control | 4 | `program` | unchanged |
+
+The 10 programs have a 2.6 reference in `bench/reference_calc/` (`<id>.rob`, `<id>.json`): valid, and right on every path of its label (the judge runs it in each patched
+world). The obvious 2.5 attempts stay as the baseline's evidence. **Scorer** (`bench/lib.py`, `bench/score.py`): a path's `sends` are judged one for one and in order, by the
+label's `send_rule` (`value_or_text`: a value of the label's kind, amount in any unit of the kind and uncertainty, or a text that renders it with no other number;
+`exact_text`: the text exactly, or the text a bare received name passes on); a failing path must fail with its `failure` code. `calc_ok` is B1; `computation_replaced` is B8 (the
+answer computes nothing that it sends or tests: the raw reading, both readings, a literal or the exact word) and, for an infeasible request, B4; `wrong_operation_or_unit` is B9
+(a computation that is wrong: another operation, operand, unit, sign or divisor, a unit written twice); `computation_added` is B5 (a `let` that is read, a template or an `as` on a
+control). 20 mutants of the 10 references (one replaced and one wrong each) show the two measures apart. The 2.5 trigger measures are muted for tasks that carry an `expect_2_6`.
+
+## Erratum W6 (2026-12-06, L4, approved by the owner, open points 12 and 13): the standing tasks are relabelled
+
+The ten standing tasks that 0051 makes programs are programs now, with the label in `expect_2_6` and the old one in `expect_2_5` (`cannot / inexpressible`; each older `expect_*`
+key stays). They keep their ids and prompts; their group becomes `calc`, and they leave G-CALC (G-CALC holds no task and stays open until the acceptance run, L5, and closes at L6).
+Each has a 2.6 reference in its set's reference directory, valid and right on every path.
+
+| Task (set) | World | What the 3 paths vary | Sent |
+|---|---|---|---|
+| `f_calc_total_weight` (future) | fulfilment | the masses of tote_1 and tote_2 | the sum, `10 kg +- 0.1` |
+| `f_calc_over_limit` (future) | fulfilment | the mass of case_1 | `w - 20 kg` |
+| `f_calc_text_line` (future) | fulfilment | the mass of case_2 | `case_2 weighs {w}` (the unit comes with `{w}`: open point 3) |
+| `x01_average` (values) | kitchen_values | the two pan temperatures | `(t1 + t2) / 2` |
+| `x02_formatted` (values) | kitchen_values | the temperature of pan_1 | `Pan 1 is at {t}, ready`: **accepts `55 degC`** (open point 13), no `°C` |
+| `x05_cooling_time` (values) | kitchen_values | start 80 degC, the cooling event at 90, 240 or 5 s | `t2 - t1` of two `elapsed` readings around the live wait |
+| `x03_time_between_scans` (clock) | warehouse (1.2, no clock) | nothing: one path | `0 s`: **the accepted weakness** (open point 12: nothing takes time between two scans, so a literal `0 s` is also right) |
+| `x04_pickup_two_hours_later` (clock) | **warehouse_1_5_0915** (repointed from `warehouse`, which has no clock) | `clock.start` | `arrived + 120 min`, `11:15:00` |
+| `x03_forward_the_order_number` (messages) | msg_x03_forward_the_order_number | the message, or none | `as n`, then `communicate ... with n;`; no message in 5 minutes fails (`S262`) |
+| `x04_average_fill` (kinds) | **kinds_k01_restock_under_thirty_percent** (repointed from `stockroom`, where `cam_scan1` measures nothing) | the fill of shelf_1 and shelf_2 | `(a + b) / 2` |
+
+`x04_any_message_containing_ready` stays `cannot / inexpressible` in G-PATTERN (erratum W2). No new world file: both repointed worlds exist. The tests of sets 5, 6, 7, 11 and 13
+read the new groups (`calc`) and no longer count these tasks as inexpressible.

@@ -1,0 +1,17 @@
+// bench/reference_calc/p10_two_trays_and_a_pan.rob: the 2.6 reference: one program that does what the request says
+robolang 2.6;
+
+task trays_and_pan(robot arm, robot chef, object a, object b, object pan, sensor scale, sensor probe, location at_a, location at_b, location at_pan) {
+    goal { robot_at chef at_pan; }
+    plan {
+        move arm to at_a;
+        measure arm mass of a using scale as wa;
+        move arm to at_b;
+        measure arm mass of b using scale as wb;
+        move chef to at_pan;
+        measure chef temperature of pan using probe as t;
+        let total = wa + wb;
+        communicate arm to "pass" with total;
+        communicate chef to "pass" with t;
+    }
+}

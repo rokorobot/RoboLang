@@ -1,0 +1,17 @@
+// bench/reference_calc/p07_two_totes_over_one_trip.rob: the 2.6 reference: one program that does what the request says
+robolang 2.6;
+
+task one_trip(robot r, object a, object b, sensor s, location l) {
+    goal { robot_at r l; }
+    plan {
+        move r to l;
+        measure r mass of a using s as wa;
+        measure r mass of b using s as wb;
+        let total = wa + wb;
+        if total > 12 kg {
+            communicate r to "lead" with "too heavy for one trip";
+        } else {
+            communicate r to "lead" with "one trip";
+        }
+    }
+}
