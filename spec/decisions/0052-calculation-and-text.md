@@ -160,3 +160,23 @@ The 13 open points in [bench-15-calc.md](../../docs/plans/bench-15-calc.md) are 
 12. Two standing tasks get worlds that can decide them.
 13. `x02_formatted` accepts `55 degC`, the ASCII spelling of °C.
 
+## Implementation readings (L4, APPROVED by the owner 2026-12-07)
+
+Built in PR #211. The owner approved:
+
+- **The record's number and the hazard's number.** This record was drafted as 0051, but another decision took that number
+  first on `main` (0051, the Isaac OS execution backend). This record is **0052**. For the same reason its hazard is
+  **H31**: H30 is the Isaac OS hazard.
+- **The build's readings:**
+  - a path sends exactly the label's messages, in order, and no others;
+  - a program counts as computing only if a `let`, an `as` binding or a template feeds what it sends or compares;
+  - the reference of `x05_cooling_time` has a 30 min timeout, which every wait needs.
+- **The other readings of the build**, listed in `spec/robolang-v2.6.md` §12.
+
+New codes:
+- `E333`: an expression that is too deep, or a product or quotient of two readings;
+- `E334`: a bad template;
+- `E335`: `as NAME` that is not the whole condition.
+
+The IR reader has the matching forms `I233`–`I235`.
+
