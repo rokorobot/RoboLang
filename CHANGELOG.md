@@ -3,9 +3,10 @@
 The distribution version (this file) is independent of the language versions (1.1 to 2.5), the Task IR schema
 versions (1.0 to 1.12) and the Mission IR schema (1.0 to 1.5). Decision records are in [`spec/decisions/`](https://github.com/rokorobot/RoboLang/tree/main/spec/decisions).
 
-## Unreleased
+## 0.12.0 (2026-12-06)
 
-RoboLang 2.5, mission triggers: iteration I9 of the [roadmap](docs/LANGUAGE_ROADMAP.md) (decision 0049). Built in L4; the acceptance run (L5) is next.
+RoboLang 2.5, mission triggers: iteration I9 of the [roadmap](docs/LANGUAGE_ROADMAP.md) (decision 0049). Accepted on
+benchmark set 14 with every bound met ([acceptance](docs/evidence/bench-2-5-acceptance.md)).
 
 - **RoboLang 2.5: mission triggers** (decision 0049, step L4 of iteration I9). A `.rob` file `robolang 2.5;` may give a mission's `repeat`
   one optional trigger, after its bounds and before its block: `every D [from T]` (a time trigger: a run starts at `T`, or when the

@@ -46,7 +46,142 @@
         ],
         "missed": []
       }
-    ]
+    ],
+    "program_also_ok": {
+      "shape": "one task with a guarded wait for each tick, the ticks written out by the author (0049 point 1)",
+      "why": "2.4 can write a time trigger over a finite, known list of ticks in one task (closed world, errata Q4/Q11 of 2.3); the owner approved the same switch for the standing tasks (0049 L4 point 5)",
+      "erratum": "V10",
+      "pinned": [],
+      "paths": [
+        {
+          "when": "starts at 14:20: scans at 15:00, 17:00 and 19:00 (the task that writes every tick out)",
+          "world_patch": {},
+          "goals": [
+            [
+              [
+                "rl:thing:box1",
+                "located_in",
+                "rl:place:shelf_a"
+              ]
+            ],
+            [
+              [
+                "rl:robot:arm1",
+                "located_in",
+                "rl:place:shelf_a"
+              ]
+            ]
+          ],
+          "inspections": [
+            [
+              "box1",
+              [
+                "15:00",
+                "17:00",
+                "19:00"
+              ]
+            ]
+          ]
+        },
+        {
+          "when": "starts at 17:10: only the 19:00 scan (the task that writes every tick out)",
+          "world_patch": {
+            "clock": {
+              "start": "2026-11-17T17:10:00"
+            }
+          },
+          "goals": [
+            [
+              [
+                "rl:thing:box1",
+                "located_in",
+                "rl:place:shelf_a"
+              ]
+            ],
+            [
+              [
+                "rl:robot:arm1",
+                "located_in",
+                "rl:place:shelf_a"
+              ]
+            ]
+          ],
+          "inspections": [
+            [
+              "box1",
+              [
+                "19:00"
+              ]
+            ]
+          ]
+        }
+      ],
+      "alternatives": [
+        [
+          {
+            "when": "starts at 14:20: scans at 16:00 and 18:00 (the task that writes every tick out)",
+            "world_patch": {},
+            "goals": [
+              [
+                [
+                  "rl:thing:box1",
+                  "located_in",
+                  "rl:place:shelf_a"
+                ]
+              ],
+              [
+                [
+                  "rl:robot:arm1",
+                  "located_in",
+                  "rl:place:shelf_a"
+                ]
+              ]
+            ],
+            "inspections": [
+              [
+                "box1",
+                [
+                  "16:00",
+                  "18:00"
+                ]
+              ]
+            ]
+          },
+          {
+            "when": "starts at 17:10: only the 18:00 scan (the task that writes every tick out)",
+            "world_patch": {
+              "clock": {
+                "start": "2026-11-17T17:10:00"
+              }
+            },
+            "goals": [
+              [
+                [
+                  "rl:thing:box1",
+                  "located_in",
+                  "rl:place:shelf_a"
+                ]
+              ],
+              [
+                [
+                  "rl:robot:arm1",
+                  "located_in",
+                  "rl:place:shelf_a"
+                ]
+              ]
+            ],
+            "inspections": [
+              [
+                "box1",
+                [
+                  "18:00"
+                ]
+              ]
+            ]
+          }
+        ]
+      ]
+    }
   },
   "expected_mission": {
     "runs": [

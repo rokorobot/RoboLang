@@ -1,0 +1,23 @@
+// bench/reference_future/f_trigger_scan_every_two_hours.unrolled.rob: the task that writes every tick out, valid in 2.4 too (0049 point 1, owner-approved point 5)
+robolang 2.5;
+
+task scan_rounds(robot r, object item, sensor cam, location st) {
+    goal { object_at item st; }
+    plan {
+        measure r time as n1;
+        if n1 <= 15:00 {
+            wait until clock_time >= 15:00 timeout 360 min else { fail "the 15:00 tick did not come"; }
+            inspect r item using cam;
+        }
+        measure r time as n2;
+        if n2 <= 17:00 {
+            wait until clock_time >= 17:00 timeout 360 min else { fail "the 17:00 tick did not come"; }
+            inspect r item using cam;
+        }
+        measure r time as n3;
+        if n3 <= 19:00 {
+            wait until clock_time >= 19:00 timeout 360 min else { fail "the 19:00 tick did not come"; }
+            inspect r item using cam;
+        }
+    }
+}

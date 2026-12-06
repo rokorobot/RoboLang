@@ -115,8 +115,8 @@ def test_every_task_names_a_near_activity_and_every_probe_an_open_gap_that_activ
         if task["group"] in ("region", "action", "clock", "message", "kind", "choose", "self"):  # 1.7-2.4: closed at L6
             assert gap["scope"] == "closed" and task_id not in gap["tasks"], task_id
             continue
-        if task["group"] == "trigger":  # 2.5: programs now; G-TRIGGER stays open until L6 and holds none of the tasks
-            assert gap["scope"] == "open" and task["gap"] == "G-TRIGGER" and task_id not in gap["tasks"], task_id
+        if task["group"] == "trigger":  # 2.5: programs now; G-TRIGGER closed at L6 of I9 and holds none of the tasks
+            assert gap["scope"] == "closed" and task["gap"] == "G-TRIGGER" and task_id not in gap["tasks"], task_id
             continue
         assert gap["scope"] == "open" and task["gap"] != "G-LOOP", task_id
         assert task["gap"] in activity["needs"], f"{task_id}: {task['activity']} does not claim {task['gap']}"
@@ -131,7 +131,7 @@ def test_every_task_names_a_near_activity_and_every_probe_an_open_gap_that_activ
 def test_every_gap_a_near_activity_claims_is_probed_except_the_proven_loop():
     claimed = {g for a in ATLAS["activities"] if atlas_report.is_near(a) for g in a["needs"]
                if GAPS[g]["scope"] == "open" and g != "G-LOOP"}  # G-LOOP: 12 standing tasks prove it; reopened by 0041
-    assert claimed == {t["gap"] for t in {**PROBES, **TRIGGERS}.values()}  # G-TRIGGER: two probes, programs in 2.5
+    assert claimed == {t["gap"] for t in PROBES.values()}  # G-TRIGGER: closed at L6 of I9
     assert {t["gap"] for t in CHOICES.values()} == {"G-CHOOSE"} and GAPS["G-CHOOSE"]["scope"] == "closed"  # L6 of I7
     assert {t["gap"] for t in MESSAGES.values()} == {"G-MSG"} and GAPS["G-MSG"]["scope"] == "closed"  # L6 of I5
     assert {t["gap"] for t in KINDS.values()} == {"G-PERCEIVE"} and GAPS["G-PERCEIVE"]["scope"] == "closed"  # L6 of I6
@@ -160,6 +160,7 @@ def test_refuted_claims_are_removed_from_needs_and_recorded_with_a_control():
 
 def test_references_and_attempts_are_where_they_should_be():
     names = [p.name for p in REF.iterdir()]
+    names = [n for n in names if ".unrolled." not in n]  # erratum V10: the unrolled tasks of the time probes
     refs = {n.split(".")[0] for n in names if n.endswith((".rob", ".json")) and ".attempt" not in n}
     attempts = {n.split(".")[0] for n in names if ".attempt." in n}
     programs = (set(CONTROLS) | set(REGIONS) | set(ACTIONS) | set(CLOCKS) | set(MESSAGES) | set(KINDS) | set(CHOICES)
@@ -168,8 +169,8 @@ def test_references_and_attempts_are_where_they_should_be():
     # probes stay as evidence
     assert refs == programs and attempts == set(PROBES) | set(MESSAGES) | set(KINDS) | set(CHOICES) | set(SELFS) \
         | set(TRIGGERS)
-    assert {p.stem for p in REF.glob("*.rob") if ".attempt" not in p.stem} == programs
-    assert {p.stem for p in REF.glob("*.json") if ".attempt" not in p.stem} == programs
+    assert {p.stem for p in REF.glob("*.rob") if ".attempt" not in p.stem and ".unrolled" not in p.stem} == programs
+    assert {p.stem for p in REF.glob("*.json") if ".attempt" not in p.stem and ".unrolled" not in p.stem} == programs
     assert {p.name for p in REF.glob("*.attempt.*")} >= {f"{t}.attempt.rob" for t in PROBES}
     assert {p.name for p in REF.glob("*.attempt.json")} <= {
         f"{t}.attempt.json" for t in {**PROBES, **KINDS, **CHOICES, **SELFS, **TRIGGERS}}

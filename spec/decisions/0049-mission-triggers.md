@@ -155,6 +155,25 @@ Open points 2–12 in [bench-14-triggers.md](../../docs/plans/bench-14-triggers.
 - a failed run follows `stop`;
 - the mission record carries each run's start time, the missed ticks and what started each run.
 
-**Open point 1 is still for the owner:** 2.4 can write a time trigger by unrolling clock waits in one task, so should
-that be accepted as a right answer?
+**Open point 1, approved by the owner 2026-11-30:** an unrolled 2.4 task (one guarded `wait until clock_time` per tick)
+is a right answer for a time trigger in the closed world, through `program_also_ok` (erratum V4).
+
+## Implementation readings (L4, APPROVED by the owner 2026-11-30)
+
+Built in PR #202. The owner approved:
+
+1. **Open point 1:** the unrolled 2.4 time trigger is a right answer (above).
+2. **Bounds B1–B9** of set 14, as proposed with the baseline.
+3. **"Every two hours on the hour"** with no hours named accepts both the next whole hour and the even hours (erratum
+   V6, `mission_alternatives`).
+4. **A message trigger with a time `until` and no message** ends `completed` when the time comes (open point 3). This
+   refines T7.
+5. **The three standing time-trigger tasks** (`f_trigger_rounds_every_hour`, `f_trigger_scan_every_two_hours`,
+   `x02_every_hour_on_the_hour`) get the same `program_also_ok` switch as `p01`–`p04` and `p08`.
+
+New codes:
+- `E332`: more than one trigger, or a trigger before a bound;
+- `S403`: a `from` that is not before the `until`.
+
+The hazard is H29.
 

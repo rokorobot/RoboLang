@@ -483,7 +483,7 @@ def test_every_inexpressible_task_is_in_exactly_one_atlas_gap_and_nothing_else_i
     for task_id, gap in in_gaps:
         assert INEXPRESSIBLE[task_id]["gap"] == gap and GAPS[gap]["scope"] in ("open", "out")
     assert Counter(gap for _, gap in in_gaps) == {"G-UNBOUNDED": 2}  # x02, x03: 2.5 programs; G-TRIGGER holds none
-    assert GAPS["G-TRIGGER"]["scope"] == "open" and GAPS["G-TRIGGER"]["direction"] == "reasoning"
+    assert GAPS["G-TRIGGER"]["scope"] == "closed" and GAPS["G-TRIGGER"]["direction"] == "reasoning"  # L6 of I9
     assert {t["gap"] for t in PROGRAMS.values()} | {t["gap"] for t in INFEASIBLE.values()} == {"G-LOOP"}
     assert "I4 L4: RoboLang 2.0 built and taught" in [h["note"] for h in ATLAS["history"]]
 

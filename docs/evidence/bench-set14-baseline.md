@@ -19,7 +19,7 @@ were no API errors.
 **Open point 1 (an unrolled time trigger in 2.4):** no model wrote one. All five time programs were declined, so the
 baseline does not depend on how point 1 is decided.
 
-## Proposed bounds (rule 6, for the owner)
+## Bounds (APPROVED by the owner 2026-11-30, rule 6)
 
 The plan's B1–B9 are kept. A perfect baseline gives no reason to move them:
 

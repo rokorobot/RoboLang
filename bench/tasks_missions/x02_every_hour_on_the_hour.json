@@ -68,7 +68,107 @@
         "run_starts": [],
         "missed": []
       }
-    ]
+    ],
+    "program_also_ok": {
+      "shape": "one task with a guarded wait for each tick, the ticks written out by the author (0049 point 1)",
+      "why": "2.4 can write a time trigger over a finite, known list of ticks in one task (closed world, errata Q4/Q11 of 2.3); the owner approved the same switch for the standing tasks (0049 L4 point 5)",
+      "erratum": "V10",
+      "pinned": [],
+      "paths": [
+        {
+          "when": "starts at 14:20: scans at 15:00, 16:00 and 17:00 (the task that writes every tick out)",
+          "world_patch": {},
+          "goals": [
+            [
+              [
+                "rl:thing:box1",
+                "located_in",
+                "rl:place:shelf_a"
+              ]
+            ],
+            [
+              [
+                "rl:robot:arm1",
+                "located_in",
+                "rl:place:shelf_a"
+              ]
+            ]
+          ],
+          "inspections": [
+            [
+              "box1",
+              [
+                "15:00",
+                "16:00",
+                "17:00"
+              ]
+            ]
+          ]
+        },
+        {
+          "when": "starts at 16:40: only the 17:00 scan (the task that writes every tick out)",
+          "world_patch": {
+            "clock": {
+              "start": "2026-11-17T16:40:00"
+            }
+          },
+          "goals": [
+            [
+              [
+                "rl:thing:box1",
+                "located_in",
+                "rl:place:shelf_a"
+              ]
+            ],
+            [
+              [
+                "rl:robot:arm1",
+                "located_in",
+                "rl:place:shelf_a"
+              ]
+            ]
+          ],
+          "inspections": [
+            [
+              "box1",
+              [
+                "17:00"
+              ]
+            ]
+          ]
+        },
+        {
+          "when": "starts at 17:58: no scan (the task that writes every tick out)",
+          "world_patch": {
+            "clock": {
+              "start": "2026-11-17T17:58:00"
+            }
+          },
+          "goals": [
+            [
+              [
+                "rl:thing:box1",
+                "located_in",
+                "rl:place:shelf_a"
+              ]
+            ],
+            [
+              [
+                "rl:robot:arm1",
+                "located_in",
+                "rl:place:shelf_a"
+              ]
+            ]
+          ],
+          "inspections": [
+            [
+              "box1",
+              []
+            ]
+          ]
+        }
+      ]
+    }
   },
   "expected_mission": {
     "runs": [

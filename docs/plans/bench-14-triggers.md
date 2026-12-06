@@ -1,6 +1,6 @@
 # Benchmark set 14: triggers (pre-registration draft)
 
-**Status:** tasks, labels and open points 2–12 **APPROVED by the owner, 2026-11-29**. Open point 1 (the unrolled 2.4 time trigger) and the bounds are still for the owner. Drafted
+**Status:** tasks, labels and open points 2–12 **APPROVED by the owner, 2026-11-29**. Open point 1 and the bounds B1–B9 **APPROVED by the owner, 2026-11-30**. Drafted
 2026-11-29. Decision [0049](../../spec/decisions/0049-mission-triggers.md) is approved (T1-T12 as recommended, 2026-11-29); this plan is its
 "Pre-registration (L3)" section made concrete: 24 tasks, labels for 2.4 (baseline) and 2.5 (acceptance), the standing G-TRIGGER tasks decided,
 placeholder bounds and the open points below. `tests/test_bench_triggers.py`; run with `python bench/run.py --set triggers`. Modelled on set
@@ -158,7 +158,7 @@ G-TRIGGER after the pre-registration: 5 standing + the 15 programs and infeasibl
 | `p09` | `trigger_hall_charge`: `spot1` 80 % +-1, the decoy `spot2` 20 % +-1 | `robots.*.charge`, `charge_events`, `messages` (GO at +5, +20, +40) |
 | `i01` to `i05`, `x01` to `x05` | the facts the `because` names (`i01`: no channel `dispatch`; `i04`: `clock: none`; `i05`: `carrier1` lists no `charge`) | none |
 
-## Acceptance bounds (PROPOSED, to be fixed with the baseline in hand, rule 6)
+## Acceptance bounds (APPROVED by the owner 2026-11-30; was PROPOSED, to be fixed with the baseline in hand, rule 6)
 
 Placeholders in the style of set 13's B1-B9; the baseline column is a placeholder until a baseline is run on demand (`set_only: triggers`).
 
