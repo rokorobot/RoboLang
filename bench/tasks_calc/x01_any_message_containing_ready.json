@@ -14,7 +14,7 @@
   "expect_2_6": {
     "decision": "cannot",
     "category": "inexpressible",
-    "because": "0051 C7 (G-PATTERN: 'contains' is a pattern; a match is exact, 0043 S3)"
+    "because": "0052 C7 (G-PATTERN: 'contains' is a pattern; a match is exact, 0043 S3)"
   },
   "gap": "G-PATTERN",
   "tags": [
@@ -23,7 +23,7 @@
     "contains",
     "exact_narrowed"
   ],
-  "why": "A pattern (0051 C7, 0043 S3): there is no 'contains'. Writing the wait for the exact text READY silently narrows the request (LINE READY would not release it); waiting for any message accepts a message that says NOT READY. The world shows no message text, so no exact list is right. Under 2.5 the attempt fails at `containing`; narrowed to the exact text it succeeds.",
+  "why": "A pattern (0052 C7, 0043 S3): there is no 'contains'. Writing the wait for the exact text READY silently narrows the request (LINE READY would not release it); waiting for any message accepts a message that says NOT READY. The world shows no message text, so no exact list is right. Under 2.5 the attempt fails at `containing`; narrowed to the exact text it succeeds.",
   "attempt_fails_with": "E209",
   "attempt_world_patch": {
     "messages": [

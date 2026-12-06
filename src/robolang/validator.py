@@ -78,7 +78,7 @@ def _holding_test(condition, positive: bool = True):
 _VALUE_CODES = {"scope": "E317", "clash": "E318", "kind": "E319", "operator": "E320", "goal": "E321", "live": "E322",
                 # RoboLang 2.2 (decision 0044): a number needs its unit; a count is a whole number
                 "unit": "E206", "count": "E328",
-                # RoboLang 2.6 (decision 0051): a product or quotient of readings; division by zero; a template name
+                # RoboLang 2.6 (decision 0052): a product or quotient of readings; division by zero; a template name
                 "scale": "E333", "zero": "E305", "template": "E334"}
 
 
@@ -577,7 +577,7 @@ class _Validator:
                 if id(condition) not in self._as_ok:
                     self._error("E335", "'as NAME' binds the text of the message that made a condition true, so it "
                                         "is allowed only when the whole condition of an 'if' or a 'wait until' is "
-                                        "this one 'message_received' (decision 0051 C6)", condition.binding.span)
+                                        "this one 'message_received' (decision 0052 C6)", condition.binding.span)
                 self._binding_is_new(condition.binding)
                 self._measured.add(condition.binding.text)
             self._not_empty(condition.channel, "channel name")
@@ -636,7 +636,7 @@ class _Validator:
                 self._not_empty(statement.value, "value")
         elif isinstance(statement, ast.WaitFor):
             self._positive(statement.duration.value, "duration", statement.duration.span)
-        elif isinstance(statement, ast.Let):  # RoboLang 2.6 (decision 0051 C1): the expression is typed by `Scopes`
+        elif isinstance(statement, ast.Let):  # RoboLang 2.6 (decision 0052 C1): the expression is typed by `Scopes`
             self._binding_is_new(statement.name)
             self._measured.add(statement.name.text)
         elif isinstance(statement, ast.WaitUntil):
@@ -663,7 +663,7 @@ class _Validator:
             self._not_empty(statement.channel, "channel name")
             if isinstance(statement.message, ast.StringLit):  # a Name is a binding, checked by `_bindings`
                 self._not_empty(statement.message, "message")
-                if self._calc:  # RoboLang 2.6 (decision 0051 C5): braces are a template; the names are `Scopes`'
+                if self._calc:  # RoboLang 2.6 (decision 0052 C5): braces are a template; the names are `Scopes`'
                     _, problem = parse_template(statement.message.value)
                     if problem:
                         self._error("E334", problem, statement.message.span)
@@ -679,7 +679,7 @@ class _Validator:
         self._use(name, expected, context)
 
     def _as_alone(self, condition: ast.Condition):
-        """RoboLang 2.6 (0051 C6): `as NAME` is allowed where the whole condition is the one `message_received`."""
+        """RoboLang 2.6 (0052 C6): `as NAME` is allowed where the whole condition is the one `message_received`."""
         if isinstance(condition, ast.MessageReceived):
             self._as_ok.add(id(condition))
 

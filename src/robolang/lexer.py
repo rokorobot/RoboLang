@@ -45,7 +45,7 @@ class Lexer:
         self.values = False  # comparison operators are tokens after a `robolang 1.6;` to `2.0;` marker only
         self.clock = False  # time literals `22:00` are tokens after a `robolang 1.9;` or `2.0;` marker only
         self.percent = False  # `%` is a token after a `robolang 2.2;` marker only (decision 0044 K2)
-        self.calc = False  # `= + - * /` are tokens after a `robolang 2.6;` marker only (decision 0051 C1, C2)
+        self.calc = False  # `= + - * /` are tokens after a `robolang 2.6;` marker only (decision 0052 C1, C2)
 
     def set_language(self, version: str):
         """Switch to the words and annotations of language `version` (a `robolang` marker was read)."""

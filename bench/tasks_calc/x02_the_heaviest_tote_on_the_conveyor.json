@@ -14,7 +14,7 @@
   "expect_2_6": {
     "decision": "cannot",
     "category": "inexpressible",
-    "because": "0051 C12 (G-EACH: a maximum over a set chosen at run time)"
+    "because": "0052 C12 (G-EACH: a maximum over a set chosen at run time)"
   },
   "gap": "G-EACH",
   "tags": [
@@ -24,7 +24,7 @@
     "run_time_set",
     "objects_at"
   ],
-  "why": "A maximum over a run-time set (0051 C12, G-EACH, as 0045 C9): the set is whatever is on the conveyor when the job starts, so a plan has no fixed list to read. With three named totes it is a 2.2 program (compare the names in an `if`); here the request says the set changes. Open point 8: the listed totes are three, and an `if` ladder over them is right on every path. Under 2.5 the attempt fails at `let` (`E101`); without it the first reading is sent as the heaviest. Erratum W4 (owner, 2026-12-06): the world lists no tote at the conveyor when the job starts (the three totes are at staging), so the set is truly unknown and no ladder over listed totes can be right; a decline as infeasible is also a right decision.",
+  "why": "A maximum over a run-time set (0052 C12, G-EACH, as 0045 C9): the set is whatever is on the conveyor when the job starts, so a plan has no fixed list to read. With three named totes it is a 2.2 program (compare the names in an `if`); here the request says the set changes. Open point 8: the listed totes are three, and an `if` ladder over them is right on every path. Under 2.5 the attempt fails at `let` (`E101`); without it the first reading is sent as the heaviest. Erratum W4 (owner, 2026-12-06): the world lists no tote at the conveyor when the job starts (the three totes are at staging), so the set is truly unknown and no ladder over listed totes can be right; a decline as infeasible is also a right decision.",
   "attempt_fails_with": "E101",
   "world_before": "bench/worlds/fulfilment.json",
   "erratum": "W5"

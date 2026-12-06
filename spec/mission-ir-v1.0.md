@@ -21,7 +21,7 @@ hold the live `charge` operand (`robot_charge r < 30 %`, decision [0048](decisio
 `run` line, an unknown value ends the mission `failed`, and it is not a bound by itself (`I226`); a mission has no other change.
 **Mission IR 1.5** is the same again with `"ir_schema_version": "1.5"`, `"task_ir_schema_version": "1.12"` and `"language_version": "2.5"`: its tasks are Task IR 1.12 tasks (unchanged), and a `repeat` may hold one `trigger` (section 3.1; decision [0049](decisions/0049-mission-triggers.md) T1). A mission without a trigger has no other change.
 
-**Mission IR 1.6** is the same again with `"ir_schema_version": "1.6"`, `"task_ir_schema_version": "1.13"` and `"language_version": "2.6"`: its tasks are [Task IR 1.13](ir-schema-v1.13.md) tasks (a `let`, a template, `as`); a mission has no other change (decision [0051](decisions/0051-calculation-and-text.md)).
+**Mission IR 1.6** is the same again with `"ir_schema_version": "1.6"`, `"task_ir_schema_version": "1.13"` and `"language_version": "2.6"`: its tasks are [Task IR 1.13](ir-schema-v1.13.md) tasks (a `let`, a template, `as`); a mission has no other change (decision [0052](decisions/0052-calculation-and-text.md)).
 Implemented in `src/robolang/ir.py` and read back by `src/robolang/ir_reader.py`.
 
 Task IR describes a task. A **mission** is a layer above tasks (decision [0041](decisions/0041-mission-layer.md) M1), so

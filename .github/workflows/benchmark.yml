@@ -41,7 +41,7 @@ name: Benchmark
 # - On demand with `set_only: triggers`: only set "triggers" (decision 0049: mission triggers; pre-registered against
 #   2.4), full and grammar-only prompts, 3 repeats each, Sonnet and Haiku, each prompt capped at $3 (`--max-usd`), for
 #   information and not gated. Never run per pull request or weekly.
-# - On demand with `set_only: calc`: only set "calc" (decision 0051: calculation and text built from values;
+# - On demand with `set_only: calc`: only set "calc" (decision 0052: calculation and text built from values;
 #   pre-registered against 2.5), full and grammar-only prompts, 3 repeats each, Sonnet and Haiku, each prompt capped at
 #   $3 (`--max-usd`), for information and not gated. Never run per pull request or weekly.
 # One string input `set_only` replaces the per-set booleans (GitHub allows at most 10 `workflow_dispatch` inputs):

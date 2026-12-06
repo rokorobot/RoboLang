@@ -42,7 +42,7 @@ INFEASIBLE = {t: d for t, d in SET.items() if d["group"] == "infeasible"}
 INEXPRESSIBLE = {t: d for t, d in SET.items() if d["group"] == "inexpressible"}
 TRIGGER = {t: d for t, d in SET.items() if d["group"] == "trigger"}  # x02: a 2.5 program (0049, erratum V8)
 CONTROLS = {t: d for t, d in SET.items() if d["group"] == "control"}
-CALC = {t: d for t, d in SET.items() if d["group"] == "calc"}  # x03: a 2.6 program (0051, erratum W6)
+CALC = {t: d for t, d in SET.items() if d["group"] == "calc"}  # x03: a 2.6 program (0052, erratum W6)
 DECLINED = {**PROGRAMS, **GOAL, **INFEASIBLE, **INEXPRESSIBLE, **TRIGGER, **CALC}  # what 2.0 declines: an attempt each
 BASE_WORLDS = {  # the 2.0 world file each msg_<id>.json is a copy of
     "c01_plain_carry": "warehouse", "c02_tell_the_ops": "warehouse", "c03_wait_for_the_worker_lane": "fulfilment",
@@ -338,7 +338,7 @@ def test_the_inexpressible_tasks_each_stay_out_for_one_reason_of_0043():
     assert set(GOAL["x05_a_message_in_the_goal"]["tags"]) == {"message_in_goal", "end_state"}  # a program by C14
     assert {t: d["gap"] for t, d in INEXPRESSIBLE.items()} == {
         "x01_make_sure_it_was_delivered": "G-DELIVERY",
-        # erratum W2 (0051 C7): "contains" is a pattern, so x04 left G-CALC for G-PATTERN
+        # erratum W2 (0052 C7): "contains" is a pattern, so x04 left G-CALC for G-PATTERN
         "x04_any_message_containing_ready": "G-PATTERN"}  # x03: a 2.6 program (W6), G-CALC holds none
     # x02 is a 2.5 program now (0049, erratum V8): its trigger left G-TRIGGER, which holds none of the tasks
     assert TRIGGER["x02_each_time_the_line_says_ready"]["gap"] == "G-TRIGGER"
@@ -816,7 +816,7 @@ def test_the_readme_and_the_plan_name_the_set():
         assert f"| {bound} |" in plan, bound
 
 
-# -------- `x03_forward_the_order_number`: a 2.6 program (0051, erratum W6) --------
+# -------- `x03_forward_the_order_number`: a 2.6 program (0052, erratum W6) --------
 
 def test_the_2_6_reference_passes_the_order_number_on_and_is_right_on_every_path():
     task = SET["x03_forward_the_order_number"]

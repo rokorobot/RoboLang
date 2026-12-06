@@ -174,7 +174,7 @@
     "divide_by_literal",
     "three_readings"
   ],
-  "why": "An average of three readings: a sum divided by a plain number (0051 C2). The uncertainty of `(a + b + c) / 3` is the sum divided by 3 (C4), 0.05 kg. A sum sent as the average, a division by 2, the first reading and the median are wrong on some path.",
+  "why": "An average of three readings: a sum divided by a plain number (0052 C2). The uncertainty of `(a + b + c) / 3` is the sum divided by 3 (C4), 0.05 kg. A sum sent as the average, a division by 2, the first reading and the median are wrong on some path.",
   "attempt_fails_with": "E101",
   "erratum": "W5"
 }

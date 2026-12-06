@@ -166,7 +166,7 @@ def execute(task: ir.Task, bindings: dict[str, str], site: Site, ops: Operations
             raise BackendFailure("S507", "this site supports exactly its declared robot")
         if any(isinstance(step, ir.Measure) for _, step in ir.walk(task.steps)):
             raise BackendFailure("S509", "measure reads values, and this backend has no value sensors")
-        if ir.computes(task):  # RoboLang 2.6 (decision 0051 C8): a `let`, a template or `as` holds computed values
+        if ir.computes(task):  # RoboLang 2.6 (decision 0052 C8): a `let`, a template or `as` holds computed values
             raise BackendFailure("S509", "a calculation or a message built from values (RoboLang 2.6) is refused: "
                                          "this backend has no value sensors, as for measure")
         if ir.reads_charge(task):

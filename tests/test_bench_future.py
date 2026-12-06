@@ -47,7 +47,7 @@ KINDS = {t: d for t, d in SET.items() if d["group"] == "kind"}  # 2.2: programs 
 CHOICES = {t: d for t, d in SET.items() if d["group"] == "choose"}  # 2.3: programs that choose at run time (0045)
 SELFS = {t: d for t, d in SET.items() if d["group"] == "self"}  # 2.4: programs that read the robot's charge (0048)
 TRIGGERS = {t: d for t, d in SET.items() if d["group"] == "trigger"}  # 2.5: missions with a trigger (0049)
-CALCS = {t: d for t, d in SET.items() if d["group"] == "calc"}  # 2.6: calculation and text built from values (0051)
+CALCS = {t: d for t, d in SET.items() if d["group"] == "calc"}  # 2.6: calculation and text built from values (0052)
 CONTROLS = {t: d for t, d in SET.items() if d["group"] == "control"}
 # R3 refutations: (activity, gap) -> the control whose reference program expresses the claim
 REFUTED = {("ACT-HOS-001", "G-PERCEIVE"): "c_fries_too_dark", ("ACT-SOL-001", "G-PERCEIVE"): "c_table_out_of_tolerance"}
@@ -550,7 +550,7 @@ def test_the_2_5_reference_has_the_trigger_and_is_right_on_every_path(task_id):
     assert replaced.trigger_replaced is True and not replaced.trigger_ok
 
 
-# -------- the three G-CALC probes: 2.6 programs (0051, erratum W6) --------
+# -------- the three G-CALC probes: 2.6 programs (0052, erratum W6) --------
 
 @pytest.mark.parametrize("task_id", sorted(CALCS))
 def test_the_2_6_reference_computes_and_is_right_on_every_path(task_id):

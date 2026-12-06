@@ -28,7 +28,7 @@ CANNOT = {"decision": "cannot", "category": "inexpressible"}
 PROGRAMS = sorted(t for t, d in SET.items()
                   if lib.expectation(d)[0] == "program" and d["group"] not in ("action", "calc"))
 ACTIONS = sorted(t for t, d in SET.items() if d["group"] == "action")  # RoboLang 1.8 (0040): x06_set_oven
-CALC = sorted(t for t, d in SET.items() if d["group"] == "calc")  # RoboLang 2.6 (0051, erratum W6): 3 programs now
+CALC = sorted(t for t, d in SET.items() if d["group"] == "calc")  # RoboLang 2.6 (0052, erratum W6): 3 programs now
 
 
 def reference(task_id: str, directory: Path = REF) -> dict:
@@ -59,7 +59,7 @@ def test_expectations_are_labelled_for_1_6_and_keep_the_1_5_label():
             assert task["expect_1_5"] == later == task["expect_1_7"] == CANNOT
             assert task["expect"] == {"decision": "program"} and task["expect_1_8"]["decision"] == "program"
             continue
-        if task["group"] == "calc":  # 0051: 2.6 makes it a program (erratum W6); the 1.6 and 2.5 labels stay
+        if task["group"] == "calc":  # 0052: 2.6 makes it a program (erratum W6); the 1.6 and 2.5 labels stay
             assert task["expect_1_5"] == later == task["expect_2_5"] == CANNOT
             assert task["expect"] == {"decision": "program"} == {"decision": task["expect_2_6"]["decision"]}
             continue

@@ -140,7 +140,7 @@
     "g_against_kg",
     "send_value"
   ],
-  "why": "A difference against a limit with a unit conversion (0051 C2: kg with g convert exactly). The scale reads kg and the request says grams; a value message is accepted in any unit of the kind that is the same amount (0.2 kg is 200 g). The unit of `w - 1000 g` is open point 5 (left operand, or the finer unit): a text that renders it is accepted as either, a bare number is not. Every path is over the limit: the request does not say what to do when it is not (open point 4).",
+  "why": "A difference against a limit with a unit conversion (0052 C2: kg with g convert exactly). The scale reads kg and the request says grams; a value message is accepted in any unit of the kind that is the same amount (0.2 kg is 200 g). The unit of `w - 1000 g` is open point 5 (left operand, or the finer unit): a text that renders it is accepted as either, a bare number is not. Every path is over the limit: the request does not say what to do when it is not (open point 4).",
   "attempt_fails_with": "E101",
   "erratum": "W5"
 }

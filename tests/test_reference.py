@@ -379,7 +379,7 @@ def test_the_prompts_say_when_a_trigger_belongs_in_a_mission_and_that_a_wait_bet
         assert "wait 60 minutes between rounds" in text, name
 
 
-def test_reference_teaches_calculation_and_text_and_what_stays_out_0051_l4():
+def test_reference_teaches_calculation_and_text_and_what_stays_out_0052_l4():
     text = reference()
     section = text[text.index("## Calculation and text"):text.index("## What symbolic simulation requires")]
     flat = " ".join(section.split())

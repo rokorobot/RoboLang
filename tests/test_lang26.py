@@ -1,5 +1,5 @@
 """
-RoboLang 2.6: calculation and text built from values (spec/robolang-v2.6.md, decision 0051 C1-C12 and the 13
+RoboLang 2.6: calculation and text built from values (spec/robolang-v2.6.md, decision 0052 C1-C12 and the 13
 clarifications of 2026-12-06).
 
 Front end, Task IR 1.13 and the reader, the simulation (spec/simulation-v1.0.md section 24), the run record 1.13, the
@@ -595,8 +595,8 @@ def test_no_dataclass_of_2_6_has_a_mutable_default_python_3_11():
 
 def test_the_safety_case_has_hazard_h30_and_its_controls_c11():
     text = (ROOT / "docs" / "safety-case-draft.md").read_text(encoding="utf-8")
-    row = text.split("| H30 |")[1].split("\n")[0]
-    assert text.count("| H30 |") == 1 and "wrong unit or sign" in row
+    row = text.split("| H31 |")[1].split("\n")[0]
+    assert text.count("| H31 |") == 1 and "wrong unit or sign" in row
     for control in ("E319", "E333", "S261", "S238", "inputs", "refuse"):
         assert control in row, control
 

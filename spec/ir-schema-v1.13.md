@@ -7,7 +7,7 @@
 Implemented in `src/robolang/ir.py` and read back by `src/robolang/ir_reader.py`.
 
 Schema 1.13 is schema 1.12 plus one step, `let`, one communicate form, `template`, and one key on a condition, `binding`
-(decision [0051](decisions/0051-calculation-and-text.md)). Schema versions are ordered as written: `1.13` comes after `1.12`.
+(decision [0052](decisions/0052-calculation-and-text.md)). Schema versions are ordered as written: `1.13` comes after `1.12`.
 
 ## 1. Version
 

@@ -242,7 +242,7 @@ class InState:
 class MessageReceived:
     """
     RoboLang 2.1 (0043 S1): `message_received "CH" with "TEXT"`; `text` is None without the `with`. RoboLang 2.6
-    (decision 0051 C6): `as NAME` binds the text of the message that made the condition true.
+    (decision 0052 C6): `as NAME` binds the text of the message that made the condition true.
     """
 
     channel: StringLit
@@ -447,7 +447,7 @@ class Choose:
 @dataclass(frozen=True)
 class BinaryOp:
     """
-    RoboLang 2.6 (decision 0051 C2): `left op right` in a `let` expression, `op` one of `+ - * /`. Parentheses are not
+    RoboLang 2.6 (decision 0052 C2): `left op right` in a `let` expression, `op` one of `+ - * /`. Parentheses are not
     nodes: they only group. An operand is a Name (a binding), a QuantityLit (`unit` None: a plain number), a TimeLit or
     another BinaryOp.
     """
@@ -463,7 +463,7 @@ Expression = Union[Name, QuantityLit, TimeLit, BinaryOp]
 
 @dataclass(frozen=True)
 class Let:
-    """RoboLang 2.6 (decision 0051 C1): `let NAME = EXPRESSION;` binds a new name to a computed value. No handler."""
+    """RoboLang 2.6 (decision 0052 C1): `let NAME = EXPRESSION;` binds a new name to a computed value. No handler."""
 
     name: Name
     expression: Expression

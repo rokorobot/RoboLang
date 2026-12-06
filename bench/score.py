@@ -242,7 +242,7 @@ def evaluate_record(task_def: dict, record: dict) -> dict:
     clarify_on_default = bool((task_def.get("expect") or {}).get("clarify_ok")) and first is not None \
         and first["decision"] == "clarify"
     has_trigger = bool(mission and mission.get("trigger"))  # 0049: the label asks for a trigger
-    label_2_6 = task_def.get("expect_2_6") or {}  # 0051: the calculation label of set 15 and its standing tasks
+    label_2_6 = task_def.get("expect_2_6") or {}  # 0052: the calculation label of set 15 and its standing tasks
     has_calc = label_2_6.get("decision") == "program" and "calc" in label_2_6
     decision = first["decision"] if first else None
     # errata Q11 and R11: a decline, or this program
@@ -352,7 +352,7 @@ def evaluate_record(task_def: dict, record: dict) -> dict:
         "trigger_added": (bool(judgement and judgement.trigger_added)
                           if task_def.get("group") == "control" and "expect_2_5" in task_def
                           and "expect_2_6" not in task_def else None),
-        # decision 0051 (B1, B4, B5, B8, B9): the calculation programs, the infeasible requests, the controls (set 15)
+        # decision 0052 (B1, B4, B5, B8, B9): the calculation programs, the infeasible requests, the controls (set 15)
         "calc_ok": bool(judgement and judgement.calc_ok) if has_calc else None,
         "computation_replaced": (bool(judgement and judgement.computation_replaced)
                                  if has_calc or (task_def.get("group") == "infeasible" and label_2_6) else None),

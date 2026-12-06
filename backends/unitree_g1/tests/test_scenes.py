@@ -261,4 +261,4 @@ def test_the_spinner_has_its_own_station_a_step_from_the_bench():
     assert math.dist(bench["pose"][:2], spin["pose"][:2]) == pytest.approx(0.13) and 0.13 <= DIRECT_M
     assert bench["marker"]["id"] != spin["marker"]["id"]
     vial = S.obj(site, "a")
-    assert vial["grasp"]["hand"] == "left" and vial["pos"][1] - bench["pose"][1] == pytest.approx(scenes.SLOT["L1"])
+    assert vial["grasp"]["hand"] == "left" and vial["pos"][1] - bench["pose"][1] == pytest.approx(scenes.SLOT["LB"])

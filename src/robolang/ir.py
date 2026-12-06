@@ -371,7 +371,7 @@ class ReadCharge:
 
 @dataclass(frozen=True)
 class BinaryOp:
-    """Schema 1.13 (RoboLang 2.6, decision 0051 C2): `left op right` in a `let`, `op` one of `+ - * /`."""
+    """Schema 1.13 (RoboLang 2.6, decision 0052 C2): `left op right` in a `let`, `op` one of `+ - * /`."""
 
     KIND: ClassVar[str] = "binary"
     op: str
@@ -385,7 +385,7 @@ Expression = Union[BindingRef, QuantityLit, TimeLit, BinaryOp]
 @dataclass(frozen=True)
 class Let:
     """
-    Schema 1.13 (RoboLang 2.6, decision 0051 C1): bind `binding` to the value of `expression`, computed exactly with
+    Schema 1.13 (RoboLang 2.6, decision 0052 C1): bind `binding` to the value of `expression`, computed exactly with
     its uncertainty. It reads nothing from the world. It has no failure handler: a time that leaves the day fails it.
     """
 
@@ -545,7 +545,7 @@ def reads_charge(task: Task) -> bool:
 
 def computes(task: Task) -> bool:
     """
-    True when the task computes or builds text (RoboLang 2.6, decision 0051 C8): a `let`, a message template, or a
+    True when the task computes or builds text (RoboLang 2.6, decision 0052 C8): a `let`, a message template, or a
     `message_received ... as`. Such a task holds values, which `delegate` and the backends refuse like `measure`.
     """
     def binds(condition) -> bool:
@@ -836,7 +836,7 @@ def _expression(node: ast.Expression) -> Expression:
 
 
 def _message(node: ast.Communicate, calc: bool) -> Communicate:
-    """A message of a 2.6 file is a template (decision 0051 C5): `{{` and `}}` are braces, `{name}` a placeholder."""
+    """A message of a 2.6 file is a template (decision 0052 C5): `{{` and `}}` are braces, `{name}` a placeholder."""
     if not calc:
         return Communicate(node.robot.text, node.channel.value, node.message.value)
     parts, _ = parse_template(node.message.value)  # a malformed template was reported by the validator

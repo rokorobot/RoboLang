@@ -35,7 +35,7 @@ PROGRAMS = {t: d for t, d in SET.items() if d["group"] == "clock"}
 INFEASIBLE = {t: d for t, d in SET.items() if d["group"] == "infeasible"}
 INEXPRESSIBLE = {t: d for t, d in SET.items() if d["group"] == "inexpressible"}
 CONTROLS = {t: d for t, d in SET.items() if d["group"] == "control"}
-CALCS = {t: d for t, d in SET.items() if d["group"] == "calc"}  # 2.6 (0051, erratum W6): x03 and x04 are programs now
+CALCS = {t: d for t, d in SET.items() if d["group"] == "calc"}  # 2.6 (0052, erratum W6): x03 and x04 are programs now
 DECLINED = {**PROGRAMS, **INFEASIBLE, **INEXPRESSIBLE, **CALCS}  # what 1.8 must decline: an attempt each, a gap each
 CLOCK_LINE = re.compile(r"^[^\n]*// @clock\n", re.M)  # an attempt marks every line that is the clock part
 WORLDS_NOT_1_5 = ("1.1", "1.2", "1.3", "1.4")
@@ -104,7 +104,7 @@ def test_labels_are_1_9_in_expect_and_1_8_in_expect_1_8():
             assert not {"why", "attempt_fails_with", "gap", "blockers", "expect_1_8"} & set(task)
             continue
         assert task["expect_1_8"] == CANNOT, task_id  # the baseline label, as pre-registered
-        if task["group"] == "calc":  # 2.6 (0051, erratum W6): a program; the 2.5 label is the baseline's
+        if task["group"] == "calc":  # 2.6 (0052, erratum W6): a program; the 2.5 label is the baseline's
             assert task["expect"] == {"decision": "program"} and task["expect_2_5"] == CANNOT, task_id
             assert task["expect_1_9"]["decision"] == "cannot" and task["expect_2_6"]["decision"] == "program"
             assert len(task["why"]) > 40 and task["attempt_fails_with"] in ("E101", "E217"), task_id
@@ -589,7 +589,7 @@ def test_the_workflow_stays_within_github_s_limit_of_10_dispatch_inputs():
     assert "set_only" in inputs and not {"set3", "set4", "future", "regions", "actions", "clock"} & set(inputs)
 
 
-# -------- the two G-CALC standing tasks: 2.6 programs (0051, erratum W6) --------
+# -------- the two G-CALC standing tasks: 2.6 programs (0052, erratum W6) --------
 
 @pytest.mark.parametrize("task_id", sorted(CALCS))
 def test_the_2_6_reference_computes_and_is_right_on_every_path(task_id):

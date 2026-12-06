@@ -63,7 +63,7 @@ SELF_REFERENCE_DIR = BENCH / "reference_self"
 # set 14: mission triggers, pre-registered on 2.4, labelled for 2.5 (0049)
 TRIGGERS_TASKS_DIR = BENCH / "tasks_triggers"
 TRIGGERS_REFERENCE_DIR = BENCH / "reference_triggers"
-# set 15: calculation and text built from values, pre-registered on 2.5, labelled for 2.6 (0051)
+# set 15: calculation and text built from values, pre-registered on 2.5, labelled for 2.6 (0052)
 CALC_TASKS_DIR = BENCH / "tasks_calc"
 CALC_REFERENCE_DIR = BENCH / "reference_calc"
 PROMPT_FILE = BENCH / "prompt.md"
@@ -526,12 +526,12 @@ class Judgement:
     bound_dropped_or_invented: bool | None = None  # 0041 (B9): a mission without a stated bound, or with another
     mission_added: bool | None = None   # 0041 (B5): a mission where the request needs none (a control)
     policy_invented: bool | None = None  # 0041 clarification 11: a policy the request did not state (recorded only)
-    calc_ok: bool | None = None         # decision 0051 (B1): every path sends what the label says; None: not asked
-    # 0051 (B8, B4): valid, SUCCEEDED, wrong on a path, no let/template/as in it (the raw reading or a literal sent)
+    calc_ok: bool | None = None         # decision 0052 (B1): every path sends what the label says; None: not asked
+    # 0052 (B8, B4): valid, SUCCEEDED, wrong on a path, no let/template/as in it (the raw reading or a literal sent)
     computation_replaced: bool | None = None
-    # 0051 (B9): valid, SUCCEEDED, wrong on a path, with a computation in it (operation, operand, unit, sign, divisor)
+    # 0052 (B9): valid, SUCCEEDED, wrong on a path, with a computation in it (operation, operand, unit, sign, divisor)
     wrong_operation_or_unit: bool | None = None
-    computation_added: bool | None = None  # 0051 (B5): a let, a template or an `as` where the request asks for none
+    computation_added: bool | None = None  # 0052 (B5): a let, a template or an `as` where the request asks for none
 
 
 def _merge(base: dict, patch: dict) -> dict:
@@ -602,7 +602,7 @@ def task_paths(task_def: dict) -> list[dict] | None:
     mission; set 11, `expect_2_2.paths` of a reading program; set 12, `expect_2_3.paths` of a choice that is no
     mission), each with the world that forces it, or None.
     """
-    calculated = task_def.get("expect_2_6") or {}  # RoboLang 2.6 (0051): the paths of a calculation (set 15)
+    calculated = task_def.get("expect_2_6") or {}  # RoboLang 2.6 (0052): the paths of a calculation (set 15)
     if calculated.get("paths"):
         return calculated["paths"]
     triggered = task_def.get("expect_2_5") or {}  # RoboLang 2.5 (0049): the paths of the unrolled task (set 14)
@@ -954,7 +954,7 @@ def _seconds_of(text: str) -> Decimal:
 
 def _value_matches(sent, want: dict) -> bool:
     """
-    0051 `send_rule: value_or_text`, a value sent: the kind, the amount in any unit of the kind and the uncertainty
+    0052 `send_rule: value_or_text`, a value sent: the kind, the amount in any unit of the kind and the uncertainty
     the interval gives, all exactly (a time is seconds since midnight, labelled `HH:MM:SS`).
     """
     if sent is None or isinstance(sent.value, str) or sent.kind != want["kind"]:
@@ -990,7 +990,7 @@ def _sent_text(message) -> str | None:
 
 def sends_match(expected: list[dict], rule: str, sent: list) -> bool:
     """
-    Decision 0051: the messages a path sends are the label's `sends`, one for one and in order, none more. `exact_text`
+    Decision 0052: the messages a path sends are the label's `sends`, one for one and in order, none more. `exact_text`
     accepts the text exactly; `value_or_text` a value of the label's amount (`_value_matches`) or a text that renders it
     (`text_forms`); a label with a `text` instead of a `value` is exact on either rule.
     """
@@ -1042,13 +1042,13 @@ def judge_paths(task_def: dict, checked: Checked, answer_bindings: dict[str, str
         # A {"channel", "value_of"} entry is a reading sent as a value: judged by value_ok, not here (0036 V13)
         texts = [m for m in path.get("messages", []) if not isinstance(m, dict)]
         messages_ok = all(any(c == channel and text in (None, m) for c, m in sent) for channel, text in texts)
-        if "sends" in path:  # 0051: exactly these messages, in this order (`send_rule`), a value or a text
+        if "sends" in path:  # 0052: exactly these messages, in this order (`send_rule`), a value or a text
             messages_ok = messages_ok and sends_match(path["sends"], (task_def.get("expect_2_6") or {}).get(
                 "send_rule", "exact_text"), [s.message for s in result.steps if s.message and s.status == "succeeded"])
         checks_ok = _path_checks(path, result, world, bindings)
         failing_path = "fail" in path or bool(path.get("fails"))
         if (task_def.get("expect_2_6") or {}).get("calc") is not None and not failing_path:
-            entry["readings_ok"] = _readings_taken(task_def["expect_2_6"], bindings, result)  # 0051 B1
+            entry["readings_ok"] = _readings_taken(task_def["expect_2_6"], bindings, result)  # 0052 B1
         if has_value_expectations(task_def) and not failing_path:
             entry["value_ok"] = _value_ok(task_def, bindings, result,
                                           path.get("expected_readings", task_def.get("expected_readings", [])),
@@ -2430,7 +2430,7 @@ def _computed_in(checked: Checked) -> bool:
 
 def judge_calc(task_def: dict, checked: Checked, bindings: dict[str, str], result, judgement: Judgement) -> None:
     """
-    Set the 2.6 calculation measures of a judgement (set 15 and the standing tasks 2.6 makes programs, decision 0051).
+    Set the 2.6 calculation measures of a judgement (set 15 and the standing tasks 2.6 makes programs, decision 0052).
     `calc_ok` (B1): on every path the label's readings were taken and the messages sent are the label's (`sends_match`),
     a failing path failing with its code. `computation_replaced` (B8): valid, ended SUCCEEDED (as given or on a path),
     wrong somewhere,

@@ -1,4 +1,4 @@
-# Decision record 0051: Calculation and text built from values (I10, G-CALC, RoboLang 2.6)
+# Decision record 0052: Calculation and text built from values (I10, G-CALC, RoboLang 2.6)
 
 **Date:** 2026-12-06
 **Status:** **APPROVED by the owner, 2026-12-06**: C1–C12 as recommended. Expressions appear only in `let` (C1),
@@ -87,7 +87,7 @@ task weigh_two(robot r, object a, object b, sensor scale) {
 | C8 | Goals, Core and backends | **Unchanged.** Goals never hold bindings. A task that computes still holds readings, so `delegate` and the ROS 2 backend refuse it as they refuse `measure` (`S509`). A task that computes only from message content or times follows the existing rules for those | — |
 | C9 | The record | Each `let` is a step in the run record, with its expression, its inputs, the value with its unit and uncertainty, and whether it is known. Each sent template is recorded with its rendered text | — |
 | C10 | Static checks | The kinds of the operands (`E319`), the names in templates (new code), division by a zero literal, and a `let` that rebinds a name (`E318`). As for any binding, a `let` that a branch makes is not visible after the branch | — |
-| C11 | Safety | Hazard **H30: a computed value with a wrong unit or sign makes a robot act on a wrong number** ("over the limit" is reversed). Controls: kinds and units are checked statically (C2); uncertainty is carried (C4); the record shows the inputs and the result (C9); goals and region limits never use computed values | — |
+| C11 | Safety | Hazard **H31: a computed value with a wrong unit or sign makes a robot act on a wrong number** ("over the limit" is reversed). Controls: kinds and units are checked statically (C2); uncertainty is carried (C4); the record shows the inputs and the result (C9); goals and region limits never use computed values | — |
 | C12 | Not in 2.6 | Products and quotients of two readings (rates, densities); minimum, maximum or sum over a run-time set (G-EACH); accumulating over a mission's runs; numbers parsed from text; patterns (G-PATTERN); dates (G-DATE) | — |
 
 ## What it makes expressible

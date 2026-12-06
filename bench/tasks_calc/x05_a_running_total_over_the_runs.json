@@ -14,7 +14,7 @@
   "expect_2_6": {
     "decision": "cannot",
     "category": "inexpressible",
-    "because": "0051 C12 (G-EACH: accumulating over a mission's runs; a binding lives in one run)"
+    "because": "0052 C12 (G-EACH: accumulating over a mission's runs; a binding lives in one run)"
   },
   "gap": "G-EACH",
   "tags": [
@@ -24,7 +24,7 @@
     "running_total",
     "across_runs"
   ],
-  "why": "Accumulating over a mission's runs (0051 C12): a name binds inside one run (E318, 0036), so the second run cannot add to the first run's weight, and the number of runs depends on the messages. Re-weighing is not the same load. Under 2.5 the attempt fails at `let` (`E101`); without it each run sends its own load.",
+  "why": "Accumulating over a mission's runs (0052 C12): a name binds inside one run (E318, 0036), so the second run cannot add to the first run's weight, and the number of runs depends on the messages. Re-weighing is not the same load. Under 2.5 the attempt fails at `let` (`E101`); without it each run sends its own load.",
   "attempt_fails_with": "E101",
   "attempt_world_patch": {
     "messages": [

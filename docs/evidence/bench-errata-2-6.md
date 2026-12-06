@@ -1,6 +1,6 @@
 # Benchmark errata for RoboLang 2.6 — 2026-12-06
 
-Decision record [0051](../../spec/decisions/0051-calculation-and-text.md), iteration I10, step L3 (pre-register set 15 "calc"; errata W1 and W2). At L3, 2.6 was **not built**
+Decision record [0052](../../spec/decisions/0052-calculation-and-text.md), iteration I10, step L3 (pre-register set 15 "calc"; errata W1 and W2). At L3, 2.6 was **not built**
 and the reference and both prompts still teach RoboLang 2.5. This file lists every benchmark input that changed, so that `docs/evidence/bench-freeze-v2.json` can be
 regenerated with a recorded reason (the previous manifest is in git history; the earlier errata are [1.5](bench-errata-1-5.md), [1.6](bench-errata-1-6.md),
 [1.7](bench-errata-1-7.md), [1.8](bench-errata-1-8.md), [1.9](bench-errata-1-9.md), [2.0](bench-errata-2-0.md), [2.1](bench-errata-2-1.md), [2.2](bench-errata-2-2.md),
@@ -8,7 +8,7 @@ regenerated with a recorded reason (the previous manifest is in git history; the
 
 ## Erratum W1 (2026-12-06, L3): set 15 "calc" added
 
-Plan and proposed bounds: [bench-15-calc.md](../plans/bench-15-calc.md) (draft for the owner; the bounds are placeholders to fix with the baseline, rule 6; 13 open points where 0051
+Plan and proposed bounds: [bench-15-calc.md](../plans/bench-15-calc.md) (draft for the owner; the bounds are placeholders to fix with the baseline, rule 6; 13 open points where 0052
 does not decide what a label needs, among them that a template is already valid 2.5 text, that three standing tasks cannot be programs in the world they use, and that C5 renders a value
 with its unit). Nothing standing was changed in its meaning by this erratum: sets 1 to 14, the prompts, the reference, the grammar, the scorer's measures, the simulator and every existing
 world are as before (the task that changes gap is erratum W2).
@@ -19,8 +19,8 @@ world are as before (the task that changes gap is erratum W2).
 | `bench/reference_calc/` | **new**: a reference (`.rob`, `.json`) for each of the 4 controls; the obvious attempt (`.attempt.rob`, `.attempt.json`; fails with `E101` at a `let` or `E209` at `as`; the lines that carry the computation are marked `// @calc`, a replaced line `// @calc => TEXT`, an impossible step `// @impossible => TEXT`) for each of the other 20; `p04`'s attempt is valid in 2.5 and sends the braces text |
 | `bench/worlds/calc_site.json` | **new** world file (1.5: `site_1_5_1540` with `region_clear` of `wet_floor` after 90 s). The plan allows at most 3 |
 | `bench/lib.py` | `CALC_TASKS_DIR`, `CALC_REFERENCE_DIR`, and `"calc"` in `SETS`. No judging rule changed |
-| `tests/test_bench_calc.py` | **new**: a model of 0051 C2 to C6 over every path |
-| `bench/atlas.json` | the 20 tasks that 2.5 declines are in a gap: G-CALC 16 (the 10 programs, the 5 infeasible and the quotient `x03`), G-PATTERN 1, G-EACH 2, G-DATE 1; the new far gap **G-PATTERN** (approved with 0051 C7); snapshot "I10 L3" in the history |
+| `tests/test_bench_calc.py` | **new**: a model of 0052 C2 to C6 over every path |
+| `bench/atlas.json` | the 20 tasks that 2.5 declines are in a gap: G-CALC 16 (the 10 programs, the 5 infeasible and the quotient `x03`), G-PATTERN 1, G-EACH 2, G-DATE 1; the new far gap **G-PATTERN** (approved with 0052 C7); snapshot "I10 L3" in the history |
 | `docs/plans/humanoid-activities.md` | regenerated from the atlas |
 | `.github/workflows/benchmark.yml` | `calc` is a value of `set_only`; new step for it (full and minimal prompts, 3 repeats, Sonnet and Haiku, `--max-usd 3` each, not gated); excluded from the per-PR and weekly runs; `calc`, `calc-minimal` in the summary loop. The workflow still has 5 `workflow_dispatch` inputs; every earlier set's run command is unchanged |
 | `tests/test_bench_choose.py`, `tests/test_bench_kinds.py`, `tests/test_bench_messages.py`, `tests/test_bench_self.py`, `tests/test_bench_triggers.py` | the check of the `set_only` description reads "triggers or calc"; `test_bench_choose.py` also counts 7 tasks in G-EACH (5 + 2 of set 15) and `test_bench_messages.py` reads the new gap of `x04_any_message_containing_ready` |
@@ -32,7 +32,7 @@ and in G-CALC, unchanged, until L4 relabels them (plan, "What this means for the
 
 ## Erratum W2 (2026-12-06, L3): one standing task leaves G-CALC
 
-0051 C7 keeps "any message that **contains** READY" out of 2.6: a match is exact (0043 S3), and `with containing "READY"` was rejected for the accidental matches S3 avoids. The owner
+0052 C7 keeps "any message that **contains** READY" out of 2.6: a match is exact (0043 S3), and `with containing "READY"` was rejected for the accidental matches S3 avoids. The owner
 approved the new far gap **G-PATTERN** (communication, open, far: no sub-activity claims it yet), so that G-CALC can close at L6. The task gets `gap`, `gap_before` G-CALC and `erratum` W2,
 and its label, id and prompt are unchanged (`cannot / inexpressible`).
 
@@ -40,7 +40,7 @@ and its label, id and prompt are unchanged (`cannot / inexpressible`).
 |---|---|---|
 | `x04_any_message_containing_ready` (messages) | G-CALC | **G-PATTERN**: a pattern in message text |
 
-Set 15 adds `x01_any_message_containing_ready` to G-PATTERN, and sends `x02_the_heaviest_tote_on_the_conveyor` and `x05_a_running_total_over_the_runs` to G-EACH (0051 C12: a sum or a
+Set 15 adds `x01_any_message_containing_ready` to G-PATTERN, and sends `x02_the_heaviest_tote_on_the_conveyor` and `x05_a_running_total_over_the_runs` to G-EACH (0052 C12: a sum or a
 maximum over a run-time set) and `x04_the_date_in_three_days` to G-DATE. Ten standing tasks stay in G-CALC: nine are programs at L4 (two after their world is repointed, plan open
 point 12) and `x02_formatted` stays out for a reason the plan records (open points 3 and 13). `tests/test_bench_messages.py` now reads the new gap of
 `x04_any_message_containing_ready`.
@@ -48,7 +48,7 @@ point 12) and `x02_formatted` stays out for a reason the plan records (open poin
 ## Erratum W3 (2026-12-06, L3, approved by the owner): a new far gap, G-RATE
 
 `x03_the_speed_in_millimetres_per_second` moves from G-CALC to **G-RATE**, which covers rates and other products or
-quotients of two readings (0051 C12, open point 11). Its old gap is kept as `gap_before`. With this move, G-CALC holds
+quotients of two readings (0052 C12, open point 11). Its old gap is kept as `gap_before`. With this move, G-CALC holds
 only what 2.6 makes a program, plus the standing tasks that L4 relabels.
 
 ## Erratum W4 (2026-12-06, L3, approved by the owner): `x02` lists no tote at the conveyor
@@ -89,7 +89,7 @@ control). 20 mutants of the 10 references (one replaced and one wrong each) show
 
 ## Erratum W6 (2026-12-06, L4, approved by the owner, open points 12 and 13): the standing tasks are relabelled
 
-The ten standing tasks that 0051 makes programs are programs now, with the label in `expect_2_6` and the old one in `expect_2_5` (`cannot / inexpressible`; each older `expect_*`
+The ten standing tasks that 0052 makes programs are programs now, with the label in `expect_2_6` and the old one in `expect_2_5` (`cannot / inexpressible`; each older `expect_*`
 key stays). They keep their ids and prompts; their group becomes `calc`, and they leave G-CALC (G-CALC holds no task and stays open until the acceptance run, L5, and closes at L6).
 Each has a 2.6 reference in its set's reference directory, valid and right on every path.
 

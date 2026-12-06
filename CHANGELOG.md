@@ -5,10 +5,10 @@ versions (1.0 to 1.13) and the Mission IR schema (1.0 to 1.6). Decision records 
 
 ## Unreleased
 
-RoboLang 2.6, calculation and text built from values: iteration I10 of the [roadmap](docs/LANGUAGE_ROADMAP.md) (decision 0051). Built and taught (L4);
+RoboLang 2.6, calculation and text built from values: iteration I10 of the [roadmap](docs/LANGUAGE_ROADMAP.md) (decision 0052). Built and taught (L4);
 the acceptance run on benchmark set 15 (L5) is next, and until it meets the bounds 2.6 is not accepted.
 
-- **RoboLang 2.6: calculation and text** (decision 0051 C1 to C12 and the 13 clarifications, approved 2026-12-06). A `.rob` file `robolang 2.6;` has the statement
+- **RoboLang 2.6: calculation and text** (decision 0052 C1 to C12 and the 13 clarifications, approved 2026-12-06). A `.rob` file `robolang 2.6;` has the statement
   `let NAME = EXPRESSION;` (recognised by position, no new reserved word), the operators `+ - * /` and parentheses inside it, message templates (`"case_2 weighs {w}"`:
   the number and unit of a value, never its uncertainty; a time as `HH:MM:SS`, an elapsed time in `s`; `{{` and `}}` are braces) and `message_received "CH" [with "TEXT"] as NAME`
   in a `wait until` or an `if` (the text of the message that made it true, passed on and never compared or parsed). `+` and `-` take values of one kind with exact conversion,
@@ -18,7 +18,7 @@ the acceptance run on benchmark set 15 (L5) is next, and until it meets the boun
   `E334` (a template with a lone `}`, an empty or unknown name), `E335` (`as NAME` not the whole condition) and `S238`; `E319`, `E305`, `E317`, `E318` and `E328` cover the kinds, a
   zero divisor and the names. Task IR 1.13 (a `let` step, a message `template`, a `binding` on `message_received`) and Mission IR 1.6, re-validated by the IR reader (`I233` to
   `I235`); run record 1.13 and mission record 1.6 (each `let` with its expression, inputs, value, unit, uncertainty and `known`; each template's rendered text). `delegate`
-  and the ROS 2 and Unitree G1 backends refuse a computed reading as they refuse `measure`. Safety case hazard H30. Files of 1.1 to 2.5 are unchanged. `robolang --version` shows
+  and the ROS 2 and Unitree G1 backends refuse a computed reading as they refuse `measure`. Safety case hazard H31. Files of 1.1 to 2.5 are unchanged. `robolang --version` shows
   language 2.6, IR 1.13, mission IR 1.6.
 - **Taught.** The language reference (and the packaged copy, identical and ASCII-only) has a section "Calculation and text" (`let`, kinds and operators, times, uncertainty,
   templates and rendering, `as NAME`, what to leave out, and what stays out: rates, totals over a set known at run time, patterns, dates, numbers read from text); both

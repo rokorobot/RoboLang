@@ -1,5 +1,5 @@
 (* RoboLang v2.6 grammar, implemented in src/robolang/parser.py.
-   RoboLang 2.5 plus calculation and text built from values (decision 0051): the statement "let NAME = EXPRESSION;", the
+   RoboLang 2.5 plus calculation and text built from values (decision 0052): the statement "let NAME = EXPRESSION;", the
    operators + - * / and parentheses inside it, a message that may be a template with {name} in it, and "as NAME" after a
    message_received. Differences from grammar-v2.5.ebnf are marked [2.6]. One new statement, no new reserved word, no new
    world field. Everything not shown here is as in grammar-v2.5.ebnf (and the grammars below it).
@@ -44,7 +44,7 @@ communicate   = "communicate" , NAME , "to" , STRING , "with" , ( STRING | NAME 
    value are the request's words; nothing else is added: no rounding, no other unit, no sign.
    [2.6] "as NAME" is the text of the message that made the condition true. It is passed on in a template or alone; it is never
    compared and never read as a number. Braces inside a received text are passed on as they are.
-   [2.6] What 2.6 cannot say (decision 0051 C12; erratum E5 of docs/evidence/bench-errata-1-8.md states why this belongs in the
+   [2.6] What 2.6 cannot say (decision 0052 C12; erratum E5 of docs/evidence/bench-errata-1-8.md states why this belongs in the
    grammar file). Decline each as inexpressible:
    - products and quotients of two readings, rates, densities, "metres per second", "millimetres per second" (G-RATE): "/" and "*"
      take a plain number, never a reading, and there are no compound units;

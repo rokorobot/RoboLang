@@ -140,7 +140,7 @@ def _reading(reading) -> dict | None:
 
 def _computation(step) -> dict | None:
     """
-    RoboLang 2.6 (decision 0051 C9): what a `let` computed. `expression` as written (with the parentheses it needs),
+    RoboLang 2.6 (decision 0052 C9): what a `let` computed. `expression` as written (with the parentheses it needs),
     `inputs` the values it read, `value`, `unit` and `uncertainty` of the result (null with `known` false when the step
     failed: a time that left the day, S238). Null for every other step.
     """

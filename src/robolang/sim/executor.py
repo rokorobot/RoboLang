@@ -77,14 +77,14 @@ class Reading:
     uncertainty: Decimal | None
     sensor: str
     t_ms: Decimal
-    # RoboLang 2.6 (decision 0051 clarification 10): the exact (value, uncertainty) of a computed value whose shown
+    # RoboLang 2.6 (decision 0052 clarification 10): the exact (value, uncertainty) of a computed value whose shown
     # `value` and `uncertainty` were cut to 28 significant digits; None when what is shown is exact
     exact: tuple[Fraction, Fraction] | None = None
 
 
 @dataclass(frozen=True)
 class Computation:
-    """RoboLang 2.6 (decision 0051 C9): what a `let` computed: its expression as written and the values it read."""
+    """RoboLang 2.6 (decision 0052 C9): what a `let` computed: its expression as written and the values it read."""
 
     expression: str
     inputs: tuple[tuple[str, Reading], ...]
@@ -388,7 +388,7 @@ def _val(reading: Reading) -> Val:
 
 
 def _let(state: _State, step: ir.Let) -> Reading:
-    """RoboLang 2.6 (decision 0051 C2 to C4, C9): the value of the expression, exact, with its uncertainty. S238."""
+    """RoboLang 2.6 (decision 0052 C2 to C4, C9): the value of the expression, exact, with its uncertainty. S238."""
     expression = ir.neutral_expression(step.expression)
     try:
         value = evaluate(expression, lambda name: _val(state.values[name]))
@@ -406,7 +406,7 @@ def _let(state: _State, step: ir.Let) -> Reading:
 
 
 def _bind_message(state: _State, condition: ir.Condition) -> None:
-    """RoboLang 2.6 (0051 C6): `message_received ... as NAME`, true now: bind the text of the first message that
+    """RoboLang 2.6 (0052 C6): `message_received ... as NAME`, true now: bind the text of the first message that
     made it true (it arrived from an allowed sender, with the text asked for, at or after the run's start)."""
     if not isinstance(condition, ir.MessageReceived) or condition.binding is None:
         return
@@ -644,7 +644,7 @@ def _execute(task: ir.Task, state: _State, bound: dict[str, str], step: ir.Step)
         reading = _clock_reading(state, step.reading, bound[step.robot])
         state.values[step.binding] = reading
         return None, None, None, reading
-    elif isinstance(step, ir.Let):  # RoboLang 2.6 (decision 0051 C1)
+    elif isinstance(step, ir.Let):  # RoboLang 2.6 (decision 0052 C1)
         return None, None, None, _let(state, step)
     elif isinstance(step, ir.ReadCharge):  # RoboLang 2.4 (decision 0048 S1, point 4): any robot of the task
         reading = _charge_reading(state, bound[step.robot])
@@ -669,7 +669,7 @@ def _execute(task: ir.Task, state: _State, bound: dict[str, str], step: ir.Step)
     else:
         if step.binding is not None:  # the typed value of an earlier `measure` (decision 0036 V8)
             return None, Message(bound[step.robot], step.channel, None, value=state.values[step.binding]), None, None
-        if step.template is not None:  # RoboLang 2.6 (decision 0051 C5): the text with each value written in
+        if step.template is not None:  # RoboLang 2.6 (decision 0052 C5): the text with each value written in
             return None, Message(bound[step.robot], step.channel, render_template(step.template, state.values)), \
                 None, None
         return None, Message(bound[step.robot], step.channel, step.message), None, None

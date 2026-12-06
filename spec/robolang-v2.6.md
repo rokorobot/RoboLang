@@ -4,7 +4,7 @@
 1.6), the refusals of `delegate` and the backends, and the IR reader complete in code. Taught in the language reference and the
 benchmark prompts at the second L4 commit; the acceptance run on benchmark set 15 is the next step (L5), and until it meets the
 bounds B1 to B9 2.6 is not accepted.
-Decision: [0051](decisions/0051-calculation-and-text.md) (C1 to C12 and the 13 clarifications, approved 2026-12-06).
+Decision: [0052](decisions/0052-calculation-and-text.md) (C1 to C12 and the 13 clarifications, approved 2026-12-06).
 Grammar: [grammar-v2.6.ebnf](grammar-v2.6.ebnf). IR: [Task IR 1.13](ir-schema-v1.13.md) and [Mission IR 1.6](mission-ir-v1.0.md).
 Simulation: [section 24](simulation-v1.0.md). Everything not stated here is exactly as in [RoboLang 2.5](robolang-v2.5.md).
 
@@ -130,13 +130,13 @@ as before (`S234`, `S231`); a time that the day cannot hold is `infeasible` (`S2
 
 ## 11. Safety (C11)
 
-**H30: a computed value with a wrong unit or sign makes a robot act on a wrong number** ("over the limit" is reversed). Controls: kinds
+**H31: a computed value with a wrong unit or sign makes a robot act on a wrong number** ("over the limit" is reversed). Controls: kinds
 and units are checked statically (C2); uncertainty is carried (C4) and an undecidable comparison fails closed; the record shows the
 inputs and the result (C9); goals and region limits never use computed values (C8). See [safety-case-draft.md](../docs/safety-case-draft.md).
 
 ## 12. Readings the decision leaves to the build
 
-0051 and its approved points decide the behaviour; these are the places where the build had to fix a detail they do not state (each is
+0052 and its approved points decide the behaviour; these are the places where the build had to fix a detail they do not state (each is
 tested in `tests/test_lang26.py`):
 
 1. **`*` by a number on the left** (`2 * w`) is allowed as well as `w * 2`; `/` takes the number only on the right.
@@ -149,7 +149,7 @@ tested in `tests/test_lang26.py`):
 8. **Unary minus** and functions are not in 2.6. A `let` of a single `%` literal has no kind (`E319`).
 9. **Exactness:** values are rationals; what is shown is cut to 28 significant digits; comparisons and later calculations use the exact value.
 10. **`known` is false** for a `let` that failed (`S238`) or did not run, and has no `value`.
-11. **`delegate` and the backends** carry one line each to refuse `let`, a template and `as` (0051 C8 says unchanged otherwise).
+11. **`delegate` and the backends** carry one line each to refuse `let`, a template and `as` (0052 C8 says unchanged otherwise).
 12. **Mission IR 1.6 and mission record 1.6** exist so that a 2.6 file with a mission has a version; their shape is that of 1.5.
 
 ## 13. Diagnostics

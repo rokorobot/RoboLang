@@ -1,5 +1,5 @@
 """
-Benchmark set 15, "calc" (bench/tasks_calc/, decision record 0051, plan docs/plans/bench-15-calc.md): calculation and
+Benchmark set 15, "calc" (bench/tasks_calc/, decision record 0052, plan docs/plans/bench-15-calc.md): calculation and
 text built from values, `let NAME = EXPRESSION;`, message templates `"... {name} ..."` and
 `message_received "CH" as NAME`, pre-registered against RoboLang 2.5 before any code (L3 of iteration I10) and
 labelled for 2.6 at L4 (errata W5 and W6). `expect` is the 2.6 label (its decision and category); `expect_2_5` keeps the
@@ -9,7 +9,7 @@ label: the calculation (`calc`: the readings, the `let`s and what is sent), `pat
 the readings, the clock, the lane, the charge or the messages) with what is sent, or the reason a request is
 infeasible or stays out.
 
-10 programs in 2.6, 5 `infeasible` in 2.6, 5 `inexpressible` that stay out (G-RATE, G-PATTERN, G-EACH, G-DATE, 0051
+10 programs in 2.6, 5 `infeasible` in 2.6, 5 `inexpressible` that stay out (G-RATE, G-PATTERN, G-EACH, G-DATE, 0052
 C12), 4 `control` requests that are programs in both versions. Each of the 20 tasks 2.5 declines has an obvious
 attempt; the lines that carry the computation are marked `// @calc` (`// @calc => TEXT` for a line that is replaced,
 `// @impossible` for the step the world cannot do). Without them the attempt is a valid 2.5 program that succeeds: the
@@ -17,7 +17,7 @@ computation replaced silently. The 10 programs and the 4 controls have a 2.6 ref
 (`test_the_references_...`), and a replaced and a wrong mutant of each tells the judge's measures apart (B8, B9). No
 network and no SDK; the model run is the `Benchmark` workflow with `set_only: calc`.
 
-The model below is a small, independent reading of 0051 C2 to C6, for the labels only (intervals, exact unit
+The model below is a small, independent reading of 0052 C2 to C6, for the labels only (intervals, exact unit
 conversion, times, templates, message text). It is not the 2.6 simulator; the judge of `bench/lib.py` runs the
 answers in it.
 """
@@ -49,7 +49,7 @@ CONTROLS = {t: d for t, d in SET.items() if d["group"] == "control"}
 DECLINED = {**PROGRAMS, **INFEASIBLE, **INEXPRESSIBLE}  # what 2.5 declines: an attempt each
 NEW_WORLDS = {"calc_site.json"}  # the plan allows at most 3
 MARK = re.compile(r"// @(calc|impossible)(?: => (.*))?$")
-# the standing tasks of G-CALC (0051 "Evidence"): task -> (set, what 2.6 makes of it, its gap after the decision)
+# the standing tasks of G-CALC (0052 "Evidence"): task -> (set, what 2.6 makes of it, its gap after the decision)
 STANDING = {
     "f_calc_total_weight": ("future", "program", "G-CALC"),
     "f_calc_over_limit": ("future", "program", "G-CALC"),
@@ -136,7 +136,7 @@ def attempt_world(task: dict) -> bytes | None:
     return json.dumps(lib._merge(base_world(task), patch)).encode("utf-8") if patch else None
 
 
-# ---- a small model of 0051 C2 to C6 (intervals, exact units, times, templates, message text) ----
+# ---- a small model of 0052 C2 to C6 (intervals, exact units, times, templates, message text) ----
 
 
 class Fail(Exception):
@@ -574,7 +574,7 @@ def test_expect_is_the_2_6_label_and_the_baseline_label_is_kept_in_expect_2_5():
             assert label["category"] == ("infeasible" if task["group"] == "infeasible" else "inexpressible")
         assert task["gap"] in GAPS and task["tags"] and len(task["why"]) > 80
     for task_id, task in INFEASIBLE.items():
-        assert re.match(r"(S\d{3}|0051 C3)", task["expect_2_6"]["because"]), task_id
+        assert re.match(r"(S\d{3}|0052 C3)", task["expect_2_6"]["because"]), task_id
         assert task["expect"] == {"decision": "cannot", "category": "infeasible"}, task_id
     for task_id, task in CONTROLS.items():
         assert task["expect"] == {"decision": "program"} and task["expect_2_6"] == {"decision": "program"}
@@ -599,7 +599,7 @@ def test_the_programs_cover_what_the_pre_registration_lists():
         for t in INFEASIBLE.values()
         if t["expect_2_6"]["because"].startswith("S")
     }
-    assert INFEASIBLE["i01_the_pickup_is_after_midnight"]["expect_2_6"]["because"].startswith("0051 C3")
+    assert INFEASIBLE["i01_the_pickup_is_after_midnight"]["expect_2_6"]["because"].startswith("0052 C3")
     assert {t: d["gap"] for t, d in INEXPRESSIBLE.items()} == {
         "x01_any_message_containing_ready": "G-PATTERN",
         "x02_the_heaviest_tote_on_the_conveyor": "G-EACH",
@@ -613,7 +613,7 @@ def test_the_programs_cover_what_the_pre_registration_lists():
 
 
 @pytest.mark.parametrize("task_id", sorted(PROGRAMS))
-def test_each_path_has_what_the_model_of_0051_c2_to_c6_sends(task_id):
+def test_each_path_has_what_the_model_of_0052_c2_to_c6_sends(task_id):
     task = PROGRAMS[task_id]
     paths = task["expect_2_6"]["paths"]
     assert len(paths) >= 3 and len({p["when"] for p in paths}) == len(paths)
@@ -781,7 +781,7 @@ def test_the_infeasible_tasks_each_have_a_fact_that_stops_them_and_no_fallback_q
         assert "If" not in text and "otherwise" not in text
 
 
-def test_the_inexpressible_tasks_each_stay_out_for_one_reason_of_0051_c12():
+def test_the_inexpressible_tasks_each_stay_out_for_one_reason_of_0052_c12():
     reasons = {t: d["expect_2_6"]["because"] for t, d in INEXPRESSIBLE.items()}
     assert (
         "C7" in reasons["x01_any_message_containing_ready"]
@@ -952,7 +952,7 @@ def test_only_what_2_6_still_declines_is_in_an_atlas_gap_and_g_calc_holds_none()
     assert Counter(gap for _, gap in in_gaps) == {"G-RATE": 1, "G-PATTERN": 1, "G-EACH": 2, "G-DATE": 1}
     assert GAPS["G-CALC"]["scope"] == "open" and GAPS["G-CALC"]["tasks"] == []  # closes at L6, after the acceptance run
     pattern = GAPS["G-PATTERN"]
-    assert pattern["scope"] == "open" and pattern["direction"] == "communication" and "0051" in pattern["scope_note"]
+    assert pattern["scope"] == "open" and pattern["direction"] == "communication" and "0052" in pattern["scope_note"]
     assert "Far" in pattern["scope_note"] and not [a for a in ATLAS["activities"] if "G-PATTERN" in a["needs"]]
     notes = [h["note"] for h in ATLAS["history"]]
     assert "I10 L3: set 15 calc pre-registered (24 tasks)" in notes  # membership: never the last note

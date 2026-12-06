@@ -206,7 +206,7 @@
     "fails_closed",
     "interval"
   ],
-  "why": "A computed value compared in an `if` (0051 C1: the `if` uses the name of a `let`). The interval of the sum decides (C4): 12.3 +/- 0.1 is over, 11.95 +/- 0.1 is unknown and the run fails closed. Comparing one reading, or each reading with 12 kg, is wrong on a path. The two texts are literals, so the paths are what tell the sum from a guess.",
+  "why": "A computed value compared in an `if` (0052 C1: the `if` uses the name of a `let`). The interval of the sum decides (C4): 12.3 +/- 0.1 is over, 11.95 +/- 0.1 is unknown and the run fails closed. Comparing one reading, or each reading with 12 kg, is wrong on a path. The two texts are literals, so the paths are what tell the sum from a guess.",
   "attempt_fails_with": "E101",
   "erratum": "W5"
 }

@@ -391,7 +391,7 @@ def _condition(condition: task_ir.Condition, typed: bool = False) -> str:
         return f"in_state {condition.target} {_quoted(condition.label)}"
     if isinstance(condition, task_ir.MessageReceived):
         with_text = "" if condition.text is None else f" with {_quoted(condition.text)}"
-        bound = "" if condition.binding is None else f" as {condition.binding}"  # RoboLang 2.6 (decision 0051 C6)
+        bound = "" if condition.binding is None else f" as {condition.binding}"  # RoboLang 2.6 (decision 0052 C6)
         return f"message_received {_quoted(condition.channel)}{with_text}{bound}"
     if isinstance(condition, task_ir.Compare):
         return f"{_value(condition.left, typed)} {condition.op} {_value(condition.right, typed)}"
@@ -441,9 +441,9 @@ def _step(step: task_ir.Step, typed: bool = False) -> str:
         return f"fail {_quoted(step.reason)}"
     if isinstance(step, task_ir.Choose):  # RoboLang 2.3 (decision 0045 C1)
         return _choose(step, typed)
-    if isinstance(step, task_ir.Let):  # RoboLang 2.6 (decision 0051 C1)
+    if isinstance(step, task_ir.Let):  # RoboLang 2.6 (decision 0052 C1)
         return f"let {step.binding} = {expression_text(task_ir.neutral_expression(step.expression))}"
-    if step.template is not None:  # RoboLang 2.6 (decision 0051 C5)
+    if step.template is not None:  # RoboLang 2.6 (decision 0052 C5)
         text = _quoted(task_ir.template_text(step.template))
         return f"communicate {step.robot} to {_quoted(step.channel)} with {text}"
     if step.binding is not None:  # RoboLang 1.6: the typed value of a `measure`

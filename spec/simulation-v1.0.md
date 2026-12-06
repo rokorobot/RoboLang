@@ -1718,7 +1718,7 @@ mission with a trigger only (a 2.5 mission without one writes what 2.4 does, apa
 
 ## 24. RoboLang 2.6: calculation and text built from values
 
-Decision [0051](decisions/0051-calculation-and-text.md); language [robolang-v2.6.md](robolang-v2.6.md). No new world field: a `let` and a
+Decision [0052](decisions/0052-calculation-and-text.md); language [robolang-v2.6.md](robolang-v2.6.md). No new world field: a `let` and a
 template read only the bindings the run already holds.
 
 ### 24.1 The step `let`

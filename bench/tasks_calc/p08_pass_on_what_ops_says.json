@@ -152,7 +152,7 @@
     "no_parse",
     "braces_in_text"
   ],
-  "why": "Forwarding the text of a message (0051 C6, C5): `message_received \"ops\" as note`, then a template. The text is only passed on, never parsed, so a message that contains braces arrives as it is (path 2). Under 2.5 `as NAME` is `E209`. The wait is the 2.1 wait (the request gives the timeout and the failure).",
+  "why": "Forwarding the text of a message (0052 C6, C5): `message_received \"ops\" as note`, then a template. The text is only passed on, never parsed, so a message that contains braces arrives as it is (path 2). Under 2.5 `as NAME` is `E209`. The wait is the 2.1 wait (the request gives the timeout and the failure).",
   "attempt_fails_with": "E209",
   "attempt_world_patch": {
     "messages": [

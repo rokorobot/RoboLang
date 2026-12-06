@@ -1,5 +1,5 @@
 """
-How a value reads inside a message (RoboLang 2.6, decision 0051 C5 and clarification 1): the number and the unit, no
+How a value reads inside a message (RoboLang 2.6, decision 0052 C5 and clarification 1): the number and the unit, no
 uncertainty; a time of day as `HH:MM:SS`; an elapsed time in seconds; a label or a message text as it is.
 """
 

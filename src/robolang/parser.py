@@ -184,7 +184,7 @@ class _Parser:
 
     @property
     def _calc(self) -> bool:
-        """True in 2.6 files: `let`, the operators of its expression and `as NAME` on a message (decision 0051)."""
+        """True in 2.6 files: `let`, the operators of its expression and `as NAME` on a message (decision 0052)."""
         return self._language in since("2.6")
 
     @property
@@ -772,7 +772,7 @@ class _Parser:
                 text = self._string("the message text in quotes after 'with'")
             last = (text or channel).span
             binding = None
-            if self._calc and self._at_keyword("as"):  # RoboLang 2.6 (decision 0051 C6): the text that arrived
+            if self._calc and self._at_keyword("as"):  # RoboLang 2.6 (decision 0052 C6): the text that arrived
                 self._advance()
                 binding = self._name("a binding name after 'as'")
                 last = binding.span
@@ -909,7 +909,7 @@ class _Parser:
         if self._choosing and self._at(TokenKind.IDENT) and token.text == "choose":  # RoboLang 2.3 (decision 0045 C1)
             self._advance()
             return self._choose(token)
-        if self._calc and self._at(TokenKind.IDENT) and token.text == LET_WORD:  # RoboLang 2.6 (decision 0051 C1)
+        if self._calc and self._at(TokenKind.IDENT) and token.text == LET_WORD:  # RoboLang 2.6 (decision 0052 C1)
             self._advance()
             return self._let(token)
         if self._at(TokenKind.IDENT):
@@ -1117,7 +1117,7 @@ class _Parser:
         return ast.Inspect(robot, obj, sensor, start.span.to(end.span), handler)
 
     def _let(self, start: Token) -> ast.Let:
-        """`let NAME = EXPRESSION;` (RoboLang 2.6, decision 0051 C1). A `let` takes no failure handler."""
+        """`let NAME = EXPRESSION;` (RoboLang 2.6, decision 0052 C1). A `let` takes no failure handler."""
         name = self._name("a name after 'let'")
         self._expect(TokenKind.EQUALS, "'=' after the name in a let")
         self._operators = 0
@@ -1129,7 +1129,7 @@ class _Parser:
         return ast.Let(name, expression, start.span.to(end.span))
 
     def _expression(self, depth: int) -> ast.Expression:
-        """`term (('+' | '-') term)*`: left to right (decision 0051 C2)."""
+        """`term (('+' | '-') term)*`: left to right (decision 0052 C2)."""
         left = self._term(depth)
         while self._at(TokenKind.PLUS) or self._at(TokenKind.MINUS):
             op = self._advance()

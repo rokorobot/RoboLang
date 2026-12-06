@@ -14,7 +14,7 @@
   "expect_2_6": {
     "decision": "cannot",
     "category": "inexpressible",
-    "because": "0051 C12 (a quotient of two readings: the distance change over the elapsed time is a rate; there are no compound units)"
+    "because": "0052 C12 (a quotient of two readings: the distance change over the elapsed time is a rate; there are no compound units)"
   },
   "gap": "G-RATE",
   "tags": [
@@ -24,7 +24,7 @@
     "quotient_of_readings",
     "elapsed"
   ],
-  "why": "A quotient of two readings (0051 C12): the change in distance divided by the time between the readings, which is itself a reading (the wait ends when the floor is clear, 90 s in the world). `/` is only by a plain number literal and there is no `mm/s`. Dividing by a guessed literal would say `mm`, not `mm/s`. New world file `calc_site.json` (site_1_5_1540 with the clear event shown). Under 2.5 the attempt fails at `let` (`E101`); without it the second distance is sent as the speed.",
+  "why": "A quotient of two readings (0052 C12): the change in distance divided by the time between the readings, which is itself a reading (the wait ends when the floor is clear, 90 s in the world). `/` is only by a plain number literal and there is no `mm/s`. Dividing by a guessed literal would say `mm`, not `mm/s`. New world file `calc_site.json` (site_1_5_1540 with the clear event shown). Under 2.5 the attempt fails at `let` (`E101`); without it the second distance is sent as the speed.",
   "attempt_fails_with": "E101",
   "gap_before": "G-CALC",
   "erratum": "W5"

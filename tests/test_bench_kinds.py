@@ -45,7 +45,7 @@ INFEASIBLE = {t: d for t, d in SET.items() if d["group"] == "infeasible"}
 INEXPRESSIBLE = {t: d for t, d in SET.items() if d["group"] == "inexpressible"}
 SELFS = {t: d for t, d in SET.items() if d["group"] == "self"}  # `x02_own_battery_first`: a 2.4 program (0048, R9)
 CONTROLS = {t: d for t, d in SET.items() if d["group"] == "control"}
-CALCS = {t: d for t, d in SET.items() if d["group"] == "calc"}  # `x04_average_fill`: a 2.6 program (0051, erratum W6)
+CALCS = {t: d for t, d in SET.items() if d["group"] == "calc"}  # `x04_average_fill`: a 2.6 program (0052, erratum W6)
 DECLINED = {**PROGRAMS, **INFEASIBLE, **INEXPRESSIBLE, **SELFS, **CALCS}  # what 2.1 declines: an attempt each
 NEW_KINDS = ("fill", "confidence", "pressure", "count")
 UNITS = {"fill": {"%"}, "confidence": {"%"}, "pressure": {"Pa", "kPa", "bar"}, "count": set()}
@@ -937,7 +937,7 @@ def test_x02_own_battery_first_is_a_2_4_program_with_a_reference_right_on_every_
     assert lost.charge_check_replaced is True and not lost.goal_correct  # the low-charge path needs the second move
 
 
-# -------- `x04_average_fill`: a 2.6 program (0051, erratum W6) --------
+# -------- `x04_average_fill`: a 2.6 program (0052, erratum W6) --------
 
 def test_the_2_6_reference_computes_and_is_right_on_every_path():
     task = SET["x04_average_fill"]

@@ -174,7 +174,7 @@
     "wait_until",
     "live_wait"
   ],
-  "why": "The time between two readings (0051 C3): two `elapsed` (or two `time`) readings subtract to an `elapsed`, sent in `s`. The wait between them varies by path, so a fixed text is wrong; the first wait of 2 minutes makes the raw second reading (`elapsed` since the start) differ from the difference by 120 s. `time - time` and `elapsed - elapsed` give the same answer.",
+  "why": "The time between two readings (0052 C3): two `elapsed` (or two `time`) readings subtract to an `elapsed`, sent in `s`. The wait between them varies by path, so a fixed text is wrong; the first wait of 2 minutes makes the raw second reading (`elapsed` since the start) differ from the difference by 120 s. `time - time` and `elapsed - elapsed` give the same answer.",
   "attempt_fails_with": "E101",
   "erratum": "W5"
 }

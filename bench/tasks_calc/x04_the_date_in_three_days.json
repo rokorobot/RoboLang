@@ -14,7 +14,7 @@
   "expect_2_6": {
     "decision": "cannot",
     "category": "inexpressible",
-    "because": "0051 C3, C12 (G-DATE: a time is a time of day on the day the task starts; there is no date)"
+    "because": "0052 C3, C12 (G-DATE: a time is a time of day on the day the task starts; there is no date)"
   },
   "gap": "G-DATE",
   "tags": [
@@ -23,7 +23,7 @@
     "days_later",
     "no_calendar"
   ],
-  "why": "A date (0051 C12, G-DATE, 0042 T4): `time + duration` stays on the same day and a clock has no calendar, so `3 days` cannot be added or sent. Under 2.5 the attempt fails at `let` (`E101`); without it it sends today's time of day as the date.",
+  "why": "A date (0052 C12, G-DATE, 0042 T4): `time + duration` stays on the same day and a clock has no calendar, so `3 days` cannot be added or sent. Under 2.5 the attempt fails at `let` (`E101`); without it it sends today's time of day as the date.",
   "attempt_fails_with": "E101",
   "erratum": "W5"
 }

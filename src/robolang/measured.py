@@ -56,9 +56,9 @@ ELAPSED = "elapsed"
 CHARGE = CHARGE_KIND  # RoboLang 2.4 (decision 0048 S1): the robot's own charge, in %; compared like fill
 
 
-TEXT = "text"  # RoboLang 2.6 (0051 C6): the text a message carried; only passed on, never read as a number
+TEXT = "text"  # RoboLang 2.6 (0052 C6): the text a message carried; only passed on, never read as a number
 UNKNOWN_KIND = "?"  # a `let` whose expression was reported: bound so that its uses do not report again
-PERCENT_KINDS = ("fill", "confidence", CHARGE)  # the kinds a `%` literal may take (decision 0051 point 6)
+PERCENT_KINDS = ("fill", "confidence", CHARGE)  # the kinds a `%` literal may take (decision 0052 point 6)
 PCT = "%"  # the kind of a `%` literal alone: it takes the kind of the operand it meets
 
 
@@ -246,7 +246,7 @@ class Scopes:
                 kind = self._type(expression, scope)
                 if kind == PCT:
                     self._report("kind", "a '%' alone has no kind: add it to or subtract it from a fill, confidence "
-                                         "or charge (decision 0051 point 6)", expression.at)
+                                         "or charge (decision 0052 point 6)", expression.at)
                     kind = None
                 self._declare(name, kind or UNKNOWN_KIND, at, retry)
                 scope[name] = kind or UNKNOWN_KIND
@@ -307,7 +307,7 @@ class Scopes:
 
     def _type(self, e, scope: dict[str, str]) -> str | None:
         """
-        The kind of a `let` expression (decision 0051 C2, points 5 and 6), or None after reporting why it has none.
+        The kind of a `let` expression (decision 0052 C2, points 5 and 6), or None after reporting why it has none.
         `+` and `-` take two values of one kind (a time and an elapsed time make a time, two times an elapsed time); a
         plain number is a count's literal; `*` and `/` take a plain number literal on one side (on the right for `/`).
         """
@@ -348,14 +348,14 @@ class Scopes:
             self._report("kind", f"cannot {verb.format(rk=rk)} "
                                  f"{lk}: '{e.op}' takes two values of one kind{hint}", e.at)
             return None
-        # `*` and `/`: a plain number literal scales a value (decision 0051 C2); anything else is G-RATE (C12)
+        # `*` and `/`: a plain number literal scales a value (decision 0052 C2); anything else is G-RATE (C12)
         if e.op == "/" and not _plain(e.right) or e.op == "*" and not (_plain(e.left) or _plain(e.right)):
             what = "the right side of '/'" if e.op == "/" else "one side of '*'"
             self._report("scale", f"{what} must be a plain number such as 2: '*' and '/' scale a value by a number, "
-                                  "they never multiply or divide two readings (decision 0051 C2, C12)", e.at)
+                                  "they never multiply or divide two readings (decision 0052 C2, C12)", e.at)
             return None
         if e.op == "/" and e.right.value == 0:
-            self._report("zero", "division by zero (decision 0051 C2)", e.right.at)
+            self._report("zero", "division by zero (decision 0052 C2)", e.right.at)
             return None
         value = e.left if _plain(e.right) else e.right
         kind = COUNT if _plain(value) else self._type(value, scope)
@@ -394,7 +394,7 @@ class Scopes:
             other = self._use(right.name, right.at, scope, "the right side of a comparison")
             if TEXT in (kind, other):
                 self._report("kind", "a message text is only passed on, in a template or as a value to send: it "
-                                     "is never compared or read as a number (decision 0051 C6)", right.at)
+                                     "is never compared or read as a number (decision 0052 C6)", right.at)
                 return
         elif right.form == "text":
             other = LABEL
@@ -409,7 +409,7 @@ class Scopes:
             return
         if kind == TEXT:
             self._report("kind", "a message text is only passed on, in a template or as a value to send: it is never "
-                                 "compared or read as a number (decision 0051 C6)", left.at)
+                                 "compared or read as a number (decision 0052 C6)", left.at)
             return
         if right.form == "quantity" and right.unit is None and kind == COUNT:
             if right.whole is False:
@@ -441,7 +441,7 @@ class Scopes:
                                      "has an uncertainty, so equality is almost never decidable", atom.at)
 
 
-# -------- calculation (RoboLang 2.6, decision 0051) --------
+# -------- calculation (RoboLang 2.6, decision 0052) --------
 
 class ERef(NamedTuple):
     """A binding in a `let` expression. `at` is whatever locates it in a diagnostic (a span, or a JSON pointer)."""
@@ -514,7 +514,7 @@ _TEMPLATE_NAME = re.compile(r"[A-Za-z][A-Za-z0-9_]*")
 
 def parse_template(text: str) -> tuple[tuple[tuple[str, str], ...], str | None]:
     """
-    A message text of a 2.6 file read as a template (decision 0051 C5, clarification 2): `{name}` is a binding, `{{` and
+    A message text of a 2.6 file read as a template (decision 0052 C5, clarification 2): `{name}` is a binding, `{{` and
     `}}` are the braces themselves. Returns (parts, problem): parts are ("text", t) and ("name", n) in order, and
     `problem` is None or why the text is not a template (a lone `}`, a `{` that does not hold a name and close).
     """
@@ -530,13 +530,13 @@ def parse_template(text: str) -> tuple[tuple[tuple[str, str], ...], str | None]:
             literal.append("}")
             i += 2
         elif ch == "}":
-            return (), "a lone '}' in a message: write '}}' for the brace itself (decision 0051 C5)"
+            return (), "a lone '}' in a message: write '}}' for the brace itself (decision 0052 C5)"
         elif ch == "{":
             end = text.find("}", i)
             name = text[i + 1:end] if end > 0 else ""
             if not _TEMPLATE_NAME.fullmatch(name):
                 return (), ("a '{' in a message must hold the name of a binding and close, as '{total}'; write '{{' "
-                           "for the brace itself (decision 0051 C5)")
+                           "for the brace itself (decision 0052 C5)")
             if literal:
                 parts.append(("text", "".join(literal)))
                 literal = []
@@ -639,6 +639,6 @@ def evaluate(e, lookup: Callable[[str], Val]) -> Val:
 
 
 def shown(value: Fraction) -> Decimal:
-    """A computed number as a decimal of at most MAX_DIGITS significant digits (decision 0051 clarification 10)."""
+    """A computed number as a decimal of at most MAX_DIGITS significant digits (decision 0052 clarification 10)."""
     with localcontext(Context(prec=MAX_DIGITS)):
         return Decimal(value.numerator) / Decimal(value.denominator)

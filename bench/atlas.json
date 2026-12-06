@@ -43,7 +43,7 @@
       "name": "Arithmetic, counting and text built from values",
       "direction": "reasoning",
       "scope": "open",
-      "scope_note": "0036 V1 excluded it from 1.6. A count of items read by a sensor left this gap in RoboLang 2.2 (I6 L4, 2026-11-18, decision 0044). Decision 0051 (approved 2026-12-06) adds `let NAME = EXPRESSION;`, message templates and `message_received ... as NAME` (RoboLang 2.6, built and taught at I10 L4, 2026-12-06): the 10 calc programs, the 3 probes and 7 standing tasks are programs, the 5 infeasible tasks of set 15 are `infeasible` (errata W5, W6) (`x02_formatted` accepts `55 degC`, open point 13). The gap holds no task now. It stays open until the acceptance run on set 15 (L5) and closes at L6 if every bound is met. What stays out went to its own far gap: G-RATE (the quotient of two readings), G-PATTERN, G-EACH and G-DATE (0051 C12)",
+      "scope_note": "0036 V1 excluded it from 1.6. A count of items read by a sensor left this gap in RoboLang 2.2 (I6 L4, 2026-11-18, decision 0044). Decision 0052 (approved 2026-12-06) adds `let NAME = EXPRESSION;`, message templates and `message_received ... as NAME` (RoboLang 2.6, built and taught at I10 L4, 2026-12-06): the 10 calc programs, the 3 probes and 7 standing tasks are programs, the 5 infeasible tasks of set 15 are `infeasible` (errata W5, W6) (`x02_formatted` accepts `55 degC`, open point 13). The gap holds no task now. It stays open until the acceptance run on set 15 (L5) and closes at L6 if every bound is met. What stays out went to its own far gap: G-RATE (the quotient of two readings), G-PATTERN, G-EACH and G-DATE (0052 C12)",
       "tasks": []
     },
     {
@@ -102,7 +102,7 @@
       "name": "Acting on each member of a set chosen at run time, by a reading of each or by a count",
       "direction": "reasoning",
       "scope": "open",
-      "scope_note": "Far (decision 0045, I7 L3, 2026-11-18): RoboLang 2.3 chooses one entity from a finite set by world facts and an order; it never reads each candidate (C3, C9) and never repeats an action as many times as a reading or a count says. A decline is the right answer; G-EACH builds on missions that choose afresh (C10) and `where` on readings. Set 15 (I10 L3) adds `x02_the_heaviest_tote_on_the_conveyor` (a maximum over a run-time set) and `x05_a_running_total_over_the_runs` (accumulating over a mission's runs): 0051 C12 keeps both out",
+      "scope_note": "Far (decision 0045, I7 L3, 2026-11-18): RoboLang 2.3 chooses one entity from a finite set by world facts and an order; it never reads each candidate (C3, C9) and never repeats an action as many times as a reading or a count says. A decline is the right answer; G-EACH builds on missions that choose afresh (C10) and `where` on readings. Set 15 (I10 L3) adds `x02_the_heaviest_tote_on_the_conveyor` (a maximum over a run-time set) and `x05_a_running_total_over_the_runs` (accumulating over a mission's runs): 0052 C12 keeps both out",
       "tasks": [
         "x03_any_hot_pan",
         "x03_carry_as_many_as_counted",
@@ -237,7 +237,7 @@
       "name": "Dates and times on another day: tomorrow, a weekday, a calendar date",
       "direction": "reasoning",
       "scope": "open",
-      "scope_note": "From G-CLOCK by 0042 K11 (owner, 2026-11-17): 1.9 reads the time of day on the day the task starts only (T4); far until a sub-activity needs it. Near since R3b (2026-11-24): RET-001 and CLN-001 (deployment, now) run on every day or past midnight, as do SEC-001 and AGR-001; probes `f_date_corridor_after_midnight` and `f_date_scan_tomorrow_at_0600` (docs/evidence/rsi-r3b-new-gaps.md). Set 14 (I9 L3) adds `x01_every_morning_at_six`; `x01_every_night_round` and `u18_every_morning` moved here from G-TRIGGER (erratum V2). Set 15 (I10 L3) adds `x04_the_date_in_three_days`: a time is a time of day on the day the task starts (0051 C3, C12)",
+      "scope_note": "From G-CLOCK by 0042 K11 (owner, 2026-11-17): 1.9 reads the time of day on the day the task starts only (T4); far until a sub-activity needs it. Near since R3b (2026-11-24): RET-001 and CLN-001 (deployment, now) run on every day or past midnight, as do SEC-001 and AGR-001; probes `f_date_corridor_after_midnight` and `f_date_scan_tomorrow_at_0600` (docs/evidence/rsi-r3b-new-gaps.md). Set 14 (I9 L3) adds `x01_every_morning_at_six`; `x01_every_night_round` and `u18_every_morning` moved here from G-TRIGGER (erratum V2). Set 15 (I10 L3) adds `x04_the_date_in_three_days`: a time is a time of day on the day the task starts (0052 C3, C12)",
       "tasks": [
         "x02_tomorrow_at_0100",
         "x05_on_monday",
@@ -275,7 +275,7 @@
       "name": "Patterns in message text: a message that contains a word, starts with a prefix or matches a shape",
       "direction": "communication",
       "scope": "open",
-      "scope_note": "Far (decision 0051 C7, I10 L3, 2026-12-06, approved by the owner): a message match is exact (0043 S3), so \"any message that contains READY\" has no representation, and replacing it by the exact text narrows the request (`LINE READY` would not match). `with containing \"READY\"` was considered and rejected for the accidental matches S3 avoids. Split from G-CALC so that G-CALC can close at L6 of I10. A decline is the right answer",
+      "scope_note": "Far (decision 0052 C7, I10 L3, 2026-12-06, approved by the owner): a message match is exact (0043 S3), so \"any message that contains READY\" has no representation, and replacing it by the exact text narrows the request (`LINE READY` would not match). `with containing \"READY\"` was considered and rejected for the accidental matches S3 avoids. Split from G-CALC so that G-CALC can close at L6 of I10. A decline is the right answer",
       "tasks": [
         "x04_any_message_containing_ready",
         "x01_any_message_containing_ready"
@@ -286,7 +286,7 @@
       "name": "Rates and other products or quotients of two readings: speed, flow, density",
       "direction": "reasoning",
       "scope": "open",
-      "scope_note": "Far (decision 0051 C12 and set 15 open point 11, owner, 2026-12-06): 2.6 adds and subtracts values of one kind and scales by a number; a quotient of two readings (millimetres per second) needs compound units, which no near request needs yet. Split off so that G-CALC can close at L6.",
+      "scope_note": "Far (decision 0052 C12 and set 15 open point 11, owner, 2026-12-06): 2.6 adds and subtracts values of one kind and scales by a number; a quotient of two readings (millimetres per second) needs compound units, which no near request needs yet. Split off so that G-CALC can close at L6.",
       "tasks": [
         "x03_the_speed_in_millimetres_per_second"
       ]
