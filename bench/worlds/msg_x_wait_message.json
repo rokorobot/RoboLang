@@ -128,5 +128,16 @@
         "rl:robot:amr1"
       ]
     }
-  }
+  },
+  "messages": [
+    {
+      "at": {
+        "value": "20",
+        "unit": "s"
+      },
+      "channel": "handoff",
+      "text": "READY",
+      "from": "rl:robot:amr1"
+    }
+  ]
 }
