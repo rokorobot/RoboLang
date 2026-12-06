@@ -35,10 +35,40 @@ the Agile WBC policy was built for the RTX 4090 and cached, "WBC control loop is
   is enabled". On the band the WBC sways; at the release the band's pull throws the robot about 0.9 m, and it then
   **stands free from 101 to 190 s**: pelvis 0.729–0.732 m, tilt at most 1.4°, 14 cm of drift in 89 s (`k3_sim_run1.log`).
 
-## K4 and K5: not tested
+## K4: ROS 2 `Twist` through `ros2_bridge` (second box, 53 minutes, 1,813 Cloud Credits)
 
-ROS 2 Lyrical comes from NVIDIA's Isaac ROS repository (`isaac.download.nvidia.com`) and packages.ros.org: neither is
-reachable from the box (HTTP 000 from both). K5 needs the external input K4 provides.
+Same image and Isaac OS commit, a new RTX 4090 box. Source, scripts and logs:
+[`isaac-os-spike/k4-files.tgz`](isaac-os-spike/k4-files.tgz).
+
+- **ROS 2:** the box still reaches neither packages.ros.org nor NVIDIA's servers, so ROS 2 **Jazzy** was built from
+  source (`ros_build.sh`: `rclcpp`, `rclpy`, the message packages, `ros2topic`, `rmw_fastrtps_cpp`; `colcon`, 4
+  workers). Isaac OS's `ros2_bridge` compiles against it unchanged. Lyrical, the release NVIDIA names, was not tried.
+- **The application** (`wbc_g1_ros2`): a copy of `applications/wbc_g1/real/main.cc` with the teleop input replaced by
+  `Ros2Bridge::from_ros2<Twist>` on `/cmd_vel` into the WBC's velocity port, and the start-up's enable input left
+  unconnected (it enables itself after its hold). The policy model had to be fetched by hand: the new target has no
+  resource dependency on it (checksum checked).
+- **Three things had to be fixed to make it run:**
+  1. Two CycloneDDS libraries in one process (ROS's 0.10.5 and Unitree SDK2's) crash it with `free(): invalid pointer`.
+     Fix: Unitree's library directory first on `LD_LIBRARY_PATH`, and ROS on Fast DDS (`RMW_IMPLEMENTATION=rmw_fastrtps_cpp`).
+  2. The WBC's velocity port refuses unstamped input (`TEMPORAL_CAPTURE_TIME_REQUIRED`): the bridge needs a
+     `capture_time_clock`.
+  3. That clock must count time since the epoch, like ROS. With the graph's own relative clock the bridge subscribed
+     (one reliable subscription on `/cmd_vel`), the messages arrived, and the robot did not move: the WBC never took
+     them as current. With `RealtimeClock{.use_time_since_epoch = true}` it walks.
+- **Result, walking:** the K3 setup (MuJoCo, band released at 100 s). The robot stood still for 10 s at
+  (1.15, 0.15) m; a Python `rclpy` node then published `vx = 0.5` for 5 s at 50 Hz. The robot walked from (1.15, 0.15)
+  to (3.14, −0.19): **2.02 m in about 6 s**, pelvis 0.71–0.74 m, tilt at most 3.7°, and stood again within a second of
+  the command returning to zero (`run_walk/`).
+- **Result, joint states: fails.** Exporting the joint-state subscriber's output to `/joint_states` with
+  `to_ros2<JointState>` stops the graph at its first cycle: `RUNTIME_OPERATOR_CALLBACK_FAILED` in
+  `joint_state_subscriber`, cause `kInvalidArgument` (`run_export/`). Without the export the same graph runs. The cause
+  was not found in the time left; one guess is the export's timestamp or name check, not verified.
+
+**K4: half passed.** The robot walks 2 m from a ROS 2 node; joint states do not come back over ROS 2. **Accepted as is by the owner, 2026-12-06:** RoboLang reads joint states from `rt/lowstate` directly.
+
+## K5: not tested
+
+It was not attempted on this box.
 
 ## K6: the controller killed
 
