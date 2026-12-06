@@ -113,15 +113,15 @@ minutes, 899 Cloud Credits. Isaac OS from the owner's fork at `a4ab23f` (`v0.11.
 | K1 | **Pass, with deviations.** `wbc_g1` built natively (the box has no Docker): five apt packages, `mold`, CPM and `sccache` as in the Dockerfile; `holoscan-cli` 5.0.0 from pypi.org because `pypi.nvidia.com` is unreachable from the box; the Isaac Sim targets need UCXX and were not built | the mock and robot-facing executables built |
 | K2 | **Pass.** `mock_wbc_g1 --message-count=4`: the TensorRT engine built for the RTX 4090, "WBC control loop is running", exit 0 | |
 | K3 | **Pass, with a configuration fix.** `unitree_sim` as shipped stops at start-up: the shared start-up file asks for hand joints the 29-joint configuration omits ("The startup joint pattern 'left_hand_.*' matches no joint"). With those lines removed, against Unitree MuJoCo (headless, PD at every physics step, an elastic band lowered like a gantry), the start-up routine enabled the WBC after its 60 s hold and the G1 **stood free for 89 s**: pelvis 0.729–0.732 m, tilt at most 1.4°, 14 cm of drift | |
-| K4 | **Not tested.** The box reaches neither the Isaac ROS repository nor packages.ros.org, so ROS 2 Lyrical cannot be installed there | environment, not Isaac OS |
-| K5 | **Not tested.** It needs the external input of K4 | |
+| K4 | **Half passed (second box, 53 minutes, 1,813 credits).** ROS 2 Jazzy built from source; `ros2_bridge` builds on it. A Python node's `Twist` on `/cmd_vel` walked the G1 **2.02 m** in MuJoCo, and it stood again when the command stopped. Needed: ROS on Fast DDS and Unitree's CycloneDDS first in the library path (two CycloneDDS in one process crash it), and an epoch capture clock on the bridge. **Joint states do not come back:** exporting them with `to_ros2` stops the graph (`kInvalidArgument` in `joint_state_subscriber`), cause not found | the walking half passes; the other half is open |
+| K5 | **Not tested** | |
 | K6 | **Measured.** The controller process killed while the robot stood: the robot held about 3 s on the last joint targets, then fell (tilt 98°, pelvis 0.11 m, 1 m away) | hazard H30 confirmed in simulation |
 
-**Verdict:** the no-go rule needs K1–K4, and K4 could not be run here. What was run says the runtime works on x86 with
-an RTX GPU, outside NVIDIA's validated platform, and balances the G1 in MuJoCo. **For the owner:** K4 needs a machine
-that can install ROS 2 Lyrical (a GPU box with wider network access, or ROS 2 built from source on this one), about one
-more GPU hour. Until it passes, nothing is built (V10). The `unitree_sim` start-up configuration error is worth
-reporting upstream, by the owner (open point 4).
+**Verdict (updated after K4):** K1–K3 pass, K6 is measured, K4 is half passed: walking from ROS 2 works, joint states
+over ROS 2 do not yet. The no-go rule needs K1–K4. **For the owner:** either accept K4 as it stands (RoboLang can read
+the joint states from `rt/lowstate` directly, as the G1 backend already does), or spend about half a GPU hour on the
+`to_ros2` failure first. Until one of these is decided, nothing is built (V10). The `unitree_sim` start-up
+configuration error is worth reporting upstream, by the owner (open point 4).
 
 ## 6. Risks
 
