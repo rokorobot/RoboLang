@@ -141,3 +141,22 @@ The owner approved C1–C12 as recommended. This answers open points 1–4: expr
   operation or unit**.
 - **Economy:** 1 statement, 4 operators, 1 template form, 1 `as` binding on a condition, about 4 codes, no world field and
   no reserved words.
+
+## Clarifications (APPROVED by the owner 2026-12-06, from writing the L3 set)
+
+The 13 open points in [bench-15-calc.md](../../docs/plans/bench-15-calc.md) are approved as recommended:
+
+1. A template shows a reading's number and unit, without its uncertainty.
+2. Templates exist only in `robolang 2.6;` files, and a lone `}` is an error.
+3. A label accepts exactly what a template renders.
+4. A difference is signed.
+5. A result takes the left operand's unit.
+6. A bare `%` literal takes the kind of the other operand.
+7. A time exactly at midnight fails with `S238`.
+8. "The heaviest of the listed totes" stays out (G-EACH).
+9. A message text may be passed on as a bare name as well as in a template.
+10. Division is exact, with at most 28 digits shown.
+11. Quotients of two readings go to a new far gap, **G-RATE**.
+12. Two standing tasks get worlds that can decide them.
+13. `x02_formatted` accepts `55 degC`, the ASCII spelling of °C.
+

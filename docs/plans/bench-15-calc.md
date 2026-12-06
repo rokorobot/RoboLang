@@ -1,6 +1,6 @@
 # Benchmark set 15: calc (pre-registration draft)
 
-**Status:** draft for the owner. Drafted 2026-12-06. Decision [0051](../../spec/decisions/0051-calculation-and-text.md) is approved (C1-C12 as recommended,
+**Status:** tasks, labels and open points 1–13 **APPROVED by the owner, 2026-12-06**; bounds are proposed with the baseline. Drafted 2026-12-06. Decision [0051](../../spec/decisions/0051-calculation-and-text.md) is approved (C1-C12 as recommended,
 2026-12-06); this plan is its "Pre-registration (L3)" section made concrete: 24 tasks, labels for 2.5 (baseline) and 2.6 (acceptance), the 11 standing
 G-CALC tasks decided, placeholder bounds and the open points below. `tests/test_bench_calc.py`; run with `python bench/run.py --set calc`. Modelled on set
 14, [bench-14-triggers.md](bench-14-triggers.md), and set 13. No model was run and no money was spent. **The labels follow 0051 C1-C12 as approved. Where
@@ -177,7 +177,7 @@ grammar-only prompts, `--max-usd 3` each, not gated, never in the per-PR or week
 The estimate is a guess (`bench/README.md`) and is above the $3 cap: the cap stops new requests, and a rerun with the same `--run-id` resumes. The earlier sets cost well
 below their estimates (set 11: $1.21 for ~$7.4). Nothing was sent.
 
-## Open points: where 0051 does not decide what a label needs (each names the labels it changes; my recommendation first)
+## Open points: where 0051 does not decide what a label needs (approved as recommended, 2026-12-06)
 
 1. **What a template shows of a reading (C5; `p04`, the `text_forms` of every value, `f_calc_text_line`).** C5 says "with its unit (0036 V13)" and a time as `HH:MM:SS`; it does not
    say whether the uncertainty is shown (`14 kg` or `14 +/- 0.05 kg`), how the number is written (`61.5` or `61.50`) or which symbol a unit has. The labels take the number as
@@ -217,3 +217,11 @@ below their estimates (set 11: $1.21 for ~$7.4). Nothing was sent.
     paths, and keep ids and prompts. The alternative for `x04_average_fill` is to label it `infeasible` (`S234`) and take it out of G-CALC.
 13. **`x02_formatted` (C5).** The only standing task that stays in G-CALC after the decision. Recommend: stays `inexpressible` for the reason in its row, and moves to a new far gap with the quotient
     (open point 11) or is relabelled by erratum with the text "Pan 1 is at <reading>, ready" (which is `p04`'s shape). Not decided here.
+
+**Owner's answers (2026-12-06):** all 13 approved as recommended. Point 11 is applied now: the new far gap **G-RATE**
+holds `x03_the_speed_in_millimetres_per_second` (erratum W3). Points 12 and 13 are applied at L4:
+
+- point 12: the worlds of `x04_pickup_two_hours_later` and `x04_average_fill` are repointed, and the weakness of
+  `x03_time_between_scans` is accepted;
+- point 13: `x02_formatted` accepts `55 degC` and becomes a program.
+

@@ -82,6 +82,7 @@ before.
 
 | Date | Note | Added | Removed | Changed | Ranking |
 |---|---|---|---|---|---|
+| 2026-12-06 | I10 L3: G-RATE split off (set 15 open point 11) | — | — | — | 1. action 4.52 · 2. perception 2.78 · 3. cooperation 1.07 · 4. communication 0.95 · 5. learning 0.75 · 6. reasoning 0.68 · 7. autonomy 0.67 · 8. safety 0.49 · 9. prediction 0.25 |
 | 2026-12-06 | I10 L3: set 15 calc pre-registered (24 tasks) | — | — | — | 1. action 4.52 · 2. perception 2.78 · 3. cooperation 1.07 · 4. communication 0.95 · 5. learning 0.75 · 6. reasoning 0.68 · 7. autonomy 0.67 · 8. safety 0.49 · 9. prediction 0.25 |
 | 2026-12-06 | L6 of I9: G-TRIGGER closed by RoboLang 2.5 mission triggers | — | — | — | 1. action 4.52 · 2. perception 2.78 · 3. cooperation 1.07 · 4. communication 0.95 · 5. learning 0.75 · 6. reasoning 0.68 · 7. autonomy 0.67 · 8. safety 0.49 · 9. prediction 0.25 |
 | 2026-11-29 | I9 L4: RoboLang 2.5 built and taught | — | — | — | 1. action 4.52 · 2. perception 2.78 · 3. cooperation 1.07 · 4. communication 0.95 · 5. learning 0.75 · 6. reasoning 0.68 · 7. autonomy 0.67 · 8. safety 0.49 · 9. prediction 0.25 |
@@ -250,11 +251,12 @@ before.
 | Language gap | Scope | Priority | Near | Benchmark tasks |
 |---|---|---|---|---|
 | `G-DATE` Dates and times on another day: tomorrow, a weekday, a calendar date | open | 1.76 | yes | 8 |
-| `G-CALC` Arithmetic, counting and text built from values | open | 1.55 | yes | 26 |
+| `G-CALC` Arithmetic, counting and text built from values | open | 1.55 | yes | 25 |
 | `G-CLOCK` Clock readings and times of day | closed | 0.00 | — | 0 |
 | `G-EACH` Acting on each member of a set chosen at run time, by a reading of each or by a count | open | 0.00 | — | 7 |
 | `G-FALLBACK` A different end state counts as done | out | 0.00 | — | 1 |
 | `G-LOOP` Repetition without a fixed bound: loops, retry until it works, schedules, event streams | closed | 0.00 | — | 0 |
+| `G-RATE` Rates and other products or quotients of two readings: speed, flow, density | open | 0.00 | — | 1 |
 | `G-TRIGGER` Triggers on missions: every hour, at a time, on a message or an event, on the robot's own state | closed | 0.00 | — | 0 |
 | `G-UNBOUNDED` Repetition with no bound (forever, until it works with no limit) and nested repetition | out | 0.00 | — | 12 |
 

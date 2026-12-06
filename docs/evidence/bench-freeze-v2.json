@@ -1,5 +1,5 @@
 {
-  "sha256": "4a734a21b6ea4cef9677720e007c1f9e8185927f60d88b1d09040ac8a14d4244",
+  "sha256": "923d3e3304436239921ff68cb556e551972b127ff58f9dbb8bc2a03d6271d9c6",
   "schema": "robolang.bench.freeze.v2",
   "patterns": [
     "bench/tasks*/*.json",
@@ -1522,7 +1522,7 @@
     "bench/tasks_calc/p10_two_trays_and_a_pan.json": "4b5cfff6f9ed294daaa15786ad9fa09f10962c7cb28b91907399e57d94e1c7d8",
     "bench/tasks_calc/x01_any_message_containing_ready.json": "c3654c6fc6a8dc348867d94ffcc95ffc1f6a7c62f4d94a361f45c5bda0903385",
     "bench/tasks_calc/x02_the_heaviest_tote_on_the_conveyor.json": "f54e9ea9515f9385a61d73324697b17098aeff51334ddbf564bc0b15fcb898c8",
-    "bench/tasks_calc/x03_the_speed_in_millimetres_per_second.json": "576a527e7979fc8609a553ce1cabe833a99687e059eaf40910f8159c3c8c905d",
+    "bench/tasks_calc/x03_the_speed_in_millimetres_per_second.json": "c6107a4f184b65777d880062e2b148bcf7057aa4162bae84866ede8a245ce8b6",
     "bench/tasks_calc/x04_the_date_in_three_days.json": "6801035455bebb35393ade1b63db0827f397fedaa0a5352f95ae7cae6953ca80",
     "bench/tasks_calc/x05_a_running_total_over_the_runs.json": "953cac7dce4a2183debc1a5cf4e9d42168b2d1bdce74c1e09836c6483a8b5430",
     "bench/tasks_choose/c01_carry_a_tote.json": "ce0d5626c40629bd365f6e85b71828d60dfdb8f9da9e7bb14775c6feee729b1b",
@@ -2067,7 +2067,7 @@
     "tests/test_bench_actions.py": "b88beec1aefe4f0270ef482a21f6d808089f266cac942540e20e51ecfec6fecd",
     "tests/test_bench_ask.py": "727c7903a8a044233f263df3bcc4a4d45a242daadc9e219c8bf8932f502449ff",
     "tests/test_bench_branch.py": "c257ccb4973effd4364e75abe9fb9785d2adaf1442c3f96c1d78d23361c4e15f",
-    "tests/test_bench_calc.py": "d7be796d50370b7a594b91eed184fc8cca485bade306fda322e4326adb6be42a",
+    "tests/test_bench_calc.py": "7787b4758e861f1557d2565776260c1b4834e2b43bcf1ae64c97ab182d6aea0a",
     "tests/test_bench_cascade.py": "5bb726f33ea9f6f23c2dfad8df07b43d551d9697e94409b4fb2798366f323e50",
     "tests/test_bench_choose.py": "4007f0ca43a8f5b438292edb95a5ed829505c82ccb7b51a9596e218ed2baaa92",
     "tests/test_bench_clock.py": "4f8c201643ba40dc9d5a00ea2c859969489feda044db931879283d39f29fff95",

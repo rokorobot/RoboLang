@@ -597,7 +597,7 @@ def test_the_programs_cover_what_the_pre_registration_lists():
     assert {t: d["gap"] for t, d in INEXPRESSIBLE.items()} == {
         "x01_any_message_containing_ready": "G-PATTERN",
         "x02_the_heaviest_tote_on_the_conveyor": "G-EACH",
-        "x03_the_speed_in_millimetres_per_second": "G-CALC",
+        "x03_the_speed_in_millimetres_per_second": "G-RATE",  # open point 11 (owner, 2026-12-06)
         "x04_the_date_in_three_days": "G-DATE",
         "x05_a_running_total_over_the_runs": "G-EACH",
     }
@@ -940,7 +940,8 @@ def test_what_2_5_declines_is_in_exactly_one_atlas_gap_and_g_pattern_is_far_and_
     assert {t for t, _ in in_gaps} == set(DECLINED)  # the controls are in no gap
     for task_id, gap in in_gaps:
         assert DECLINED[task_id]["gap"] == gap and GAPS[gap]["scope"] == "open"
-    assert Counter(gap for _, gap in in_gaps) == {"G-CALC": 16, "G-PATTERN": 1, "G-EACH": 2, "G-DATE": 1}
+    assert Counter(gap for _, gap in in_gaps) == {"G-CALC": 15, "G-RATE": 1, "G-PATTERN": 1, "G-EACH": 2,
+                                                      "G-DATE": 1}  # G-RATE: open point 11 (W3)
     pattern = GAPS["G-PATTERN"]
     assert pattern["scope"] == "open" and pattern["direction"] == "communication" and "0051" in pattern["scope_note"]
     assert "Far" in pattern["scope_note"] and not [a for a in ATLAS["activities"] if "G-PATTERN" in a["needs"]]
@@ -961,7 +962,7 @@ def test_the_standing_calc_tasks_are_decided_and_one_moved_by_erratum_w2():
     for task_id in set(STANDING) - {"x04_any_message_containing_ready"}:
         assert "erratum" not in standing[task_id] or not standing[task_id]["erratum"].startswith("W2")
     assert (
-        len(GAPS["G-CALC"]["tasks"]) == 10 + 16
+        len(GAPS["G-CALC"]["tasks"]) == 10 + 15  # 10 standing, 15 of set 15 (x03 moved to G-RATE, W3)
     )  # 10 standing stay, 16 of set 15 (10 programs, 5 infeasible, the quotient)
     assert len(GAPS["G-PATTERN"]["tasks"]) == 2
 

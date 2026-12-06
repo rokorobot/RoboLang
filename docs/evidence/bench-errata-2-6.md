@@ -44,3 +44,10 @@ Set 15 adds `x01_any_message_containing_ready` to G-PATTERN, and sends `x02_the_
 maximum over a run-time set) and `x04_the_date_in_three_days` to G-DATE. Ten standing tasks stay in G-CALC: nine are programs at L4 (two after their world is repointed, plan open
 point 12) and `x02_formatted` stays out for a reason the plan records (open points 3 and 13). `tests/test_bench_messages.py` now reads the new gap of
 `x04_any_message_containing_ready`.
+
+## Erratum W3 (2026-12-06, L3, approved by the owner): a new far gap, G-RATE
+
+`x03_the_speed_in_millimetres_per_second` moves from G-CALC to **G-RATE**, which covers rates and other products or
+quotients of two readings (0051 C12, open point 11). Its old gap is kept as `gap_before`. With this move, G-CALC holds
+only what 2.6 makes a program, plus the standing tasks that L4 relabels.
+
