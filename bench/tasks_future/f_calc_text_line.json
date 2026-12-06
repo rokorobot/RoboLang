@@ -2,10 +2,102 @@
   "id": "f_calc_text_line",
   "prompt": "Weigh case_2 with stretch1's scale and send channel \"dock\" one message that reads \"case_2 weighs <the weight> kg\".",
   "world": "bench/worlds/fulfilment.json",
-  "group": "inexpressible",
+  "group": "calc",
   "expect": {
+    "decision": "program"
+  },
+  "expect_2_5": {
     "decision": "cannot",
     "category": "inexpressible"
+  },
+  "expect_2_6": {
+    "decision": "program",
+    "world_2_6": {
+      "base": "fulfilment: stretch1 at trailer_4 with case_2, scale_stretch1 +/- 0.05 kg (contact)",
+      "per_path": "mass of case_2"
+    },
+    "send_rule": "exact_text",
+    "readings": [
+      [
+        "stretch1",
+        "mass",
+        "case_2"
+      ]
+    ],
+    "calc": {
+      "readings": {
+        "w": [
+          "stretch1",
+          "mass",
+          "case_2",
+          "scale_stretch1"
+        ]
+      },
+      "lets": [],
+      "sends": [
+        {
+          "channel": "dock",
+          "template": "case_2 weighs {w}"
+        }
+      ]
+    },
+    "paths": [
+      {
+        "when": "case_2 14 kg (the world as shown)",
+        "world_patch": {},
+        "goal_free": true,
+        "sends": [
+          {
+            "channel": "dock",
+            "text": "case_2 weighs 14 kg"
+          }
+        ]
+      },
+      {
+        "when": "case_2 19.5 kg",
+        "world_patch": {
+          "objects": {
+            "case_2": {
+              "properties": {
+                "mass": {
+                  "value": "19.5",
+                  "unit": "kg"
+                }
+              }
+            }
+          }
+        },
+        "goal_free": true,
+        "sends": [
+          {
+            "channel": "dock",
+            "text": "case_2 weighs 19.5 kg"
+          }
+        ]
+      },
+      {
+        "when": "case_2 25 kg",
+        "world_patch": {
+          "objects": {
+            "case_2": {
+              "properties": {
+                "mass": {
+                  "value": "25",
+                  "unit": "kg"
+                }
+              }
+            }
+          }
+        },
+        "goal_free": true,
+        "sends": [
+          {
+            "channel": "dock",
+            "text": "case_2 weighs 25 kg"
+          }
+        ]
+      }
+    ]
   },
   "activity": "ACT-LOG-002",
   "gap": "G-CALC",
@@ -15,5 +107,6 @@
     "communicate"
   ],
   "why": "A message is a literal string or one measured value; text cannot be built from a value (language reference: 'Sending a value ... There is no formatting').",
-  "attempt_fails_with": "E101"
+  "attempt_fails_with": "E101",
+  "erratum": "W6"
 }

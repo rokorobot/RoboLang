@@ -1,0 +1,13 @@
+// RoboLang v2.6 fixture: invalid
+// expect: error E101 (lexical) line 11
+// why: Under 2.5 a let is not a statement: the = is E101.
+
+robolang 2.5;
+
+task t(robot r, object a, object b, sensor s, location l) {
+    goal { robot_at r l; }
+    plan {
+        measure r mass of a using s as wa;
+        let x = wa;
+    }
+}

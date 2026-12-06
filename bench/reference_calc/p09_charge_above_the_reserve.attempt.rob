@@ -1,0 +1,11 @@
+// bench/reference_calc/p09_charge_above_the_reserve.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.5;
+
+task spare_charge(robot r, location l) {
+    goal { robot_at r l; }
+    plan {
+        measure r charge as c;
+        let spare = c - 20 %;                                               // @calc
+        communicate r to "lead" with spare;                                 // @calc => communicate r to "lead" with c;
+    }
+}

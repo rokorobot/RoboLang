@@ -37,8 +37,11 @@ from .tokens import (
     DURATION_UNITS,
     KIND_UNITS,
     KIND_UNITS_V2_2,
+    LET_WORD,
     LIVE_CHARGE,
     LIVE_CLOCK,
+    MAX_EXPRESSION_DEPTH,
+    MAX_EXPRESSION_OPERATORS,
     PARAM_TYPES,
     PARAM_TYPES_V1_3,
     REGION_LIMITS,
@@ -118,6 +121,7 @@ class _Parser:
         self._buffer: deque[Token] = deque()
         self._language = DEFAULT_VERSION
         self._bound_kinds: dict[str, str] = {}
+        self._operators = 0  # operators read so far in the `let` being parsed (RoboLang 2.6)
         self._ifs = 0  # `if` statements open around the one being parsed (RoboLang 1.4)
         self._tok = lexer.next_token()
 
@@ -179,6 +183,11 @@ class _Parser:
         return self._language in since("2.4")
 
     @property
+    def _calc(self) -> bool:
+        """True in 2.6 files: `let`, the operators of its expression and `as NAME` on a message (decision 0052)."""
+        return self._language in since("2.6")
+
+    @property
     def _kind_units(self) -> dict[str, tuple[str, ...]]:
         return KIND_UNITS_V2_2 if self._kinds else KIND_UNITS
 
@@ -221,6 +230,7 @@ class _Parser:
         starts = starts or self._at(TokenKind.AT_SAFETY) or self._at(TokenKind.AT_VERIFY)
         starts = starts or self._at_keyword(*self._statements, *CONDITIONS, "in_state", "not", "pre", "plan")
         starts = starts or (self._branching and self._at_keyword("if", "fail"))
+        starts = starts or (self._calc and self._at_word(LET_WORD))
         skip = not (error.code == "E202" and starts)
         while skip and not self._at_boundary():
             self._advance()
@@ -756,11 +766,17 @@ class _Parser:
 
         if token.text == "message_received":  # RoboLang 2.1 (decision 0043 S1)
             channel = self._string("a channel name in quotes after 'message_received'")
-            if not self._at_keyword("with"):
-                return ast.MessageReceived(channel, None, token.span.to(channel.span))
-            self._advance()
-            text = self._string("the message text in quotes after 'with'")
-            return ast.MessageReceived(channel, text, token.span.to(text.span))
+            text = None
+            if self._at_keyword("with"):
+                self._advance()
+                text = self._string("the message text in quotes after 'with'")
+            last = (text or channel).span
+            binding = None
+            if self._calc and self._at_keyword("as"):  # RoboLang 2.6 (decision 0052 C6): the text that arrived
+                self._advance()
+                binding = self._name("a binding name after 'as'")
+                last = binding.span
+            return ast.MessageReceived(channel, text, token.span.to(last), binding)
         if token.text == "in_state":  # RoboLang 1.8 (decision 0040 A2)
             target = self._name("an object or location name after 'in_state'")
             label = self._string("a state label in quotes after the name")
@@ -893,6 +909,9 @@ class _Parser:
         if self._choosing and self._at(TokenKind.IDENT) and token.text == "choose":  # RoboLang 2.3 (decision 0045 C1)
             self._advance()
             return self._choose(token)
+        if self._calc and self._at(TokenKind.IDENT) and token.text == LET_WORD:  # RoboLang 2.6 (decision 0052 C1)
+            self._advance()
+            return self._let(token)
         if self._at(TokenKind.IDENT):
             self._error("E203", f"unknown statement '{token.text}'; expected one of {_listed(self._statements)}")
         if self._branching and self._at_keyword("if", "fail"):
@@ -1096,6 +1115,63 @@ class _Parser:
         sensor = self._sensor("using")
         handler, end = self._end("the inspect statement")
         return ast.Inspect(robot, obj, sensor, start.span.to(end.span), handler)
+
+    def _let(self, start: Token) -> ast.Let:
+        """`let NAME = EXPRESSION;` (RoboLang 2.6, decision 0052 C1). A `let` takes no failure handler."""
+        name = self._name("a name after 'let'")
+        self._expect(TokenKind.EQUALS, "'=' after the name in a let")
+        self._operators = 0
+        expression = self._expression(0)
+        # the kind of a computed value is known only to the static rules; a bare number after it is read like a
+        # count's literal here, and `measured.Scopes` reports E206 when the value is of another kind
+        self._bound_kinds.setdefault(name.text, "count")
+        end = self._plain_end("let", "the let statement")
+        return ast.Let(name, expression, start.span.to(end.span))
+
+    def _expression(self, depth: int) -> ast.Expression:
+        """`term (('+' | '-') term)*`: left to right (decision 0052 C2)."""
+        left = self._term(depth)
+        while self._at(TokenKind.PLUS) or self._at(TokenKind.MINUS):
+            op = self._advance()
+            right = self._term(depth)
+            left = self._operation(op, left, right)
+        return left
+
+    def _term(self, depth: int) -> ast.Expression:
+        """`factor (('*' | '/') factor)*`. Whether one side is a plain number is a static rule (E333)."""
+        left = self._factor(depth)
+        while self._at(TokenKind.STAR) or self._at(TokenKind.SLASH):
+            op = self._advance()
+            right = self._factor(depth)
+            left = self._operation(op, left, right)
+        return left
+
+    def _operation(self, op: Token, left: ast.Expression, right: ast.Expression) -> ast.BinaryOp:
+        self._operators += 1
+        if self._operators > MAX_EXPRESSION_OPERATORS:
+            self._error("E333", f"an expression has at most {MAX_EXPRESSION_OPERATORS} operators", op.span)
+        return ast.BinaryOp(op.text, left, right, left.span.to(right.span))
+
+    def _factor(self, depth: int) -> ast.Expression:
+        """A binding, a quantity `20 kg` or a plain number, a time of day, or a parenthesised expression."""
+        token = self._tok
+        if self._at(TokenKind.LPAREN):
+            if depth >= MAX_EXPRESSION_DEPTH:
+                self._error("E333", f"an expression has at most {MAX_EXPRESSION_DEPTH} levels of parentheses")
+            self._advance()
+            inner = self._expression(depth + 1)
+            self._expect(TokenKind.RPAREN, "')' to close the parenthesis")
+            return inner
+        if self._at(TokenKind.NUMBER):
+            return self._quantity(bare_ok=True)
+        if self._at(TokenKind.TIME):
+            return self._time_lit()
+        if self._at(TokenKind.IDENT):
+            return self._name("a binding name")
+        if self._at(TokenKind.KEYWORD):
+            self._error("E212", f"'{token.text}' is a reserved word and cannot be used as a binding name")
+        self._error("E201", "expected a binding name, a quantity such as '20 kg', a time of day or '(' in an "
+                            f"expression, found {self._found()}")
 
     def _measure(self, start: Token) -> ast.Measure:
         """`measure r KIND of o using s as NAME;`, or with a failure handler (RoboLang 1.6, decision 0036 V2)."""

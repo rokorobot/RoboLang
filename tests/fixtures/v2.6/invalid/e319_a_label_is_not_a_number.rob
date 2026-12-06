@@ -1,0 +1,14 @@
+// RoboLang v2.6 fixture: invalid
+// expect: error E319 (static) line 12
+// why: A label is not in a calculation.
+
+robolang 2.6;
+
+task t(robot r, object a, object b, sensor s, location l) {
+    goal { robot_at r l; }
+    plan {
+        measure r label of a using s as name;
+        measure r mass of b using s as wb;
+        let x = name + wb;
+    }
+}

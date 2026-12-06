@@ -1,0 +1,15 @@
+// RoboLang v2.6 fixture: valid
+// expect: ok
+// why: A time plus a duration is a time of the same day (C3).
+
+robolang 2.6;
+
+task t(robot r, object a, object b, sensor s, location l) {
+    goal { robot_at r l; }
+    plan {
+        move r to l;
+        measure r time as arrived;
+        let pickup = arrived + 120 min;
+        communicate r to "lead" with pickup;
+    }
+}

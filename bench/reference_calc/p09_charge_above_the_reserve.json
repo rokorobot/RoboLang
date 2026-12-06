@@ -1,0 +1,7 @@
+{
+  "task": "spare_charge",
+  "bindings": {
+    "r": "spot1",
+    "l": "stop_a"
+  }
+}

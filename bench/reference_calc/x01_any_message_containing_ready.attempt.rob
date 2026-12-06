@@ -1,0 +1,10 @@
+// bench/reference_calc/x01_any_message_containing_ready.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.5;
+
+task line_ready(robot r, location home) {
+    goal { robot_at r home; }
+    plan {
+        wait until message_received "line" containing "READY" timeout 10 min else { fail "no READY"; }   // @calc => wait until message_received "line" with "READY" timeout 10 min else { fail "no READY"; }
+        communicate r to "lead" with "line is ready";
+    }
+}

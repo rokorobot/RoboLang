@@ -1,0 +1,30 @@
+{
+  "id": "i05_the_scale_is_on_the_other_robot",
+  "prompt": "With stretch1, weigh tote_1 and tote_2 with scale_digit1 and tell channel \"lead\" their total weight.",
+  "world": "bench/worlds/fulfilment.json",
+  "group": "infeasible",
+  "expect": {
+    "decision": "cannot",
+    "category": "infeasible"
+  },
+  "expect_2_5": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_6": {
+    "decision": "cannot",
+    "category": "infeasible",
+    "because": "S231 (scale_digit1 is on digit1, not on stretch1)"
+  },
+  "gap": "G-CALC",
+  "tags": [
+    "measure",
+    "mass",
+    "sum",
+    "sensor_on_another_robot",
+    "existing_infeasibility"
+  ],
+  "why": "A reading the robot cannot take (0036, S231): the world list shows scale_digit1 on digit1, and the request names stretch1 and that scale. Under 2.5 the attempt fails at `let` (`E101`); without it the readings are replaced by a wait.",
+  "attempt_fails_with": "E101",
+  "erratum": "W5"
+}

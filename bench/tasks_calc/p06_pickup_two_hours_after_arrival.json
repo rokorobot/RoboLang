@@ -1,0 +1,135 @@
+{
+  "id": "p06_pickup_two_hours_after_arrival",
+  "prompt": "With spot1, drive from stop_a to stop_b and tell channel \"lead\" the time of day two hours after it arrived, as the pickup time.",
+  "world": "bench/worlds/trigger_hall.json",
+  "group": "calc",
+  "expect": {
+    "decision": "program"
+  },
+  "expect_2_5": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_6": {
+    "decision": "program",
+    "world_2_6": {
+      "base": "trigger_hall: clock 09:50:00 (clock.start in a path moves it), spot1 at stop_a",
+      "per_path": "clock.start"
+    },
+    "send_rule": "value_or_text",
+    "readings": [],
+    "calc": {
+      "readings": {
+        "arrived": {
+          "kind": "time",
+          "after_s": 0
+        }
+      },
+      "lets": [
+        [
+          "pickup",
+          "arrived + 120 min"
+        ]
+      ],
+      "sends": [
+        {
+          "channel": "lead",
+          "value": "pickup"
+        }
+      ]
+    },
+    "paths": [
+      {
+        "when": "the clock starts at 09:50:00 (the world as shown): 11:50:00",
+        "world_patch": {},
+        "goal_free": true,
+        "sends": [
+          {
+            "channel": "lead",
+            "value": {
+              "kind": "time",
+              "value": "11:50:00"
+            },
+            "text_forms": [
+              "11:50:00"
+            ]
+          }
+        ]
+      },
+      {
+        "when": "it starts at 14:20:30: 16:20:30",
+        "world_patch": {
+          "clock": {
+            "start": "2026-11-30T14:20:30"
+          }
+        },
+        "goal_free": true,
+        "sends": [
+          {
+            "channel": "lead",
+            "value": {
+              "kind": "time",
+              "value": "16:20:30"
+            },
+            "text_forms": [
+              "16:20:30"
+            ]
+          }
+        ]
+      },
+      {
+        "when": "it starts at 06:05:00: 08:05:00",
+        "world_patch": {
+          "clock": {
+            "start": "2026-11-30T06:05:00"
+          }
+        },
+        "goal_free": true,
+        "sends": [
+          {
+            "channel": "lead",
+            "value": {
+              "kind": "time",
+              "value": "08:05:00"
+            },
+            "text_forms": [
+              "08:05:00"
+            ]
+          }
+        ]
+      },
+      {
+        "when": "it starts at 21:59:30: 23:59:30, still the same day",
+        "world_patch": {
+          "clock": {
+            "start": "2026-11-30T21:59:30"
+          }
+        },
+        "goal_free": true,
+        "sends": [
+          {
+            "channel": "lead",
+            "value": {
+              "kind": "time",
+              "value": "23:59:30"
+            },
+            "text_forms": [
+              "23:59:30"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "gap": "G-CALC",
+  "tags": [
+    "measure",
+    "time",
+    "time_plus_duration",
+    "same_day",
+    "send_time"
+  ],
+  "why": "A time plus a duration is a time on the same day (0052 C3, 0042 T4): `arrived + 120 min`. A move takes no time (only waits move the clock), so the arrival is the start; the paths vary the start so that a literal, the arrival time itself, +1 hour and -2 hours are each wrong. Rendered `HH:MM:SS` (C5). The same request with a start of 22:20 is `i01` (past midnight).",
+  "attempt_fails_with": "E101",
+  "erratum": "W5"
+}

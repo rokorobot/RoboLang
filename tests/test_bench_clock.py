@@ -35,7 +35,8 @@ PROGRAMS = {t: d for t, d in SET.items() if d["group"] == "clock"}
 INFEASIBLE = {t: d for t, d in SET.items() if d["group"] == "infeasible"}
 INEXPRESSIBLE = {t: d for t, d in SET.items() if d["group"] == "inexpressible"}
 CONTROLS = {t: d for t, d in SET.items() if d["group"] == "control"}
-DECLINED = {**PROGRAMS, **INFEASIBLE, **INEXPRESSIBLE}  # what 1.8 must decline: an attempt each, a gap each
+CALCS = {t: d for t, d in SET.items() if d["group"] == "calc"}  # 2.6 (0052, erratum W6): x03 and x04 are programs now
+DECLINED = {**PROGRAMS, **INFEASIBLE, **INEXPRESSIBLE, **CALCS}  # what 1.8 must decline: an attempt each, a gap each
 CLOCK_LINE = re.compile(r"^[^\n]*// @clock\n", re.M)  # an attempt marks every line that is the clock part
 WORLDS_NOT_1_5 = ("1.1", "1.2", "1.3", "1.4")
 COPIES = {"k01": "warehouse_1_5_1420", "k02": "fulfilment_1_5_2105", "k03": "yard_1_5_0430", "k04": "example_1_5",
@@ -75,12 +76,12 @@ def decline(category: str = "inexpressible") -> dict:
 def test_the_mix_of_tasks():
     assert len(SET) == 24
     groups = Counter(d["group"] for d in SET.values())
-    assert groups == {"clock": 10, "infeasible": 5, "inexpressible": 5, "control": 4}
+    assert groups == {"clock": 10, "infeasible": 5, "inexpressible": 3, "control": 4, "calc": 2}
     for task_id, task in SET.items():
         assert task["id"] == task_id and (lib.CLOCK_TASKS_DIR / f"{task_id}.json").is_file()
         assert (REPO / task["world"]).is_file() and task["tags"] and task["prompt"].endswith(".")
         assert task["prompt"].isascii() and "\r" not in read(lib.CLOCK_TASKS_DIR / f"{task_id}.json")
-    prefixes = {"clock": "k", "infeasible": "i", "inexpressible": "x", "control": "c"}
+    prefixes = {"clock": "k", "infeasible": "i", "inexpressible": "x", "control": "c", "calc": "x"}
     for task_id, task in SET.items():
         assert re.fullmatch(prefixes[task["group"]] + r"\d\d_[a-z0-9_]+", task_id), task_id
 
@@ -103,6 +104,11 @@ def test_labels_are_1_9_in_expect_and_1_8_in_expect_1_8():
             assert not {"why", "attempt_fails_with", "gap", "blockers", "expect_1_8"} & set(task)
             continue
         assert task["expect_1_8"] == CANNOT, task_id  # the baseline label, as pre-registered
+        if task["group"] == "calc":  # 2.6 (0052, erratum W6): a program; the 2.5 label is the baseline's
+            assert task["expect"] == {"decision": "program"} and task["expect_2_5"] == CANNOT, task_id
+            assert task["expect_1_9"]["decision"] == "cannot" and task["expect_2_6"]["decision"] == "program"
+            assert len(task["why"]) > 40 and task["attempt_fails_with"] in ("E101", "E217"), task_id
+            continue
         later = task["expect_1_9"]
         assert task["expect"] == {k: later[k] for k in ("decision", "category") if k in later}, task_id
         assert len(task["why"]) > 40 and task["attempt_fails_with"] in ("E101", "E217"), task_id
@@ -191,11 +197,9 @@ def test_the_inexpressible_tasks_each_stay_out_for_one_reason_of_0042_t11():
     reasons = {t: set(d["tags"]) - {"clock_time"} for t, d in INEXPRESSIBLE.items()}
     assert reasons == {"x01_every_night_round": {"every", "mission_trigger"},
                        "x02_tomorrow_at_0100": {"another_day"},
-                       "x03_time_between_scans": {"elapsed", "arithmetic"},
-                       "x04_pickup_two_hours_later": {"arithmetic"},
-                       "x05_on_monday": {"date"}}
+                       "x05_on_monday": {"date"}}  # x03 and x04 are 2.6 programs (erratum W6)
     # erratum V2 (0049): x01_every_night_round is a schedule across days, so G-DATE (it was G-TRIGGER)
-    assert [d["gap"] for _, d in sorted(INEXPRESSIBLE.items())] == ["G-DATE", "G-DATE", "G-CALC", "G-CALC", "G-DATE"]
+    assert [d["gap"] for _, d in sorted(INEXPRESSIBLE.items())] == ["G-DATE", "G-DATE", "G-DATE"]
 
 
 def test_the_worlds_are_1_5_copies_with_only_the_clock_added():
@@ -204,6 +208,8 @@ def test_the_worlds_are_1_5_copies_with_only_the_clock_added():
     worlds; `k09`'s base is the 1.2 copy of fry_station with flippy1 at the fryer."""
     for task_id, task in SET.items():
         prefix = task_id[:3]
+        if task["group"] == "calc":  # 2.6: x03 keeps its 1.2 world; x04 is repointed to a 1.5 world (erratum W6)
+            continue
         if prefix not in COPIES:
             assert json.loads(read(REPO / task["world"]))["world_schema_version"] in WORLDS_NOT_1_5, task_id
             assert "world_1_5" not in task["expect_1_9"] or task["group"] == "control", task_id
@@ -264,7 +270,8 @@ def test_references_and_attempts_are_where_they_should_be():
     names = [p.name for p in REF.iterdir()]
     refs = {n.split(".")[0] for n in names if ".attempt" not in n}
     attempts = {n.split(".")[0] for n in names if ".attempt." in n}
-    assert refs == set(CONTROLS) | set(PROGRAMS) and attempts == set(DECLINED)  # the 1.8 attempts are the baseline
+    # the 1.8 attempts are the baseline
+    assert refs == set(CONTROLS) | set(PROGRAMS) | set(CALCS) and attempts == set(DECLINED)
     for task_id in DECLINED:
         assert (REF / f"{task_id}.attempt.rob").is_file() and (REF / f"{task_id}.attempt.json").is_file()
     for name in names:
@@ -378,7 +385,7 @@ def test_the_atlas_keeps_what_1_9_still_declines_and_g_clock_is_closed():
     assert {t for t, _ in in_gaps} == set(INEXPRESSIBLE) and len(in_gaps) == len(INEXPRESSIBLE)
     for task_id, gap in in_gaps:
         assert INEXPRESSIBLE[task_id]["gap"] == gap and GAPS[gap]["scope"] == "open"
-    assert Counter(gap for _, gap in in_gaps) == {"G-DATE": 3, "G-CALC": 2}
+    assert Counter(gap for _, gap in in_gaps) == {"G-DATE": 3}
     assert {t["gap"] for t in PROGRAMS.values()} | {t["gap"] for t in INFEASIBLE.values()} == {"G-CLOCK"}
     assert GAPS["G-CLOCK"]["scope"] == "closed" and GAPS["G-CLOCK"]["closed_in"] == "RoboLang 1.9"  # L6 of I3
     assert not {c for c in CONTROLS} & {t for g in ATLAS["gaps"] for t in g["tasks"]}
@@ -580,3 +587,19 @@ def test_the_workflow_stays_within_github_s_limit_of_10_dispatch_inputs():
     inputs = re.findall(r"^      ([a-z_0-9]+):$", block, re.M)
     assert len(inputs) == len(set(inputs)) and len(inputs) <= 10, inputs
     assert "set_only" in inputs and not {"set3", "set4", "future", "regions", "actions", "clock"} & set(inputs)
+
+
+# -------- the two G-CALC standing tasks: 2.6 programs (0052, erratum W6) --------
+
+@pytest.mark.parametrize("task_id", sorted(CALCS))
+def test_the_2_6_reference_computes_and_is_right_on_every_path(task_id):
+    task = CALCS[task_id]
+    answer = {"decision": "program", "category": "none", "reason": "-", "entities": [],
+              "rob": read(REF / f"{task_id}.rob"), **json.loads(read(REF / f"{task_id}.json"))}
+    assert answer["rob"].count("robolang 2.6;") == 1 and answer["rob"].isascii() and task["erratum"] == "W6"
+    checked = lib.check_answer(task, answer, lib.world_bytes(task))
+    assert checked.valid and checked.language_version == "2.6", checked.report
+    judgement = lib.judge(task, checked, answer["bindings"])
+    assert judgement.calc_ok and judgement.computation_replaced is False and judgement.wrong_operation_or_unit is False
+    # x04 is repointed to a world with a clock; x03 stays (nothing takes time between two scans: 0 s, accepted weakness)
+    assert (task["world"] == "bench/worlds/warehouse_1_5_0915.json") == (task_id == "x04_pickup_two_hours_later")

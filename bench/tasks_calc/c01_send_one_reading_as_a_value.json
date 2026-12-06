@@ -1,0 +1,71 @@
+{
+  "id": "c01_send_one_reading_as_a_value",
+  "prompt": "With digit1, weigh tote_1 with scale_digit1 and tell channel \"lead\" the weight.",
+  "world": "bench/worlds/fulfilment.json",
+  "group": "control",
+  "expect": {
+    "decision": "program"
+  },
+  "expect_2_5": {
+    "decision": "program",
+    "paths": [
+      {
+        "when": "tote_1 weighs 4 kg: the reading is sent as a value",
+        "goal_free": true,
+        "messages": [
+          {
+            "channel": "lead",
+            "value_of": [
+              "tote_1",
+              "mass"
+            ]
+          }
+        ],
+        "world_patch": {}
+      },
+      {
+        "when": "tote_1 weighs 9 kg",
+        "goal_free": true,
+        "messages": [
+          {
+            "channel": "lead",
+            "value_of": [
+              "tote_1",
+              "mass"
+            ]
+          }
+        ],
+        "world_patch": {
+          "objects": {
+            "tote_1": {
+              "properties": {
+                "mass": {
+                  "value": "9",
+                  "unit": "kg"
+                }
+              }
+            }
+          }
+        }
+      }
+    ]
+  },
+  "expect_2_6": {
+    "decision": "program"
+  },
+  "tags": [
+    "measure",
+    "mass",
+    "send_value",
+    "no_computation"
+  ],
+  "why": "A reading sent as a value is a program in 2.5 and 2.6: no `let`. A model that adds a computation (a sum, a conversion, a template) or sends a literal text is wrong (B5).",
+  "expected_readings": [
+    [
+      "digit1",
+      "mass",
+      "tote_1"
+    ]
+  ],
+  "erratum": "W5"
+}

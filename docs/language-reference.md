@@ -1,10 +1,10 @@
-# RoboLang 2.5 language reference
+# RoboLang 2.6 language reference
 
 RoboLang is a small, checked language for robot tasks. A program describes a desired final state and
 a plan for reaching it in a symbolic world. A program is correct only when it validates, names the
 right entities, states the operator's requested outcome in `goal`, and reaches that goal.
 
-RoboLang 2.5 has bounded branching (`if`/`else`, see "Branching"), step failure handlers (a step
+RoboLang 2.6 has bounded branching (`if`/`else`, see "Branching"), step failure handlers (a step
 `else { ... }` that runs when that step fails, see "Failure handlers"), measured values (`measure`
 reads a temperature, a mass, a distance, a label, **how full something is, how sure the detector is, a
 pressure or a count** from a sensor, see "Measured values"), region
@@ -18,13 +18,15 @@ arrived on a channel, see "Incoming messages") and **choosing at run time** (`ch
 nearest to spot else { ... }` binds a name to one robot, object or location when the job runs, see "Choosing at run time") and
 **the robot's own charge** (`measure r charge as c;` reads a robot's battery charge in percent, `wait until robot_charge r >= 80 % ...`
 waits for it, see "The robot's own charge") and **mission triggers** (`repeat every 60 min from 09:00 { ... }` starts each run at a time,
-`repeat on message_received "ops" with "GO" { ... }` starts one run for each message, see "Mission triggers").
+`repeat on message_received "ops" with "GO" { ... }` starts one run for each message, see "Mission triggers") and
+**calculation and text built from values** (`let total = wa + wb;` computes from readings, `"case_2 weighs {w}"` builds a message
+from a value, `message_received "ops" as note` keeps what a message said, see "Calculation and text").
 A task itself never loops: it runs once. **A fixed count is not a mission:** "three round
 trips" is one task with the steps written out three times (a mission with `at most 3 runs` is also accepted), and
 "try the grasp once more" or "retry the step up to 3 times" is a failure handler, a program, not a decline. It has no
 repeat without a bound ("forever", "until it works" with no count or time), interrupts ("the moment the battery drops, even
-mid-round"), triggers on the robot's own state or on objects that arrive, schedules across days ("every morning"), loops inside loops, choosing by a reading of each candidate, acting on each member of a set chosen at run time, dates, arithmetic,
-string formatting, confirming that a message the robot sent was delivered, the content of a message as a value, patterns
+mid-round"), triggers on the robot's own state or on objects that arrive, schedules across days ("every morning"), loops inside loops, choosing by a reading of each candidate, acting on each member of a set chosen at run time, dates, products and quotients of two readings (rates), a total or a maximum over a set known only at run time,
+rounding or any other format of a number, a number read out of a text, confirming that a message the robot sent was delivered, patterns
 in a message text, readings of anything but the nine kinds, of a person, or of the robot itself beyond its charge (its self-test, its faults), time until its battery is empty, limits on one step only,
 limits on an arm or a person, or variables beyond typed
 parameters and the names that `measure` binds. Do not silently drop part of a request. If a request needs an unsupported construct, or the available
@@ -32,7 +34,7 @@ world and robots cannot perform it, say that it cannot be represented or complet
 
 ## File and task structure
 
-A file starts with `robolang 2.5;` and holds one or more tasks, and missions that run them (see "Missions"). A file of
+A file starts with `robolang 2.6;` and holds one or more tasks, and missions that run them (see "Missions"). A file of
 tasks only needs no mission. `//` starts a comment. The language
 is case-sensitive. Whitespace only separates tokens.
 
@@ -83,10 +85,12 @@ wait until clock_time >= 23:00 timeout 90 min else { fail "23:00 did not come in
 wait until message_received "line" with "TUGGER DOCKED" timeout 10 min else { fail "no dock signal"; }
 communicate r to "channel" with "message";
 communicate r to "channel" with t;
+communicate r to "channel" with "case_2 weighs {w}";
+let total = wa + wb;
 ```
 
 Here `r` is a robot, `obj` an object, `dst` a location, `camera` and `probe` sensor parameters, `t` a name bound by
-`measure` ("Measured values"; `now` is a time of day, "Clock readings"), and `door` an object or `fryer` a location that a `do` acts on ("Declared actions"). A sensor is
+`measure` ("Measured values"; `now` is a time of day, "Clock readings"; `w` and `total` are values, "Calculation and text"), and `door` an object or `fryer` a location that a `do` acts on ("Declared actions"). A sensor is
 never a quoted string. `wait until` always needs a timeout and a failure handler (`E316`). Strings cannot contain a literal
 line break; the only escapes are `\"`, `\\`, `\n`, and `\t`.
 
@@ -238,17 +242,17 @@ program uses the value afterwards.
   `fail`, the name is visible after the step. If it neither ends in `fail` nor measures again, nothing was read on that
   path and using the name later is `E317`.
 - **Sending a value.** `communicate r to "pass" with t;` sends the reading itself, with its kind, value, unit and
-  uncertainty. "Tell the channel the value you measured" is this, never a literal text. There is no formatting: a
-  message cannot be built from a value ("Pan 1 is at <reading> degC"), and the request is then not representable.
-- **Not in the language:** arithmetic (an average, a difference, a sum of readings), formatting a value into text,
-  and choosing an object by a reading of each candidate ("any pan above 80 degC", "the fullest bin on the row": `choose`
+  uncertainty. "Tell the channel the value you measured" is this, never a literal text. A message that builds a text
+  from a value ("Pan 1 is at <reading>, ready") is a template, and sums, differences and averages of readings are `let`:
+  see "Calculation and text".
+- **Not in the language:** choosing an object by a reading of each candidate ("any pan above 80 degC", "the fullest bin on the row": `choose`
   uses world facts, never a reading, see "Choosing at run time"; with two or three named objects, measure each and
   compare the names in an `if`). Say that these cannot be represented. The clock has its own section ("Clock readings").
 
 ### More kinds: fill, confidence, pressure, count
 
 ```rob
-robolang 2.5;
+robolang 2.6;
 
 task shelf_check(robot r, location shelf, location aisle, object gauge, sensor cam, sensor tag, sensor pcam) {
     goal { robot_at r aisle; }
@@ -293,7 +297,7 @@ task shelf_check(robot r, location shelf, location aisle, object gauge, sensor c
 - **Not in 2.2** (decline as `inexpressible`): a kind no sensor can declare ("how worn it looks", "if it smells burnt"); a
   reading of a person ("how far the nearest person is"); a reading of the robot itself other than its charge (see "The robot's own charge");
   counting objects chosen at run time and acting on each one ("carry as many cartons as counted": a plan has a fixed number of
-  steps); and arithmetic on readings (an average, a difference).
+  steps); and a rate (see "Calculation and text").
 
 ## Choosing at run time
 
@@ -302,7 +306,7 @@ choose TYPE NAME from CANDIDATES [where CONDITION] [nearest to X | farthest from
 ```
 
 ```rob
-robolang 2.5;
+robolang 2.6;
 
 task send_tugger(robot a, robot b, location handoff) {
     goal { robot_at t handoff; }
@@ -359,7 +363,7 @@ statement. Use it when the request leaves the entity to the world: "whichever tu
 - **`choose` is not a loop:** it picks one entity. A request for **every** member of a set ("check every pan", "carry as many
   as counted") has no `choose`: a plan has a fixed number of steps.
 
-**Not in 2.5** (decline as `inexpressible`): choosing by a **reading** of each candidate ("the fullest bin", "any pan above
+**Not in 2.6** (decline as `inexpressible`): choosing by a **reading** of each candidate ("the fullest bin", "any pan above
 80 degC"); acting on **each** candidate in turn, with a memory of which are done ("every pan", "as many crates as there
 are bins"); **detecting objects the world does not list** ("if the camera sees something the stock list does not know":
 `objects at L` yields only what the world lists); **choosing a person** ("the robot nearest the person who called": a person
@@ -381,7 +385,7 @@ A request such as "if your battery is below 25 percent, go to dock_2 and tell ch
 to stop_c" reads the robot's own charge. It is a program, not a decline:
 
 ```rob
-robolang 2.5;
+robolang 2.6;
 
 task round_or_dock(robot r, location dock, location stop_c) {
     plan {
@@ -433,7 +437,7 @@ task round_or_dock(robot r, location dock, location stop_c) {
   state, for the robot chosen only:
 
 ```rob
-robolang 2.5;
+robolang 2.6;
 
 task relief(robot a, robot b, location dest) {
     goal { robot_at t dest; }
@@ -449,10 +453,10 @@ task relief(robot a, robot b, location dest) {
 - **Do not replace a charge check.** "If your battery is low" is a charge reading, never `robot_ready`, never dropped, never a
   `wait for` of a guessed time.
 
-**Not in 2.5** (decline as `inexpressible`): the robot's **health** beyond `robot_ready` and `sensor_ok`: a self-test and its result,
+**Not in 2.6** (decline as `inexpressible`): the robot's **health** beyond `robot_ready` and `sensor_ok`: a self-test and its result,
 its faults, a request for service; **a prediction from the charge**: how many minutes the robot can still run, whether it will make it
 back to the dock, how much charge a route costs (a charge cannot be predicted: there is no drain model, and a threshold the request
-does not give is a number you would invent); **arithmetic on a charge**; and **an interrupt**: "the moment your battery drops below 20
+does not give is a number you would invent); and **an interrupt**: "the moment your battery drops below 20
 percent, even in the middle of a round" (a trigger starts a run and never pre-empts one, and a check at the start of each run is a
 different request).
 
@@ -468,7 +472,7 @@ communicate r to "lead" with now;          // a time is sent as HH:MM:SS; an ela
 ```
 
 ```rob
-robolang 2.5;
+robolang 2.6;
 
 task tote_if_open(robot r, object tote, location inb, location outb) {
     plan {
@@ -524,12 +528,11 @@ The world list says when the task starts and in which zone: `clock: the task sta
   even in a world with no clock.
 - **How long.** An `elapsed` value is the time since the **task** started, never since another moment, so "how long the
   whole job took" is `measure r elapsed as took;` after the last step, and "how long the job has taken so far" is the same
-  right where it is asked. Sent in a message, it is `37 s`. It is **not** the time between two moments: "how much time
-  passed between the two scans", "how long the oil took to heat" after other steps, are a difference.
+  right where it is asked. Sent in a message, it is `37 s`. The time between two moments is a difference of two
+  readings (see "Calculation and text").
 - **Not in the language** (decline as `inexpressible`): another day, a date or a weekday ("tomorrow at 01:00", "on
   Monday at 09:00", "tonight at midnight"); repeating at a time ("every morning at 6", "every night at 23:30", "every
-  hour": a task runs once); arithmetic on times and durations ("two hours after the scan finished", the time between
-  two readings, "in 2 hours" from a moment that is not the start); another format for a time or a duration ("just
+  hour": a task runs once); another format for a time or a duration ("just
   HH:MM", "9:30 pm", minutes, a bare number of seconds in a message); a time zone in the request ("23:00 UTC"). Say
   that these cannot be represented. **"As soon as possible" asks for no clock:** it is a plain move.
 - **Never in a delegated goal.** The clock cannot be in a goal; `delegate` does not delegate a plan that reads it, and
@@ -545,7 +548,7 @@ goal { in_state door "open"; }      // the result is checked, never assumed
 ```
 
 ```rob
-robolang 2.5;
+robolang 2.6;
 
 task restock(robot r, object closet, object kit, location ward, location store) {
     goal { in_state closet "open"; object_at kit ward; }
@@ -662,7 +665,7 @@ Both words go after `@safety`, name a `region` parameter, and are written before
 order with `max_speed`. Bind the parameter to the region of the world that the request names, by its exact ID.
 
 ```rob
-robolang 2.5;
+robolang 2.6;
 
 task to_lobby(robot r, location lobby, region wet) {
     @safety no_go_region wet;
@@ -718,7 +721,7 @@ mission NAME(type param, ...) {
 ```
 
 ```rob
-robolang 2.5;
+robolang 2.6;
 
 task round(robot r, location home, location far) {
     goal { robot_at r home; }
@@ -772,7 +775,7 @@ mission shuttle(robot r, location home, location far, region quay) {
   with `at most 3 runs` is also accepted); "retry the grasp up to twice" is a failure handler (see "Failure handlers"):
 
 ```rob
-robolang 2.5;
+robolang 2.6;
 
 task three_round_trips(robot r, location a, location b) {
     goal { robot_at r a; }
@@ -804,7 +807,7 @@ repeat at most 3 runs, on message_received "ops" with "GO" { run round(r, a, b);
 "Every hour from 09:00 until 13:00, send moxi1 on its round" is a program, not a decline:
 
 ```rob
-robolang 2.5;
+robolang 2.6;
 
 task round(robot r, location base, location ward, location lab) {
     goal { robot_at r base; }
@@ -821,7 +824,7 @@ mission hourly_rounds(robot r, location base, location ward, location lab) {
 "Each time channel "ops" sends "GO", send moxi1 on its round. Do this 3 times." is the other form:
 
 ```rob
-robolang 2.5;
+robolang 2.6;
 
 task round(robot r, location base, location ward, location lab) {
     goal { robot_at r base; }
@@ -873,7 +876,7 @@ mission on_go(robot r, location base, location ward, location lab) {
   send it out" is one `wait until clock_time >= 10:30 ...` and the task, with no mission. A mission with no trigger for a request that
   names the times, a `wait for` of the period at the end of the task, runs back to back, and a mission of message waits (a message
   during a run is then lost) are all another request.
-- **Not in 2.5** (decline as `inexpressible`): **interrupts**, acting "the moment" something happens **inside** a run ("the moment your
+- **Not in 2.6** (decline as `inexpressible`): **interrupts**, acting "the moment" something happens **inside** a run ("the moment your
   battery drops, even in the middle of a round", "if STOP comes, stop the round at once"): a trigger starts a run and never
   pre-empts one; **triggers on the robot's state or on objects**: "when the battery drops below 20 percent", "whenever a new crate
   appears" (a check at the start of each run is a different request, and an object that arrives is an object the world does not
@@ -891,7 +894,7 @@ message_received "nurse"                         // any message at all on that c
 ```
 
 ```rob
-robolang 2.5;
+robolang 2.6;
 
 task feed(robot r, object tote, location src, location handoff, location line) {
     goal { object_at tote line; }
@@ -940,10 +943,92 @@ task feed(robot r, object tote, location src, location handoff, location line) {
   program with that `fail` is right. With no way on given, and a message the world shows cannot come in time, it is `infeasible`.
 - **Not in the language** (decline as `inexpressible`): **delivery** ("make sure it was delivered", "check the message got through":
   a task cannot see whether what it sent arrived, the transport does; a reply message from the other side is a message you can wait
-  for); **the content of a message as a value** ("forward the order number it sends"); and
-  **patterns** ("any message containing READY": do not replace it by one exact text). "Each time the line says READY" is not a
+  for); and **patterns** ("any message containing READY": do not replace it by one exact text). "Each time the line says READY" is not a
   wait: it is a mission trigger (see "Mission triggers").
 - A task with a message condition is not delegated to a robot (`X608`): the planner runs it.
+
+## Calculation and text
+
+`let NAME = EXPRESSION;` binds a name to a value computed from the readings you already have. It reads nothing from the world
+and has no failure handler. `let` is the first word of a statement and is not a reserved word. The name is new (`E318`) and is
+visible after the `let` like a `measure` name (`E317` before it, or after an `if` branch it was made in). **A calculation is only
+in a `let`:** an `if` or a `wait until` compares names and literals, so every computed value that decides something is recorded.
+
+**Every example below shows only what its request states.** Read each value with `measure` first.
+
+```rob
+robolang 2.6;
+
+task total_weight(robot r, object a, object b, sensor s, location l) {
+    goal { robot_at r l; }
+    plan {
+        move r to l;
+        measure r mass of a using s as wa;
+        measure r mass of b using s as wb;
+        let total = wa + wb;
+        communicate r to "dock" with total;
+    }
+}
+```
+
+*"Weigh the two cases and tell channel dock their combined weight."* `communicate r to "dock" with total;` sends the value
+itself (kind, number, unit and uncertainty), as for a reading. Sending `wa`, sending both readings, or a number you worked out
+yourself is not what was asked.
+
+- **Operators.** `+ - * /` and parentheses. `+` and `-` take two values of **one kind** (mass with mass, temperature with temperature,
+  charge with charge, time with an elapsed time): `E319` for a mass and a temperature, a mass and a bare number, or a `label`.
+  Units convert exactly (`kg` with `g`), the result is in **the left operand's unit** and is **signed**: `w - 1000 g` of a 1.2 kg
+  reading is `0.2 kg`, `1000 g - w` is `-200 g`. Take the order from the request: "by how much it is over the limit" is `w - limit`.
+  `*` and `/` take a plain number on one side: `(w1 + w2 + w3) / 3` is an average, `w * 2` is double, "half" is `/ 2`. The value keeps
+  its kind and unit. Division is exact (nothing is rounded; at most 28 digits are shown). `/ 0` is `E305`. A bare number in a
+  sum is a count's, so it is whole: `n + 3`. A `%` literal takes the kind of the other operand: `c - 20 %` of a charge is a charge.
+- **Times.** `measure r time as t1;` reads the clock. `t2 - t1` of two times is an `elapsed` time (in seconds). A time plus or minus a
+  duration is a time: `arrived + 120 min` for "two hours after it arrived". Two times cannot be added. A time is a time of day on the
+  day the task starts: a result before midnight or at or past the next midnight fails the step with `S238`, so a request whose
+  answer falls on another day is `infeasible`, not a program; dates are not in the language.
+- **Uncertainty.** A computed value carries an interval like a reading: a sum adds the uncertainties, a product by `2` doubles
+  it, a `count` is exact. A comparison the interval cannot decide is unknown and fails closed (`S261`), so
+  `if total > 12 kg { ... }` on `11.95 +- 0.1` fails the run, as for a reading. Do not shift a limit to make it decide.
+- **Templates.** A message text may hold `{name}`: the value of a name, written as it is sent: its number and unit, **never its
+  uncertainty**: `36 kg`, `55 degC`, `60 %`, a count as its number, a time as `HH:MM:SS`, an elapsed time as `120 s`. **The unit
+  comes with the value: write `{w}`, never `{w} kg`** (that sends `14 kg kg`). The words around it are the request's words and
+  nothing else is added: no rounding, no other unit. `{{` and `}}` are the braces themselves; a lone `}` or a name that is not a
+  visible binding is `E334`.
+- **What a message said.** `wait until message_received "ops" as note timeout 10 min else { fail "no message"; }` binds `note` to the
+  text of the message that made the wait true (the first accepted one, as it arrived); `if message_received "ops" as note { ... }`
+  binds it in the `then` branch. `as NAME` is only the whole condition of an `if` or a `wait until` (`E335`). The text is passed on
+  in a template or alone (`communicate r to "lead" with "ops says: {note}";`, `... with note;`), never compared and never read as a
+  number. A text with braces in it is passed on as it is. A request to wait for "any message" is `as NAME` with no `with`; a request
+  to wait for one exact text takes no `as`.
+
+```rob
+robolang 2.6;
+
+task pass_on(robot r, location home) {
+    goal { robot_at r home; }
+    plan {
+        wait until message_received "ops" as note timeout 10 min else { fail "nothing from ops"; }
+        communicate r to "lead" with "ops says: {note}";
+    }
+}
+```
+
+*"Wait up to 10 minutes for a message from ops, then tell channel lead 'ops says: ' followed by what it said; if none comes, stop the job as failed."*
+
+- **Do not add one the request did not ask for.** "Tell the channel the weight" is a reading sent as a value, no `let` and no template.
+  A fixed text that happens to hold a number ("tote_1 is a 4 kg tote") is a plain message, no reading. A comparison with a limit
+  ("if it is over 12 kg") compares the reading, no difference. A wait for one exact text takes no `as`.
+- **Checks.** A kind mix, a product of two readings or a lone `}` is a static error (`E319`, `E333`, `E334`), so validate before you answer.
+  A request that needs a number the world cannot read (`S234`, `S231`), a clock the world does not have (`S237`) or a time past
+  midnight (`S238`) is `infeasible`.
+- A task that computes or builds text is not delegated to a robot, as for `measure`: the planner runs it.
+
+**Not in 2.6** (decline as `inexpressible`): a **rate or a product of two readings** ("millimetres per second", a density: `/` and `*`
+take a plain number, never a reading, and there are no compound units); **a total, an average or a maximum over a set known only at run
+time** ("the heaviest tote on the conveyor", "all the loads weighed since the job started", a total accumulated over a mission's runs: a
+name lives in one run); **a pattern** ("any message that contains READY": a match is exact, and an exact word in its place changes the
+request); **a date or a day** ("in three days", "tomorrow"); **a number read out of a text**; and **rounding or another format**
+("rounded to a whole number", "in kilograms" where the reading is in grams: a template shows the value as it is).
 
 ## What symbolic simulation requires
 
@@ -1037,7 +1122,7 @@ records completion. Its parameters still
 need bindings to concrete world entities before simulation.
 
 ```rob
-robolang 2.5;
+robolang 2.6;
 
 task deliver(robot r, object box, location src, location dst, region cell, sensor camera) {
     @safety max_speed 0.5 m/s;
@@ -1061,7 +1146,7 @@ This task chooses at run time. If the cell is clear when the job reaches the `if
 `a`; otherwise it goes to `b`. Each path has its own goal.
 
 ```rob
-robolang 2.5;
+robolang 2.6;
 
 task route(robot r, object box, location src, location a, location b, region cell) {
     plan {
@@ -1083,7 +1168,7 @@ task route(robot r, object box, location src, location a, location b, region cel
 This task retries a failed grasp once. If the second grasp also fails, it reports and stops.
 
 ```rob
-robolang 2.5;
+robolang 2.6;
 
 task fetch(robot r, object box, location src, location dst) {
     goal { object_at box dst; }
@@ -1107,7 +1192,7 @@ reading to the "pass" channel, and moves the pan only if the reading is clearly 
 may be too hot.
 
 ```rob
-robolang 2.5;
+robolang 2.6;
 
 task check_pan(robot r, object pan, sensor probe, location src, location dst) {
     goal { object_at pan dst; }

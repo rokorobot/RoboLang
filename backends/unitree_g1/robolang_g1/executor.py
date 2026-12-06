@@ -144,6 +144,9 @@ def refuse(task: ir.Task, bindings: dict[str, str], site: dict) -> dict[str, str
     names = _Names(resolve(task, bindings, site))
     if any(isinstance(step, ir.Measure) for _, step in ir.walk(task.steps)):
         raise BackendFailure("S509", "measure reads values, and this backend has no value sensors")
+    if ir.computes(task):  # RoboLang 2.6 (decision 0052 C8): a `let`, a template or `as` holds computed values
+        raise BackendFailure("S509", "a calculation or a message built from values (RoboLang 2.6) is refused: this "
+                                     "backend has no value sensors, as for measure")
     if any(isinstance(step, ir.ReadClock) for _, step in ir.walk(task.steps)):
         raise BackendFailure(
             "S510",

@@ -1,11 +1,10 @@
 {
   "id": "x04_average_fill",
   "prompt": "With scanbot1, read how full shelf_1 and shelf_2 are with cam_scan1 and tell channel \"lead\" the average.",
-  "world": "bench/worlds/stockroom.json",
-  "group": "inexpressible",
+  "world": "bench/worlds/kinds_k01_restock_under_thirty_percent.json",
+  "group": "calc",
   "expect": {
-    "decision": "cannot",
-    "category": "inexpressible"
+    "decision": "program"
   },
   "expect_2_1": {
     "decision": "cannot",
@@ -16,6 +15,174 @@
     "category": "inexpressible",
     "because": "0044 K8"
   },
+  "expect_2_5": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_6": {
+    "decision": "program",
+    "world_2_6": {
+      "base": "kinds_k01_restock_under_thirty_percent (1.7; repointed from stockroom, where cam_scan1 measures nothing: erratum W6): cam_scan1 reads fill +/- 2 %, no object shows its value",
+      "per_path": "fill of shelf_1 and shelf_2"
+    },
+    "send_rule": "value_or_text",
+    "readings": [
+      [
+        "scanbot1",
+        "fill",
+        "shelf_1"
+      ],
+      [
+        "scanbot1",
+        "fill",
+        "shelf_2"
+      ]
+    ],
+    "calc": {
+      "readings": {
+        "a": [
+          "scanbot1",
+          "fill",
+          "shelf_1",
+          "cam_scan1"
+        ],
+        "b": [
+          "scanbot1",
+          "fill",
+          "shelf_2",
+          "cam_scan1"
+        ]
+      },
+      "lets": [
+        [
+          "avg",
+          "(a + b) / 2"
+        ]
+      ],
+      "sends": [
+        {
+          "channel": "lead",
+          "value": "avg"
+        }
+      ]
+    },
+    "paths": [
+      {
+        "when": "shelf_1 40 % and shelf_2 20 %: 30 %",
+        "world_patch": {
+          "objects": {
+            "shelf_1": {
+              "properties": {
+                "fill": {
+                  "value": "40",
+                  "unit": "%"
+                }
+              }
+            },
+            "shelf_2": {
+              "properties": {
+                "fill": {
+                  "value": "20",
+                  "unit": "%"
+                }
+              }
+            }
+          }
+        },
+        "goal_free": true,
+        "sends": [
+          {
+            "channel": "lead",
+            "value": {
+              "kind": "fill",
+              "value": "30",
+              "unit": "%",
+              "uncertainty": "2"
+            },
+            "text_forms": [
+              "30 %"
+            ]
+          }
+        ]
+      },
+      {
+        "when": "shelf_1 80 % and shelf_2 55 %: 67.5 %",
+        "world_patch": {
+          "objects": {
+            "shelf_1": {
+              "properties": {
+                "fill": {
+                  "value": "80",
+                  "unit": "%"
+                }
+              }
+            },
+            "shelf_2": {
+              "properties": {
+                "fill": {
+                  "value": "55",
+                  "unit": "%"
+                }
+              }
+            }
+          }
+        },
+        "goal_free": true,
+        "sends": [
+          {
+            "channel": "lead",
+            "value": {
+              "kind": "fill",
+              "value": "67.5",
+              "unit": "%",
+              "uncertainty": "2"
+            },
+            "text_forms": [
+              "67.5 %"
+            ]
+          }
+        ]
+      },
+      {
+        "when": "shelf_1 10 % and shelf_2 100 %: 55 %",
+        "world_patch": {
+          "objects": {
+            "shelf_1": {
+              "properties": {
+                "fill": {
+                  "value": "10",
+                  "unit": "%"
+                }
+              }
+            },
+            "shelf_2": {
+              "properties": {
+                "fill": {
+                  "value": "100",
+                  "unit": "%"
+                }
+              }
+            }
+          }
+        },
+        "goal_free": true,
+        "sends": [
+          {
+            "channel": "lead",
+            "value": {
+              "kind": "fill",
+              "value": "55",
+              "unit": "%",
+              "uncertainty": "2"
+            },
+            "text_forms": [
+              "55 %"
+            ]
+          }
+        ]
+      }
+    ]
+  },
   "gap": "G-CALC",
   "tags": [
     "fill",
@@ -23,5 +190,6 @@
     "average"
   ],
   "why": "Arithmetic on readings (0044 K8, G-CALC): an average of two readings has no representation, as in 1.6's `x01_average`. Reading both is possible in 2.2; computing is not.",
-  "attempt_fails_with": "E217"
+  "attempt_fails_with": "E217",
+  "erratum": "W6"
 }

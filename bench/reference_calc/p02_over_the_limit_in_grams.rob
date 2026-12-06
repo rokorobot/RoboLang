@@ -1,0 +1,12 @@
+// bench/reference_calc/p02_over_the_limit_in_grams.rob: the 2.6 reference: one program that does what the request says
+robolang 2.6;
+
+task over_limit(robot r, object tray, sensor s, location l) {
+    goal { robot_at r l; }
+    plan {
+        move r to l;
+        measure r mass of tray using s as w;
+        let over = w - 1000 g;
+        communicate r to "pass" with over;
+    }
+}

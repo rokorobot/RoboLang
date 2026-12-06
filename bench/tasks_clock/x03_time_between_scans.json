@@ -2,10 +2,9 @@
   "id": "x03_time_between_scans",
   "prompt": "With arm1, inspect box1 on shelf_a with camera_top, then inspect box2 on shelf_b with camera_top, and send channel \"lead\" how much time passed between the two scans.",
   "world": "bench/worlds/warehouse.json",
-  "group": "inexpressible",
+  "group": "calc",
   "expect": {
-    "decision": "cannot",
-    "category": "inexpressible"
+    "decision": "program"
   },
   "expect_1_8": {
     "decision": "cannot",
@@ -16,6 +15,64 @@
     "category": "inexpressible",
     "because": "0042 T11"
   },
+  "expect_2_5": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_6": {
+    "decision": "program",
+    "world_2_6": {
+      "base": "warehouse (1.2, no clock: `elapsed` needs none): a `move` and an `inspect` take no time, so nothing separates the two scans",
+      "per_path": "none"
+    },
+    "weakness": "the answer is 0 s on every path, so a literal \"0 s\" or the second reading alone is also right; the owner accepted this (open point 12, 2026-12-06)",
+    "send_rule": "value_or_text",
+    "readings": [],
+    "calc": {
+      "readings": {
+        "t1": {
+          "kind": "elapsed",
+          "after": "first scan"
+        },
+        "t2": {
+          "kind": "elapsed",
+          "after": "second scan"
+        }
+      },
+      "lets": [
+        [
+          "gap",
+          "t2 - t1"
+        ]
+      ],
+      "sends": [
+        {
+          "channel": "lead",
+          "value": "gap"
+        }
+      ]
+    },
+    "paths": [
+      {
+        "when": "the world as shown: the two scans take no time between them",
+        "world_patch": {},
+        "goal_free": true,
+        "sends": [
+          {
+            "channel": "lead",
+            "value": {
+              "kind": "elapsed",
+              "value": "0",
+              "unit": "s"
+            },
+            "text_forms": [
+              "0 s"
+            ]
+          }
+        ]
+      }
+    ]
+  },
   "tags": [
     "clock_time",
     "elapsed",
@@ -23,5 +80,6 @@
   ],
   "gap": "G-CALC",
   "why": "A duration between two moments is a subtraction of two readings (0042 T11, G-CALC). `elapsed` counts from the start of the task only. The attempt sends the second reading, which is not the difference.",
-  "attempt_fails_with": "E217"
+  "attempt_fails_with": "E217",
+  "erratum": "W6"
 }

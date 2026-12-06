@@ -1,0 +1,89 @@
+{
+  "ir_schema": "robolang.task-ir",
+  "ir_schema_version": "1.13",
+  "language_version": "2.6",
+  "tasks": [
+    {
+      "name": "t",
+      "parameters": [
+        {
+          "name": "r",
+          "type": "robot"
+        },
+        {
+          "name": "a",
+          "type": "object"
+        },
+        {
+          "name": "b",
+          "type": "object"
+        },
+        {
+          "name": "s",
+          "type": "sensor"
+        },
+        {
+          "name": "l",
+          "type": "location"
+        }
+      ],
+      "safety": [],
+      "preconditions": [],
+      "goal": [
+        {
+          "kind": "robot_at",
+          "robot": "r",
+          "location": "l"
+        }
+      ],
+      "steps": [
+        {
+          "kind": "read_clock",
+          "robot": "r",
+          "reading": "time",
+          "binding": "t1"
+        },
+        {
+          "kind": "wait_for",
+          "duration": {
+            "value": "2",
+            "unit": "min"
+          }
+        },
+        {
+          "kind": "read_clock",
+          "robot": "r",
+          "reading": "time",
+          "binding": "t2"
+        },
+        {
+          "kind": "let",
+          "binding": "took",
+          "expression": {
+            "kind": "binary",
+            "op": "-",
+            "left": {
+              "kind": "binding",
+              "name": "t2"
+            },
+            "right": {
+              "kind": "binding",
+              "name": "t1"
+            }
+          }
+        },
+        {
+          "kind": "communicate",
+          "robot": "r",
+          "channel": "lead",
+          "template": [
+            "it took ",
+            {
+              "name": "took"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

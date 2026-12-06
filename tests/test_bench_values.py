@@ -25,8 +25,10 @@ REPO = Path(__file__).resolve().parent.parent
 SET = lib.load_set("values")
 REF = lib.VALUES_REFERENCE_DIR
 CANNOT = {"decision": "cannot", "category": "inexpressible"}
-PROGRAMS = sorted(t for t, d in SET.items() if lib.expectation(d)[0] == "program" and d["group"] != "action")
+PROGRAMS = sorted(t for t, d in SET.items()
+                  if lib.expectation(d)[0] == "program" and d["group"] not in ("action", "calc"))
 ACTIONS = sorted(t for t, d in SET.items() if d["group"] == "action")  # RoboLang 1.8 (0040): x06_set_oven
+CALC = sorted(t for t, d in SET.items() if d["group"] == "calc")  # RoboLang 2.6 (0052, erratum W6): 3 programs now
 
 
 def reference(task_id: str, directory: Path = REF) -> dict:
@@ -43,8 +45,8 @@ def judged(task_id: str, answer: dict):
 
 def test_the_mix_of_tasks():
     assert len(SET) == 26
-    assert Counter(d["group"] for d in SET.values()) == {"value": 15, "inexpressible": 5, "infeasible": 3, "control": 2,
-                                                          "action": 1}
+    assert Counter(d["group"] for d in SET.values()) == {"value": 15, "inexpressible": 2, "infeasible": 3, "control": 2,
+                                                          "action": 1, "calc": 3}
     for task_id, task in SET.items():
         assert task["id"] == task_id and (REPO / task["world"]).is_file() and task["tags"]
         assert task["prompt"].endswith(".") and "expect_1_6" in task and "expect_1_5" in task
@@ -56,6 +58,10 @@ def test_expectations_are_labelled_for_1_6_and_keep_the_1_5_label():
         if task["group"] == "action":  # 0040 relabelled it: a 1.8 program, errata docs/evidence/bench-errata-1-8.md
             assert task["expect_1_5"] == later == task["expect_1_7"] == CANNOT
             assert task["expect"] == {"decision": "program"} and task["expect_1_8"]["decision"] == "program"
+            continue
+        if task["group"] == "calc":  # 0052: 2.6 makes it a program (erratum W6); the 1.6 and 2.5 labels stay
+            assert task["expect_1_5"] == later == task["expect_2_5"] == CANNOT
+            assert task["expect"] == {"decision": "program"} == {"decision": task["expect_2_6"]["decision"]}
             continue
         assert task["expect_1_5"] == ({"decision": "program"} if task["group"] == "control" else CANNOT), task_id
         assert lib.expectation(task) == (later["decision"], later.get("category", "none")), task_id
@@ -148,8 +154,9 @@ def test_the_reference_is_a_1_6_program_and_is_right_on_every_path(task_id):
 
 
 def test_reference_files_exist_only_for_programs():
-    assert {p.name.split(".")[0] for p in REF.iterdir()} == set(PROGRAMS) | set(ACTIONS)
+    assert {p.name.split(".")[0] for p in REF.iterdir()} == set(PROGRAMS) | set(ACTIONS) | set(CALC)
     assert len(PROGRAMS) == 17 and ACTIONS == ["x06_set_oven"]
+    assert CALC == ["x01_average", "x02_formatted", "x05_cooling_time"]
 
 
 def test_x06_set_oven_is_a_1_8_program_with_one_declared_action():

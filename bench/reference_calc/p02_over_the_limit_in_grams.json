@@ -1,0 +1,9 @@
+{
+  "task": "over_limit",
+  "bindings": {
+    "r": "helper_arm",
+    "tray": "tray_b",
+    "s": "scale_1",
+    "l": "prep_2"
+  }
+}

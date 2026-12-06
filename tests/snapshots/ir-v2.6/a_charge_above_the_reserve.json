@@ -1,0 +1,76 @@
+{
+  "ir_schema": "robolang.task-ir",
+  "ir_schema_version": "1.13",
+  "language_version": "2.6",
+  "tasks": [
+    {
+      "name": "t",
+      "parameters": [
+        {
+          "name": "r",
+          "type": "robot"
+        },
+        {
+          "name": "a",
+          "type": "object"
+        },
+        {
+          "name": "b",
+          "type": "object"
+        },
+        {
+          "name": "s",
+          "type": "sensor"
+        },
+        {
+          "name": "l",
+          "type": "location"
+        }
+      ],
+      "safety": [],
+      "preconditions": [],
+      "goal": [
+        {
+          "kind": "robot_at",
+          "robot": "r",
+          "location": "l"
+        }
+      ],
+      "steps": [
+        {
+          "kind": "move",
+          "robot": "r",
+          "target": "l"
+        },
+        {
+          "kind": "read_charge",
+          "robot": "r",
+          "binding": "c"
+        },
+        {
+          "kind": "let",
+          "binding": "spare",
+          "expression": {
+            "kind": "binary",
+            "op": "-",
+            "left": {
+              "kind": "binding",
+              "name": "c"
+            },
+            "right": {
+              "kind": "quantity",
+              "value": "20",
+              "unit": "%"
+            }
+          }
+        },
+        {
+          "kind": "communicate",
+          "robot": "r",
+          "channel": "lead",
+          "binding": "spare"
+        }
+      ]
+    }
+  ]
+}

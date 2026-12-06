@@ -1,0 +1,9 @@
+{
+  "task": "weigh_line",
+  "bindings": {
+    "r": "stretch1",
+    "c": "case_2",
+    "s": "scale_stretch1",
+    "l": "trailer_4"
+  }
+}

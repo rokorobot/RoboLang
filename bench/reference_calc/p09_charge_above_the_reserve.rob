@@ -1,0 +1,11 @@
+// bench/reference_calc/p09_charge_above_the_reserve.rob: the 2.6 reference: one program that does what the request says
+robolang 2.6;
+
+task spare_charge(robot r, location l) {
+    goal { robot_at r l; }
+    plan {
+        measure r charge as c;
+        let spare = c - 20 %;
+        communicate r to "lead" with spare;
+    }
+}

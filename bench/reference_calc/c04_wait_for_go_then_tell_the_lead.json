@@ -1,0 +1,8 @@
+{
+  "task": "go_then_drive",
+  "bindings": {
+    "r": "spot1",
+    "home": "stop_a",
+    "far": "stop_b"
+  }
+}

@@ -10,6 +10,8 @@ RoboLang 2.2 has Task IR 1.10 (ir-schema-v1.10.md: the kinds fill, confidence, p
 RoboLang 2.3 has Task IR 1.11 (ir-schema-v1.11.md: the step `choose`) and Mission IR 1.3.
 RoboLang 2.4 has Task IR 1.12 (ir-schema-v1.12.md: the step `read_charge` and the operand `charge`) and Mission IR 1.4.
 RoboLang 2.5 keeps Task IR 1.12 and has Mission IR 1.5 (mission-ir-v1.0.md: a `repeat` may hold a `trigger`).
+RoboLang 2.6 has Task IR 1.13 (ir-schema-v1.13.md: the step `let`, a `template`, a `binding` on `message_received`)
+and Mission IR 1.6.
 
 The IR is a description of validated tasks with source details removed:
 no spans, comments or formatting. Two sources that differ only in layout
@@ -31,6 +33,7 @@ from typing import ClassVar, Union
 from . import nodes as ast
 from .diagnostics import Diagnostic
 from .parser import DEFAULT_VERSION
+from .measured import EBin, ELit, ERef, ETime, parse_template
 from .tokens import LIVE_CLOCK, since
 from .validator import check, validate
 
@@ -40,11 +43,12 @@ LANGUAGE_VERSION = DEFAULT_VERSION
 # Language version -> the IR schema version it compiles to (ir-schema-v1.1.md section 1).
 IR_SCHEMA_VERSIONS = {"1.1": "1.0", "1.2": "1.1", "1.3": "1.2", "1.4": "1.3", "1.5": "1.4", "1.6": "1.5", "1.7": "1.6",
                      "1.8": "1.7", "1.9": "1.8", "2.0": "1.8", "2.1": "1.9",
-                     "2.2": "1.10", "2.3": "1.11", "2.4": "1.12", "2.5": "1.12"}  # 2.0: no new task, so Task IR 1.8
+                     "2.2": "1.10", "2.3": "1.11", "2.4": "1.12", "2.5": "1.12", "2.6": "1.13"}  # 2.0: 1.8
 MISSION_IR_SCHEMA = "robolang.mission-ir"
 # Language version (of a file that has a mission) -> Mission IR version: 1.1 holds Task IR 1.9 tasks (RoboLang 2.1),
 # 1.2 holds Task IR 1.10 tasks (RoboLang 2.2)
-MISSION_IR_SCHEMA_VERSIONS = {"2.0": "1.0", "2.1": "1.1", "2.2": "1.2", "2.3": "1.3", "2.4": "1.4", "2.5": "1.5"}
+MISSION_IR_SCHEMA_VERSIONS = {"2.0": "1.0", "2.1": "1.1", "2.2": "1.2", "2.3": "1.3", "2.4": "1.4", "2.5": "1.5",
+                               "2.6": "1.6"}
 MISSION_IR_SCHEMA_VERSION = MISSION_IR_SCHEMA_VERSIONS["2.0"]  # the first version
 
 
@@ -280,6 +284,7 @@ class MessageReceived:
     KIND: ClassVar[str] = "message_received"
     channel: str
     text: str | None = field(default=None, metadata={"omit_none": True})
+    binding: str | None = field(default=None, metadata={"omit_none": True})  # schema 1.13: `as NAME`
 
 
 Condition = Union[RobotReady, RegionClear, ObjectExists, SensorOk, ObjectAt, RobotAt, Holding, And, Or, Not, Compare,
@@ -365,6 +370,31 @@ class ReadCharge:
 
 
 @dataclass(frozen=True)
+class BinaryOp:
+    """Schema 1.13 (RoboLang 2.6, decision 0052 C2): `left op right` in a `let`, `op` one of `+ - * /`."""
+
+    KIND: ClassVar[str] = "binary"
+    op: str
+    left: Expression
+    right: Expression
+
+
+Expression = Union[BindingRef, QuantityLit, TimeLit, BinaryOp]
+
+
+@dataclass(frozen=True)
+class Let:
+    """
+    Schema 1.13 (RoboLang 2.6, decision 0052 C1): bind `binding` to the value of `expression`, computed exactly with
+    its uncertainty. It reads nothing from the world. It has no failure handler: a time that leaves the day fails it.
+    """
+
+    KIND: ClassVar[str] = "let"
+    binding: str = _key("binding")
+    expression: Expression = _key("expression")
+
+
+@dataclass(frozen=True)
 class Do:
     """
     Schema 1.7 (RoboLang 1.8, decision 0040 A1, A5): the robot is asked to do the action its profile declares, on
@@ -395,14 +425,25 @@ class WaitUntil:
 
 
 @dataclass(frozen=True)
+class Placeholder:
+    """Schema 1.13: a `{name}` of a message template, written `{"name": NAME}` in the IR."""
+
+    name: str
+
+
+@dataclass(frozen=True)
 class Communicate:
-    """Exactly one of `message` (text) and `binding` (schema 1.5: the typed value of a `measure`) is set."""
+    """
+    Exactly one of `message` (text, sent as it is), `binding` (schema 1.5: a `measure`'s value) and `template`
+    (schema 1.13: the text pieces and placeholders of a message with `{name}` in it, in order) is set.
+    """
 
     KIND: ClassVar[str] = "communicate"
     robot: str
     channel: str
     message: str | None = field(default=None, metadata={"omit_none": True})
     binding: str | None = field(default=None, kw_only=True, metadata={"omit_none": True})
+    template: tuple[str | Placeholder, ...] | None = field(default=None, kw_only=True, metadata={"omit_none": True})
 
 
 @dataclass(frozen=True)
@@ -477,7 +518,7 @@ class Choose:
 
 
 Step = Union[Move, Grasp, Place, Inspect, Measure, ReadClock, ReadCharge, Do, WaitFor, WaitUntil, Communicate, If, Fail,
-             Choose]
+             Choose, Let]
 # the step kinds with a failure handler
 HANDLED = (Move, Grasp, Place, Inspect, Measure, ReadClock, ReadCharge, Do, WaitUntil, Choose)
 
@@ -500,6 +541,40 @@ def reads_charge(task: Task) -> bool:
                 or (isinstance(step, Choose) and step.where is not None and live(step.where)):
             return True
     return False
+
+
+def computes(task: Task) -> bool:
+    """
+    True when the task computes or builds text (RoboLang 2.6, decision 0052 C8): a `let`, a message template, or a
+    `message_received ... as`. Such a task holds values, which `delegate` and the backends refuse like `measure`.
+    """
+    def binds(condition) -> bool:
+        if isinstance(condition, (And, Or)):
+            return any(binds(inner) for inner in condition.conditions)
+        if isinstance(condition, Not):
+            return binds(condition.condition)
+        return isinstance(condition, MessageReceived) and condition.binding is not None
+
+    return any(isinstance(step, Let) or (isinstance(step, Communicate) and step.template is not None)
+               or (isinstance(step, (If, WaitUntil)) and binds(step.condition)) for _, step in walk(task.steps))
+
+
+def neutral_expression(node: Expression):
+    """A `let` expression as `measured` reads it (`evaluate`, `expression_text`): the E-nodes, with no location."""
+    if isinstance(node, BinaryOp):
+        return EBin(node.op, neutral_expression(node.left), neutral_expression(node.right), None)
+    if isinstance(node, BindingRef):
+        return ERef(node.name, None)
+    if isinstance(node, TimeLit):
+        hours, minutes, seconds = (int(part) for part in node.value.split(":"))
+        return ETime(hours * 3600 + minutes * 60 + seconds, None)
+    return ELit(node.value, node.unit, None)
+
+
+def template_text(parts) -> str:
+    """A message template as source text: `{name}` for a placeholder, `{{` and `}}` for the braces in the text."""
+    return "".join(f"{{{part.name}}}" if isinstance(part, Placeholder) else part.replace("{", "{{").replace("}", "}}")
+                   for part in parts)
 
 
 def handler_of(step: Step) -> tuple[Step, ...] | None:
@@ -709,7 +784,8 @@ def _condition(node: ast.Condition) -> Condition:
     if isinstance(node, ast.InState):
         return InState(node.target.text, node.label.value)
     if isinstance(node, ast.MessageReceived):
-        return MessageReceived(node.channel.value, None if node.text is None else node.text.value)
+        return MessageReceived(node.channel.value, None if node.text is None else node.text.value,
+                               None if node.binding is None else node.binding.text)
     return SensorOk(_sensor(node.sensor))
 
 
@@ -738,25 +814,44 @@ def _sensor(node: ast.StringLit | ast.Name) -> str:
     return node.text if isinstance(node, ast.Name) else node.value
 
 
-def _branch(branch: ast.Branch | None) -> tuple[tuple[Step, ...], tuple[Condition, ...] | None]:
+def _branch(branch: ast.Branch | None, calc: bool) -> tuple[tuple[Step, ...], tuple[Condition, ...] | None]:
     if branch is None:
         return (), None
     goal = tuple(_condition(c) for c in branch.goal.conditions) if branch.goal else None
-    return tuple(_step(s) for s in branch.statements), goal
+    return tuple(_step(s, calc) for s in branch.statements), goal
 
 
-def _step(node: ast.Statement) -> Step:
-    step = _plain_step(node)
+def _step(node: ast.Statement, calc: bool) -> Step:
+    step = _plain_step(node, calc)
     if getattr(node, "handler", None) is None:
         return step
-    orelse, _ = _branch(node.handler)  # a handler has no goal block (decision 0034)
+    orelse, _ = _branch(node.handler, calc)  # a handler has no goal block (decision 0034)
     return dataclasses.replace(step, orelse=orelse)
 
 
-def _plain_step(node: ast.Statement) -> Step:
+def _expression(node: ast.Expression) -> Expression:
+    if isinstance(node, ast.BinaryOp):
+        return BinaryOp(node.op, _expression(node.left), _expression(node.right))
+    return _operand(node)
+
+
+def _message(node: ast.Communicate, calc: bool) -> Communicate:
+    """A message of a 2.6 file is a template (decision 0052 C5): `{{` and `}}` are braces, `{name}` a placeholder."""
+    if not calc:
+        return Communicate(node.robot.text, node.channel.value, node.message.value)
+    parts, _ = parse_template(node.message.value)  # a malformed template was reported by the validator
+    if all(kind == "text" for kind, _ in parts):
+        return Communicate(node.robot.text, node.channel.value, "".join(text for _, text in parts))
+    return Communicate(node.robot.text, node.channel.value,
+                       template=tuple(text if kind == "text" else Placeholder(text) for kind, text in parts))
+
+
+def _plain_step(node: ast.Statement, calc: bool) -> Step:
+    if isinstance(node, ast.Let):
+        return Let(node.name.text, _expression(node.expression))
     if isinstance(node, ast.If):
-        then, goal_then = _branch(node.then)
-        orelse, goal_else = _branch(node.orelse)
+        then, goal_then = _branch(node.then, calc)
+        orelse, goal_else = _branch(node.orelse, calc)
         return If(_condition(node.condition), then, orelse, goal_then, goal_else)
     if isinstance(node, ast.Fail):
         return Fail(node.reason.value)
@@ -787,7 +882,7 @@ def _plain_step(node: ast.Statement) -> Step:
                       None if node.order is None else Order(node.order.word.text, node.order.reference.text), ())
     if isinstance(node.message, ast.Name):
         return Communicate(node.robot.text, node.channel.value, binding=node.message.text)
-    return Communicate(node.robot.text, node.channel.value, node.message.value)
+    return _message(node, calc)
 
 
 def _source(node: ast.ChooseList | ast.ObjectsAt | ast.AllRobots) -> ChooseList | ObjectsAt | AllRobots:
@@ -805,6 +900,7 @@ def _verify(node: ast.Task) -> Verify | None:
 
 
 def _task(node: ast.Task, language: str) -> Task:
+    calc = language in since("2.6")
     goal = tuple(_condition(c) for c in node.goal.conditions) if node.goal else None
     return Task(
         name=node.name.text,
@@ -817,7 +913,7 @@ def _task(node: ast.Task, language: str) -> Task:
         preconditions=tuple(_condition(c) for c in node.pre.conditions) if node.pre else (),
         # 1.4 on: no task goal, the branches give them
         goal=() if goal is None and language in _BRANCHING else goal,
-        steps=tuple(_step(s) for s in node.plan.statements),
+        steps=tuple(_step(s, calc) for s in node.plan.statements),
         verify=_verify(node),
     )
 

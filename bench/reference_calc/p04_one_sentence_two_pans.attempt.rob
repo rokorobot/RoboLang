@@ -1,0 +1,13 @@
+// bench/reference_calc/p04_one_sentence_two_pans.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.5;
+
+task two_pans(robot r, object p1, object p2, sensor probe, location at_p1, location at_p2) {
+    goal { robot_at r at_p2; }
+    plan {
+        move r to at_p1;
+        measure r temperature of p1 using probe as t1;
+        move r to at_p2;
+        measure r temperature of p2 using probe as t2;
+        communicate r to "pass" with "pan 1 is at {t1}, pan 2 is at {t2}";   // @calc => communicate r to "pass" with t1;
+    }
+}

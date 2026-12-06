@@ -1,0 +1,11 @@
+// bench/reference_calc/c01_send_one_reading_as_a_value.rob: hand-written reference (RoboLang 2.5)
+robolang 2.5;
+
+task weigh_one(robot r, object t, sensor s, location l) {
+    goal { robot_at r l; }
+    plan {
+        move r to l;
+        measure r mass of t using s as w;
+        communicate r to "lead" with w;
+    }
+}

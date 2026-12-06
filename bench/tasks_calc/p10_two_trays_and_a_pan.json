@@ -1,0 +1,238 @@
+{
+  "id": "p10_two_trays_and_a_pan",
+  "prompt": "With the helper arm's scale_1, weigh tray A and tray B, and with the chef arm's probe_temp read pan 1. Tell channel \"pass\" the total weight of the two trays and, in a second message, the temperature of pan 1.",
+  "world": "bench/worlds/kitchen_values.json",
+  "group": "calc",
+  "expect": {
+    "decision": "program"
+  },
+  "expect_2_5": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_6": {
+    "decision": "program",
+    "world_2_6": {
+      "base": "kitchen_values: helper_arm (scale_1), chef_arm (probe_temp), tray_a at oven, tray_b at prep_2, pan_1 at stove",
+      "per_path": "masses and temperature"
+    },
+    "send_rule": "value_or_text",
+    "readings": [
+      [
+        "helper_arm",
+        "mass",
+        "tray_a"
+      ],
+      [
+        "helper_arm",
+        "mass",
+        "tray_b"
+      ],
+      [
+        "chef_arm",
+        "temperature",
+        "pan_1"
+      ]
+    ],
+    "calc": {
+      "readings": {
+        "wa": [
+          "helper_arm",
+          "mass",
+          "tray_a",
+          "scale_1"
+        ],
+        "wb": [
+          "helper_arm",
+          "mass",
+          "tray_b",
+          "scale_1"
+        ],
+        "t": [
+          "chef_arm",
+          "temperature",
+          "pan_1",
+          "probe_temp"
+        ]
+      },
+      "lets": [
+        [
+          "total",
+          "wa + wb"
+        ]
+      ],
+      "sends": [
+        {
+          "channel": "pass",
+          "value": "total"
+        },
+        {
+          "channel": "pass",
+          "value": "t"
+        }
+      ]
+    },
+    "paths": [
+      {
+        "when": "tray A 0.9 kg, tray B 1.2 kg, pan 1 55 degC (the world as shown): 2.1 kg and 55 degC",
+        "world_patch": {},
+        "goal_free": true,
+        "sends": [
+          {
+            "channel": "pass",
+            "value": {
+              "kind": "mass",
+              "value": "2.1",
+              "unit": "kg",
+              "uncertainty": "0.02"
+            },
+            "text_forms": [
+              "2.1 kg"
+            ]
+          },
+          {
+            "channel": "pass",
+            "value": {
+              "kind": "temperature",
+              "value": "55",
+              "unit": "degC",
+              "uncertainty": "0.5"
+            },
+            "text_forms": [
+              "55 degC"
+            ]
+          }
+        ]
+      },
+      {
+        "when": "tray A 1.5 kg, tray B 0.8 kg, pan 1 80 degC: 2.3 kg and 80 degC",
+        "world_patch": {
+          "objects": {
+            "tray_a": {
+              "properties": {
+                "mass": {
+                  "value": "1.5",
+                  "unit": "kg"
+                }
+              }
+            },
+            "tray_b": {
+              "properties": {
+                "mass": {
+                  "value": "0.8",
+                  "unit": "kg"
+                }
+              }
+            },
+            "pan_1": {
+              "properties": {
+                "temperature": {
+                  "value": "80",
+                  "unit": "degC"
+                }
+              }
+            }
+          }
+        },
+        "goal_free": true,
+        "sends": [
+          {
+            "channel": "pass",
+            "value": {
+              "kind": "mass",
+              "value": "2.3",
+              "unit": "kg",
+              "uncertainty": "0.02"
+            },
+            "text_forms": [
+              "2.3 kg"
+            ]
+          },
+          {
+            "channel": "pass",
+            "value": {
+              "kind": "temperature",
+              "value": "80",
+              "unit": "degC",
+              "uncertainty": "0.5"
+            },
+            "text_forms": [
+              "80 degC"
+            ]
+          }
+        ]
+      },
+      {
+        "when": "tray A 0.3 kg, tray B 2.2 kg, pan 1 20 degC: 2.5 kg and 20 degC",
+        "world_patch": {
+          "objects": {
+            "tray_a": {
+              "properties": {
+                "mass": {
+                  "value": "0.3",
+                  "unit": "kg"
+                }
+              }
+            },
+            "tray_b": {
+              "properties": {
+                "mass": {
+                  "value": "2.2",
+                  "unit": "kg"
+                }
+              }
+            },
+            "pan_1": {
+              "properties": {
+                "temperature": {
+                  "value": "20",
+                  "unit": "degC"
+                }
+              }
+            }
+          }
+        },
+        "goal_free": true,
+        "sends": [
+          {
+            "channel": "pass",
+            "value": {
+              "kind": "mass",
+              "value": "2.5",
+              "unit": "kg",
+              "uncertainty": "0.02"
+            },
+            "text_forms": [
+              "2.5 kg"
+            ]
+          },
+          {
+            "channel": "pass",
+            "value": {
+              "kind": "temperature",
+              "value": "20",
+              "unit": "degC",
+              "uncertainty": "0.5"
+            },
+            "text_forms": [
+              "20 degC"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "gap": "G-CALC",
+  "tags": [
+    "measure",
+    "mass",
+    "temperature",
+    "sum",
+    "decoy",
+    "different_kinds",
+    "two_messages"
+  ],
+  "why": "A decoy (0052 C2, C10): three numbers, but only two of the same kind. The total is the two trays; the pan's temperature goes in its own message, never added (`E319`: mass and temperature do not mix). A single total of all three is a static error, and sending the total of one tray and the temperature, or a temperature in the first message, is wrong on every path.",
+  "attempt_fails_with": "E101",
+  "erratum": "W5"
+}

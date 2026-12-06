@@ -9,15 +9,20 @@ run record (section 5); serializing it is not done here.
 from __future__ import annotations
 from dataclasses import dataclass
 from decimal import Decimal
+from fractions import Fraction
 
 from .. import ir
-from ..measured import COUNT, LABEL, Interval, compare_intervals, convert, reading_interval, to_base
+from ..measured import (
+    COUNT, LABEL, TEXT, Interval, TimeOutOfDay, Val, compare_intervals,
+    convert, evaluate, exact_interval, expression_names, expression_text, reading_interval, shown, to_base, to_val,
+)
 from .actions import _step_problem as _action_problem, action_problems
 from .charge import NO_CHARGE, charge_problems
 from .choice import NO_CANDIDATE, Choice, choice_problems, choose
 from .clock import DAY_S, clock_problems
 from .regions import CHECKED, limit_problems
 from .messages import ReceivedMessage, message_events, message_problems, received, same_text
+from .render import render_template
 from .values import Truth, duration_ms_of
 from .world import Charge, Property, World
 
@@ -72,6 +77,17 @@ class Reading:
     uncertainty: Decimal | None
     sensor: str
     t_ms: Decimal
+    # RoboLang 2.6 (decision 0052 clarification 10): the exact (value, uncertainty) of a computed value whose shown
+    # `value` and `uncertainty` were cut to 28 significant digits; None when what is shown is exact
+    exact: tuple[Fraction, Fraction] | None = None
+
+
+@dataclass(frozen=True)
+class Computation:
+    """RoboLang 2.6 (decision 0052 C9): what a `let` computed: its expression as written and the values it read."""
+
+    expression: str
+    inputs: tuple[tuple[str, Reading], ...]
 
 
 @dataclass(frozen=True)
@@ -113,6 +129,7 @@ class StepResult:
     handled: str | None = None  # RoboLang 1.5: the code of a failure its handler took over (decision 0033 F2)
     reading: Reading | None = None  # RoboLang 1.6: what a `measure` read
     action: ActionRequest | None = None  # RoboLang 1.8: what a `do` requested
+    computation: Computation | None = None  # RoboLang 2.6: what a `let` computed
 
 
 @dataclass(frozen=True)
@@ -227,6 +244,7 @@ class _State:
         self.state = {k: v.state for k, v in world.objects.items()}  # world file 1.4
         self.location_state = dict(world.location_states)
         self.request: ActionRequest | None = None  # what the step just run requested (RoboLang 1.8)
+        self.computation: Computation | None = None  # what the step just run computed (RoboLang 2.6)
         self.values: dict[str, Reading] = {}  # the bindings of `measure` (RoboLang 1.6)
         self.clock = Decimal(0)
         self.origin = Decimal(0)  # the clock when the current run reached RUNNING (a mission's later runs start later)
@@ -362,6 +380,45 @@ def _charge_reading(state: _State, robot: str) -> Reading:
     return Reading(robot, "charge", charge.value, "%", charge.uncertainty, "robot", state.clock)
 
 
+def _val(reading: Reading) -> Val:
+    """A binding's value as a calculation reads it: exact, with its uncertainty."""
+    if reading.exact is not None:
+        return Val(reading.kind, reading.exact[0], reading.unit, reading.exact[1])
+    return to_val(reading.kind, reading.value, reading.unit, reading.uncertainty)
+
+
+def _let(state: _State, step: ir.Let) -> Reading:
+    """RoboLang 2.6 (decision 0052 C2 to C4, C9): the value of the expression, exact, with its uncertainty. S238."""
+    expression = ir.neutral_expression(step.expression)
+    try:
+        value = evaluate(expression, lambda name: _val(state.values[name]))
+    except TimeOutOfDay:  # a time before midnight or at or past the next one: fails closed (C3, point 7)
+        raise _StepFailed("S238") from None
+    spread = abs(value.spread)
+    shown_value, shown_spread = shown(value.value), shown(spread)
+    exact = None if Fraction(shown_value) == value.value and Fraction(shown_spread) == spread \
+        else (value.value, spread)
+    reading = Reading(step.binding, value.kind, shown_value, value.unit, shown_spread, "let", state.clock, exact)
+    state.computation = Computation(expression_text(expression), tuple(
+        (name, state.values[name]) for name in expression_names(expression)))
+    state.values[step.binding] = reading
+    return reading
+
+
+def _bind_message(state: _State, condition: ir.Condition) -> None:
+    """RoboLang 2.6 (0052 C6): `message_received ... as NAME`, true now: bind the text of the first message that
+    made it true (it arrived from an allowed sender, with the text asked for, at or after the run's start)."""
+    if not isinstance(condition, ir.MessageReceived) or condition.binding is None:
+        return
+    allowed = state.world.channels[condition.channel]
+    for event in state.incoming:
+        if event.at_ms >= state.message_origin and event.target == condition.channel and event.value.sender in allowed \
+                and (condition.text is None or same_text(condition.text, event.value.text)):
+            state.values[condition.binding] = Reading(event.target, TEXT, event.value.text, None, None, "message",
+                                                      event.at_ms)
+            return
+
+
 def _side(task: ir.Task, state: _State, bound: dict[str, str], operand: ir.Operand) -> Interval | str | None:
     """A comparison operand as an interval (a quantity) or text (a label); None when a live reading cannot be taken."""
     if isinstance(operand, ir.QuantityLit):
@@ -391,6 +448,8 @@ def _side(task: ir.Task, state: _State, bound: dict[str, str], operand: ir.Opera
         reading = state.values[operand.name]
     if isinstance(reading.value, str):
         return reading.value
+    if reading.exact is not None:  # a computed value cut for display: compare it as it is, not as it is shown
+        return exact_interval(*reading.exact, reading.unit)
     return reading_interval(reading.value, reading.uncertainty, reading.unit)
 
 
@@ -401,6 +460,8 @@ def _compare(task: ir.Task, state: _State, bound: dict[str, str], condition: ir.
         return Truth.UNKNOWN
     if isinstance(left, str):  # labels are exact (V7)
         return Truth.of((left == right) == (condition.op == "=="))
+    both = (left, right)  # a computed value may be a fraction: compare every bound as one
+    left, right = (Interval(Fraction(i.lo), Fraction(i.hi)) for i in both)
     return Truth.of(compare_intervals(condition.op, left, right))
 
 
@@ -583,6 +644,8 @@ def _execute(task: ir.Task, state: _State, bound: dict[str, str], step: ir.Step)
         reading = _clock_reading(state, step.reading, bound[step.robot])
         state.values[step.binding] = reading
         return None, None, None, reading
+    elif isinstance(step, ir.Let):  # RoboLang 2.6 (decision 0052 C1)
+        return None, None, None, _let(state, step)
     elif isinstance(step, ir.ReadCharge):  # RoboLang 2.4 (decision 0048 S1, point 4): any robot of the task
         reading = _charge_reading(state, bound[step.robot])
         state.values[step.binding] = reading
@@ -601,10 +664,14 @@ def _execute(task: ir.Task, state: _State, bound: dict[str, str], step: ir.Step)
                 raise _StepFailed("S241", value)
             state.advance(min(pending))
             value = _evaluate(task, state, bound, step.condition)
+        _bind_message(state, step.condition)
         return None, None, value, None
     else:
         if step.binding is not None:  # the typed value of an earlier `measure` (decision 0036 V8)
             return None, Message(bound[step.robot], step.channel, None, value=state.values[step.binding]), None, None
+        if step.template is not None:  # RoboLang 2.6 (decision 0052 C5): the text with each value written in
+            return None, Message(bound[step.robot], step.channel, render_template(step.template, state.values)), \
+                None, None
         return None, Message(bound[step.robot], step.channel, step.message), None, None
     return None, None, None, None
 
@@ -778,6 +845,8 @@ def run(task: ir.Task, world: World, state: _State | None = None) -> RunResult:
                         decisions.append(Decision(label, i, value, "none", state.clock))
                         raise _StepFailed("S261", value)
                     side = "then" if value is Truth.TRUE else "else"
+                    if value is Truth.TRUE:
+                        _bind_message(state, step.condition)
                     decisions.append(Decision(label, i, value, side, state.clock))
                     done[i] = StepResult(i, step, "succeeded", start, state.clock, None, None, value, label)
                     body, branch_goal = (step.then, step.goal_then) if side == "then" else (step.orelse, step.goal_else)
@@ -789,7 +858,7 @@ def run(task: ir.Task, world: World, state: _State | None = None) -> RunResult:
                         return True
                     i += 1 + size_then + sum(1 for _ in ir.walk(step.orelse))
                     continue
-                state.request = None
+                state.request = state.computation = None
                 if isinstance(step, ir.Choose):  # RoboLang 2.3 (decision 0045): bind the name, or run the `else`
                     choice = choose(state, bound, step, label, i, lambda b, c: _evaluate(task, state, b, c))
                     choices.append(choice)
@@ -814,7 +883,7 @@ def run(task: ir.Task, world: World, state: _State | None = None) -> RunResult:
                 continue
             done[i] = StepResult(
                 i, step, "succeeded", start, state.clock, observation, message, condition_result, label,
-                reading=reading, action=state.request,
+                reading=reading, action=state.request, computation=state.computation,
             )
             i += 1 + sum(1 for _ in ir.walk(ir.handler_of(step) or ()))  # a handler not needed is not run
         return False

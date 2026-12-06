@@ -1,0 +1,14 @@
+// RoboLang v2.6 fixture: invalid
+// expect: error E335 (static) line 10
+// why: as NAME is for a lone message_received, not one under not.
+
+robolang 2.6;
+
+task t(robot r, object a, object b, sensor s, location l) {
+    goal { robot_at r l; }
+    plan {
+        if not message_received "ops" as note {
+            communicate r to "lead" with "x";
+        }
+    }
+}

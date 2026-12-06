@@ -1,0 +1,77 @@
+{
+  "ir_schema": "robolang.task-ir",
+  "ir_schema_version": "1.13",
+  "language_version": "2.6",
+  "tasks": [
+    {
+      "name": "t",
+      "parameters": [
+        {
+          "name": "r",
+          "type": "robot"
+        },
+        {
+          "name": "a",
+          "type": "object"
+        },
+        {
+          "name": "b",
+          "type": "object"
+        },
+        {
+          "name": "s",
+          "type": "sensor"
+        },
+        {
+          "name": "l",
+          "type": "location"
+        }
+      ],
+      "safety": [],
+      "preconditions": [],
+      "goal": [
+        {
+          "kind": "robot_at",
+          "robot": "r",
+          "location": "l"
+        }
+      ],
+      "steps": [
+        {
+          "kind": "move",
+          "robot": "r",
+          "target": "l"
+        },
+        {
+          "kind": "read_clock",
+          "robot": "r",
+          "reading": "time",
+          "binding": "arrived"
+        },
+        {
+          "kind": "let",
+          "binding": "pickup",
+          "expression": {
+            "kind": "binary",
+            "op": "+",
+            "left": {
+              "kind": "binding",
+              "name": "arrived"
+            },
+            "right": {
+              "kind": "quantity",
+              "value": "120",
+              "unit": "min"
+            }
+          }
+        },
+        {
+          "kind": "communicate",
+          "robot": "r",
+          "channel": "lead",
+          "binding": "pickup"
+        }
+      ]
+    }
+  ]
+}

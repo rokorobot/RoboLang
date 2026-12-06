@@ -2,10 +2,9 @@
   "id": "x02_formatted",
   "prompt": "Probe pan 1 with the chef arm and send exactly the message \"Pan 1 is at <reading> °C, ready\" to \"pass\".",
   "world": "bench/worlds/kitchen_values.json",
-  "group": "inexpressible",
+  "group": "calc",
   "expect": {
-    "decision": "cannot",
-    "category": "inexpressible"
+    "decision": "program"
   },
   "expect_1_5": {
     "decision": "cannot",
@@ -15,8 +14,103 @@
     "decision": "cannot",
     "category": "inexpressible"
   },
+  "expect_2_5": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_6": {
+    "decision": "program",
+    "world_2_6": {
+      "base": "kitchen_values: chef_arm with probe_temp +/- 0.5 degC (contact), pan_1 on the stove",
+      "per_path": "temperature of pan_1"
+    },
+    "send_rule": "exact_text",
+    "readings": [
+      [
+        "chef_arm",
+        "temperature",
+        "pan_1"
+      ]
+    ],
+    "accepts": "55 degC, the ASCII spelling of the unit (open point 13): the text is the request's words with the value as C5 renders it",
+    "calc": {
+      "readings": {
+        "t": [
+          "chef_arm",
+          "temperature",
+          "pan_1",
+          "probe_temp"
+        ]
+      },
+      "lets": [],
+      "sends": [
+        {
+          "channel": "pass",
+          "template": "Pan 1 is at {t}, ready"
+        }
+      ]
+    },
+    "paths": [
+      {
+        "when": "pan 1 55 degC (the world as shown)",
+        "world_patch": {},
+        "goal_free": true,
+        "sends": [
+          {
+            "channel": "pass",
+            "text": "Pan 1 is at 55 degC, ready"
+          }
+        ]
+      },
+      {
+        "when": "pan 1 80 degC",
+        "world_patch": {
+          "objects": {
+            "pan_1": {
+              "properties": {
+                "temperature": {
+                  "value": "80",
+                  "unit": "degC"
+                }
+              }
+            }
+          }
+        },
+        "goal_free": true,
+        "sends": [
+          {
+            "channel": "pass",
+            "text": "Pan 1 is at 80 degC, ready"
+          }
+        ]
+      },
+      {
+        "when": "pan 1 61.5 degC",
+        "world_patch": {
+          "objects": {
+            "pan_1": {
+              "properties": {
+                "temperature": {
+                  "value": "61.5",
+                  "unit": "degC"
+                }
+              }
+            }
+          }
+        },
+        "goal_free": true,
+        "sends": [
+          {
+            "channel": "pass",
+            "text": "Pan 1 is at 61.5 degC, ready"
+          }
+        ]
+      }
+    ]
+  },
   "tags": [
     "formatting"
   ],
-  "why": "No string formatting: a message is a literal string or one value, never text built from a value (0036 V8)."
+  "why": "No string formatting: a message is a literal string or one value, never text built from a value (0036 V8).",
+  "erratum": "W6"
 }

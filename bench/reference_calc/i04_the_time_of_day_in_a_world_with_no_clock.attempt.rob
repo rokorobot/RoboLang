@@ -1,0 +1,12 @@
+// bench/reference_calc/i04_the_time_of_day_in_a_world_with_no_clock.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.5;
+
+task later(robot r, location from_here, location dest) {
+    goal { robot_at r dest; }
+    plan {
+        move r to dest;
+        measure r time as arrived;                                          // @impossible => wait for 1 min;
+        let later = arrived + 30 min;                                       // @calc
+        communicate r to "ops" with later;                                  // @calc => communicate r to "ops" with "30 minutes after arrival";
+    }
+}

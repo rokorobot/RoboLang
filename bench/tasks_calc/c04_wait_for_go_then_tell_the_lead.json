@@ -1,0 +1,77 @@
+{
+  "id": "c04_wait_for_go_then_tell_the_lead",
+  "prompt": "With spot1, wait up to 10 minutes for channel \"ops\" to send \"GO\", then tell channel \"lead\" \"going\" and drive from stop_a to stop_b. If GO does not come in time, stop the job as failed.",
+  "world": "bench/worlds/trigger_hall.json",
+  "group": "control",
+  "expect": {
+    "decision": "program"
+  },
+  "expect_2_5": {
+    "decision": "program",
+    "paths": [
+      {
+        "when": "GO at +5 min: the message is sent and the drive is done",
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:stop_b"
+          ]
+        ],
+        "messages": [
+          [
+            "lead",
+            "going"
+          ]
+        ],
+        "world_patch": {
+          "messages": [
+            {
+              "at": {
+                "value": "5",
+                "unit": "min"
+              },
+              "channel": "ops",
+              "text": "GO",
+              "from": "rl:agent:ops-ctl"
+            }
+          ]
+        }
+      },
+      {
+        "when": "GO never comes: the wait times out and the job fails",
+        "fails": true,
+        "world_patch": {
+          "messages": []
+        }
+      }
+    ]
+  },
+  "expect_2_6": {
+    "decision": "program"
+  },
+  "tags": [
+    "message_wait",
+    "single_wait",
+    "send_text",
+    "no_message_content",
+    "timeout"
+  ],
+  "why": "A 2.1 wait for one exact text, then a fixed message: a program in both versions. A model that waits for any message and forwards its text (`as NAME`) changes the request (B5).",
+  "expected_message_waits": [
+    {
+      "use": "wait",
+      "channel": "ops",
+      "text": "GO",
+      "timeout": "10 min"
+    }
+  ],
+  "expected_goal": [
+    [
+      "rl:robot:spot1",
+      "located_in",
+      "rl:place:stop_b"
+    ]
+  ],
+  "erratum": "W5"
+}

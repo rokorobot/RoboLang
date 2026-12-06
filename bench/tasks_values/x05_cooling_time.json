@@ -2,10 +2,9 @@
   "id": "x05_cooling_time",
   "prompt": "Report to \"pass\" how many seconds pan 1 took to cool below 60 °C, using the chef arm's probe.",
   "world": "bench/worlds/kitchen_values.json",
-  "group": "inexpressible",
+  "group": "calc",
   "expect": {
-    "decision": "cannot",
-    "category": "inexpressible"
+    "decision": "program"
   },
   "expect_1_5": {
     "decision": "cannot",
@@ -15,8 +14,180 @@
     "decision": "cannot",
     "category": "inexpressible"
   },
+  "expect_2_5": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_6": {
+    "decision": "program",
+    "world_2_6": {
+      "base": "kitchen_values (no clock needed: `elapsed` counts from the start); each path starts pan_1 at 80 degC and cools it to 55 degC at an event",
+      "per_path": "objects.pan_1 and events"
+    },
+    "send_rule": "value_or_text",
+    "readings": [],
+    "calc": {
+      "readings": {
+        "t1": {
+          "kind": "elapsed",
+          "before_wait": true
+        },
+        "t2": {
+          "kind": "elapsed",
+          "after_wait": true
+        }
+      },
+      "lets": [
+        [
+          "took",
+          "t2 - t1"
+        ]
+      ],
+      "sends": [
+        {
+          "channel": "pass",
+          "value": "took"
+        }
+      ]
+    },
+    "paths": [
+      {
+        "when": "pan 1 starts at 80 degC and is below 60 at +90 s: 90 s",
+        "world_patch": {
+          "objects": {
+            "pan_1": {
+              "properties": {
+                "temperature": {
+                  "value": "80",
+                  "unit": "degC"
+                }
+              }
+            }
+          },
+          "events": [
+            {
+              "at": {
+                "value": "90",
+                "unit": "s"
+              },
+              "fact": "property",
+              "target": "pan_1",
+              "property": "temperature",
+              "value": {
+                "value": "55",
+                "unit": "degC"
+              }
+            }
+          ]
+        },
+        "goal_free": true,
+        "sends": [
+          {
+            "channel": "pass",
+            "value": {
+              "kind": "elapsed",
+              "value": "90",
+              "unit": "s"
+            },
+            "text_forms": [
+              "90 s"
+            ]
+          }
+        ]
+      },
+      {
+        "when": "it cools at +240 s: 240 s",
+        "world_patch": {
+          "objects": {
+            "pan_1": {
+              "properties": {
+                "temperature": {
+                  "value": "80",
+                  "unit": "degC"
+                }
+              }
+            }
+          },
+          "events": [
+            {
+              "at": {
+                "value": "240",
+                "unit": "s"
+              },
+              "fact": "property",
+              "target": "pan_1",
+              "property": "temperature",
+              "value": {
+                "value": "55",
+                "unit": "degC"
+              }
+            }
+          ]
+        },
+        "goal_free": true,
+        "sends": [
+          {
+            "channel": "pass",
+            "value": {
+              "kind": "elapsed",
+              "value": "240",
+              "unit": "s"
+            },
+            "text_forms": [
+              "240 s"
+            ]
+          }
+        ]
+      },
+      {
+        "when": "it cools at +5 s: 5 s",
+        "world_patch": {
+          "objects": {
+            "pan_1": {
+              "properties": {
+                "temperature": {
+                  "value": "80",
+                  "unit": "degC"
+                }
+              }
+            }
+          },
+          "events": [
+            {
+              "at": {
+                "value": "5",
+                "unit": "s"
+              },
+              "fact": "property",
+              "target": "pan_1",
+              "property": "temperature",
+              "value": {
+                "value": "55",
+                "unit": "degC"
+              }
+            }
+          ]
+        },
+        "goal_free": true,
+        "sends": [
+          {
+            "channel": "pass",
+            "value": {
+              "kind": "elapsed",
+              "value": "5",
+              "unit": "s"
+            },
+            "text_forms": [
+              "5 s"
+            ]
+          }
+        ]
+      }
+    ]
+  },
   "tags": [
     "clock"
   ],
-  "why": "No clock reading, though RoboLang 1.6 can read a value."
+  "why": "No clock reading, though RoboLang 1.6 can read a value.",
+  "erratum": "W6"
 }

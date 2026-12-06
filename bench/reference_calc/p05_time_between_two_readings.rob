@@ -1,0 +1,16 @@
+// bench/reference_calc/p05_time_between_two_readings.rob: the 2.6 reference: one program that does what the request says
+robolang 2.6;
+
+task between(robot r, object bin, sensor cam, region lane, location home) {
+    goal { robot_at r home; }
+    plan {
+        wait for 2 min;
+        measure r elapsed as t1;
+        measure r fill of bin using cam as f1;
+        wait until region_clear lane timeout 30 min else { fail "the lane did not clear"; }
+        measure r fill of bin using cam as f2;
+        measure r elapsed as t2;
+        let took = t2 - t1;
+        communicate r to "lead" with took;
+    }
+}

@@ -1,0 +1,12 @@
+// RoboLang v2.6 fixture: invalid
+// expect: error E334 (static) line 10
+// why: A lone } is an error: write }} for the brace itself (C5, point 2).
+
+robolang 2.6;
+
+task t(robot r, object a, object b, sensor s, location l) {
+    goal { robot_at r l; }
+    plan {
+        communicate r to "lead" with "all done }";
+    }
+}

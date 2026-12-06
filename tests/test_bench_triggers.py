@@ -936,7 +936,7 @@ def test_the_set_only_input_lists_triggers_and_keeps_the_input_count():
     for value in ("set3", "set4", "future", "regions", "actions", "clock", "missions", "messages", "kinds", "choose",
                   "self", "triggers"):
         assert sum(f"inputs.set_only == '{value}'" in s for s in steps) == 1, value
-    assert "self or triggers. Empty" in block
+    assert "triggers or calc. Empty" in block
 
 
 def test_the_readme_the_errata_and_the_plan_name_the_set():

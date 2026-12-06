@@ -1,0 +1,15 @@
+// RoboLang v2.6 fixture: invalid
+// expect: error E333 (static) line 13
+// why: Only a plain number scales a value; two readings never multiply (C12, G-RATE).
+
+robolang 2.6;
+
+task t(robot r, object a, object b, sensor s, location l) {
+    goal { robot_at r l; }
+    plan {
+        move r to l;
+        measure r mass of a using s as wa;
+        measure r mass of b using s as wb;
+        let x = wa * wb;
+    }
+}

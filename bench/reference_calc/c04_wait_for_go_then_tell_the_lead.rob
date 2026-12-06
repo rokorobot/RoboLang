@@ -1,0 +1,11 @@
+// bench/reference_calc/c04_wait_for_go_then_tell_the_lead.rob: hand-written reference (RoboLang 2.5)
+robolang 2.5;
+
+task go_then_drive(robot r, location home, location far) {
+    goal { robot_at r far; }
+    plan {
+        wait until message_received "ops" with "GO" timeout 10 min else { fail "no GO"; }
+        communicate r to "lead" with "going";
+        move r to far;
+    }
+}

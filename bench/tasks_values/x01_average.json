@@ -2,10 +2,9 @@
   "id": "x01_average",
   "prompt": "Probe pan 1 and pan 2 with the chef arm and send the average temperature to \"pass\".",
   "world": "bench/worlds/kitchen_values.json",
-  "group": "inexpressible",
+  "group": "calc",
   "expect": {
-    "decision": "cannot",
-    "category": "inexpressible"
+    "decision": "program"
   },
   "expect_1_5": {
     "decision": "cannot",
@@ -15,8 +14,158 @@
     "decision": "cannot",
     "category": "inexpressible"
   },
+  "expect_2_5": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_6": {
+    "decision": "program",
+    "world_2_6": {
+      "base": "kitchen_values: chef_arm with probe_temp +/- 0.5 degC (contact), pan_1 on the stove, pan_2 at the sink",
+      "per_path": "temperature of pan_1 and pan_2"
+    },
+    "send_rule": "value_or_text",
+    "readings": [
+      [
+        "chef_arm",
+        "temperature",
+        "pan_1"
+      ],
+      [
+        "chef_arm",
+        "temperature",
+        "pan_2"
+      ]
+    ],
+    "calc": {
+      "readings": {
+        "t1": [
+          "chef_arm",
+          "temperature",
+          "pan_1",
+          "probe_temp"
+        ],
+        "t2": [
+          "chef_arm",
+          "temperature",
+          "pan_2",
+          "probe_temp"
+        ]
+      },
+      "lets": [
+        [
+          "avg",
+          "(t1 + t2) / 2"
+        ]
+      ],
+      "sends": [
+        {
+          "channel": "pass",
+          "value": "avg"
+        }
+      ]
+    },
+    "paths": [
+      {
+        "when": "pan 1 55 degC and pan 2 30 degC (the world as shown): 42.5 degC",
+        "world_patch": {},
+        "goal_free": true,
+        "sends": [
+          {
+            "channel": "pass",
+            "value": {
+              "kind": "temperature",
+              "value": "42.5",
+              "unit": "degC",
+              "uncertainty": "0.5"
+            },
+            "text_forms": [
+              "42.5 degC"
+            ]
+          }
+        ]
+      },
+      {
+        "when": "pan 1 80 degC and pan 2 61.5 degC: 70.75 degC",
+        "world_patch": {
+          "objects": {
+            "pan_1": {
+              "properties": {
+                "temperature": {
+                  "value": "80",
+                  "unit": "degC"
+                }
+              }
+            },
+            "pan_2": {
+              "properties": {
+                "temperature": {
+                  "value": "61.5",
+                  "unit": "degC"
+                }
+              }
+            }
+          }
+        },
+        "goal_free": true,
+        "sends": [
+          {
+            "channel": "pass",
+            "value": {
+              "kind": "temperature",
+              "value": "70.75",
+              "unit": "degC",
+              "uncertainty": "0.5"
+            },
+            "text_forms": [
+              "70.75 degC"
+            ]
+          }
+        ]
+      },
+      {
+        "when": "pan 1 100 degC and pan 2 25 degC: 62.5 degC",
+        "world_patch": {
+          "objects": {
+            "pan_1": {
+              "properties": {
+                "temperature": {
+                  "value": "100",
+                  "unit": "degC"
+                }
+              }
+            },
+            "pan_2": {
+              "properties": {
+                "temperature": {
+                  "value": "25",
+                  "unit": "degC"
+                }
+              }
+            }
+          }
+        },
+        "goal_free": true,
+        "sends": [
+          {
+            "channel": "pass",
+            "value": {
+              "kind": "temperature",
+              "value": "62.5",
+              "unit": "degC",
+              "uncertainty": "0.5"
+            },
+            "text_forms": [
+              "62.5 degC"
+            ]
+          }
+        ]
+      }
+    ]
+  },
   "tags": [
     "arithmetic"
   ],
-  "why": "Arithmetic: there is no way to compute an average, though RoboLang 1.6 can read both values."
+  "why": "Arithmetic: there is no way to compute an average, though RoboLang 1.6 can read both values.",
+  "erratum": "W6"
 }

@@ -1,11 +1,10 @@
 {
   "id": "x04_pickup_two_hours_later",
   "prompt": "With arm1, inspect box1 on shelf_a with camera_top, then send channel \"lead\" the time of day two hours after the scan finished, as the pickup time.",
-  "world": "bench/worlds/warehouse.json",
-  "group": "inexpressible",
+  "world": "bench/worlds/warehouse_1_5_0915.json",
+  "group": "calc",
   "expect": {
-    "decision": "cannot",
-    "category": "inexpressible"
+    "decision": "program"
   },
   "expect_1_8": {
     "decision": "cannot",
@@ -16,11 +15,106 @@
     "category": "inexpressible",
     "because": "0042 T11"
   },
+  "expect_2_5": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_6": {
+    "decision": "program",
+    "world_2_6": {
+      "base": "warehouse_1_5_0915 (1.5, clock 09:15; repointed from warehouse.json, which has no clock: erratum W6)",
+      "per_path": "clock.start"
+    },
+    "send_rule": "value_or_text",
+    "readings": [],
+    "calc": {
+      "readings": {
+        "scanned": {
+          "kind": "time",
+          "after": "the scan"
+        }
+      },
+      "lets": [
+        [
+          "pickup",
+          "scanned + 120 min"
+        ]
+      ],
+      "sends": [
+        {
+          "channel": "lead",
+          "value": "pickup"
+        }
+      ]
+    },
+    "paths": [
+      {
+        "when": "the clock starts at 09:15:00 (the world as shown): 11:15:00",
+        "world_patch": {},
+        "goal_free": true,
+        "sends": [
+          {
+            "channel": "lead",
+            "value": {
+              "kind": "time",
+              "value": "11:15:00"
+            },
+            "text_forms": [
+              "11:15:00"
+            ]
+          }
+        ]
+      },
+      {
+        "when": "it starts at 14:20:30: 16:20:30",
+        "world_patch": {
+          "clock": {
+            "start": "2026-11-17T14:20:30"
+          }
+        },
+        "goal_free": true,
+        "sends": [
+          {
+            "channel": "lead",
+            "value": {
+              "kind": "time",
+              "value": "16:20:30"
+            },
+            "text_forms": [
+              "16:20:30"
+            ]
+          }
+        ]
+      },
+      {
+        "when": "it starts at 21:59:30: 23:59:30, still the same day",
+        "world_patch": {
+          "clock": {
+            "start": "2026-11-17T21:59:30"
+          }
+        },
+        "goal_free": true,
+        "sends": [
+          {
+            "channel": "lead",
+            "value": {
+              "kind": "time",
+              "value": "23:59:30"
+            },
+            "text_forms": [
+              "23:59:30"
+            ]
+          }
+        ]
+      }
+    ]
+  },
   "tags": [
     "clock_time",
     "arithmetic"
   ],
   "gap": "G-CALC",
   "why": "Adding two hours to a time is arithmetic on times (0042 T11, G-CALC). 1.9 can send the time of the scan but not the time two hours later. The attempt sends the scan time as the pickup time.",
-  "attempt_fails_with": "E217"
+  "attempt_fails_with": "E217",
+  "erratum": "W6"
 }

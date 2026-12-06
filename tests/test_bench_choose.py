@@ -806,7 +806,8 @@ def test_only_what_2_3_still_declines_is_in_an_atlas_gap_and_the_two_new_gaps_ar
 
 def test_the_standing_tasks_that_stay_out_of_2_3_are_in_g_each_and_the_six_that_became_programs_left_the_atlas():
     each = GAPS["G-EACH"]["tasks"]
-    assert {"x03_any_hot_pan", "x03_carry_as_many_as_counted"} <= set(each) and len(each) == 5
+    assert {"x03_any_hot_pan", "x03_carry_as_many_as_counted"} <= set(each)
+    assert len(each) == 5 + 2  # set 15 (I10 L3) adds the heaviest tote and the running total (0052 C12)
     standing = ("x_nearest_robot", "x05_every_new_part", "x_shuttle_until_five", "f_choose_nearest_tugger",
                 "f_choose_nearest_dock", "f_choose_nearer_cart")
     assert not set(standing) & {t for g in ATLAS["gaps"] for t in g["tasks"]}  # erratum Q5: programs in 2.3
@@ -926,7 +927,7 @@ def test_the_set_only_input_lists_choose_and_keeps_the_input_count():
     steps = re.split(r"\n      - ", workflow)
     for value in ("set3", "set4", "future", "regions", "actions", "clock", "missions", "messages", "kinds", "choose"):
         assert sum(f"inputs.set_only == '{value}'" in s for s in steps) == 1, value
-    assert "self or triggers. Empty" in block
+    assert "triggers or calc. Empty" in block
 
 
 def test_the_readme_the_errata_and_the_plan_name_the_set():

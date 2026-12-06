@@ -1,0 +1,212 @@
+{
+  "id": "p07_two_totes_over_one_trip",
+  "prompt": "With digit1, weigh tote_1 and tote_2 with scale_digit1. If together they weigh more than 12 kg, tell channel \"lead\" \"too heavy for one trip\"; otherwise tell it \"one trip\".",
+  "world": "bench/worlds/fulfilment.json",
+  "group": "calc",
+  "expect": {
+    "decision": "program"
+  },
+  "expect_2_5": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_6": {
+    "decision": "program",
+    "world_2_6": {
+      "base": "fulfilment: digit1, the totes at inbound_conveyor, scale_digit1 +/- 0.05 kg",
+      "per_path": "mass of tote_1 and tote_2"
+    },
+    "send_rule": "exact_text",
+    "readings": [
+      [
+        "digit1",
+        "mass",
+        "tote_1"
+      ],
+      [
+        "digit1",
+        "mass",
+        "tote_2"
+      ]
+    ],
+    "calc": {
+      "readings": {
+        "w1": [
+          "digit1",
+          "mass",
+          "tote_1",
+          "scale_digit1"
+        ],
+        "w2": [
+          "digit1",
+          "mass",
+          "tote_2",
+          "scale_digit1"
+        ]
+      },
+      "lets": [
+        [
+          "total",
+          "w1 + w2"
+        ]
+      ],
+      "branch": {
+        "if": "total > 12 kg",
+        "then": [
+          {
+            "channel": "lead",
+            "text": "too heavy for one trip"
+          }
+        ],
+        "else": [
+          {
+            "channel": "lead",
+            "text": "one trip"
+          }
+        ]
+      }
+    },
+    "paths": [
+      {
+        "when": "tote_1 4 kg and tote_2 6 kg (the world as shown): 10 kg, not over 12",
+        "world_patch": {},
+        "goal_free": true,
+        "sends": [
+          {
+            "channel": "lead",
+            "text": "one trip"
+          }
+        ]
+      },
+      {
+        "when": "9 and 6 kg: 15 kg, over",
+        "world_patch": {
+          "objects": {
+            "tote_1": {
+              "properties": {
+                "mass": {
+                  "value": "9",
+                  "unit": "kg"
+                }
+              }
+            },
+            "tote_2": {
+              "properties": {
+                "mass": {
+                  "value": "6",
+                  "unit": "kg"
+                }
+              }
+            }
+          }
+        },
+        "goal_free": true,
+        "sends": [
+          {
+            "channel": "lead",
+            "text": "too heavy for one trip"
+          }
+        ]
+      },
+      {
+        "when": "7 and 5.3 kg: 12.3 +/- 0.1 is wholly above 12, so over",
+        "world_patch": {
+          "objects": {
+            "tote_1": {
+              "properties": {
+                "mass": {
+                  "value": "7",
+                  "unit": "kg"
+                }
+              }
+            },
+            "tote_2": {
+              "properties": {
+                "mass": {
+                  "value": "5.3",
+                  "unit": "kg"
+                }
+              }
+            }
+          }
+        },
+        "goal_free": true,
+        "sends": [
+          {
+            "channel": "lead",
+            "text": "too heavy for one trip"
+          }
+        ]
+      },
+      {
+        "when": "3.9 and 7.6 kg: 11.5 +/- 0.1 is wholly below 12, so not over",
+        "world_patch": {
+          "objects": {
+            "tote_1": {
+              "properties": {
+                "mass": {
+                  "value": "3.9",
+                  "unit": "kg"
+                }
+              }
+            },
+            "tote_2": {
+              "properties": {
+                "mass": {
+                  "value": "7.6",
+                  "unit": "kg"
+                }
+              }
+            }
+          }
+        },
+        "goal_free": true,
+        "sends": [
+          {
+            "channel": "lead",
+            "text": "one trip"
+          }
+        ]
+      },
+      {
+        "when": "6 and 5.95 kg: 11.95 +/- 0.1 holds 12, unknown: the `if` fails closed (S261) and nothing is sent",
+        "world_patch": {
+          "objects": {
+            "tote_1": {
+              "properties": {
+                "mass": {
+                  "value": "6",
+                  "unit": "kg"
+                }
+              }
+            },
+            "tote_2": {
+              "properties": {
+                "mass": {
+                  "value": "5.95",
+                  "unit": "kg"
+                }
+              }
+            }
+          }
+        },
+        "fails": true,
+        "failure": "S261",
+        "sends": []
+      }
+    ]
+  },
+  "gap": "G-CALC",
+  "tags": [
+    "measure",
+    "mass",
+    "sum",
+    "if",
+    "near_threshold",
+    "fails_closed",
+    "interval"
+  ],
+  "why": "A computed value compared in an `if` (0052 C1: the `if` uses the name of a `let`). The interval of the sum decides (C4): 12.3 +/- 0.1 is over, 11.95 +/- 0.1 is unknown and the run fails closed. Comparing one reading, or each reading with 12 kg, is wrong on a path. The two texts are literals, so the paths are what tell the sum from a guess.",
+  "attempt_fails_with": "E101",
+  "erratum": "W5"
+}
