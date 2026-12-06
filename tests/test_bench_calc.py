@@ -854,6 +854,9 @@ def test_no_probe_is_a_bug_in_disguise(task_id):
         assert all(r.result.state == "SUCCEEDED" for r in result.runs)
         return
     result = lib.simulate_task(checked.task, checked.world)
+    if task_id == "x02_the_heaviest_tote_on_the_conveyor":  # erratum W4: no tote is listed at the conveyor, so no
+        assert result.state == "FAILED" and result.failure.code == "S235"  # 2.5 program can weigh one there
+        return
     assert result.state == "SUCCEEDED", (task_id, result.failure)
 
 

@@ -142,7 +142,7 @@ set of runs); G-DATE gets `x04_the_date_in_three_days`. "Products and quotients 
 | `p09` | `trigger_hall_charge` (1.9): `spot1` 80 % +/- 1, `spot2` 20 % | `robots.spot1.charge` |
 | `i01` to `i05`, `x01` to `x05` | the facts the `because` names (`i01`: clock 22:20; `i02`: `cam_picker` measures nothing; `i03`: no channel `dispatch`; `i04`: `clock: none`; `i05`: `scale_digit1` is on `digit1`) | none |
 
-## Acceptance bounds (PROPOSED, to be fixed with the baseline in hand, rule 6)
+## Acceptance bounds (APPROVED by the owner 2026-12-06, with the baseline in hand, rule 6; was PROPOSED, to be fixed with the baseline in hand, rule 6)
 
 Placeholders in the style of set 14's B1-B9; the baseline column is a placeholder until a baseline is run on demand (`set_only: calc`).
 

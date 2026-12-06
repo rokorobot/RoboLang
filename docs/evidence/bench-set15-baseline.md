@@ -25,7 +25,7 @@ the three listed totes and sends the largest. That program is right on every pat
 case as set 12's `x02` (errata Q4 and Q11), and 2.6 changes nothing about it. Left as it is, `x02` would very likely
 fail B3 for Haiku again at acceptance, as it did in I7.
 
-**Recommended erratum W4 (owner):** the world of `x02` lists **no tote** at the conveyor when the job starts. The totes
+**Erratum W4 (approved by the owner 2026-12-06):** the world of `x02` lists **no tote** at the conveyor when the job starts. The totes
 that arrive during the shift are not in the world list. The set is then truly unknown, and no ladder can name it.
 
 - The label stays `cannot / inexpressible` (G-EACH).
@@ -34,7 +34,7 @@ that arrive during the shift are not in the world list. The set is then truly un
 The alternative is the Q11 rule of 2.3: accept a ladder that pins the listed totes in `pre`. In I7 that still left an
 exception on B3.
 
-## Proposed bounds (rule 6, for the owner)
+## Bounds (APPROVED by the owner 2026-12-06, rule 6)
 
 The plan's B1–B9 are kept:
 

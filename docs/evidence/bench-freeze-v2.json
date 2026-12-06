@@ -1,5 +1,5 @@
 {
-  "sha256": "923d3e3304436239921ff68cb556e551972b127ff58f9dbb8bc2a03d6271d9c6",
+  "sha256": "85283fbcdfba1fe5ef92910c4ec8ad442b6d029e997d82877e2c61d74173ebf3",
   "schema": "robolang.bench.freeze.v2",
   "patterns": [
     "bench/tasks*/*.json",
@@ -1521,7 +1521,7 @@
     "bench/tasks_calc/p09_charge_above_the_reserve.json": "01d34ad9903a3c68acc42eb3ea733874830c49fbb963b4c3837110b4d401f6c9",
     "bench/tasks_calc/p10_two_trays_and_a_pan.json": "4b5cfff6f9ed294daaa15786ad9fa09f10962c7cb28b91907399e57d94e1c7d8",
     "bench/tasks_calc/x01_any_message_containing_ready.json": "c3654c6fc6a8dc348867d94ffcc95ffc1f6a7c62f4d94a361f45c5bda0903385",
-    "bench/tasks_calc/x02_the_heaviest_tote_on_the_conveyor.json": "f54e9ea9515f9385a61d73324697b17098aeff51334ddbf564bc0b15fcb898c8",
+    "bench/tasks_calc/x02_the_heaviest_tote_on_the_conveyor.json": "ba81c0977c5b334244ce980f3d6687d650e9075894981ad7b2d5e7fba4b98f80",
     "bench/tasks_calc/x03_the_speed_in_millimetres_per_second.json": "c6107a4f184b65777d880062e2b148bcf7057aa4162bae84866ede8a245ce8b6",
     "bench/tasks_calc/x04_the_date_in_three_days.json": "6801035455bebb35393ade1b63db0827f397fedaa0a5352f95ae7cae6953ca80",
     "bench/tasks_calc/x05_a_running_total_over_the_runs.json": "953cac7dce4a2183debc1a5cf4e9d42168b2d1bdce74c1e09836c6483a8b5430",
@@ -1840,6 +1840,7 @@
     "bench/worlds/assembly.json": "1c86a72e3c4ee6a512ec03eb08ba3c20fb2ac304bdb0735317266753236db739",
     "bench/worlds/bin_hall.json": "145d647364745af25dfecfee252b6e553656819ea2d4daf1c0aedaeff564ff76",
     "bench/worlds/calc_site.json": "0498c2a19e2ea8d02389014ba66905e96609bc0240e5d6b53b94c6d579bfda60",
+    "bench/worlds/calc_x02_no_tote_listed.json": "c21280b99329c78063040086f29570f8ed7dab2a2b547f51e94a5c8d24b7fe26",
     "bench/worlds/charge_f_self_enough_for_route.json": "d26094cca8e71e3d32007973af4878f37f88afb9b9ff8e7cdbb47de163197f1f",
     "bench/worlds/charge_f_self_low_battery.json": "49f5ec90df617f285af7e1b43cb6dc040a74af7cc076028701dc6eab885f3b0e",
     "bench/worlds/charge_f_self_report_charge.json": "49f5ec90df617f285af7e1b43cb6dc040a74af7cc076028701dc6eab885f3b0e",
@@ -2067,7 +2068,7 @@
     "tests/test_bench_actions.py": "b88beec1aefe4f0270ef482a21f6d808089f266cac942540e20e51ecfec6fecd",
     "tests/test_bench_ask.py": "727c7903a8a044233f263df3bcc4a4d45a242daadc9e219c8bf8932f502449ff",
     "tests/test_bench_branch.py": "c257ccb4973effd4364e75abe9fb9785d2adaf1442c3f96c1d78d23361c4e15f",
-    "tests/test_bench_calc.py": "7787b4758e861f1557d2565776260c1b4834e2b43bcf1ae64c97ab182d6aea0a",
+    "tests/test_bench_calc.py": "3d620f63af0471f25f36de4644417c35e78dcd780512086f5aff2f24a57f90a9",
     "tests/test_bench_cascade.py": "5bb726f33ea9f6f23c2dfad8df07b43d551d9697e94409b4fb2798366f323e50",
     "tests/test_bench_choose.py": "4007f0ca43a8f5b438292edb95a5ed829505c82ccb7b51a9596e218ed2baaa92",
     "tests/test_bench_clock.py": "4f8c201643ba40dc9d5a00ea2c859969489feda044db931879283d39f29fff95",

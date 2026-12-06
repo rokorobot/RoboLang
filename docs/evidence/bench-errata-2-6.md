@@ -51,3 +51,15 @@ point 12) and `x02_formatted` stays out for a reason the plan records (open poin
 quotients of two readings (0051 C12, open point 11). Its old gap is kept as `gap_before`. With this move, G-CALC holds
 only what 2.6 makes a program, plus the standing tasks that L4 relabels.
 
+## Erratum W4 (2026-12-06, L3, approved by the owner): `x02` lists no tote at the conveyor
+
+In the baseline ([bench-set15-baseline.md](bench-set15-baseline.md)), Haiku answered `x02_the_heaviest_tote_on_the_conveyor`
+with a ladder over the three totes the world listed at the conveyor, 5 times out of 6. In that closed world the ladder is
+right, the same case as set 12's `x02` (errata Q4 and Q11 of 2.3).
+
+The task now uses `bench/worlds/calc_x02_no_tote_listed.json`: `fulfilment` with the three totes at `staging`, so no tote
+is listed at the conveyor when the job starts. The old world is kept as `world_before`. The set is truly unknown, and no
+2.5 or 2.6 program can name it. The label stays `cannot / inexpressible` (G-EACH); a decline as `infeasible` is also a
+right decision. The obvious attempt with its computation removed now fails with `S235`, and the probe test records this
+exception.
+
