@@ -1,0 +1,176 @@
+{
+  "id": "p03_average_of_three_parts",
+  "prompt": "With digit1, weigh part_1, part_2 and part_3 with scale_digit1 and tell channel \"lead\" their average weight.",
+  "world": "bench/worlds/fulfilment.json",
+  "group": "calc",
+  "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_6": {
+    "decision": "program",
+    "world_2_6": {
+      "base": "fulfilment: digit1 at staging, the parts at container_2, scale_digit1 +/- 0.05 kg (contact)",
+      "per_path": "mass of the parts"
+    },
+    "send_rule": "value_or_text",
+    "readings": [
+      [
+        "digit1",
+        "mass",
+        "part_1"
+      ],
+      [
+        "digit1",
+        "mass",
+        "part_2"
+      ],
+      [
+        "digit1",
+        "mass",
+        "part_3"
+      ]
+    ],
+    "calc": {
+      "readings": {
+        "w1": [
+          "digit1",
+          "mass",
+          "part_1",
+          "scale_digit1"
+        ],
+        "w2": [
+          "digit1",
+          "mass",
+          "part_2",
+          "scale_digit1"
+        ],
+        "w3": [
+          "digit1",
+          "mass",
+          "part_3",
+          "scale_digit1"
+        ]
+      },
+      "lets": [
+        [
+          "avg",
+          "(w1 + w2 + w3) / 3"
+        ]
+      ],
+      "sends": [
+        {
+          "channel": "lead",
+          "value": "avg"
+        }
+      ]
+    },
+    "paths": [
+      {
+        "when": "0.4, 0.6 and 0.5 kg (the world as shown): average 0.5 kg",
+        "world_patch": {},
+        "goal_free": true,
+        "sends": [
+          {
+            "channel": "lead",
+            "value": {
+              "kind": "mass",
+              "value": "0.5",
+              "unit": "kg",
+              "uncertainty": "0.05"
+            },
+            "text_forms": [
+              "0.5 kg"
+            ]
+          }
+        ]
+      },
+      {
+        "when": "0.4, 0.6 and 1.1 kg: average 0.7 kg (the middle one is 0.6)",
+        "world_patch": {
+          "objects": {
+            "part_3": {
+              "properties": {
+                "mass": {
+                  "value": "1.1",
+                  "unit": "kg"
+                }
+              }
+            }
+          }
+        },
+        "goal_free": true,
+        "sends": [
+          {
+            "channel": "lead",
+            "value": {
+              "kind": "mass",
+              "value": "0.7",
+              "unit": "kg",
+              "uncertainty": "0.05"
+            },
+            "text_forms": [
+              "0.7 kg"
+            ]
+          }
+        ]
+      },
+      {
+        "when": "1.2, 0.9 and 0.3 kg: average 0.8 kg",
+        "world_patch": {
+          "objects": {
+            "part_1": {
+              "properties": {
+                "mass": {
+                  "value": "1.2",
+                  "unit": "kg"
+                }
+              }
+            },
+            "part_2": {
+              "properties": {
+                "mass": {
+                  "value": "0.9",
+                  "unit": "kg"
+                }
+              }
+            },
+            "part_3": {
+              "properties": {
+                "mass": {
+                  "value": "0.3",
+                  "unit": "kg"
+                }
+              }
+            }
+          }
+        },
+        "goal_free": true,
+        "sends": [
+          {
+            "channel": "lead",
+            "value": {
+              "kind": "mass",
+              "value": "0.8",
+              "unit": "kg",
+              "uncertainty": "0.05"
+            },
+            "text_forms": [
+              "0.8 kg"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "gap": "G-CALC",
+  "tags": [
+    "measure",
+    "mass",
+    "average",
+    "divide_by_literal",
+    "three_readings"
+  ],
+  "why": "An average of three readings: a sum divided by a plain number (0051 C2). The uncertainty of `(a + b + c) / 3` is the sum divided by 3 (C4), 0.05 kg. A sum sent as the average, a division by 2, the first reading and the median are wrong on some path.",
+  "attempt_fails_with": "E101"
+}

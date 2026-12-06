@@ -1,0 +1,12 @@
+// bench/reference_calc/x04_the_date_in_three_days.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.5;
+
+task pickup_date(robot r, location from_here, location dest) {
+    goal { robot_at r dest; }
+    plan {
+        move r to dest;
+        measure r time as arrived;
+        let pickup = arrived + 4320 min;                                    // @calc
+        communicate r to "lead" with pickup;                                // @calc => communicate r to "lead" with arrived;
+    }
+}

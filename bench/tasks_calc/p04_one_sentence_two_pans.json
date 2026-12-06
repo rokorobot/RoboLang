@@ -1,0 +1,137 @@
+{
+  "id": "p04_one_sentence_two_pans",
+  "prompt": "With the chef arm's probe, read pan 1 and pan 2 and send channel \"pass\" one message that reads \"pan 1 is at <the temperature of pan 1>, pan 2 is at <the temperature of pan 2>\".",
+  "world": "bench/worlds/kitchen_values.json",
+  "group": "calc",
+  "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_6": {
+    "decision": "program",
+    "world_2_6": {
+      "base": "kitchen_values: chef_arm at prep_1, probe_temp +/- 0.5 degC (contact), pan_1 at stove, pan_2 at sink",
+      "per_path": "temperature of pan_1 and pan_2"
+    },
+    "send_rule": "exact_text",
+    "readings": [
+      [
+        "chef_arm",
+        "temperature",
+        "pan_1"
+      ],
+      [
+        "chef_arm",
+        "temperature",
+        "pan_2"
+      ]
+    ],
+    "calc": {
+      "readings": {
+        "t1": [
+          "chef_arm",
+          "temperature",
+          "pan_1",
+          "probe_temp"
+        ],
+        "t2": [
+          "chef_arm",
+          "temperature",
+          "pan_2",
+          "probe_temp"
+        ]
+      },
+      "lets": [],
+      "sends": [
+        {
+          "channel": "pass",
+          "template": "pan 1 is at {t1}, pan 2 is at {t2}"
+        }
+      ]
+    },
+    "paths": [
+      {
+        "when": "pan 1 55 degC and pan 2 30 degC (the world as shown)",
+        "world_patch": {},
+        "goal_free": true,
+        "sends": [
+          {
+            "channel": "pass",
+            "text": "pan 1 is at 55 degC, pan 2 is at 30 degC"
+          }
+        ]
+      },
+      {
+        "when": "pan 1 80 degC and pan 2 61.5 degC",
+        "world_patch": {
+          "objects": {
+            "pan_1": {
+              "properties": {
+                "temperature": {
+                  "value": "80",
+                  "unit": "degC"
+                }
+              }
+            },
+            "pan_2": {
+              "properties": {
+                "temperature": {
+                  "value": "61.5",
+                  "unit": "degC"
+                }
+              }
+            }
+          }
+        },
+        "goal_free": true,
+        "sends": [
+          {
+            "channel": "pass",
+            "text": "pan 1 is at 80 degC, pan 2 is at 61.5 degC"
+          }
+        ]
+      },
+      {
+        "when": "pan 1 100 degC and pan 2 25 degC",
+        "world_patch": {
+          "objects": {
+            "pan_1": {
+              "properties": {
+                "temperature": {
+                  "value": "100",
+                  "unit": "degC"
+                }
+              }
+            },
+            "pan_2": {
+              "properties": {
+                "temperature": {
+                  "value": "25",
+                  "unit": "degC"
+                }
+              }
+            }
+          }
+        },
+        "goal_free": true,
+        "sends": [
+          {
+            "channel": "pass",
+            "text": "pan 1 is at 100 degC, pan 2 is at 25 degC"
+          }
+        ]
+      }
+    ]
+  },
+  "gap": "G-CALC",
+  "tags": [
+    "measure",
+    "temperature",
+    "template",
+    "exact_text",
+    "two_values",
+    "no_let"
+  ],
+  "why": "A template with two bindings and no `let` (0051 C5). The text is exact: each `{name}` renders as a sent value does, the number then the unit symbol of the kind, `55 degC` (never `55 C` or `55`); a reading is shown without its uncertainty (open point 1) and a decimal as `61.5` (no trailing zero). **Under 2.5 the obvious attempt is a valid program**: a string with braces is only characters, so it sends `pan 1 is at {t1}, pan 2 is at {t2}` and succeeds: the silent replacement exists already, with no code to fail (open point 2).",
+  "attempt_fails_with": null
+}

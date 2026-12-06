@@ -1,0 +1,10 @@
+{
+  "task": "speed",
+  "bindings": {
+    "r": "installer1",
+    "table": "table_14",
+    "laser": "laser_installer1",
+    "floor": "wet_floor",
+    "l": "module_pallet"
+  }
+}

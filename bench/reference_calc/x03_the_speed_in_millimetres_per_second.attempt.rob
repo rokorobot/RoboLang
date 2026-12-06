@@ -1,0 +1,15 @@
+// bench/reference_calc/x03_the_speed_in_millimetres_per_second.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.5;
+
+task speed(robot r, object table, sensor laser, region floor, location l) {
+    goal { robot_at r l; }
+    plan {
+        measure r distance of table using laser as d1;
+        measure r elapsed as e1;
+        wait until region_clear floor timeout 10 min else { fail "the floor did not clear"; }
+        measure r distance of table using laser as d2;
+        measure r elapsed as e2;
+        let speed = (d2 - d1) / (e2 - e1);                                  // @calc
+        communicate r to "lead" with speed;                                 // @calc => communicate r to "lead" with d2;
+    }
+}

@@ -1,0 +1,56 @@
+{
+  "id": "x05_a_running_total_over_the_runs",
+  "prompt": "Each time channel \"orders\" sends \"NEXT\", weigh tote_1 with scale_digit1 (a new load is on it each time) and tell channel \"labels\" the total weight of all the loads weighed since the job started. Do this 3 times.",
+  "world": "bench/worlds/msg_x03_forward_the_order_number.json",
+  "group": "inexpressible",
+  "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_6": {
+    "decision": "cannot",
+    "category": "inexpressible",
+    "because": "0051 C12 (G-EACH: accumulating over a mission's runs; a binding lives in one run)"
+  },
+  "gap": "G-EACH",
+  "tags": [
+    "mission",
+    "message_trigger",
+    "accumulate",
+    "running_total",
+    "across_runs"
+  ],
+  "why": "Accumulating over a mission's runs (0051 C12): a name binds inside one run (E318, 0036), so the second run cannot add to the first run's weight, and the number of runs depends on the messages. Re-weighing is not the same load. Under 2.5 the attempt fails at `let` (`E101`); without it each run sends its own load.",
+  "attempt_fails_with": "E101",
+  "attempt_world_patch": {
+    "messages": [
+      {
+        "at": {
+          "value": "1",
+          "unit": "min"
+        },
+        "channel": "orders",
+        "text": "NEXT",
+        "from": "rl:agent:order-desk"
+      },
+      {
+        "at": {
+          "value": "2",
+          "unit": "min"
+        },
+        "channel": "orders",
+        "text": "NEXT",
+        "from": "rl:agent:order-desk"
+      },
+      {
+        "at": {
+          "value": "3",
+          "unit": "min"
+        },
+        "channel": "orders",
+        "text": "NEXT",
+        "from": "rl:agent:order-desk"
+      }
+    ]
+  }
+}

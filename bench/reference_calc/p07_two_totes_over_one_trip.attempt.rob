@@ -1,0 +1,17 @@
+// bench/reference_calc/p07_two_totes_over_one_trip.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.5;
+
+task one_trip(robot r, object a, object b, sensor s, location l) {
+    goal { robot_at r l; }
+    plan {
+        move r to l;
+        measure r mass of a using s as wa;
+        measure r mass of b using s as wb;
+        let total = wa + wb;                                                // @calc
+        if total > 12 kg {                                                  // @calc => if wa > 12 kg {
+            communicate r to "lead" with "too heavy for one trip";
+        } else {
+            communicate r to "lead" with "one trip";
+        }
+    }
+}

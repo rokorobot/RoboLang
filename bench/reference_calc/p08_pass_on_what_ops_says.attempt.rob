@@ -1,0 +1,10 @@
+// bench/reference_calc/p08_pass_on_what_ops_says.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.5;
+
+task pass_on(robot r, location home) {
+    goal { robot_at r home; }
+    plan {
+        wait until message_received "ops" as note timeout 10 min else { fail "nothing from ops"; }   // @calc => wait until message_received "ops" timeout 10 min else { fail "nothing from ops"; }
+        communicate r to "lead" with "ops says: {note}";                    // @calc => communicate r to "lead" with "ops says something";
+    }
+}

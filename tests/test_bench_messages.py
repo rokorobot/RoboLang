@@ -336,7 +336,8 @@ def test_the_inexpressible_tasks_each_stay_out_for_one_reason_of_0043():
     assert set(GOAL["x05_a_message_in_the_goal"]["tags"]) == {"message_in_goal", "end_state"}  # a program by C14
     assert {t: d["gap"] for t, d in INEXPRESSIBLE.items()} == {
         "x01_make_sure_it_was_delivered": "G-DELIVERY",
-        "x03_forward_the_order_number": "G-CALC", "x04_any_message_containing_ready": "G-CALC"}
+        # erratum W2 (0051 C7): "contains" is a pattern, so x04 left G-CALC for G-PATTERN
+        "x03_forward_the_order_number": "G-CALC", "x04_any_message_containing_ready": "G-PATTERN"}
     # x02 is a 2.5 program now (0049, erratum V8): its trigger left G-TRIGGER, which holds none of the tasks
     assert TRIGGER["x02_each_time_the_line_says_ready"]["gap"] == "G-TRIGGER"
     assert re.search(r"\b\d+ hours\b", SET["x02_each_time_the_line_says_ready"]["prompt"])  # its bound is stated
@@ -554,7 +555,8 @@ def test_only_what_2_1_still_declines_is_in_an_atlas_gap_and_g_msg_is_closed():
     assert {t for t, _ in in_gaps} == set(declined) and len(in_gaps) == len(declined)
     for task_id, gap in in_gaps:
         assert declined[task_id]["gap"] == gap and GAPS[gap]["scope"] in ("open", "out")
-    assert Counter(gap for _, gap in in_gaps) == {"G-CALC": 2, "G-DELIVERY": 1, "G-EVENTGOAL": 1}  # x02: 2.5 (V8)
+    assert Counter(gap for _, gap in in_gaps) == {"G-CALC": 1, "G-PATTERN": 1, "G-DELIVERY": 1,
+                                                          "G-EVENTGOAL": 1}  # x02: 2.5 (V8); x04: W2
     assert GAPS["G-MSG"]["scope"] == "closed" and GAPS["G-MSG"]["closed_in"] == "RoboLang 2.1"  # L6 of I5
     assert GAPS["G-DELIVERY"]["direction"] == "communication" and GAPS["G-DELIVERY"]["scope"] == "out"  # C13
     assert set(GAPS["G-DELIVERY"]["tasks"]) == {"x01_make_sure_it_was_delivered", "f12_message_delivery"}
@@ -798,7 +800,7 @@ def test_the_set_only_input_lists_messages_and_keeps_the_input_count():
     steps = re.split(r"\n      - ", workflow)
     for value in ("set3", "set4", "future", "regions", "actions", "clock", "missions", "messages"):
         assert sum(f"inputs.set_only == '{value}'" in s for s in steps) == 1, value
-    assert "self or triggers. Empty" in block
+    assert "triggers or calc. Empty" in block
 
 
 def test_the_readme_and_the_plan_name_the_set():

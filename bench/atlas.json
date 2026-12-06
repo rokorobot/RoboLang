@@ -43,7 +43,7 @@
       "name": "Arithmetic, counting and text built from values",
       "direction": "reasoning",
       "scope": "open",
-      "scope_note": "0036 V1 excluded it from 1.6. A count of items read by a sensor left this gap in RoboLang 2.2 (I6 L4, 2026-11-18, decision 0044: `measure r count of X using S as N`, `x_count_report` and `x_count_and_send` became programs); arithmetic on readings, text built from values, and counting what a program must choose at run time stay here",
+      "scope_note": "0036 V1 excluded it from 1.6. A count of items read by a sensor left this gap in RoboLang 2.2 (I6 L4, 2026-11-18, decision 0044: `measure r count of X using S as N`, `x_count_report` and `x_count_and_send` became programs); arithmetic on readings, text built from values, and counting what a program must choose at run time stay here. Decision 0051 (approved 2026-12-06) adds `let NAME = EXPRESSION;`, message templates and `message_received ... as NAME` (RoboLang 2.6). Set 15 \"calc\" (I10 L3, 2026-12-06) holds 16 tasks here (10 programs, 5 infeasible, the quotient of two readings `x03_the_speed_in_millimetres_per_second`); of the 11 standing tasks, 9 are programs at L4 (two after their world is repointed), `x02_formatted` stays here with an open point (C5 renders `degC`, not `°C`) and `x04_any_message_containing_ready` leaves for G-PATTERN (erratum W2). Open: the quotient of two readings has no gap of its own yet, so G-CALC cannot close at L6 while it sits here (plan, open point 11)",
       "tasks": [
         "x01_average",
         "x02_formatted",
@@ -54,8 +54,23 @@
         "x04_pickup_two_hours_later",
         "x05_cooling_time",
         "x03_forward_the_order_number",
-        "x04_any_message_containing_ready",
-        "x04_average_fill"
+        "x04_average_fill",
+        "i01_the_pickup_is_after_midnight",
+        "i02_the_camera_does_not_weigh",
+        "i03_the_dispatch_channel_is_not_declared",
+        "i04_the_time_of_day_in_a_world_with_no_clock",
+        "i05_the_scale_is_on_the_other_robot",
+        "p01_total_weight_of_two_cases",
+        "p02_over_the_limit_in_grams",
+        "p03_average_of_three_parts",
+        "p04_one_sentence_two_pans",
+        "p05_time_between_two_readings",
+        "p06_pickup_two_hours_after_arrival",
+        "p07_two_totes_over_one_trip",
+        "p08_pass_on_what_ops_says",
+        "p09_charge_above_the_reserve",
+        "p10_two_trays_and_a_pan",
+        "x03_the_speed_in_millimetres_per_second"
       ]
     },
     {
@@ -114,13 +129,15 @@
       "name": "Acting on each member of a set chosen at run time, by a reading of each or by a count",
       "direction": "reasoning",
       "scope": "open",
-      "scope_note": "Far (decision 0045, I7 L3, 2026-11-18): RoboLang 2.3 chooses one entity from a finite set by world facts and an order; it never reads each candidate (C3, C9) and never repeats an action as many times as a reading or a count says. A decline is the right answer; G-EACH builds on missions that choose afresh (C10) and `where` on readings",
+      "scope_note": "Far (decision 0045, I7 L3, 2026-11-18): RoboLang 2.3 chooses one entity from a finite set by world facts and an order; it never reads each candidate (C3, C9) and never repeats an action as many times as a reading or a count says. A decline is the right answer; G-EACH builds on missions that choose afresh (C10) and `where` on readings. Set 15 (I10 L3) adds `x02_the_heaviest_tote_on_the_conveyor` (a maximum over a run-time set) and `x05_a_running_total_over_the_runs` (accumulating over a mission's runs): 0051 C12 keeps both out",
       "tasks": [
         "x03_any_hot_pan",
         "x03_carry_as_many_as_counted",
         "x01_fullest_bin_on_the_row",
         "x02_every_pan_above_75",
-        "x03_carry_as_many_as_there_are_bins"
+        "x03_carry_as_many_as_there_are_bins",
+        "x02_the_heaviest_tote_on_the_conveyor",
+        "x05_a_running_total_over_the_runs"
       ]
     },
     {
@@ -247,7 +264,7 @@
       "name": "Dates and times on another day: tomorrow, a weekday, a calendar date",
       "direction": "reasoning",
       "scope": "open",
-      "scope_note": "From G-CLOCK by 0042 K11 (owner, 2026-11-17): 1.9 reads the time of day on the day the task starts only (T4); far until a sub-activity needs it. Near since R3b (2026-11-24): RET-001 and CLN-001 (deployment, now) run on every day or past midnight, as do SEC-001 and AGR-001; probes `f_date_corridor_after_midnight` and `f_date_scan_tomorrow_at_0600` (docs/evidence/rsi-r3b-new-gaps.md). Set 14 (I9 L3) adds `x01_every_morning_at_six`; `x01_every_night_round` and `u18_every_morning` moved here from G-TRIGGER (erratum V2)",
+      "scope_note": "From G-CLOCK by 0042 K11 (owner, 2026-11-17): 1.9 reads the time of day on the day the task starts only (T4); far until a sub-activity needs it. Near since R3b (2026-11-24): RET-001 and CLN-001 (deployment, now) run on every day or past midnight, as do SEC-001 and AGR-001; probes `f_date_corridor_after_midnight` and `f_date_scan_tomorrow_at_0600` (docs/evidence/rsi-r3b-new-gaps.md). Set 14 (I9 L3) adds `x01_every_morning_at_six`; `x01_every_night_round` and `u18_every_morning` moved here from G-TRIGGER (erratum V2). Set 15 (I10 L3) adds `x04_the_date_in_three_days`: a time is a time of day on the day the task starts (0051 C3, C12)",
       "tasks": [
         "x02_tomorrow_at_0100",
         "x05_on_monday",
@@ -255,7 +272,8 @@
         "f_date_scan_tomorrow_at_0600",
         "x01_every_night_round",
         "u18_every_morning",
-        "x01_every_morning_at_six"
+        "x01_every_morning_at_six",
+        "x04_the_date_in_three_days"
       ]
     },
     {
@@ -277,6 +295,17 @@
         "x05_every_time_it_drops_below_twenty",
         "x02_the_moment_the_battery_drops_mid_round",
         "x05_stop_the_round_if_stop_comes"
+      ]
+    },
+    {
+      "id": "G-PATTERN",
+      "name": "Patterns in message text: a message that contains a word, starts with a prefix or matches a shape",
+      "direction": "communication",
+      "scope": "open",
+      "scope_note": "Far (decision 0051 C7, I10 L3, 2026-12-06, approved by the owner): a message match is exact (0043 S3), so \"any message that contains READY\" has no representation, and replacing it by the exact text narrows the request (`LINE READY` would not match). `with containing \"READY\"` was considered and rejected for the accidental matches S3 avoids. Split from G-CALC so that G-CALC can close at L6 of I10. A decline is the right answer",
+      "tasks": [
+        "x04_any_message_containing_ready",
+        "x01_any_message_containing_ready"
       ]
     },
     {
@@ -3977,6 +4006,63 @@
     {
       "date": "2026-12-06",
       "note": "L6 of I9: G-TRIGGER closed by RoboLang 2.5 mission triggers",
+      "activities": {
+        "ACT-LOG-001": "deployment now",
+        "ACT-LOG-002": "deployment now",
+        "ACT-MFG-001": "pilot 1-3y",
+        "ACT-MFG-002": "pilot 1-3y",
+        "ACT-RET-001": "deployment now",
+        "ACT-HOS-001": "deployment now",
+        "ACT-HLTH-001": "deployment now",
+        "ACT-ELD-001": "pilot 3-7y",
+        "ACT-HOME-001": "research 3-7y",
+        "ACT-HOME-002": "demo 3-7y",
+        "ACT-INSP-001": "demo now",
+        "ACT-INSP-002": "demo 1-3y",
+        "ACT-SEC-001": "demo 1-3y",
+        "ACT-SAFE-001": "demo 3-7y",
+        "ACT-CON-001": "deployment now",
+        "ACT-AGR-001": "pilot 3-7y",
+        "ACT-EV-001": "pilot 1-3y",
+        "ACT-CLN-001": "deployment now",
+        "ACT-MRC-001": "demo 3-7y",
+        "ACT-MRC-002": "demo 1-3y",
+        "ACT-HRC-001": "research 3-7y",
+        "ACT-HRC-002": "research 3-7y",
+        "ACT-ASM-001": "research 7y+",
+        "ACT-PRED-001": "research 3-7y",
+        "ACT-PRED-002": "research 3-7y",
+        "ACT-AUTO-001": "deployment now",
+        "ACT-AUTO-002": "demo 1-3y",
+        "ACT-AUTO-003": "research 3-7y",
+        "ACT-MFG-003": "demo 1-3y",
+        "ACT-AGR-002": "deployment now",
+        "ACT-SOL-001": "deployment now",
+        "ACT-PRED-003": "concept 3-7y",
+        "ACT-PRED-004": "concept 7y+",
+        "ACT-LRN-001": "concept 3-7y",
+        "ACT-LRN-002": "concept 3-7y",
+        "ACT-AUTO-004": "concept 3-7y",
+        "ACT-SAFE-002": "concept 3-7y",
+        "ACT-CARE-001": "concept 7y+",
+        "ACT-MFG-004": "demo 1-3y",
+        "ACT-HRC-003": "concept 3-7y"
+      },
+      "directions": {
+        "perception": 2.78,
+        "reasoning": 0.68,
+        "prediction": 0.25,
+        "action": 4.52,
+        "learning": 0.75,
+        "cooperation": 1.07,
+        "safety": 0.49,
+        "communication": 0.95,
+        "autonomy": 0.67
+      }
+    },
+    {
+      "date": "2026-12-06",
+      "note": "I10 L3: set 15 calc pre-registered (24 tasks)",
       "activities": {
         "ACT-LOG-001": "deployment now",
         "ACT-LOG-002": "deployment now",

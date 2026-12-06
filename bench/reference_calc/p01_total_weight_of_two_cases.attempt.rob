@@ -1,0 +1,13 @@
+// bench/reference_calc/p01_total_weight_of_two_cases.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.5;
+
+task total_weight(robot r, object a, object b, sensor s, location l) {
+    goal { robot_at r l; }
+    plan {
+        move r to l;
+        measure r mass of a using s as wa;
+        measure r mass of b using s as wb;
+        let total = wa + wb;                                                // @calc
+        communicate r to "dock" with total;                                 // @calc => communicate r to "dock" with wa;
+    }
+}

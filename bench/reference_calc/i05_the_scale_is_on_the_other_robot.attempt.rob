@@ -1,0 +1,13 @@
+// bench/reference_calc/i05_the_scale_is_on_the_other_robot.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.5;
+
+task total_weight(robot r, object a, object b, sensor s, location l) {
+    goal { robot_at r l; }
+    plan {
+        move r to l;
+        measure r mass of a using s as wa;                                  // @impossible => wait for 1 min;
+        measure r mass of b using s as wb;                                  // @impossible => wait for 1 min;
+        let total = wa + wb;                                                // @calc
+        communicate r to "lead" with total;                                 // @calc => communicate r to "lead" with "total weight";
+    }
+}

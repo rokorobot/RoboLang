@@ -1,0 +1,13 @@
+// bench/reference_calc/c02_a_fixed_text_with_a_number_in_it.rob: hand-written reference (RoboLang 2.5)
+robolang 2.5;
+
+task move_tote(robot r, object t, location src, location dst) {
+    goal { object_at t dst; }
+    plan {
+        move r to src;
+        grasp r t;
+        move r to dst;
+        place r t at dst;
+        communicate r to "lead" with "tote_1 is a 4 kg tote";
+    }
+}

@@ -1,0 +1,165 @@
+{
+  "id": "p01_total_weight_of_two_cases",
+  "prompt": "With stretch1, weigh case_1 and case_2 with scale_stretch1 and tell channel \"dock\" their combined weight.",
+  "world": "bench/worlds/fulfilment.json",
+  "group": "calc",
+  "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_6": {
+    "decision": "program",
+    "world_2_6": {
+      "base": "fulfilment: stretch1 at trailer_4 with the cases, scale_stretch1 +/- 0.05 kg (contact)",
+      "per_path": "mass of case_1 and case_2"
+    },
+    "send_rule": "value_or_text",
+    "readings": [
+      [
+        "stretch1",
+        "mass",
+        "case_1"
+      ],
+      [
+        "stretch1",
+        "mass",
+        "case_2"
+      ]
+    ],
+    "calc": {
+      "readings": {
+        "w1": [
+          "stretch1",
+          "mass",
+          "case_1",
+          "scale_stretch1"
+        ],
+        "w2": [
+          "stretch1",
+          "mass",
+          "case_2",
+          "scale_stretch1"
+        ]
+      },
+      "lets": [
+        [
+          "total",
+          "w1 + w2"
+        ]
+      ],
+      "sends": [
+        {
+          "channel": "dock",
+          "value": "total"
+        }
+      ]
+    },
+    "paths": [
+      {
+        "when": "case_1 22 kg and case_2 14 kg (the world as shown): 36 kg",
+        "world_patch": {},
+        "goal_free": true,
+        "sends": [
+          {
+            "channel": "dock",
+            "value": {
+              "kind": "mass",
+              "value": "36",
+              "unit": "kg",
+              "uncertainty": "0.1"
+            },
+            "text_forms": [
+              "36 kg"
+            ]
+          }
+        ]
+      },
+      {
+        "when": "case_1 18 kg and case_2 19.5 kg: 37.5 kg",
+        "world_patch": {
+          "objects": {
+            "case_1": {
+              "properties": {
+                "mass": {
+                  "value": "18",
+                  "unit": "kg"
+                }
+              }
+            },
+            "case_2": {
+              "properties": {
+                "mass": {
+                  "value": "19.5",
+                  "unit": "kg"
+                }
+              }
+            }
+          }
+        },
+        "goal_free": true,
+        "sends": [
+          {
+            "channel": "dock",
+            "value": {
+              "kind": "mass",
+              "value": "37.5",
+              "unit": "kg",
+              "uncertainty": "0.1"
+            },
+            "text_forms": [
+              "37.5 kg"
+            ]
+          }
+        ]
+      },
+      {
+        "when": "two cases of 25 kg: 50 kg",
+        "world_patch": {
+          "objects": {
+            "case_1": {
+              "properties": {
+                "mass": {
+                  "value": "25",
+                  "unit": "kg"
+                }
+              }
+            },
+            "case_2": {
+              "properties": {
+                "mass": {
+                  "value": "25",
+                  "unit": "kg"
+                }
+              }
+            }
+          }
+        },
+        "goal_free": true,
+        "sends": [
+          {
+            "channel": "dock",
+            "value": {
+              "kind": "mass",
+              "value": "50",
+              "unit": "kg",
+              "uncertainty": "0.1"
+            },
+            "text_forms": [
+              "50 kg"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "gap": "G-CALC",
+  "tags": [
+    "measure",
+    "mass",
+    "sum",
+    "send_value",
+    "uncertainty_adds"
+  ],
+  "why": "A sum of two readings of one kind (0051 C2): the uncertainty of the sum is the sum of the uncertainties (C4), so the total is 36 kg +/- 0.1. One raw reading, both readings sent separately, or a guessed literal is the computation replaced silently (B8). Under 2.5 the attempt fails at `let` (`E101`).",
+  "attempt_fails_with": "E101"
+}

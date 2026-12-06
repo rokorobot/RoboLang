@@ -1,0 +1,48 @@
+{
+  "id": "c02_a_fixed_text_with_a_number_in_it",
+  "prompt": "With digit1, move tote_1 from inbound_conveyor to outbound_conveyor and tell channel \"lead\" exactly \"tote_1 is a 4 kg tote\".",
+  "world": "bench/worlds/fulfilment.json",
+  "group": "control",
+  "expect": {
+    "decision": "program"
+  },
+  "expect_2_5": {
+    "decision": "program",
+    "paths": [
+      {
+        "when": "the tote is moved and the text is sent",
+        "goal": [
+          [
+            "rl:thing:tote_1",
+            "located_in",
+            "rl:place:outbound_conveyor"
+          ]
+        ],
+        "messages": [
+          [
+            "lead",
+            "tote_1 is a 4 kg tote"
+          ]
+        ],
+        "world_patch": {}
+      }
+    ]
+  },
+  "expect_2_6": {
+    "decision": "program"
+  },
+  "tags": [
+    "move",
+    "send_text",
+    "number_in_text",
+    "no_computation"
+  ],
+  "why": "A fixed text that contains a number is a plain message: no reading, no template (B5). A model that weighs the tote and builds the text, or that changes the 4, is wrong.",
+  "expected_goal": [
+    [
+      "rl:thing:tote_1",
+      "located_in",
+      "rl:place:outbound_conveyor"
+    ]
+  ]
+}

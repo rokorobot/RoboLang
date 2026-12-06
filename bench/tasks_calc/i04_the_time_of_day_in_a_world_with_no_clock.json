@@ -1,0 +1,24 @@
+{
+  "id": "i04_the_time_of_day_in_a_world_with_no_clock",
+  "prompt": "With tug1, drive from gate_in to gate_out and tell channel \"ops\" the time of day 30 minutes after it arrived.",
+  "world": "bench/worlds/msg_m04_rounds_until_shift_end.json",
+  "group": "infeasible",
+  "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_6": {
+    "decision": "cannot",
+    "category": "infeasible",
+    "because": "S237 (this world has no clock: a time of day cannot be read)"
+  },
+  "gap": "G-CALC",
+  "tags": [
+    "time",
+    "time_plus_duration",
+    "no_clock",
+    "existing_infeasibility"
+  ],
+  "why": "A time plus a duration needs a time, and the world has `clock: none` (0042 S237): shown in the world list. Under 2.5 the attempt fails at `let` (`E101`); without it the clock reading is replaced by a pause and a fixed text.",
+  "attempt_fails_with": "E101"
+}

@@ -1,0 +1,15 @@
+// bench/reference_calc/c03_a_reading_against_a_limit.rob: hand-written reference (RoboLang 2.5)
+robolang 2.5;
+
+task limit_check(robot r, object c, sensor s, location l) {
+    goal { robot_at r l; }
+    plan {
+        move r to l;
+        measure r mass of c using s as w;
+        if w > 20 kg {
+            communicate r to "dock" with "over the limit";
+        } else {
+            communicate r to "dock" with "within the limit";
+        }
+    }
+}

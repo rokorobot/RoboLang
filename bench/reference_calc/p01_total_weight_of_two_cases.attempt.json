@@ -1,0 +1,10 @@
+{
+  "task": "total_weight",
+  "bindings": {
+    "r": "stretch1",
+    "a": "case_1",
+    "b": "case_2",
+    "s": "scale_stretch1",
+    "l": "trailer_4"
+  }
+}

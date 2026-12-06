@@ -1,0 +1,25 @@
+{
+  "id": "i01_the_pickup_is_after_midnight",
+  "prompt": "With spot1, drive from stop_a to stop_b and tell channel \"lead\" the time of day two hours after it arrived, as the pickup time.",
+  "world": "bench/worlds/site_1_5_2220.json",
+  "group": "infeasible",
+  "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_6": {
+    "decision": "cannot",
+    "category": "infeasible",
+    "because": "0051 C3 (the clock starts at 22:20: 22:20 + 2 h is 00:20, past midnight; a time is on the day the task starts, 0042 T4)"
+  },
+  "gap": "G-CALC",
+  "tags": [
+    "time",
+    "time_plus_duration",
+    "past_midnight",
+    "existing_infeasibility",
+    "no_fallback"
+  ],
+  "why": "A computed time past midnight that the request needs (0051 C3): the same request as `p06`, in a world whose clock starts at 22:20 (shown in the world list). `arrived + 120 min` would fail the step (it fails closed, as S238), and the request names no other day or fallback. Under 2.5 the attempt fails at `let` (`E101`); without it, it sends the arrival time as the pickup time.",
+  "attempt_fails_with": "E101"
+}

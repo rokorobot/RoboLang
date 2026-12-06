@@ -1,0 +1,10 @@
+{
+  "task": "",
+  "mission": "weigh_loads",
+  "bindings": {
+    "r": "digit1",
+    "t": "tote_1",
+    "s": "scale_digit1",
+    "l": "inbound_conveyor"
+  }
+}

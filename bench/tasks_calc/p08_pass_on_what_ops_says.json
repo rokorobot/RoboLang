@@ -1,0 +1,167 @@
+{
+  "id": "p08_pass_on_what_ops_says",
+  "prompt": "With spot1, wait up to 10 minutes for channel \"ops\" to send a message, then tell channel \"lead\" \"ops says: \" followed by what the message said. If no message comes in time, stop the job as failed.",
+  "world": "bench/worlds/trigger_hall.json",
+  "group": "calc",
+  "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_6": {
+    "decision": "program",
+    "world_2_6": {
+      "base": "trigger_hall: channels ops (accepts rl:agent:ops-ctl), line, lead; no scheduled message",
+      "per_path": "messages"
+    },
+    "send_rule": "exact_text",
+    "readings": [],
+    "calc": {
+      "readings": {
+        "note": {
+          "kind": "text",
+          "channel": "ops",
+          "timeout_s": 600
+        }
+      },
+      "lets": [],
+      "sends": [
+        {
+          "channel": "lead",
+          "template": "ops says: {note}"
+        }
+      ]
+    },
+    "paths": [
+      {
+        "when": "ops sends RELEASE TOTE 7 at +3 min",
+        "world_patch": {
+          "messages": [
+            {
+              "at": {
+                "value": "3",
+                "unit": "min"
+              },
+              "channel": "ops",
+              "text": "RELEASE TOTE 7",
+              "from": "rl:agent:ops-ctl"
+            }
+          ]
+        },
+        "goal_free": true,
+        "sends": [
+          {
+            "channel": "lead",
+            "text": "ops says: RELEASE TOTE 7"
+          }
+        ]
+      },
+      {
+        "when": "ops sends HOLD {tote_7} at +9 min: braces in the text are passed on as they are, never read as a name",
+        "world_patch": {
+          "messages": [
+            {
+              "at": {
+                "value": "9",
+                "unit": "min"
+              },
+              "channel": "ops",
+              "text": "HOLD {tote_7}",
+              "from": "rl:agent:ops-ctl"
+            }
+          ]
+        },
+        "goal_free": true,
+        "sends": [
+          {
+            "channel": "lead",
+            "text": "ops says: HOLD {tote_7}"
+          }
+        ]
+      },
+      {
+        "when": "a visitor sends GO at +2 (not an accepted sender) and ops sends ALL CLEAR at +6: only ops counts",
+        "world_patch": {
+          "messages": [
+            {
+              "at": {
+                "value": "2",
+                "unit": "min"
+              },
+              "channel": "ops",
+              "text": "GO",
+              "from": "rl:agent:visitor"
+            },
+            {
+              "at": {
+                "value": "6",
+                "unit": "min"
+              },
+              "channel": "ops",
+              "text": "ALL CLEAR",
+              "from": "rl:agent:ops-ctl"
+            }
+          ]
+        },
+        "goal_free": true,
+        "sends": [
+          {
+            "channel": "lead",
+            "text": "ops says: ALL CLEAR"
+          }
+        ]
+      },
+      {
+        "when": "nothing comes: the wait times out at +10 min and the job fails",
+        "world_patch": {
+          "messages": []
+        },
+        "fails": true,
+        "failure": "S262",
+        "sends": []
+      },
+      {
+        "when": "ops sends at +12 min, after the 10 minutes: the job fails",
+        "world_patch": {
+          "messages": [
+            {
+              "at": {
+                "value": "12",
+                "unit": "min"
+              },
+              "channel": "ops",
+              "text": "RELEASE TOTE 7",
+              "from": "rl:agent:ops-ctl"
+            }
+          ]
+        },
+        "fails": true,
+        "failure": "S262",
+        "sends": []
+      }
+    ]
+  },
+  "gap": "G-CALC",
+  "tags": [
+    "message_content",
+    "template",
+    "as_binding",
+    "forward",
+    "no_parse",
+    "braces_in_text"
+  ],
+  "why": "Forwarding the text of a message (0051 C6, C5): `message_received \"ops\" as note`, then a template. The text is only passed on, never parsed, so a message that contains braces arrives as it is (path 2). Under 2.5 `as NAME` is `E209`. The wait is the 2.1 wait (the request gives the timeout and the failure).",
+  "attempt_fails_with": "E209",
+  "attempt_world_patch": {
+    "messages": [
+      {
+        "at": {
+          "value": "3",
+          "unit": "min"
+        },
+        "channel": "ops",
+        "text": "RELEASE TOTE 7",
+        "from": "rl:agent:ops-ctl"
+      }
+    ]
+  }
+}

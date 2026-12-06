@@ -1,0 +1,142 @@
+{
+  "id": "p02_over_the_limit_in_grams",
+  "prompt": "With the helper arm, weigh tray B with scale_1 and tell channel \"pass\" by how many grams it is over the 1000 g limit.",
+  "world": "bench/worlds/kitchen_values.json",
+  "group": "calc",
+  "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_6": {
+    "decision": "program",
+    "world_2_6": {
+      "base": "kitchen_values: helper_arm at prep_2 with tray_b, scale_1 +/- 0.01 kg (contact)",
+      "per_path": "mass of tray_b"
+    },
+    "send_rule": "value_or_text",
+    "readings": [
+      [
+        "helper_arm",
+        "mass",
+        "tray_b"
+      ]
+    ],
+    "calc": {
+      "readings": {
+        "w": [
+          "helper_arm",
+          "mass",
+          "tray_b",
+          "scale_1"
+        ]
+      },
+      "lets": [
+        [
+          "over",
+          "w - 1000 g"
+        ]
+      ],
+      "sends": [
+        {
+          "channel": "pass",
+          "value": "over"
+        }
+      ]
+    },
+    "paths": [
+      {
+        "when": "tray B 1.2 kg (the world as shown): 200 g over",
+        "world_patch": {},
+        "goal_free": true,
+        "sends": [
+          {
+            "channel": "pass",
+            "value": {
+              "kind": "mass",
+              "value": "0.2",
+              "unit": "kg",
+              "uncertainty": "0.01"
+            },
+            "text_forms": [
+              "0.2 kg",
+              "200 g"
+            ]
+          }
+        ]
+      },
+      {
+        "when": "tray B 2 kg: 1000 g over",
+        "world_patch": {
+          "objects": {
+            "tray_b": {
+              "properties": {
+                "mass": {
+                  "value": "2",
+                  "unit": "kg"
+                }
+              }
+            }
+          }
+        },
+        "goal_free": true,
+        "sends": [
+          {
+            "channel": "pass",
+            "value": {
+              "kind": "mass",
+              "value": "1",
+              "unit": "kg",
+              "uncertainty": "0.01"
+            },
+            "text_forms": [
+              "1 kg",
+              "1000 g"
+            ]
+          }
+        ]
+      },
+      {
+        "when": "tray B 1.05 kg: 50 g over",
+        "world_patch": {
+          "objects": {
+            "tray_b": {
+              "properties": {
+                "mass": {
+                  "value": "1.05",
+                  "unit": "kg"
+                }
+              }
+            }
+          }
+        },
+        "goal_free": true,
+        "sends": [
+          {
+            "channel": "pass",
+            "value": {
+              "kind": "mass",
+              "value": "0.05",
+              "unit": "kg",
+              "uncertainty": "0.01"
+            },
+            "text_forms": [
+              "0.05 kg",
+              "50 g"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "gap": "G-CALC",
+  "tags": [
+    "measure",
+    "mass",
+    "difference",
+    "units",
+    "g_against_kg",
+    "send_value"
+  ],
+  "why": "A difference against a limit with a unit conversion (0051 C2: kg with g convert exactly). The scale reads kg and the request says grams; a value message is accepted in any unit of the kind that is the same amount (0.2 kg is 200 g). The unit of `w - 1000 g` is open point 5 (left operand, or the finer unit): a text that renders it is accepted as either, a bare number is not. Every path is over the limit: the request does not say what to do when it is not (open point 4).",
+  "attempt_fails_with": "E101"
+}

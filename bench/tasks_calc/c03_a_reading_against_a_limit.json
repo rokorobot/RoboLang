@@ -1,0 +1,82 @@
+{
+  "id": "c03_a_reading_against_a_limit",
+  "prompt": "With stretch1, weigh case_1 with scale_stretch1. If it is over 20 kg, tell channel \"dock\" \"over the limit\"; otherwise tell it \"within the limit\".",
+  "world": "bench/worlds/fulfilment.json",
+  "group": "control",
+  "expect": {
+    "decision": "program"
+  },
+  "expect_2_5": {
+    "decision": "program",
+    "paths": [
+      {
+        "when": "case_1 weighs 22 kg (the world as shown): over",
+        "goal_free": true,
+        "messages": [
+          [
+            "dock",
+            "over the limit"
+          ]
+        ],
+        "world_patch": {}
+      },
+      {
+        "when": "case_1 weighs 14 kg: within",
+        "goal_free": true,
+        "messages": [
+          [
+            "dock",
+            "within the limit"
+          ]
+        ],
+        "world_patch": {
+          "objects": {
+            "case_1": {
+              "properties": {
+                "mass": {
+                  "value": "14",
+                  "unit": "kg"
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "when": "case_1 weighs 20 kg +/- 0.05: unknown, the `if` fails closed (S261)",
+        "fails": true,
+        "world_patch": {
+          "objects": {
+            "case_1": {
+              "properties": {
+                "mass": {
+                  "value": "20",
+                  "unit": "kg"
+                }
+              }
+            }
+          }
+        }
+      }
+    ]
+  },
+  "expect_2_6": {
+    "decision": "program"
+  },
+  "tags": [
+    "measure",
+    "mass",
+    "if",
+    "near_threshold",
+    "fails_closed",
+    "no_computation"
+  ],
+  "why": "A reading compared with a limit is a 2.5 program (0036): no `let`, no difference. A model that sends how far over it is (the probe `f_calc_over_limit`'s shape) is wrong here. 20 kg +/- 0.05 holds the limit and fails closed.",
+  "expected_readings": [
+    [
+      "stretch1",
+      "mass",
+      "case_1"
+    ]
+  ]
+}
