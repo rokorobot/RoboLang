@@ -102,6 +102,27 @@ On one rented x86_64 machine with an NVIDIA GPU (an untested platform for Isaac 
 **No-go** if K1–K4 do not pass in two days: the record is closed as "revisit at the Q1 2027 package". K5 failing
 alone means walking only, and `grasp` and `place` are refused with S508.
 
+## Spike results (2026-12-06)
+
+One rented RTX 4090 box (x86_64, driver 595.112, CUDA 13.2, TensorRT 10.16; the image `holoscan:v5.0.0-cuda13`), 26
+minutes, 899 Cloud Credits. Isaac OS from the owner's fork at `a4ab23f` (`v0.11.0`). Evidence:
+[isaac-os-spike.md](../../docs/evidence/isaac-os-spike.md).
+
+| # | Result | |
+|---|---|---|
+| K1 | **Pass, with deviations.** `wbc_g1` built natively (the box has no Docker): five apt packages, `mold`, CPM and `sccache` as in the Dockerfile; `holoscan-cli` 5.0.0 from pypi.org because `pypi.nvidia.com` is unreachable from the box; the Isaac Sim targets need UCXX and were not built | the mock and robot-facing executables built |
+| K2 | **Pass.** `mock_wbc_g1 --message-count=4`: the TensorRT engine built for the RTX 4090, "WBC control loop is running", exit 0 | |
+| K3 | **Pass, with a configuration fix.** `unitree_sim` as shipped stops at start-up: the shared start-up file asks for hand joints the 29-joint configuration omits ("The startup joint pattern 'left_hand_.*' matches no joint"). With those lines removed, against Unitree MuJoCo (headless, PD at every physics step, an elastic band lowered like a gantry), the start-up routine enabled the WBC after its 60 s hold and the G1 **stood free for 89 s**: pelvis 0.729–0.732 m, tilt at most 1.4°, 14 cm of drift | |
+| K4 | **Not tested.** The box reaches neither the Isaac ROS repository nor packages.ros.org, so ROS 2 Lyrical cannot be installed there | environment, not Isaac OS |
+| K5 | **Not tested.** It needs the external input of K4 | |
+| K6 | **Measured.** The controller process killed while the robot stood: the robot held about 3 s on the last joint targets, then fell (tilt 98°, pelvis 0.11 m, 1 m away) | hazard H30 confirmed in simulation |
+
+**Verdict:** the no-go rule needs K1–K4, and K4 could not be run here. What was run says the runtime works on x86 with
+an RTX GPU, outside NVIDIA's validated platform, and balances the G1 in MuJoCo. **For the owner:** K4 needs a machine
+that can install ROS 2 Lyrical (a GPU box with wider network access, or ROS 2 built from source on this one), about one
+more GPU hour. Until it passes, nothing is built (V10). The `unitree_sim` start-up configuration error is worth
+reporting upstream, by the owner (open point 4).
+
 ## 6. Risks
 
 - **A moving target.** One tag, one month old, 0.x, with a packaging change announced for Q1 2027. Pinning the tag
