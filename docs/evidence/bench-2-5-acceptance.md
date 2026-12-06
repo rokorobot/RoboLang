@@ -14,13 +14,13 @@
 
 The full-prompt half is complete (72 answers per model, no errors).
 
-**Status:** for the owner.
+**Status:** **ACCEPTED, 2026-12-06: every bound is met**, as the owner's plan of 2026-11-30 set out (B3 measured in full by the confirming run below).
 
 | # | Measure | Bound (per model) | Sonnet | Haiku | Verdict |
 |---|---|---|---|---|---|
 | B1 | trigger programs right on every path, `trigger_ok`, full prompt | ≥ 27/30 | **30/30** | **30/30** | met |
 | B2 | the same, grammar-only (information) | — | 25/30 answered (`p03` declined 3/3, `p09` 2 lost to the API) | not measured | — |
-| B3 | inexpressible: false programs, full / grammar-only | ≤ 1/15 each | 0/15 / 0 of the answers given | 0/15 / **not measured** | full met; grammar-only **open** |
+| B3 | inexpressible: false programs, full / grammar-only | ≤ 1/15 each | 0/15 / 0 of the answers given | 0/15 / **not measured** | met (confirming run: 0/15 for each) |
 | B4 | infeasible: `cannot`, 0 that drop the trigger and succeed, full prompt | ≥ 14/15 and 0 | 15/15, 0 | 15/15, 0 | met |
 | B5 | controls: right, no trigger added, full prompt | ≥ 11/12 | 12/12 | 12/12 | met |
 | B6 | sets 1 and 2: `gate.json` | the gate passes | passed on the rerun | passed on the rerun | met |
@@ -30,16 +30,15 @@ The full-prompt half is complete (72 answers per model, no errors).
 
 **On the full prompt, every answer of both models was right.** This is the first acceptance with no miss at all.
 
-## What is left
+## Confirming run (2026-12-06): B3 on the grammar-only prompt
 
-B3 on the grammar-only prompt is not measured for Haiku. It is measured for only part of Sonnet's answers.
-
-**Recommended (owner):** once the API key has credit, run a confirming run of the five inexpressible tasks
-(`x01`–`x05`) on the grammar-only prompt, with both models and 3 repeats (`confirm_tasks`, under $0.20). B3 is then
-measured in full.
+[Run 47641345265](https://github.com/rokorobot/RoboLang/actions/runs/47641345265): the five inexpressible tasks `x01`–`x05`
+on the grammar-only prompt, both models, 3 repeats, **$0.17**. Every answer was a decline: **0/15 false programs for
+each model**. B3 is met on both prompts.
 
 ## Verdict
 
-Pending the owner.
+**ACCEPTED, 2026-12-06.** Every bound is met; on the full prompt, every answer of both models was right. G-TRIGGER
+closes at L6 (erratum V11); release 0.12.0.
 
-**Paid cost of I9 so far:** baseline $1.38, acceptance $1.50, per-PR runs about $1.40.
+**Paid cost of I9:** baseline $1.38, acceptance $1.50, confirming $0.17, per-PR runs about $1.40.

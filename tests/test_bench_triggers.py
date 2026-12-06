@@ -762,8 +762,8 @@ def test_the_controls_are_what_a_model_that_adds_a_trigger_or_drops_a_wait_gets_
 
 # -------- the atlas --------
 
-def test_only_what_2_5_still_declines_is_in_an_atlas_gap_g_trigger_stays_open_and_holds_none():
-    """After L4 the 10 programs, the 5 infeasible tasks and the 5 standing tasks left G-TRIGGER, which closes at L6."""
+def test_only_what_2_5_still_declines_is_in_an_atlas_gap_g_trigger_is_closed_and_holds_none():
+    """The 10 programs, the 5 infeasible tasks and the 5 standing tasks left G-TRIGGER, closed at L6 of I9."""
     in_gaps = [(t, g["id"]) for g in ATLAS["gaps"] for t in g["tasks"] if t in SET]
     still_out = INEXPRESSIBLE  # the five requests 2.5 still declines (0049 T11)
     assert len(in_gaps) == len({t for t, _ in in_gaps}) == len(still_out) == 5
@@ -771,7 +771,8 @@ def test_only_what_2_5_still_declines_is_in_an_atlas_gap_g_trigger_stays_open_an
     for task_id, gap in in_gaps:
         assert still_out[task_id]["gap"] == gap and GAPS[gap]["scope"] in ("open", "out")
     assert Counter(gap for _, gap in in_gaps) == {"G-DATE": 1, "G-INTERRUPT": 2, "G-DETECT": 1, "G-UNBOUNDED": 1}
-    assert GAPS["G-TRIGGER"]["scope"] == "open" and GAPS["G-TRIGGER"]["tasks"] == []
+    assert GAPS["G-TRIGGER"]["scope"] == "closed" and GAPS["G-TRIGGER"]["tasks"] == []
+    assert GAPS["G-TRIGGER"]["closed_in"] == "RoboLang 2.5"
     assert {t["gap"] for t in {**PROGRAMS, **INFEASIBLE}.values()} == {"G-TRIGGER"}  # they still name the gap
     interrupt = GAPS["G-INTERRUPT"]
     assert interrupt["direction"] == "autonomy" and interrupt["scope"] == "open"
@@ -795,7 +796,8 @@ def test_the_standing_trigger_tasks_are_programs_and_nine_moved_by_erratum_v2():
         assert task["expect"] == {"decision": "program"} and task["expect_2_4"] == CANNOT
         assert task["expect_2_5"]["decision"] == "program" and task["expected_mission"]["trigger"]
         assert len(task["expect_2_5"]["paths"]) >= 2 and task_id not in GAPS["G-TRIGGER"]["tasks"]
-        assert "program_also_ok" not in task["expect_2_5"]  # point 1 names p01 to p04 and p08: five entries
+        timed = {"f_trigger_rounds_every_hour", "f_trigger_scan_every_two_hours", "x02_every_hour_on_the_hour"}
+        assert ("program_also_ok" in task["expect_2_5"]) == (task_id in timed)  # erratum V10 (0049 L4 point 5)
     for task_id, (gap, _) in STANDING_MOVED.items():
         task = standing[task_id]
         assert task["gap"] == gap and task["gap_before"] == "G-TRIGGER" and task["erratum"].startswith("V2")
@@ -1240,3 +1242,46 @@ def test_the_standing_tasks_have_a_2_5_reference_that_is_right_on_every_path(tas
         assert task["world"] == "bench/worlds/yard_go.json" and task["world_2_4"] == "bench/worlds/yard.json"
         world = json.loads(read(REPO / task["world"]))
         assert world["world_schema_version"] == "1.6" and world["channels"] == {"ops": {"from": ["rl:agent:ops-ctl"]}}
+
+
+def test_the_three_standing_time_tasks_take_the_unrolled_task_too_and_a_wrong_schedule_fails_erratum_v10():
+    """0049 L4 point 5 (owner, 2026-11-30): the standing time-trigger tasks get the `program_also_ok` switch of the
+    five time programs. The unrolled reference is right on every path; the even hours are right for "every two hours
+    on the hour" (erratum V6); an hourly scan for it, or a missing tick, is not."""
+    cases = {
+        "f_trigger_rounds_every_hour": ("future", "tasks_future", "reference_future"),
+        "f_trigger_scan_every_two_hours": ("future", "tasks_future", "reference_future"),
+        "x02_every_hour_on_the_hour": ("missions", "tasks_missions", "reference_missions"),
+    }
+
+    def unrolled(task: dict, ref: Path, ticks: list[str] | None = None) -> tuple[bool, object]:
+        source = read(ref.with_name(ref.name + ".unrolled.rob"))
+        if ticks is not None:  # the same task with other ticks written out
+            head, _, _ = source.partition("    plan {\n")
+            body = ("inspect r item using cam;" if "inspect" in source
+                    else "move r to ward; move r to lab; move r to base;")
+            blocks = [f"        measure r time as n{i};\n        if n{i} <= {t} {{\n"
+                      f"            wait until clock_time >= {t} timeout 360 min else {{ fail \"no tick\"; }}\n"
+                      f"            {body}\n        }}"
+                      for i, t in enumerate(ticks, 1)]
+            source = head + "    plan {\n" + "\n".join(blocks) + "\n    }\n}\n"
+        answer = {"decision": "program", "category": "none", "reason": "-", "entities": [], "rob": source,
+                  **json.loads(read(ref.with_name(ref.name + ".unrolled.json")))}
+        checked = lib.check_answer(task, answer)
+        assert checked.valid, (task["id"], checked)
+        return lib.judge_unrolled(task, checked, answer["bindings"])
+
+    for task_id, (_, tasks_dir, ref_dir) in cases.items():
+        task = json.loads(read(REPO / "bench" / tasks_dir / f"{task_id}.json"))
+        also = task["expect_2_5"]["program_also_ok"]
+        assert also["erratum"] == "V10" and also["pinned"] == []
+        ref = REPO / "bench" / ref_dir / task_id
+        assert unrolled(task, ref)[0], task_id
+    scan2 = json.loads(read(REPO / "bench" / "tasks_future" / "f_trigger_scan_every_two_hours.json"))
+    ref2 = REPO / "bench" / "reference_future" / "f_trigger_scan_every_two_hours"
+    assert unrolled(scan2, ref2, ["16:00", "18:00"])[0]  # the even hours (V6)
+    assert not unrolled(scan2, ref2, ["15:00", "16:00", "17:00", "18:00", "19:00"])[0]  # hourly: another period
+    assert not unrolled(scan2, ref2, ["15:00", "17:00"])[0]  # the 19:00 scan dropped
+    hourly = json.loads(read(REPO / "bench" / "tasks_missions" / "x02_every_hour_on_the_hour.json"))
+    assert not unrolled(hourly, REPO / "bench" / "reference_missions" / "x02_every_hour_on_the_hour",
+                        ["15:00", "17:00"])[0]  # every two hours for "every hour"

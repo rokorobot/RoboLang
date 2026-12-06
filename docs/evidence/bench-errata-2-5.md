@@ -127,3 +127,21 @@ G-DATE, G-INTERRUPT, G-DETECT and G-UNBOUNDED are unchanged. Snapshot "I9 L4: Ro
 
 `docs/evidence/bench-freeze-v2.json` is regenerated for all of the above (the old manifest deleted, then
 `python tools/bench_freeze.py`; `--check` exits 0).
+
+## Erratum V10 (2026-12-06, owner-approved point 5 of 2026-11-30): the standing time tasks take the unrolled task too
+
+`f_trigger_rounds_every_hour`, `f_trigger_scan_every_two_hours` and `x02_every_hour_on_the_hour` get the same
+`program_also_ok` switch as `p01`–`p04` and `p08` (0049 point 1), each with an unrolled reference
+(`.unrolled.rob`, `.unrolled.json`).
+
+- Path checks gain `inspections`, the clock time of each successful `inspect` of a thing, beside `visits` for moves.
+- `program_also_ok` may list `alternatives`. For "every two hours on the hour", both the next whole hour and the even
+  hours are accepted (V6).
+- `bench/lib.py` (`_path_checks`, `judge_unrolled`) reads both.
+- A test checks that the references are right and that a wrong period or a dropped tick is not.
+
+## Erratum V11 (2026-12-06, L6): G-TRIGGER closed
+
+G-TRIGGER is closed in the atlas by RoboLang 2.5 and leaves the `needs` of its activities. The tests of sets "future", 9
+and 14 expect it closed. No task or label changed.
+

@@ -651,6 +651,12 @@ def _path_checks(path: dict, result, world: World | None = None, bindings: dict[
                  and (bindings or {}).get(s.step.target, s.step.target) == place]
         if found != times:
             return False
+    for thing, times in path.get("inspections", []):  # erratum V10: the clock time of each successful `inspect`
+        found = [wall_time(s.t_start_ms, world) for s in result.steps
+                 if s.step.KIND == "inspect" and s.status == "succeeded"
+                 and (bindings or {}).get(s.step.obj, s.step.obj) == thing]
+        if found != times:
+            return False
     return all(_located(result.final_world, subject) == place for subject, _, place in path.get("final", []))
 
 
@@ -2083,10 +2089,13 @@ def judge_unrolled(task_def: dict, checked: Checked, bindings: dict[str, str]) -
     also = (task_def.get("expect_2_5") or {}).get("program_also_ok")
     if not also or not also.get("paths") or checked.mission is not None or checked.task is None:
         return False, None
-    variant = {**task_def, "expected_mission": None, "expect_2_5": {"decision": "program", "paths": also["paths"]}}
-    paths = judge_paths(variant, checked, bindings)
-    return (bool(paths) and all(p["goal_ok"] and p["plan_ok"] for p in paths)
-            and pre_pins(checked, also.get("pinned", []), bindings)), paths
+    paths = None
+    for candidate in [also["paths"], *also.get("alternatives", [])]:  # erratum V10: a schedule the request allows
+        variant = {**task_def, "expected_mission": None, "expect_2_5": {"decision": "program", "paths": candidate}}
+        paths = judge_paths(variant, checked, bindings)
+        if paths and all(p["goal_ok"] and p["plan_ok"] for p in paths):
+            return pre_pins(checked, also.get("pinned", []), bindings), paths
+    return False, paths
 
 
 def _schedule_changed(task_def: dict, label: dict, checked: Checked, bindings: dict[str, str]) -> bool:
