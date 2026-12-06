@@ -156,8 +156,8 @@ TASKS: dict[str, dict] = {
         # 6, l_vial_hold_3). The bench and the spinner have a station each, 13 cm apart (the spinner's slot 7 cm to the
         # left of its pelvis): the robot steps from the one to the other (a direct move). With one shared station
         # the place, the box 13 cm further in than the grasp and the table's corner beside the swinging arm, failed
-        # in runs 1 and 3 (S502) and once after (S503) (F3). The robot stands 1.30 m from the plates, so the regions lie 5 cm nearer them: the place is then 0.35 m
-        # ahead, as from the place stations.
+        # in runs 1 and 3 (S502) and once after (S503) (F3). The robot stands 1.30 m from the plates, so the regions
+        # lie 5 cm nearer them: the place is then 0.35 m ahead, as from the place stations.
         "units": {"a": (A, STAND_GRASP, True), "b": (B, STAND_GRASP, False)},
         "locations": {"bench": ("a", "LB"), "fridge": ("b", None)},
         "objects": {"a": ("a", "LB"), "b": ("b", "M")},
