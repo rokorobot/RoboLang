@@ -94,8 +94,12 @@ def sim_client():
 
 
 def require_simulation(domain: int = DOMAIN, interface: str = INTERFACE, timeout: float = 8.0,
-                       min_advance: float = 0.1):
+                       min_advance: float = 0.1, controller: str | None = None):
     """Run the guard. Returns `(client, identity)` where `client` is the stand-in's `SimClient`.
+
+    `controller` is who balances the robot, as the identity says it: None for this backend's stand-in (its own policy
+    and `sport` service; the identity has no `controller`), `"external"` for robolang-isaac's. Any other stand-in is
+    refused: the two backends do not drive each other's.
 
     Initialises the DDS channel factory (once per process) only after the network checks passed.
     """
@@ -118,6 +122,9 @@ def require_simulation(domain: int = DOMAIN, interface: str = INTERFACE, timeout
         raise GuardError(f"the identity API says it is not a simulation: {identity}")
     if identity.get("domain") != domain:
         raise GuardError(f"the identity API is on domain {identity.get('domain')}, expected {domain}")
+    if identity.get("controller") != controller:
+        raise GuardError(f"the stand-in's controller is {identity.get('controller')!r}, this backend drives "
+                         f"{controller!r}")
     # The clock must move: at least `min_advance` simulated seconds before the deadline. How fast it moves is not the
     # guard's question (real time is checked by P6 and recorded in every run, U13): a stand-in still warming up runs
     # slowly for a moment, and a CI run once failed here when this step demanded a quarter of real time within 0.4 s.
