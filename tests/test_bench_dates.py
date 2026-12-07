@@ -385,13 +385,18 @@ def test_two_new_world_files_and_what_decides_a_label_is_visible_in_the_world_th
     for task_id, task in SET.items():  # the clock start with its date and the zone are in the world list
         clock = base_world(task).get("clock")
         if clock:
-            assert f"clock: the task starts at {clock['start'].replace('T', ' ')} (Europe/Prague)" in shown[task_id]
+            day = dt.datetime.fromisoformat(clock["start"]).strftime("%A")  # the weekday is shown (0053 point 1)
+            date, time = clock["start"].split("T")
+            assert f"clock: the task starts at {date} {day} {time} (Europe/Prague)" in shown[task_id]
             assert clock["zone"] == "Europe/Prague"  # the only zone the model of daylight saving knows
         else:
             assert "clock: none (this world has no clock)" in shown[task_id] and task_id.startswith("i02")
-    assert "the task starts at 2027-03-27 21:45:00" in shown["i03_the_hour_that_does_not_exist"]
-    assert "the task starts at 2026-11-30 09:50:00" in shown["i01_this_monday_at_nine_not_next"]
-    assert "the task starts at 2026-11-30 09:50:00" in shown["a01_on_monday_at_nine_after_nine"]
+    assert ("the task starts at 2027-03-27 Saturday 21:45:00 (Europe/Prague); the clocks go forward at 2027-03-28 02:00"
+            in shown["i03_the_hour_that_does_not_exist"])
+    assert ("the task starts at 2026-11-30 Monday 09:50:00 (Europe/Prague)\n"
+            in shown["i01_this_monday_at_nine_not_next"])
+    assert "the task starts at 2026-11-30 Monday 09:50:00" in shown["a01_on_monday_at_nine_after_nine"]
+    assert "the clocks go" not in shown["a01_on_monday_at_nine_after_nine"]
     # the weekday of every start the plan names is the weekday the label says (the world list shows the date only)
     for task in PROGRAMS.values():
         note = task["expect_2_7"]["world_2_7"]["base"]

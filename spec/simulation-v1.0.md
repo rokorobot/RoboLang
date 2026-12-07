@@ -626,6 +626,7 @@ Section 3.9 (`E501`–`E519`). They stop processing with exit status 3; no run i
 | `S237` | step | RoboLang 1.9: a `time` reading (`measure r time`, or `clock_time` in a `wait until`) and the world file has no `clock` (section 17.2) |
 | `S238` | step | RoboLang 1.9: a `time` reading when the clock has reached the end of the day the run started on (section 17.2) |
 | `S239` | step | RoboLang 2.4: a charge reading of a robot that has no charge in the world file: an unknown charge, which fails closed (section 22.2) |
+| `S240` | step | RoboLang 2.7: a local time that does not exist that day (the clocks go forward) or whose zone cannot be read: it fails closed (section 25.3) |
 | `S271` | step | RoboLang 1.8 `do`: the robot is not at the target location, or at the location of the target object (section 16.4) |
 | `S241` | step | `wait until`: the timeout expired before the condition was true |
 | `S251` | step | A scripted fault |
@@ -1750,3 +1751,46 @@ A 2.6 source writes `run_record_schema_version` `1.13` (embedding Task IR 1.13) 
 `reading`: for a `let` `{ "expression", "inputs": [ { "name", ...reading } ], "value", "unit", "uncertainty", "known" }`, null otherwise;
 `known` is false, and `value`, `unit` and `uncertainty` null, for a `let` that failed or did not run. Earlier sources write their
 records unchanged, byte for byte.
+
+## 25. RoboLang 2.7: dates and days
+
+Decision [0053](decisions/0053-dates-and-days.md). A 2.7 task runs with `dated` set; the older rules (including `S238`) stay for 1.9 to 2.6.
+
+### 25.1 Instants and days
+
+A `time` reading is an instant of the world clock: the seconds counted from `start_s` before the clock start. The **start day** is the local
+calendar date of the clock's start in `clock.zone` (a task inside a mission counts from the start of its own run). A day form resolves
+with `zoneinfo` of the stdlib: `tomorrow HH:MM` is the start day plus 1, `+Nd HH:MM` the start day plus N calendar days (0 to 366),
+`monday` to `sunday` the first such weekday on or after the start day. A bare `HH:MM` is the start day (D1). A `time` carries its date: time
+arithmetic may cross midnight, and `date` is the local calendar date of an instant.
+
+### 25.2 Waits
+
+`wait until clock_time >= T` with a day form waits until that instant. A weekday that is the start day, whose time has passed (a time equal
+to the start has not passed), fails **before the run** with `S010` (D2): whether "monday" means today or the next one is the requester's to say. A bare
+`HH:MM` already past keeps its older meaning. Unit `d` is 24 hours elapsed for a duration, a timeout and an `after` bound.
+
+### 25.3 Daylight saving time
+
+The local time of a day form is taken from `clock.zone`. A local time that does not exist that day (the clocks go forward) fails closed
+with **`S240`**; a repeated local time (the clocks go back) is the **first** occurrence (fold 0). A zone the host cannot read is `S240`
+too. The record shows every timed wait, start and reading with its local date and time and its UTC instant (`at`, `start_at`, `end_at`).
+
+### 25.4 `date` and `d`
+
+`measure r date as d;` reads the local date of the world clock. Dates compare (`<`, `<=`, `>`, `>=`, `==`, `!=`) with a literal `YYYY-MM-DD` or
+another date, and `date + N d` is a date N whole days later (N a whole-number literal). A template shows a date as `YYYY-MM-DD` and a time as
+`HH:MM:SS`. `ROS 2` and the G1 backend refuse a `time` and a `date` reading (`S510`).
+
+### 25.5 Missions
+
+A trigger's `every` period may be in `d` and its `from` and `until` may be day forms (a weekday in `until` counts from the mission start). A
+period in days keeps its local time across a clock change (calendar stepping); a period in `s` or `min` is elapsed time. `S403` is
+reported for a first tick, with its day, that is not before the `until`. A missed run, a start and a stop carry their instants in the
+mission record.
+
+### 25.6 The run record 1.14
+
+A 2.7 source writes `run_record_schema_version` `1.14` (embedding Task IR 1.14) and a mission record `1.7`; a step with a clock gains
+`start_at`/`end_at`, a `time` or `date` reading its date text and `at`, and `inputs.world_clock` the `start_utc`. Earlier sources write
+their records unchanged, byte for byte.

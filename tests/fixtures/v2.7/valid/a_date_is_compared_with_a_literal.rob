@@ -1,0 +1,13 @@
+// RoboLang v2.7 fixture: valid
+// expect: ok
+// why: A date compares with a literal YYYY-MM-DD, == included (D3).
+
+robolang 2.7;
+
+task on_the_day(robot r, location dock) {
+    goal { robot_at r dock; }
+    plan {
+        measure r date as today;
+        if today == 2026-12-08 { move r to dock; } else { fail "not the day"; }
+    }
+}

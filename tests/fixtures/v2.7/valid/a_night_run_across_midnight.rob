@@ -1,0 +1,16 @@
+// RoboLang v2.7 fixture: valid
+// expect: ok
+// why: A task that waits for 23:00 and then for tomorrow 01:00: a bare time is the start day (D1, D5).
+
+robolang 2.7;
+
+task night_run(robot r, location dock, location lobby, location hall) {
+    goal { robot_at r dock; }
+    plan {
+        wait until clock_time >= 23:00 timeout 180 min else { fail "23:00 did not come"; }
+        move r to lobby;
+        wait until clock_time >= tomorrow 01:00 timeout 180 min else { fail "01:00 did not come"; }
+        move r to hall;
+        move r to dock;
+    }
+}

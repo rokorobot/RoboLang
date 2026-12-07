@@ -532,7 +532,7 @@ def test_one_new_world_file_and_what_decides_a_label_is_visible_in_the_world_the
     assert {k: v for k, v in site.items() if k != "events"} == {k: v for k, v in source.items() if k != "events"}
     shown = {t: lib.describe_world(base_world(d)) for t, d in SET.items()}
     # the facts that decide an infeasible label are in the world list
-    assert "the task starts at 2026-11-17 22:20:00" in shown["i01_the_pickup_is_after_midnight"]
+    assert "the task starts at 2026-11-17 Tuesday 22:20:00" in shown["i01_the_pickup_is_after_midnight"]
     assert "cam_picker (on picker_s, available)" in shown["i02_the_camera_does_not_weigh"]
     assert "dispatch" not in shown["i03_the_dispatch_channel_is_not_declared"]
     assert (
@@ -541,7 +541,7 @@ def test_one_new_world_file_and_what_decides_a_label_is_visible_in_the_world_the
     )
     assert "clock: none (this world has no clock)" in shown["i04_the_time_of_day_in_a_world_with_no_clock"]
     assert "scale_digit1 (on digit1, available; measures mass" in shown["i05_the_scale_is_on_the_other_robot"]
-    assert "clock: the task starts at 2026-11-30 09:50:00" in shown["p06_pickup_two_hours_after_arrival"]
+    assert "clock: the task starts at 2026-11-30 Monday 09:50:00" in shown["p06_pickup_two_hours_after_arrival"]
     assert (
         "scheduled: after 90 s, region_clear of wet_floor becomes true"
         in shown["x03_the_speed_in_millimetres_per_second"]

@@ -42,6 +42,8 @@ _UNITS = {
     "ms": ("elapsed", Decimal(1), Decimal(0)),
     "s": ("elapsed", Decimal(1000), Decimal(0)),
     "min": ("elapsed", Decimal(60000), Decimal(0)),
+    # RoboLang 2.7 (decision 0053 D4): `d` is a day of 24 h of elapsed time (86 400 000 ms); still no `h` (0042)
+    "d": ("elapsed", Decimal(86400000), Decimal(0)),
     # RoboLang 2.2 (decision 0044 K2): `%` is a unit of two kinds (fill and confidence), 0 to 100, its own base unit.
     # Pressure converts exactly: base unit Pa, 1 kPa = 1000 Pa, 1 bar = 100 kPa = 100000 Pa.
     "%": ("fill", Decimal(1), Decimal(0)),
@@ -49,10 +51,11 @@ _UNITS = {
     "kPa": ("pressure", Decimal(1000), Decimal(0)),
     "bar": ("pressure", Decimal(100000), Decimal(0)),
 }
-assert {u for units in KIND_UNITS_V2_2.values() for u in units} | {"ms", "s", "min"} == set(_UNITS)
-CLOCK_UNITS = {"time": (), "elapsed": ("ms", "s", "min")}  # the clock kinds (RoboLang 1.9) and their units
+assert {u for units in KIND_UNITS_V2_2.values() for u in units} | {"ms", "s", "min", "d"} == set(_UNITS)
+CLOCK_UNITS = {"time": (), "elapsed": ("ms", "s", "min", "d"), "date": ()}  # the clock kinds (1.9, 2.7) and their units
 TIME = "time"
 ELAPSED = "elapsed"
+DATE = "date"  # RoboLang 2.7 (decision 0053 D3): a calendar date; compared with `==` too, `date + 3 d` is a date
 CHARGE = CHARGE_KIND  # RoboLang 2.4 (decision 0048 S1): the robot's own charge, in %; compared like fill
 
 
@@ -152,7 +155,8 @@ def compare_intervals(op: str, a: Interval, b: Interval) -> bool | None:
 class Operand:
     """One side of a comparison, as the rules see it. `at` is whatever locates it in a diagnostic."""
 
-    # "binding", "quantity", "text", "live", and (RoboLang 1.9) "time" or "clock" (`clock_time`); (2.4) "charge"
+    # "binding", "quantity", "text", "live", and (RoboLang 1.9) "time" or "clock" (`clock_time`); (2.4) "charge";
+    # (2.7) "date"
     form: str
     at: object
     name: str | None = None  # binding: its name
@@ -326,9 +330,18 @@ class Scopes:
             return literal_kind(e.unit)
         if isinstance(e, ETime):
             return TIME
+        if isinstance(e, EDate):
+            return DATE
         if e.op in "+-":
             lk, rk = self._type(e.left, scope), self._type(e.right, scope)
             if lk is None or rk is None:
+                return None
+            if DATE in (lk, rk):  # RoboLang 2.7 (decision 0053 D3): a date moves by whole days and by nothing else
+                if lk == DATE and _whole_days(e.right):
+                    return DATE
+                self._report("kind", "a date takes only a whole number of days, written as a literal: 'due + 3 d' or "
+                                     "'due - 3 d'; two dates are not added or subtracted, and a date and a time are "
+                                     "not mixed (decision 0053 D3)", e.at)
                 return None
             if lk == rk:
                 if lk == PCT or (lk == TIME and e.op == "+"):
@@ -359,7 +372,7 @@ class Scopes:
             return None
         value = e.left if _plain(e.right) else e.right
         kind = COUNT if _plain(value) else self._type(value, scope)
-        if kind in (TIME, LABEL, TEXT):
+        if kind in (TIME, DATE, LABEL, TEXT):
             self._report("kind", f"{kind} cannot be scaled by a number", e.at)
             return None
         return kind
@@ -400,6 +413,8 @@ class Scopes:
             other = LABEL
         elif right.form == "time":
             other = TIME
+        elif right.form == "date":  # RoboLang 2.7 (decision 0053 D3)
+            other = DATE
         elif right.unit is None:  # RoboLang 2.2: a bare number, which only a count compares with (decision 0044 D2, D3)
             other = COUNT
         else:
@@ -427,7 +442,8 @@ class Scopes:
             self._report("kind", f"'{right.unit}' is a unit of {other}, but the left side is {kind} {hint}", right.at)
         elif other != kind:
             what = "a string" if right.form == "text" else "a quantity" if right.form == "quantity" \
-                else "a time of day" if right.form == "time" else f"'{right.name}' ({other})"
+                else "a time of day" if right.form == "time" else "a date" if right.form == "date" \
+                else f"'{right.name}' ({other})"
             self._report("kind", f"cannot compare {kind} with {what}: both sides must be the same kind "
                                  "(a label is compared with a string or another label)", right.at)
         elif kind == LABEL and atom.op in ORDERING:
@@ -436,7 +452,7 @@ class Scopes:
         elif kind in (TIME, ELAPSED) and atom.op not in ORDERING:
             self._report("operator", f"{kind} is compared with '<', '<=', '>' or '>=', not '{atom.op}': two instants "
                                      "are almost never equal at the moment they are checked", atom.at)
-        elif kind not in (LABEL, COUNT) and atom.op not in ORDERING:
+        elif kind not in (LABEL, COUNT, DATE) and atom.op not in ORDERING:  # a date is exact: `==` too (0053 D3)
             self._report("operator", f"{kind} is compared with '<', '<=', '>' or '>=', not '{atom.op}': a reading "
                                      "has an uncertainty, so equality is almost never decidable", atom.at)
 
@@ -459,9 +475,17 @@ class ELit(NamedTuple):
 
 
 class ETime(NamedTuple):
-    """A time of day, as the second of the day."""
+    """A time of day, as the second of the day; RoboLang 2.7: `day` is its day (an offset, a weekday name, or None)."""
 
     seconds: int
+    at: object
+    day: int | str | None = None
+
+
+class EDate(NamedTuple):
+    """RoboLang 2.7 (decision 0053 D3): a date literal, `YYYY-MM-DD`."""
+
+    value: str
     at: object
 
 
@@ -478,6 +502,16 @@ def _plain(e) -> bool:
     return isinstance(e, ELit) and e.unit is None
 
 
+def _whole_days(e) -> bool:
+    """A literal in whole days (`3 d`): the only thing a date moves by (RoboLang 2.7, decision 0053 D3)."""
+    return isinstance(e, ELit) and e.unit == "d" and e.value == e.value.to_integral_value()
+
+
+def day_text(day: int | str | None) -> str:
+    """A day as written in front of a time: `tomorrow`, `+4d`, a weekday name; "" for the start day."""
+    return "" if day is None else day if isinstance(day, str) else "tomorrow" if day == 1 else f"+{day}d"
+
+
 _PRECEDENCE = {"+": 1, "-": 1, "*": 2, "/": 2}
 
 
@@ -488,7 +522,10 @@ def expression_text(e, parent: int = 0, right: bool = False) -> str:
     if isinstance(e, ELit):
         return ir_decimal(e.value) + ("" if e.unit is None else f" {e.unit}")
     if isinstance(e, ETime):
-        return f"{e.seconds // 3600:02d}:{e.seconds // 60 % 60:02d}:{e.seconds % 60:02d}"
+        clock = f"{e.seconds // 3600:02d}:{e.seconds // 60 % 60:02d}:{e.seconds % 60:02d}"
+        return f"{day_text(e.day)} {clock}".lstrip()
+    if isinstance(e, EDate):
+        return e.value
     mine = _PRECEDENCE[e.op]
     text = f"{expression_text(e.left, mine)} {e.op} {expression_text(e.right, mine, True)}"
     return f"({text})" if mine < parent or (mine == parent and right) else text
@@ -563,7 +600,10 @@ class Val(NamedTuple):
 
 
 class TimeOutOfDay(Exception):
-    """A time that is before midnight or at or after the next one: it is not a time of the day the task started on."""
+    """
+    A time that is before midnight or at or after the next one: it is not a time of the day the task started on (a file
+    below 2.7; RoboLang 2.7 carries the date with the time, decision 0053 D5).
+    """
 
 
 def _frac(d: Decimal) -> Fraction:
@@ -595,9 +635,15 @@ def literal_kind(unit: str | None) -> str:
     return PCT if unit == "%" else _UNITS[unit][0]
 
 
-def combine(op: str, left: Val, right: Val) -> Val:
-    """`left + right` or `left - right` of the same kind (C2): the left operand's unit, the spreads add (C4)."""
+def combine(op: str, left: Val, right: Val, crossing: bool = False) -> Val:
+    """
+    `left + right` or `left - right` of the same kind (C2): the left operand's unit, the spreads add (C4). `crossing`
+    (RoboLang 2.7, decision 0053 D5): a time may leave the day it started on, because it carries its date.
+    """
     lk, rk = left.kind, right.kind
+    if lk == DATE:  # `date + 3 d`: whole days; the static rules have checked the right side is a literal in `d`
+        days = _convert(right.value, right.unit, "d")
+        return Val(DATE, left.value + days if op == "+" else left.value - days, None, Fraction(0))
     if lk == rk:
         kind = ELAPSED if lk == TIME and op == "-" else lk
     elif PCT in (lk, rk):
@@ -610,7 +656,7 @@ def combine(op: str, left: Val, right: Val) -> Val:
     other = _convert(right.value, right.unit, unit)
     spread = left.spread + _convert_spread(right.spread, right.unit, unit)
     value = left.value + other if op == "+" else left.value - other
-    if kind == TIME and not 0 <= value < 86400:
+    if kind == TIME and not crossing and not 0 <= value < 86400:
         raise TimeOutOfDay
     return Val(kind, value, unit, spread)
 
@@ -623,19 +669,28 @@ def scale(op: str, value: Val, factor: Decimal) -> Val:
     return Val(value.kind, value.value * k, value.unit, value.spread * abs(k))
 
 
-def evaluate(e, lookup: Callable[[str], Val]) -> Val:
-    """The value of a `let` expression, exactly. `lookup` gives the value of a binding. Raises TimeOutOfDay."""
+def evaluate(e, lookup: Callable[[str], Val], world_time: Callable[[ETime], Fraction] | None = None,
+             world_date: Callable[[EDate], Fraction] | None = None) -> Val:
+    """
+    The value of a `let` expression, exactly. `lookup` gives the value of a binding. Raises TimeOutOfDay in a file
+    below 2.7. RoboLang 2.7 (decision 0053 D5): `world_time` gives the second, counted from the clock's start of day,
+    of a time literal with its day, and `world_date` the day number of a date literal; a time may then cross midnight.
+    """
+    crossing = world_time is not None
     if isinstance(e, ERef):
         return lookup(e.name)
     if isinstance(e, ELit):
         return Val(literal_kind(e.unit), _frac(e.value), e.unit, Fraction(0))
     if isinstance(e, ETime):
-        return Val(TIME, Fraction(e.seconds), "s", Fraction(0))
+        return Val(TIME, world_time(e) if crossing else Fraction(e.seconds), "s", Fraction(0))
+    if isinstance(e, EDate):
+        return Val(DATE, world_date(e), None, Fraction(0))
     if e.op in "+-":
-        return combine(e.op, evaluate(e.left, lookup), evaluate(e.right, lookup))
+        return combine(e.op, evaluate(e.left, lookup, world_time, world_date),
+                       evaluate(e.right, lookup, world_time, world_date), crossing)
     if _plain(e.right):
-        return scale(e.op, evaluate(e.left, lookup), e.right.value)
-    return scale("*", evaluate(e.right, lookup), e.left.value)  # `2 * w`: the plain number is on the left
+        return scale(e.op, evaluate(e.left, lookup, world_time, world_date), e.right.value)
+    return scale("*", evaluate(e.right, lookup, world_time, world_date), e.left.value)  # `2 * w`: number on the left
 
 
 def shown(value: Fraction) -> Decimal:

@@ -1,0 +1,13 @@
+// RoboLang v2.7 fixture: invalid
+// expect: error E217 (syntax) line 10
+// why: Under 2.6 date is not a kind (D3).
+
+robolang 2.6;
+
+task t(robot r, location dock) {
+    goal { robot_at r dock; }
+    plan {
+        measure r date as d;
+        move r to dock;
+    }
+}

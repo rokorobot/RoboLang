@@ -1,0 +1,13 @@
+// RoboLang v2.7 fixture: valid
+// expect: ok
+// why: +Nd counts N calendar days from the start day, 0 to 366 (D1, clarification 6).
+
+robolang 2.7;
+
+task later(robot r, location dock) {
+    goal { robot_at r dock; }
+    plan {
+        wait until clock_time >= +2d 01:00 timeout 4000 min else { fail "late"; }
+        move r to dock;
+    }
+}

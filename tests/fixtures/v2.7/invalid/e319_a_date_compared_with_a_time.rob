@@ -1,0 +1,15 @@
+// RoboLang v2.7 fixture: invalid
+// expect: error E319 (static) line 12
+// why: A date and a time are different kinds and are never compared (D3).
+
+robolang 2.7;
+
+task t(robot r, location dock) {
+    goal { robot_at r dock; }
+    plan {
+        measure r date as d;
+        measure r time as t;
+        if d < t { fail "x"; }
+        move r to dock;
+    }
+}

@@ -16,6 +16,7 @@ from .. import ir
 _DECIMAL = re.compile(r"[0-9]+(\.[0-9]+)?")
 
 DURATION_UNITS = {"ms": 1, "s": 1000, "min": 60000}
+DAY_MS = 86400000  # RoboLang 2.7 (decision 0053 D4): a program's duration may be in `d`, 24 h (a world file's may not)
 SPEED_UNITS = ("m/s", "rad/s")
 
 
@@ -61,6 +62,8 @@ def parse_decimal(text: str) -> Decimal:
 
 def duration_ms(value: Decimal, unit: str) -> Decimal:
     """A duration in milliseconds, exactly."""
+    if unit == "d":
+        return value * DAY_MS
     if unit not in DURATION_UNITS:
         raise ValueError(f"not a duration unit: {unit!r}")
     return value * DURATION_UNITS[unit]

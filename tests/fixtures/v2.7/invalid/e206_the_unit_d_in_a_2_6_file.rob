@@ -1,0 +1,13 @@
+// RoboLang v2.7 fixture: invalid
+// expect: error E206 (syntax) line 10
+// why: Under 2.6 there is no unit d (D4).
+
+robolang 2.6;
+
+task t(robot r, location dock) {
+    goal { robot_at r dock; }
+    plan {
+        wait for 1 d;
+        move r to dock;
+    }
+}

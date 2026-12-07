@@ -1,0 +1,67 @@
+{
+  "ir_schema": "robolang.task-ir",
+  "ir_schema_version": "1.14",
+  "language_version": "2.7",
+  "tasks": [
+    {
+      "name": "check",
+      "parameters": [
+        {
+          "name": "r",
+          "type": "robot"
+        },
+        {
+          "name": "dock",
+          "type": "location"
+        }
+      ],
+      "safety": [],
+      "preconditions": [],
+      "goal": [
+        {
+          "kind": "robot_at",
+          "robot": "r",
+          "location": "dock"
+        }
+      ],
+      "steps": [
+        {
+          "kind": "read_clock",
+          "robot": "r",
+          "reading": "time",
+          "binding": "now"
+        },
+        {
+          "kind": "if",
+          "condition": {
+            "kind": "compare",
+            "left": {
+              "kind": "binding",
+              "name": "now"
+            },
+            "op": ">=",
+            "right": {
+              "kind": "time",
+              "value": "00:00:00",
+              "day": 1
+            }
+          },
+          "then": [
+            {
+              "kind": "fail",
+              "reason": "past midnight"
+            }
+          ],
+          "else": [],
+          "goal_then": null,
+          "goal_else": null
+        },
+        {
+          "kind": "move",
+          "robot": "r",
+          "target": "dock"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,70 @@
+{
+  "ir_schema": "robolang.task-ir",
+  "ir_schema_version": "1.14",
+  "language_version": "2.7",
+  "tasks": [
+    {
+      "name": "later_still",
+      "parameters": [
+        {
+          "name": "r",
+          "type": "robot"
+        },
+        {
+          "name": "dock",
+          "type": "location"
+        }
+      ],
+      "safety": [],
+      "preconditions": [],
+      "goal": [
+        {
+          "kind": "robot_at",
+          "robot": "r",
+          "location": "dock"
+        }
+      ],
+      "steps": [
+        {
+          "kind": "read_clock",
+          "robot": "r",
+          "reading": "time",
+          "binding": "now"
+        },
+        {
+          "kind": "let",
+          "binding": "then",
+          "expression": {
+            "kind": "binary",
+            "op": "+",
+            "left": {
+              "kind": "binding",
+              "name": "now"
+            },
+            "right": {
+              "kind": "quantity",
+              "value": "240",
+              "unit": "min"
+            }
+          }
+        },
+        {
+          "kind": "communicate",
+          "robot": "r",
+          "channel": "ops",
+          "template": [
+            "back at ",
+            {
+              "name": "then"
+            }
+          ]
+        },
+        {
+          "kind": "move",
+          "robot": "r",
+          "target": "dock"
+        }
+      ]
+    }
+  ]
+}

@@ -554,7 +554,7 @@ def test_every_1_9_reference_is_valid_exact_and_right_on_every_path_under_world_
 
 def test_the_model_is_shown_the_clock_start_and_zone_or_that_the_world_has_none_k9():
     shown = lib.user_message(SET["k03_wait_for_0530"])
-    assert "clock: the task starts at 2026-11-17 04:30:00 (Europe/Prague)" in shown
+    assert "clock: the task starts at 2026-11-17 Tuesday 04:30:00 (Europe/Prague)" in shown
     for task_id in ("i01_stamp_no_clock", "i04_wait_for_time_no_clock", "k04_job_elapsed", "k09_heating_time"):
         assert "clock: none (this world has no clock)" in lib.user_message(SET[task_id]), task_id
     for task_id in ("c01_plain_two_moves", "x02_tomorrow_at_0100"):  # a world file older than 1.5 shows no clock line

@@ -174,9 +174,10 @@ def execute(task: ir.Task, bindings: dict[str, str], site: Site, ops: Operations
                                          "defined in this backend's profile yet, and the robot's own low-battery "
                                          "protection decides (decision 0048 S8, S9)")
         if any(isinstance(step, ir.ReadClock) for _, step in ir.walk(task.steps)):
-            raise BackendFailure("S510", "a clock reading (measure r time, measure r elapsed) is refused: this backend "
-                                         "has no wall clock, and `elapsed` from /clock needs value bindings it does "
-                                         "not have (RoboLang 1.9, decision 0042 T9)")
+            raise BackendFailure("S510", "a clock reading (measure r time, measure r date, measure r elapsed) is "
+                                         "refused: this backend has no wall clock, and `elapsed` from /clock needs "
+                                         "value bindings it does not have (RoboLang 1.9, decision 0042 T9; 2.7, "
+                                         "decision 0053 D8)")
         if has_message(task):
             raise BackendFailure("S515", "message_received is refused: this backend has no message service, and no "
                                          "channel or sender is declared for it (RoboLang 2.1, decision 0043 S8)")

@@ -19,6 +19,7 @@ from __future__ import annotations
 from collections import deque
 from dataclasses import dataclass
 from decimal import Decimal
+from itertools import islice
 from pathlib import Path
 from typing import NoReturn
 
@@ -34,12 +35,17 @@ from .tokens import (
     CONDITIONS_V1_8,
     CONDITIONS_V2_1,
     CLOCK_KINDS,
+    CLOCK_KINDS_V2_7,
+    DAY_TOMORROW,
+    DAY_UNIT,
     DURATION_UNITS,
+    DURATION_UNITS_V2_7,
     KIND_UNITS,
     KIND_UNITS_V2_2,
     LET_WORD,
     LIVE_CHARGE,
     LIVE_CLOCK,
+    MAX_DAY_OFFSET,
     MAX_EXPRESSION_DEPTH,
     MAX_EXPRESSION_OPERATORS,
     PARAM_TYPES,
@@ -53,7 +59,9 @@ from .tokens import (
     TRIGGER_EVERY,
     TRIGGER_ON,
     TRIGGER_PERIOD_UNITS,
+    TRIGGER_PERIOD_UNITS_V2_7,
     VERIFY_KEYS,
+    WEEKDAYS,
     VERSIONS,
     Token,
     TokenKind,
@@ -186,6 +194,11 @@ class _Parser:
     def _calc(self) -> bool:
         """True in 2.6 files: `let`, the operators of its expression and `as NAME` on a message (decision 0052)."""
         return self._language in since("2.6")
+
+    @property
+    def _dates(self) -> bool:
+        """True in 2.7 files: day forms in time literals, `date` and the unit `d` (decision 0053), by position."""
+        return self._language in since("2.7")
 
     @property
     def _kind_units(self) -> dict[str, tuple[str, ...]]:
@@ -478,14 +491,17 @@ class _Parser:
             text = self._string("the message text in quotes after 'with'")
             return ast.MessageTrigger(channel, text, start.span.to(text.span))
         period = self._duration("after 'every'")
-        if period.unit.value not in TRIGGER_PERIOD_UNITS:
+        period_units = TRIGGER_PERIOD_UNITS_V2_7 if self._dates else TRIGGER_PERIOD_UNITS
+        if period.unit.value not in period_units:
             self._error("E206", f"unknown duration unit '{period.unit.value}' for a period; expected one of "
-                                f"{_listed(TRIGGER_PERIOD_UNITS)}", period.span)
+                                f"{_listed(period_units)}", period.span)
         if not self._at_word("from"):
             return ast.EveryTrigger(period, None, start.span.to(period.span))
         self._advance()
-        if not self._at(TokenKind.TIME):
-            self._error("E201", f"expected a time of day such as 09:00 after 'from', found {self._found()}")
+        if not (self._at(TokenKind.TIME) or self._at_day_form()):
+            self._error("E201", f"expected a time of day such as 09:00 after 'from'"
+                                f"{', or a day and a time such as tomorrow 06:00' if self._dates else ''}, "
+                                f"found {self._found()}")
         at = self._time_lit()
         return ast.EveryTrigger(period, at, start.span.to(at.span))
 
@@ -821,8 +837,10 @@ class _Parser:
         op = self._advance()
         counted = self._kinds and (left.kind.text if isinstance(left, ast.LiveReading)
                                    else self._bound_kinds.get(getattr(left, "text", None))) == "count"
-        if self._clock and self._at(TokenKind.TIME):  # RoboLang 1.9 (decision 0042 T2)
+        if self._clock and (self._at(TokenKind.TIME) or self._at_day_form()):  # 1.9 (0042 T2); 2.7 (0053 D1)
             right = self._time_lit()
+        elif self._dates and self._at(TokenKind.DATE):  # RoboLang 2.7 (decision 0053 D3)
+            right = self._date_lit()
         elif self._at(TokenKind.NUMBER):
             right = self._quantity(bare_ok=counted)  # RoboLang 2.2: a bare number is a count's literal, and only its
         elif self._at(TokenKind.STRING):
@@ -835,10 +853,49 @@ class _Parser:
         return ast.Compare(left, op.text, right, left.span.to(right.span))
 
     def _time_lit(self) -> ast.TimeLit:
-        """`HH:MM` or `HH:MM:SS`: the lexer has checked the form and the ranges (E105)."""
+        """
+        `HH:MM` or `HH:MM:SS` (the lexer has checked the form and the ranges, E105); in 2.7 files also with its day in
+        front (decision 0053 D1): `tomorrow 06:00`, `+4d 08:00` (0 to 366, E336) or `friday 08:30`.
+        """
+        start = self._tok
+        day = None
+        if self._at_day_form():
+            day = self._day()
         token = self._advance()
         hours, minutes, *seconds = (int(part) for part in token.text.split(":"))
-        return ast.TimeLit(hours * 3600 + minutes * 60 + (seconds[0] if seconds else 0), token.span)
+        return ast.TimeLit(hours * 3600 + minutes * 60 + (seconds[0] if seconds else 0), start.span.to(token.span),
+                           day)
+
+    def _at_day_form(self) -> bool:
+        """
+        A day word, or `+N d`, followed by a time of day (RoboLang 2.7, decision 0053 D1, D9). The words are recognised
+        by this position only: `monday` followed by anything else is a name, and `+` opens a day only before
+        `N d HH:MM`.
+        """
+        if not self._dates:
+            return False
+        ahead = list(islice(self._buffer, 3))
+        if self._at(TokenKind.IDENT) and self._tok.text in (DAY_TOMORROW, *WEEKDAYS):
+            return bool(ahead) and ahead[0].kind is TokenKind.TIME
+        return (self._at(TokenKind.PLUS) and len(ahead) == 3 and ahead[0].kind is TokenKind.NUMBER
+                and ahead[1].kind is TokenKind.IDENT and ahead[1].text == DAY_UNIT
+                and ahead[2].kind is TokenKind.TIME)
+
+    def _day(self) -> int | str:
+        """The day of a day form (`_at_day_form` is true): `tomorrow` is 1, `+Nd` is N (0 to 366), else a weekday."""
+        token = self._advance()
+        if token.kind is TokenKind.IDENT:
+            return 1 if token.text == DAY_TOMORROW else token.text
+        number = self._advance()
+        self._advance()  # the `d`
+        if not number.text.isdigit() or int(number.text) > MAX_DAY_OFFSET:
+            self._error("E336", f"'+{number.text}d' is not a day offset: write a whole number of days from 0 to "
+                                f"{MAX_DAY_OFFSET} (decision 0053 D9)", token.span.to(number.span))
+        return int(number.text)
+
+    def _date_lit(self) -> ast.DateLit:
+        token = self._advance()
+        return ast.DateLit(token.text, token.span)
 
     def _live(self) -> ast.LiveReading:
         """`KIND of OBJECT using SENSOR`: a reading taken whenever the enclosing `wait until` is evaluated."""
@@ -854,7 +911,8 @@ class _Parser:
         `count`). Kinds are names, recognised here only."""
         token = self._tok
         if self._at(TokenKind.IDENT) and token.text not in self._kind_units:
-            kinds = (*self._kind_units, *CLOCK_KINDS) if self._clock else self._kind_units
+            kinds = (*self._kind_units, *(CLOCK_KINDS_V2_7 if self._dates else CLOCK_KINDS)) if self._clock \
+                else self._kind_units
             kinds = (*kinds, CHARGE_KIND) if self._charging else kinds
             self._error("E217", f"unknown measured kind '{token.text}'; expected one of {_listed(kinds)}")
         if not self._at(TokenKind.IDENT):
@@ -877,7 +935,7 @@ class _Parser:
         number = self._advance()
         units = list(dict.fromkeys(unit for each in self._kind_units.values() for unit in each))
         if self._clock:  # RoboLang 1.9 (decision 0042 T2): an elapsed time compares with a duration
-            units += DURATION_UNITS
+            units += DURATION_UNITS_V2_7 if self._dates else DURATION_UNITS  # 2.7: also `d` (decision 0053 D4)
         if self._at(TokenKind.IDENT) and self._tok.text in units:
             unit = self._advance()
             return ast.QuantityLit(Decimal(number.text), unit.text, number.span.to(unit.span))
@@ -1164,8 +1222,10 @@ class _Parser:
             return inner
         if self._at(TokenKind.NUMBER):
             return self._quantity(bare_ok=True)
-        if self._at(TokenKind.TIME):
+        if self._at(TokenKind.TIME) or self._at_day_form():
             return self._time_lit()
+        if self._dates and self._at(TokenKind.DATE):
+            return self._date_lit()
         if self._at(TokenKind.IDENT):
             return self._name("a binding name")
         if self._at(TokenKind.KEYWORD):
@@ -1176,7 +1236,8 @@ class _Parser:
     def _measure(self, start: Token) -> ast.Measure:
         """`measure r KIND of o using s as NAME;`, or with a failure handler (RoboLang 1.6, decision 0036 V2)."""
         robot = self._name("a robot name after 'measure'")
-        if self._clock and self._at(TokenKind.IDENT) and self._tok.text in CLOCK_KINDS:  # decision 0042 T1
+        clock_kinds = CLOCK_KINDS_V2_7 if self._dates else CLOCK_KINDS  # 2.7 also reads the date (decision 0053 D3)
+        if self._clock and self._at(TokenKind.IDENT) and self._tok.text in clock_kinds:  # decision 0042 T1
             kind = self._advance()
             self._expect_keyword("as", "after the kind: a clock reading is bound to a name (it has no 'of' and no "
                                        "'using')")
@@ -1256,8 +1317,9 @@ class _Parser:
 
     def _duration(self, where: str) -> ast.Duration:
         number = self._expect(TokenKind.NUMBER, f"a duration {where}")
-        units = _listed(DURATION_UNITS)
-        if self._at(TokenKind.IDENT) and self._tok.text in DURATION_UNITS:
+        allowed = DURATION_UNITS_V2_7 if self._dates else DURATION_UNITS
+        units = _listed(allowed)
+        if self._at(TokenKind.IDENT) and self._tok.text in allowed:
             unit = self._advance()
             return ast.Duration(Decimal(number.text), ast.DurationUnit(unit.text), number.span.to(unit.span))
         if self._at(TokenKind.IDENT) or self._at(TokenKind.SPEED_UNIT):

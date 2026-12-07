@@ -342,7 +342,7 @@ labelled for 1.9 in L4 ([errata](../docs/evidence/bench-errata-1-9.md)): `expect
 (10 `clock` programs, 5 `infeasible`, 5 `inexpressible`, 4 `control` programs). `expected_clock` is the clock use a 1.9
 program must make (`[]` on a control). The tasks use world file 1.5 copies (`worlds/*_1_5*.json`: the base world with the
 version moved to 1.5 and a `clock`, or none; a path may set another start with `world_patch.clock`); the prompt shows,
-for a 1.5 world, `clock: the task starts at 2026-11-17 21:30:00 (Europe/Prague)` or `clock: none (this world has no
+for a 1.5 world, `clock: the task starts at 2026-11-17 Tuesday 21:30:00 (Europe/Prague)` (the weekday since 2.7, 0053 point 1, and `; the clocks go forward at 2027-03-28 02:00` when the zone's clocks change within a week of the start) or `clock: none (this world has no
 clock)` (0042 K9). Seven older probes were relabelled the same way: `f_clock_scan_stamp`, `f_clock_shift_cutoff`,
 `f_clock_clean_at_2300` (set future), `x_elapsed_time` (set hard), `x_report_duration` (set branch), `u17_at_1400` (set
 ask) and `x05_open_at_six` (set actions), group `clock`. The 1.8 attempts mark the clock part with `// @clock`: without

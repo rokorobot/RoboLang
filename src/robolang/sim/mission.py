@@ -16,8 +16,8 @@ from decimal import Decimal
 from .. import ir
 from ..tokens import MAX_MISSION_RUNS
 from .messages import ReceivedMessage, received, undeclared_in
-from .trigger import (MissedTick, StartedBy, accepted_messages, next_tick, period_ms, tick_base_ms, ticks_inside,
-                      time_of_day_moment, trigger_problem)
+from .clock import S240, NoSuchTime
+from .trigger import MissedTick, Schedule, StartedBy, accepted_messages, time_of_day_moment, trigger_problem
 from .executor import AppliedEvent, FinalWorld, RunResult, SimulationInputError, _State, _StepFailed, _evaluate, run
 from .values import Truth, duration_ms_of
 from .world import TaskScript, World
@@ -90,12 +90,13 @@ def _time_bound(condition: ir.Condition | None) -> bool:
             and isinstance(condition.right, ir.TimeLit))
 
 
-def mission_task(mission: ir.Mission) -> ir.Task:
+def mission_task(mission: ir.Mission, dated: bool = False) -> ir.Task:
     """
     The mission as a task with no steps, which is what `load_world` binds: a world file binds a mission's parameters
-    in `tasks.<mission>.bindings`, or `--bind` does, as it does for a task. It is never run.
+    in `tasks.<mission>.bindings`, or `--bind` does, as it does for a task. It is never run, except that its `until` is
+    evaluated as a task's condition is (`dated`: a RoboLang 2.7 mission, whose times carry their days).
     """
-    return ir.Task(mission.name, mission.parameters, (), (), (), steps=())
+    return ir.Task(mission.name, mission.parameters, (), (), (), steps=(), dated=dated)
 
 
 def min_task_ms(task: ir.Task) -> Decimal:
@@ -125,16 +126,15 @@ def _faulted_step(task: ir.Task) -> int:
     return next(i for i, (_, step) in enumerate(ir.walk(task.steps), start=1) if not isinstance(step, ir.If))
 
 
-def _missed(trigger: ir.EveryTrigger, world: World, start: Decimal, end: Decimal, number: int, max_runs: int | None,
-            max_ms: Decimal | None, until: ir.Condition | None) -> list[MissedTick]:
+def _missed(schedule: Schedule, start: Decimal, end: Decimal, number: int, max_runs: int | None,
+            max_ms: Decimal | None, until_at: Decimal | None) -> list[MissedTick]:
     """
     T3, open point 8: the ticks inside a run that the bounds would still have allowed to start a run: the run count is
     not reached by this run, the tick is before the duration, and the time-of-day `until` does not hold at the tick.
     """
     if number >= (MAX_MISSION_RUNS if max_runs is None else min(max_runs, MAX_MISSION_RUNS)):
         return []
-    until_at = time_of_day_moment(until, world)
-    return [MissedTick(t, number) for t in ticks_inside(tick_base_ms(trigger, world), period_ms(trigger), start, end)
+    return [MissedTick(t, number) for t in schedule.inside(start, end)
             if (max_ms is None or t < max_ms) and (until_at is None or t < until_at)]
 
 
@@ -149,7 +149,8 @@ def run_mission(document: ir.TaskIR, mission: ir.Mission, world: World, *,
     if world.task.name != mission.name or [n for n, _ in world.task.bindings] != [p.name for p in mission.parameters]:
         raise SimulationInputError(f"the world was not loaded for mission '{mission.name}'")
     bound = dict(world.task.bindings)
-    pseudo = mission_task(mission)
+    dated = tuple(map(int, document.language_version.split("."))) >= (2, 7)  # decision 0053: times carry their days
+    pseudo = mission_task(mission, dated)
     tasks = []
     for line in mission.runs:
         task = document.task(line.task)
@@ -191,9 +192,14 @@ def run_mission(document: ir.TaskIR, mission: ir.Mission, world: World, *,
             S011, None, f"the until condition names channel '{missing[0]}', which the world does not declare "
                         f"(channels: {declared})"))
 
-    problem = None if trigger is None else trigger_problem(trigger, until, world)
+    problem = None if trigger is None else trigger_problem(trigger, until, world, dated)
     if problem is not None:  # RoboLang 2.5 (decision 0049 T8, open point 5): no run can ever start
         return result(FAILED, problem[1], MissionFailure(problem[0], None, problem[2]))
+    try:  # the time at which the time-of-day part of the `until` holds does not depend on the run: found once
+        until_at = time_of_day_moment(until, world, dated)
+    except NoSuchTime as error:  # RoboLang 2.7 (decision 0053 D6): fails closed before any run
+        return result(FAILED, "no_such_time", MissionFailure(S240, None, f"{error}: the mission fails closed"))
+    schedule = Schedule(trigger, world, dated) if isinstance(trigger, ir.EveryTrigger) else None
 
     if max_ms is not None:  # clarification 8: a task that cannot fit even once fails before the run
         for task in tasks:
@@ -217,9 +223,10 @@ def run_mission(document: ir.TaskIR, mission: ir.Mission, world: World, *,
 
     def until_value() -> Truth:
         state.message_origin = Decimal(0)  # C8: the until sees every message since the mission started
+        state.day_origin = Decimal(0)  # 2.7 (decision 0053 point 10): a day in the until counts from the mission start
         try:
             return _evaluate(pseudo, state, bound, until)
-        except _StepFailed:  # a clock reading that cannot be taken (S237, S238) is unknown, as in a comparison
+        except _StepFailed:  # a clock reading that cannot be taken (S237, S238, S240) is unknown, as in a comparison
             return Truth.UNKNOWN
 
     def finish(reached: str, attempt: int = 1) -> MissionResult:
@@ -249,13 +256,15 @@ def run_mission(document: ir.TaskIR, mission: ir.Mission, world: World, *,
         the `until` (T6) and then the duration (a tick at exactly the duration starts nothing, open point 7), and it
         starts a run only at a start. A message trigger with no message left to come ends `bounded` (open point 6).
         """
-        until_at = time_of_day_moment(until, world)
         while True:
             if isinstance(trigger, ir.EveryTrigger):
-                period = period_ms(trigger)
-                start_at = next_tick(tick_base_ms(trigger, world), period, state.clock)
-                if last_tick and start_at <= last_tick[0]:  # a tick starts one run, even after a run that took no time
-                    start_at = last_tick[0] + period
+                try:
+                    start_at = schedule.at_or_after(state.clock)
+                    if last_tick and start_at <= last_tick[0]:  # a tick starts one run, even after a short run
+                        start_at = schedule.after(last_tick[0])
+                except NoSuchTime as error:  # RoboLang 2.7 (decision 0053 D6): a daily tick on a time that is gone
+                    return None, result(FAILED, "no_such_time", MissionFailure(
+                        S240, runs[-1].index if runs else None, f"{error}: the mission fails closed"))
             else:
                 start_at = None if queue[0] >= len(accepted) else max(state.clock, accepted[queue[0]].at_ms)
             wakes = [t for t in (start_at, max_ms, until_at) if t is not None and t > state.clock]
@@ -303,7 +312,10 @@ def run_mission(document: ir.TaskIR, mission: ir.Mission, world: World, *,
                 entry = TaskRun(number, place, attempt, started_at, task, bindings, outcome, None, cause)
                 runs.append(entry)
                 if isinstance(trigger, ir.EveryTrigger):  # T3: a tick inside the run is skipped and recorded
-                    missed += _missed(trigger, world, started_at, state.clock, number, max_runs, max_ms, until)
+                    try:
+                        missed += _missed(schedule, started_at, state.clock, number, max_runs, max_ms, until_at)
+                    except NoSuchTime:  # the next tick does not exist: the wait for the next start reports it
+                        pass
                 if outcome.state == "SUCCEEDED":
                     if until is not None:
                         value = until_value()

@@ -6,6 +6,7 @@ No network and no SDK import here. An answer is judged only with the installed `
 """
 
 from __future__ import annotations
+import datetime as dt
 import io
 import itertools
 import json
@@ -253,7 +254,32 @@ def _clock(world: dict) -> str:
     clock = world.get("clock")
     if not clock:
         return "clock: none (this world has no clock)"
-    return f"clock: the task starts at {clock['start'].replace('T', ' ')} ({clock['zone']})"
+    start = dt.datetime.fromisoformat(clock["start"])
+    day = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")[start.weekday()]
+    shown = f"{start.date().isoformat()} {day} {start.time().isoformat()} ({clock['zone']})"
+    return f"clock: the task starts at {shown}{_clock_change(start, clock['zone'])}"
+
+
+def _clock_change(start: dt.datetime, zone: str) -> str:
+    """
+    RoboLang 2.7 (0053 point 1): when the zone's clocks change within a week of the start, `; the clocks go forward at
+    2027-03-28 02:00` (the wall time just before the change). Nothing is said when there is no change, or when this
+    machine has no zone database (the run then fails closed, S240).
+    """
+    try:
+        from zoneinfo import ZoneInfo
+        local = ZoneInfo(zone)
+    except Exception:  # noqa: BLE001 - an unreadable zone only means the note is left out
+        return ""
+    moment = start.replace(tzinfo=local).astimezone(dt.timezone.utc)
+    offset = moment.astimezone(local).utcoffset()
+    for step in range(1, 7 * 96 + 1):  # a quarter of an hour at a time, 7 days
+        later = moment + dt.timedelta(minutes=15 * step)
+        now = later.astimezone(local).utcoffset()
+        if now != offset:
+            wall = (later + offset).strftime("%Y-%m-%d %H:%M")
+            return f"; the clocks go {'forward' if now > offset else 'back'} at {wall}"
+    return ""
 
 
 def _channels(world: dict) -> str:

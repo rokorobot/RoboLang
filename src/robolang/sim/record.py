@@ -15,7 +15,7 @@ from .. import ir
 from .executor import RunResult
 from .outcome import core_outcome
 from ..tokens import CLOCK_KINDS, since
-from .clock import clock_text
+from .clock import clock_text, date_text, instant_entry, local_text
 from .values import ms_text
 from ..measured import expression_text
 from .world import WORLD_SCHEMA_VERSION
@@ -26,13 +26,13 @@ RUN_RECORD_SCHEMA_VERSION = "1.0"
 RUN_RECORD_SCHEMA_VERSIONS = {
     "1.1": "1.0", "1.2": "1.1", "1.3": "1.2", "1.4": "1.3", "1.5": "1.4", "1.6": "1.5", "1.7": "1.6",
     "1.8": "1.7", "1.9": "1.8", "2.0": "1.8", "2.1": "1.9", "2.2": "1.10", "2.3": "1.11", "2.4": "1.12", "2.5": "1.12",
-    "2.6": "1.13",
+    "2.6": "1.13", "2.7": "1.14",
 }
 MISSION_RECORD_SCHEMA = "robolang.sim.mission-run"  # RoboLang 2.0 (decision 0041): the record of a mission
 MISSION_RECORD_SCHEMA_VERSION = "1.0"
 MISSION_RECORD_SCHEMA_VERSIONS = {"2.0": "1.0", "2.1": "1.1", "2.2": "1.2",
                                   "2.3": "1.3", "2.4": "1.4",
-                                  "2.5": "1.5", "2.6": "1.6"}  # 1.1 (2.1) adds `messages`; 1.2: 2.2; ...
+                                  "2.5": "1.5", "2.6": "1.6", "2.7": "1.7"}  # 1.1 (2.1) adds `messages`; 1.2: 2.2; ...
 SEED = re.compile(r"[A-Za-z0-9._-]{1,64}")
 DEFAULT_SEED = "0"
 
@@ -110,22 +110,48 @@ def _received(message) -> dict:
     }
 
 
-def _started_by(cause) -> dict:
+def _started_by(cause, clock=None) -> dict:
     """RoboLang 2.5 (decision 0049 T10): what started a run of a mission with a trigger."""
-    out = {"kind": cause.kind, "t_ms": ms_text(cause.t_ms)}
+    out = {"kind": cause.kind, "t_ms": ms_text(cause.t_ms), **_at(clock, cause.t_ms)}
     if cause.kind == "message":
         out.update({"channel": cause.channel, "text": cause.text, "from": cause.sender})
     return out
 
 
-def _reading(reading) -> dict | None:
+def _start_utc_text(clock) -> str | None:
+    """The UTC instant of the clock's start, or null when the zone cannot be read (S240 stops that run)."""
+    entry = instant_entry(clock, 0)
+    return None if entry is None else entry["utc"]
+
+
+def _at(clock, t_ms) -> dict:
+    """RoboLang 2.7 (decision 0053 D8): `at`: the local date and time, and the UTC instant, of a simulated time."""
+    entry = instant_entry(clock, t_ms)
+    return {} if entry is None else {"at": entry}
+
+
+def _reading(reading, clock=None) -> dict | None:
     """
     A measured value (RoboLang 1.6, decision 0036 V8). A label has no `unit` and no `uncertainty` key; a count (2.2) has
-    an `uncertainty` of "0" and no `unit`.
+    an `uncertainty` of "0" and no `unit`. RoboLang 2.7 (`clock`, decision 0053 D3, D8): a `time` has its local text
+    and a `date` is `YYYY-MM-DD`, and each has `at`, the local date and time and the UTC instant of the reading.
     """
     if reading is None:
         return None
     quantity = reading.uncertainty is not None
+    if clock is not None and reading.kind in ("time", "date"):
+        text = local_text(clock, reading.value) if reading.kind == "time" else date_text(reading.value)
+        return {
+            "subject": reading.subject,
+            "kind": reading.kind,
+            "value": ir.decimal_text(reading.value),
+            **({"unit": reading.unit} if reading.unit is not None else {}),
+            "uncertainty": ir.decimal_text(reading.uncertainty),
+            "sensor": reading.sensor,
+            "t_ms": ms_text(reading.t_ms),
+            "text": text,
+            **_at(clock, reading.t_ms),
+        }
     return {
         "subject": reading.subject,
         "kind": reading.kind,
@@ -138,7 +164,7 @@ def _reading(reading) -> dict | None:
     }
 
 
-def _computation(step) -> dict | None:
+def _computation(step, clock=None) -> dict | None:
     """
     RoboLang 2.6 (decision 0052 C9): what a `let` computed. `expression` as written (with the parentheses it needs),
     `inputs` the values it read, `value`, `unit` and `uncertainty` of the result (null with `known` false when the step
@@ -150,7 +176,7 @@ def _computation(step) -> dict | None:
     known = reading is not None
     return {
         "expression": expression_text(ir.neutral_expression(step.step.expression)),
-        "inputs": [] if computation is None else [{"name": n, **_reading(v)} for n, v in computation.inputs],
+        "inputs": [] if computation is None else [{"name": n, **_reading(v, clock)} for n, v in computation.inputs],
         "value": ir.decimal_text(reading.value) if known else None,
         "unit": reading.unit if known else None,
         "uncertainty": ir.decimal_text(reading.uncertainty) if known else None,
@@ -158,7 +184,7 @@ def _computation(step) -> dict | None:
     }
 
 
-def _message(message, values: bool = False) -> dict | None:
+def _message(message, values: bool = False, clock=None) -> dict | None:
     if message is None:
         return None
     return {
@@ -166,7 +192,7 @@ def _message(message, values: bool = False) -> dict | None:
         "channel": message.channel,
         "message": message.message,
         "status": message.status,
-        **({"value": _reading(message.value)} if values else {}),
+        **({"value": _reading(message.value, clock)} if values else {}),
     }
 
 
@@ -205,7 +231,7 @@ def _action(request) -> dict | None:
 
 
 def _step(step, branching: bool, handlers: bool = False, values: bool = False, actions: bool = False,
-          calc: bool = False) -> dict:
+          calc: bool = False, clock=None) -> dict:
     # An `if` is written without its branches, and a step without its failure handler: they are steps of their
     # own, in the same array.
     if isinstance(step.step, ir.If):
@@ -221,10 +247,13 @@ def _step(step, branching: bool, handlers: bool = False, values: bool = False, a
         **({"handled": step.handled} if handlers else {}),
         "t_start_ms": _time(step.t_start_ms),
         "t_end_ms": _time(step.t_end_ms),
+        **({"start_at": instant_entry(clock, step.t_start_ms) if step.t_start_ms is not None else None,
+            "end_at": instant_entry(clock, step.t_end_ms) if step.t_end_ms is not None else None}
+           if clock is not None else {}),  # RoboLang 2.7 (decision 0053 D8): every timed wait and step, local and UTC
         "observation": _observation(step.observation),
-        **({"reading": _reading(step.reading)} if values else {}),
-        **({"computed": _computation(step)} if calc else {}),
-        "message": _message(step.message, values),
+        **({"reading": _reading(step.reading, clock)} if values else {}),
+        **({"computed": _computation(step, clock)} if calc else {}),
+        "message": _message(step.message, values, clock),
         **({"action": _action(step.action)} if actions else {}),
         "condition_result": None if step.condition_result is None else step.condition_result.value,
     }
@@ -334,6 +363,8 @@ def to_record(
     }
     if language_version in since("1.9"):
         inputs["world_clock"] = None if world_clock is None else {"start": world_clock.start, "zone": world_clock.zone}
+        if world_clock is not None and language_version in since("2.7"):
+            inputs["world_clock"]["start_utc"] = _start_utc_text(world_clock)  # decision 0053 D8
     if bindings_source != "world":  # a record without the key has world-file bindings (section 5.1)
         inputs["bindings_source"] = bindings_source
     branching = language_version in since("1.4")
@@ -341,6 +372,7 @@ def to_record(
     values = language_version in since("1.6")
     actions = language_version in since("1.8")
     calc = language_version in since("2.6")
+    clock = world_clock if language_version in since("2.7") else None  # decision 0053 D8
     return {
         "run_record_schema": RUN_RECORD_SCHEMA,
         "run_record_schema_version": RUN_RECORD_SCHEMA_VERSIONS[language_version],
@@ -358,7 +390,7 @@ def to_record(
         **({} if result.goal is None else {"goal": _results(result.goal, branching)}),
         **({"decisions": [_decision(d) for d in result.decisions]} if branching else {}),
         **({"choices": [choice_entry(c) for c in result.choices]} if language_version in since("2.3") else {}),
-        "steps": [_step(s, branching, handlers, values, actions, calc) for s in result.steps],
+        "steps": [_step(s, branching, handlers, values, actions, calc, clock) for s in result.steps],
         "events_applied": [_event(e) for e in result.events_applied],
         **({"messages": [_received(m) for m in result.messages]} if language_version in since("2.1") else {}),
         "end_t_ms": ms_text(result.end_t_ms),
@@ -399,6 +431,9 @@ def to_mission_record(
         "world_schema_version": world_schema_version,
         "world_clock": None if world_clock is None else {"start": world_clock.start, "zone": world_clock.zone},
     }
+    clock = world_clock if document.language_version in since("2.7") else None  # RoboLang 2.7 (decision 0053 D8)
+    if clock is not None:
+        inputs["world_clock"]["start_utc"] = _start_utc_text(clock)
     if bindings_source != "world":
         inputs["bindings_source"] = bindings_source
     failure = result.failure
@@ -420,8 +455,9 @@ def to_mission_record(
             "run_id": per_run_id,
             "t_start_ms": ms_text(entry.t_start_ms),
             "t_end_ms": ms_text(entry.result.end_t_ms),
+            **({"start_at": instant_entry(clock, entry.t_start_ms)} if clock is not None else {}),
             "until": entry.until,
-            **({} if entry.started_by is None else {"started_by": _started_by(entry.started_by)}),
+            **({} if entry.started_by is None else {"started_by": _started_by(entry.started_by, clock)}),
             **body,
         })
     trigger = mission.repeat.trigger if mission.repeat is not None else None
@@ -445,7 +481,7 @@ def to_mission_record(
         "events_applied": [_event(e) for e in result.events_applied],
         **({"messages": [_received(m) for m in result.messages]}
            if document.language_version in since("2.1") else {}),
-        **({"missed": [{"t_ms": ms_text(m.t_ms), "during_run": m.run} for m in result.missed]}
+        **({"missed": [{"t_ms": ms_text(m.t_ms), **_at(clock, m.t_ms), "during_run": m.run} for m in result.missed]}
            if isinstance(trigger, ir.EveryTrigger) else {}),  # 2.5 (decision 0049 T3): every tick a run swallowed
         "end_t_ms": ms_text(result.end_t_ms),
         "final_world": _final_world(result.final_world, True),

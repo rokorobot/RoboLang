@@ -1,0 +1,13 @@
+// RoboLang v2.7 fixture: valid
+// expect: ok
+// why: tomorrow, monday and date are recognised by position: they are still legal names (D9).
+
+robolang 2.7;
+
+task names(robot r, location monday, location tomorrow) {
+    goal { robot_at r tomorrow; }
+    plan {
+        move r to monday;
+        move r to tomorrow;
+    }
+}

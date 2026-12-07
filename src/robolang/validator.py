@@ -23,7 +23,7 @@ from pathlib import Path
 from . import nodes as ast
 from .diagnostics import MAX_ERRORS, Diagnostic, RoboLangError
 from .measured import (
-    AREA_KINDS, TEXT, Atom, EBin, ELit, ERef, ETime, Operand, Scopes, View, parse_template,
+    AREA_KINDS, TEXT, Atom, EBin, EDate, ELit, ERef, ETime, Operand, Scopes, View, parse_template,
 )
 from .nodes import ParamType, Span
 from .paths import double_grasps, goalless_path
@@ -97,6 +97,8 @@ def _operand(node) -> Operand:
         return Operand("charge", node.span, kind=CHARGE_KIND)
     if isinstance(node, ast.TimeLit):
         return Operand("time", node.span)
+    if isinstance(node, ast.DateLit):  # RoboLang 2.7
+        return Operand("date", node.span)
     return Operand("text", node.span)
 
 
@@ -118,7 +120,9 @@ def _expression(node: ast.Expression):
     if isinstance(node, ast.QuantityLit):
         return ELit(node.value, node.unit, node.span)
     if isinstance(node, ast.TimeLit):
-        return ETime(node.seconds, node.span)
+        return ETime(node.seconds, node.span, node.day)
+    if isinstance(node, ast.DateLit):
+        return EDate(node.value, node.span)
     return EBin(node.op, _expression(node.left), _expression(node.right), node.span)
 
 
@@ -309,7 +313,7 @@ class _Validator:
         """RoboLang 2.5 (decision 0049 T8): a time trigger's period is positive, at least one second."""
         if isinstance(trigger, ast.EveryTrigger):
             period = trigger.period
-            seconds = period.value * (60 if period.unit is ast.DurationUnit.MIN else 1)
+            seconds = period.value * {ast.DurationUnit.MIN: 60, ast.DurationUnit.D: 86400}.get(period.unit, 1)
             if period.value <= 0:
                 self._error("E305", "the period of 'every' must be greater than zero", period.span)
             if seconds < 1:
