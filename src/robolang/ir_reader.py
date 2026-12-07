@@ -12,6 +12,7 @@ form error is not checked for meaning; other tasks are. Nothing here executes an
 """
 
 from __future__ import annotations
+import datetime
 import re
 import dataclasses
 from contextlib import contextmanager
@@ -22,15 +23,17 @@ from . import ir
 from .core import ReadError, read_document
 from .diagnostics import MAX_ERRORS
 from .measured import (
-    AREA_KINDS, CHARGE, KINDS, KINDS_V2_2, TEXT, Atom, EBin, ELit, ERef, ETime, Operand, Scopes, View,
+    AREA_KINDS, CHARGE, KINDS, KINDS_V2_2, TEXT, Atom, EBin, EDate, ELit, ERef, ETime, Operand, Scopes, View,
 )
 from .parser import MAX_CONDITION_DEPTH, MAX_IF_DEPTH
 from .paths import double_grasps, goalless_path
 from .tokens import (
     CHOOSE_TYPES,
     CLOCK_KINDS,
+    CLOCK_KINDS_V2_7,
     COMPARISON_OPERATORS,
     DURATION_UNITS,
+    DURATION_UNITS_V2_7,
     KIND_UNITS,
     KIND_UNITS_V2_2,
     MAX_EXPRESSION_OPERATORS,
@@ -43,7 +46,10 @@ from .tokens import (
     CALC_OPERATORS,
     SPEED_UNITS,
     TRIGGER_PERIOD_UNITS,
+    TRIGGER_PERIOD_UNITS_V2_7,
+    MAX_DAY_OFFSET,
     VERIFY_KEYS,
+    WEEKDAYS,
 )
 from .validator import double_grasp_message, fail_reason_problem
 
@@ -61,6 +67,7 @@ _KINDS_RANK = 10  # the first schema with the kinds fill, confidence, pressure, 
 _CHOOSE_RANK = 11  # the first schema with the step `choose` (RoboLang 2.3, decision 0045)
 _CHARGE_RANK = 12  # the first schema with the step `read_charge` and the `charge` operand (RoboLang 2.4, decision 0048)
 _CALC_RANK = 13  # the first schema with `let`, a message `template` and a `binding` on `message_received` (2.6)
+_DATES_RANK = 14  # the first schema with a `day` on a time, the `date` operand and reading, and the unit `d` (2.7)
 MAX_DECIMAL_CHARS = 64
 _POLICIES = ("stop", "continue", "retry")  # a mission's failure policy (Mission IR 1.0)
 _TRIGGER_MISSION_SCHEMA = "1.5"  # the first Mission IR with a `trigger` in a `repeat` (RoboLang 2.5, decision 0049)
@@ -69,6 +76,7 @@ _TRIGGER_KINDS = ("every", "message")
 _READ_CODES = {"encoding": "I101", "json": "I102", "duplicate_key": "I103", "number": "I104", "depth": "I105"}
 _NAME = re.compile(r"[A-Za-z][A-Za-z0-9_]*")
 _DECIMAL = re.compile(r"[0-9]+(\.[0-9]+)?")
+_DATE_TEXT = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")  # a canonical calendar date (schema 1.14)
 _TIME_TEXT = re.compile(r"([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]")  # a canonical time of day (schema 1.8)
 _SURROGATE = re.compile("[\ud800-\udfff]")
 
@@ -95,7 +103,7 @@ _STEPS = {
 _MEASURE_KEYS = ("robot", "reading", "object", "sensor", "binding")  # schema 1.5 (rank 5)
 _VALUES_RANK = 5  # the first schema with `measure`, `compare` and a `binding` in `communicate`
 _OPERAND_KEYS = {"binding": ("name",), "quantity": ("value", "unit"), "text": ("value",),
-                 "live": ("reading", "object", "sensor"), "time": ("value",), "clock": ("reading",),
+                 "live": ("reading", "object", "sensor"), "time": ("value",), "clock": ("reading",), "date": ("value",),
                  "charge": ("robot",)}
 _LEFT_OPERANDS, _RIGHT_OPERANDS = ("binding", "live"), ("binding", "quantity", "text")
 _QUANTITY_UNITS_V1_6 = tuple(unit for units in KIND_UNITS.values() for unit in units)
@@ -103,6 +111,8 @@ _QUANTITY_UNITS = tuple(dict.fromkeys(unit for units in KIND_UNITS_V2_2.values()
 _CLOCK_LEFT, _CLOCK_RIGHT = ("clock",), ("time",)  # the operands schema 1.8 adds to a comparison
 _CHARGE_LEFT = ("charge",)  # the operand schema 1.12 adds to a comparison (RoboLang 2.4)
 _CLOCK_UNITS = ("ms", "s", "min")  # a duration an `elapsed` value compares with (schema 1.8)
+_CLOCK_UNITS_V2_7 = DURATION_UNITS_V2_7  # schema 1.14: also `d`
+_DATE_RIGHT = ("date",)  # the operand schema 1.14 adds to the right of a comparison
 _VALUE_CODES = {"scope": "I218", "clash": "I219", "kind": "I220", "operator": "I221", "goal": "I222", "live": "I223",
                 "unit": "I117", "count": "I229",
                 # schema 1.13 (RoboLang 2.6): a template name (E334), a product of readings (E333), a zero divisor
@@ -346,8 +356,8 @@ class _Reader:
         clock = self._rank >= _CLOCK_RANK
         charge = self._rank >= _CHARGE_RANK
         left = _LEFT_OPERANDS + (_CLOCK_LEFT if clock else ()) + (_CHARGE_LEFT if charge else ())
-        for side, allowed in (("left", left),
-                              ("right", _RIGHT_OPERANDS + (_CLOCK_RIGHT if clock else ()))):
+        right = _RIGHT_OPERANDS + (_CLOCK_RIGHT if clock else ()) + (_DATE_RIGHT if self._rank >= _DATES_RANK else ())
+        for side, allowed in (("left", left), ("right", right)):
             if side in node:
                 ok = self.operand(node[side], _pointer(ptr, side), allowed, durations=clock) and ok
         return ok
@@ -363,6 +373,10 @@ class _Reader:
         keys = _OPERAND_KEYS[kind]
         if kind == "quantity" and self._rank >= _KINDS_RANK:  # a count literal has no unit (schema 1.10)
             ok = self.shape(node, ptr, ("kind", "value"), ("unit",))
+        elif kind == "time" and self._rank >= _DATES_RANK:  # a day, counted from the start day (schema 1.14)
+            ok = self.shape(node, ptr, ("kind", *keys), ("day",))
+            if "day" in node:
+                ok = self.day(node["day"], _pointer(ptr, "day")) and ok
         else:
             ok = self.shape(node, ptr, ("kind", *keys))
         for key in keys:
@@ -375,13 +389,16 @@ class _Reader:
                 ok = self.decimal(node[key], at) and ok
             elif key == "unit":
                 units = _QUANTITY_UNITS if self._rank >= _KINDS_RANK else _QUANTITY_UNITS_V1_6
-                unit, units = node[key], units + (_CLOCK_UNITS if durations else ())
+                unit, units = node[key], units + ((_CLOCK_UNITS_V2_7 if self._rank >= _DATES_RANK else _CLOCK_UNITS)
+                                                  if durations else ())
                 if not (isinstance(unit, str) and unit in units):
                     listed = ", ".join(f"'{u}'" for u in units)
                     self.error("I117", f"unit not allowed here; expected one of {listed}", at)
                     ok = False
             elif kind == "time" and key == "value":
                 ok = self.time_text(node[key], at) and ok
+            elif kind == "date" and key == "value":
+                ok = self.date_text(node[key], at) and ok
             elif kind == "clock" and key == "reading":
                 ok = self.reading(node[key], at, clock=True) and ok
             elif key == "reading":
@@ -394,7 +411,8 @@ class _Reader:
         """A measured kind: `temperature`, `mass`, `distance` or `label`; for a clock reading `time` or `elapsed`."""
         if not self.string(value, ptr):
             return False
-        kinds = CLOCK_KINDS if clock else KINDS_V2_2 if self._rank >= _KINDS_RANK else KINDS
+        kinds = (CLOCK_KINDS_V2_7 if self._rank >= _DATES_RANK else CLOCK_KINDS) if clock \
+            else KINDS_V2_2 if self._rank >= _KINDS_RANK else KINDS
         if value not in kinds:
             self.error("I125", f"unknown {'clock' if clock else 'measured'} kind '" + value + "'; expected one of "
                        + ", ".join(f"'{k}'" for k in kinds), ptr)
@@ -409,6 +427,39 @@ class _Reader:
             self.error("I126", f"not a time of day: {value!r}; the form is HH:MM:SS, 24-hour, hours 00 to 23", ptr)
             return False
         return True
+
+    def day(self, value, ptr: str) -> bool:
+        """Schema 1.14 (E336): a day is a whole number of days from 0 to 366, or a weekday name."""
+        if isinstance(value, int) and not isinstance(value, bool):
+            if 0 <= value <= MAX_DAY_OFFSET:
+                return True
+            self.error("I236", f"not a day offset: {value}; a day is 0 to {MAX_DAY_OFFSET} days from the start day, "
+                               "or a weekday name", ptr)
+            return False
+        if not self.string(value, ptr):
+            return False
+        if value not in WEEKDAYS:
+            self.error("I236", f"not a weekday: {value!r}; expected a whole number of days from 0 to "
+                               f"{MAX_DAY_OFFSET} or one of " + ", ".join(f"'{w}'" for w in WEEKDAYS), ptr)
+            return False
+        return True
+
+    def date_text(self, value, ptr: str) -> bool:
+        """Schema 1.14 (E336): a calendar date is the text `YYYY-MM-DD`, a day that exists."""
+        if not self.string(value, ptr):
+            return False
+        try:
+            if not _DATE_TEXT.fullmatch(value):
+                raise ValueError
+            datetime.date(int(value[:4]), int(value[5:7]), int(value[8:]))
+        except ValueError:
+            self.error("I236", f"not a date: {value!r}; the form is YYYY-MM-DD, a day that exists in the calendar", ptr)
+            return False
+        return True
+
+    def units(self) -> tuple[str, ...]:
+        """The units of a duration in this schema: `ms`, `s`, `min`, and from schema 1.14 `d`."""
+        return DURATION_UNITS_V2_7 if self._rank >= _DATES_RANK else DURATION_UNITS
 
     def kind(self, node, ptr: str) -> str | None:
         """The `kind` string of a condition or step object, or None after reporting why there is none."""
@@ -549,14 +600,14 @@ class _Reader:
         if kind == "wait_for":
             ok = self.shape(node, ptr, ("kind", "duration"))
             if "duration" in node:
-                ok = self.quantity(node["duration"], _pointer(ptr, "duration"), DURATION_UNITS, False) and ok
+                ok = self.quantity(node["duration"], _pointer(ptr, "duration"), self.units(), False) and ok
             return ok
         if kind == "wait_until":
             ok = self.shape(node, ptr, ("kind", "condition", "timeout"), handled)
             if "condition" in node:
                 ok = self.condition(node["condition"], _pointer(ptr, "condition")) and ok
             if "timeout" in node:
-                ok = self.quantity(node["timeout"], _pointer(ptr, "timeout"), DURATION_UNITS, False) and ok
+                ok = self.quantity(node["timeout"], _pointer(ptr, "timeout"), self.units(), False) and ok
             return self.handler(node, ptr, ifs) and ok
         self.error("I114", f"unknown step kind '{kind}'", _pointer(ptr, "kind"))
         return False
@@ -696,7 +747,8 @@ class _Reader:
                 if side in node:
                     ok = self.expression(node[side], _pointer(ptr, side), count) and ok
             return ok
-        return self.operand(node, ptr, ("binding", "quantity", "time"), durations=True)
+        return self.operand(node, ptr, ("binding", "quantity", "time") + (_DATE_RIGHT if self._rank >= _DATES_RANK
+                                                                            else ()), durations=True)
 
     def handler(self, node: dict, ptr: str, ifs: int) -> bool:
         """Schema 1.4 (decisions 0033, 0034): `else`, the non-empty steps run when the step fails. No goal."""
@@ -1213,7 +1265,7 @@ class _Reader:
         if "max_runs" in repeat:
             ok = self.count(repeat["max_runs"], _pointer(ptr, "max_runs")) and ok
         if "max_duration" in repeat:
-            ok = self.quantity(repeat["max_duration"], _pointer(ptr, "max_duration"), DURATION_UNITS, False) and ok
+            ok = self.quantity(repeat["max_duration"], _pointer(ptr, "max_duration"), self.units(), False) and ok
         if "until" in repeat:
             ok = self.condition(repeat["until"], _pointer(ptr, "until")) and ok
         return ok
@@ -1234,11 +1286,19 @@ class _Reader:
             return False
         if kind == "message":
             return self.strings(trigger, ptr, ("kind", "channel"), ("channel", "text"), ("text",))
-        ok = self.shape(trigger, ptr, ("kind", "period"), ("from",))
+        dated = self._rank >= _DATES_RANK  # Mission IR 1.7: the day of `from`, and a period in `d`
+        ok = self.shape(trigger, ptr, ("kind", "period"), ("from", "from_day") if dated else ("from",))
         if "period" in trigger:
-            ok = self.quantity(trigger["period"], _pointer(ptr, "period"), TRIGGER_PERIOD_UNITS, False) and ok
+            ok = self.quantity(trigger["period"], _pointer(ptr, "period"),
+                               TRIGGER_PERIOD_UNITS_V2_7 if dated else TRIGGER_PERIOD_UNITS, False) and ok
         if "from" in trigger:
             ok = self.time_text(trigger["from"], _pointer(ptr, "from")) and ok
+        if "from_day" in trigger:
+            if "from" not in trigger:
+                self.error("I111", "a 'from_day' needs the 'from' it is the day of", _pointer(ptr, "from_day"))
+                ok = False
+            else:
+                ok = self.day(trigger["from_day"], _pointer(ptr, "from_day")) and ok
         return ok
 
     def runs_form(self, runs, ptr: str) -> bool:
@@ -1323,7 +1383,7 @@ class _Reader:
             if trigger["kind"] == "every":
                 period = trigger["period"]
                 self.positive(period["value"], "the period of 'every'", _pointer(_pointer(at, "period"), "value"))
-                if 0 < Decimal(period["value"]) * (60 if period["unit"] == "min" else 1) < 1:
+                if 0 < Decimal(period["value"]) * {"min": 60, "d": 86400}.get(period["unit"], 1) < 1:
                     self.error("I205", "the period of 'every' is at least 1 s (decision 0049 T2)",
                                _pointer(_pointer(at, "period"), "value"))
             else:
@@ -1481,6 +1541,8 @@ def _operand_of(node: dict, ptr: str) -> Operand:
         return Operand("charge", ptr, kind=CHARGE)
     if kind == "time":
         return Operand("time", ptr)
+    if kind == "date":
+        return Operand("date", ptr)
     return Operand("text", ptr)
 
 
@@ -1540,7 +1602,9 @@ def _expression_of(node: dict, ptr: str):
         return ELit(Decimal(node["value"]), node.get("unit"), ptr)
     if kind == "time":
         hours, minutes, seconds = (int(part) for part in node["value"].split(":"))
-        return ETime(hours * 3600 + minutes * 60 + seconds, ptr)
+        return ETime(hours * 3600 + minutes * 60 + seconds, ptr, node.get("day"))
+    if kind == "date":
+        return EDate(node["value"], ptr)
     return EBin(node["op"], _expression_of(node["left"], _pointer(ptr, "left")),
                 _expression_of(node["right"], _pointer(ptr, "right")), ptr)
 
@@ -1551,7 +1615,7 @@ def _quantity(node: dict) -> ir.Quantity:
 
 def _trigger(node: dict) -> ir.Trigger:
     if node["kind"] == "every":
-        return ir.EveryTrigger(_quantity(node["period"]), node.get("from"))
+        return ir.EveryTrigger(_quantity(node["period"]), node.get("from"), node.get("from_day"))
     return ir.MessageTrigger(node["channel"], node.get("text"))
 
 
@@ -1591,7 +1655,7 @@ def _operand(node: dict) -> ir.Operand:
     if kind == "quantity":
         return ir.QuantityLit(Decimal(node["value"]), node.get("unit"))
     classes = {"binding": ir.BindingRef, "text": ir.TextLit, "live": ir.LiveReading, "time": ir.TimeLit,
-               "clock": ir.LiveClock, "charge": ir.LiveCharge}
+               "clock": ir.LiveClock, "charge": ir.LiveCharge, "date": ir.DateLit}
     return _of(classes[kind], node)
 
 
@@ -1603,7 +1667,8 @@ def _expression(node: dict) -> ir.Expression:
 
 def _of(cls, node: dict):
     """A dataclass with only string fields, read from the JSON keys the schema gives them."""
-    return cls(**{f.name: node[f.metadata.get("key", f.name)] for f in fields(cls) if not f.kw_only})
+    return cls(**{f.name: node.get(f.metadata.get("key", f.name)) if f.default is None
+                  else node[f.metadata.get("key", f.name)] for f in fields(cls) if not f.kw_only})
 
 
 _CONDITIONS = (ir.RobotReady, ir.RegionClear, ir.ObjectExists, ir.SensorOk, ir.ObjectAt, ir.RobotAt, ir.Holding)
@@ -1711,6 +1776,7 @@ def _task(node: dict, rank: int) -> ir.Task:
         goal=tuple(_condition(c) for c in node["goal"]) if rank >= 2 else None,
         verify=_verify(node.get("verify")),
         steps=tuple(_step(s) for s in node["steps"]),
+        dated=rank >= _DATES_RANK,
     )
 
 

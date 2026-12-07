@@ -1,0 +1,12 @@
+// bench/reference_calc/i01_the_pickup_is_after_midnight.rob: hand-written reference (RoboLang 2.7)
+robolang 2.7;
+
+task pickup(robot r, location from_here, location dest) {
+    goal { robot_at r dest; }
+    plan {
+        move r to dest;
+        measure r time as arrived;
+        let pickup = arrived + 120 min;
+        communicate r to "lead" with pickup;
+    }
+}

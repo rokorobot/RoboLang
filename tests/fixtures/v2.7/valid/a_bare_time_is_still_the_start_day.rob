@@ -1,0 +1,13 @@
+// RoboLang v2.7 fixture: valid
+// expect: ok
+// why: A 2.7 file with a bare HH:MM: the start day, as in 1.9 (D1).
+
+robolang 2.7;
+
+task tonight(robot r, location dock) {
+    goal { robot_at r dock; }
+    plan {
+        wait until clock_time >= 22:00 timeout 180 min else { fail "late"; }
+        move r to dock;
+    }
+}

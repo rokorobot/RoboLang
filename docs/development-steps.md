@@ -35,7 +35,8 @@ timeline
     2026-11-29 : 35 · Low-energy bench pilot approved (0047), steps 1–2 (bench safety case, measurement sheet, authorization 0.2)
     2026-12-06 : 36 · I9 G-TRIGGER → 2.5 mission triggers (0049), 0.12.0
     2026-12-07 : 37 · I10 G-CALC → 2.6 calculation and text (0052), 0.13.0
-    Next : 38 · I11 G-DATE : 39 · Owner standards check and buy the arm : 40 · Arm backend, commissioning, bench runs (0047 steps 3–5) : 41 · Partner pilot G7 (not authorized)
+    2026-12-07 : 38 · I11 G-DATE → 2.7 dates and days (0053), 0.14.0
+    Next : 39 · I12 G-CONC : 40 · Owner standards check and buy the arm : 41 · Arm backend, commissioning, bench runs (0047 steps 3–5) : 42 · Partner pilot G7 (not authorized)
 ```
 
 ## Horizons ([strategy](STRATEGY.md) section 3)

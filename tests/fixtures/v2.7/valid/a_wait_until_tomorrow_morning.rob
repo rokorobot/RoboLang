@@ -1,0 +1,13 @@
+// RoboLang v2.7 fixture: valid
+// expect: ok
+// why: A day in front of a time: tomorrow 06:00 is the start day plus 1 (D1).
+
+robolang 2.7;
+
+task scan(robot r, location dock) {
+    goal { robot_at r dock; }
+    plan {
+        wait until clock_time >= tomorrow 06:00 timeout 1600 min else { fail "06:00 did not come"; }
+        move r to dock;
+    }
+}

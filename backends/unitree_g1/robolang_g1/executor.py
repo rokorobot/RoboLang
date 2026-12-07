@@ -150,7 +150,7 @@ def refuse(task: ir.Task, bindings: dict[str, str], site: dict) -> dict[str, str
     if any(isinstance(step, ir.ReadClock) for _, step in ir.walk(task.steps)):
         raise BackendFailure(
             "S510",
-            "a clock reading (measure r time, measure r elapsed) is refused: this backend has "
+            "a clock reading (measure r time, measure r date, measure r elapsed) is refused: this backend has "
             "no wall clock, and `elapsed` needs value bindings it does not have",
         )
     if has_message(task):

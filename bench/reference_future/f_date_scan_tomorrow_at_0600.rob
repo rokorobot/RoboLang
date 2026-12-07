@@ -1,0 +1,10 @@
+// bench/reference_future/f_date_scan_tomorrow_at_0600.rob: hand-written reference (RoboLang 2.7)
+robolang 2.7;
+
+task morning_scan(robot r, object item, sensor cam, location st) {
+    goal { object_at item st; }
+    plan {
+        wait until clock_time >= tomorrow 06:00 timeout 940 min else { fail "6 am did not come in time"; }
+        inspect r item using cam;
+    }
+}

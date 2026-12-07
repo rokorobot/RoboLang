@@ -1,10 +1,10 @@
-# RoboLang 2.6 language reference
+# RoboLang 2.7 language reference
 
 RoboLang is a small, checked language for robot tasks. A program describes a desired final state and
 a plan for reaching it in a symbolic world. A program is correct only when it validates, names the
 right entities, states the operator's requested outcome in `goal`, and reaches that goal.
 
-RoboLang 2.6 has bounded branching (`if`/`else`, see "Branching"), step failure handlers (a step
+RoboLang 2.7 has bounded branching (`if`/`else`, see "Branching"), step failure handlers (a step
 `else { ... }` that runs when that step fails, see "Failure handlers"), measured values (`measure`
 reads a temperature, a mass, a distance, a label, **how full something is, how sure the detector is, a
 pressure or a count** from a sensor, see "Measured values"), region
@@ -20,12 +20,14 @@ nearest to spot else { ... }` binds a name to one robot, object or location when
 waits for it, see "The robot's own charge") and **mission triggers** (`repeat every 60 min from 09:00 { ... }` starts each run at a time,
 `repeat on message_received "ops" with "GO" { ... }` starts one run for each message, see "Mission triggers") and
 **calculation and text built from values** (`let total = wa + wb;` computes from readings, `"case_2 weighs {w}"` builds a message
-from a value, `message_received "ops" as note` keeps what a message said, see "Calculation and text").
+from a value, `message_received "ops" as note` keeps what a message said, see "Calculation and text") and **dates and days**
+(`wait until clock_time >= tomorrow 06:00 ...` names a day, `measure r date as d;` reads the calendar date, `d + 3 d` is three days on,
+`repeat every 1 d from 06:00 ...` starts a run each morning, see "Dates and days").
 A task itself never loops: it runs once. **A fixed count is not a mission:** "three round
 trips" is one task with the steps written out three times (a mission with `at most 3 runs` is also accepted), and
 "try the grasp once more" or "retry the step up to 3 times" is a failure handler, a program, not a decline. It has no
 repeat without a bound ("forever", "until it works" with no count or time), interrupts ("the moment the battery drops, even
-mid-round"), triggers on the robot's own state or on objects that arrive, schedules across days ("every morning"), loops inside loops, choosing by a reading of each candidate, acting on each member of a set chosen at run time, dates, products and quotients of two readings (rates), a total or a maximum over a set known only at run time,
+mid-round"), triggers on the robot's own state or on objects that arrive, repeats with no end ("every morning" with no last day), calendars (working days, holidays), loops inside loops, choosing by a reading of each candidate, acting on each member of a set chosen at run time, products and quotients of two readings (rates), a total or a maximum over a set known only at run time,
 rounding or any other format of a number, a number read out of a text, confirming that a message the robot sent was delivered, patterns
 in a message text, readings of anything but the nine kinds, of a person, or of the robot itself beyond its charge (its self-test, its faults), time until its battery is empty, limits on one step only,
 limits on an arm or a person, or variables beyond typed
@@ -34,7 +36,7 @@ world and robots cannot perform it, say that it cannot be represented or complet
 
 ## File and task structure
 
-A file starts with `robolang 2.6;` and holds one or more tasks, and missions that run them (see "Missions"). A file of
+A file starts with `robolang 2.7;` and holds one or more tasks, and missions that run them (see "Missions"). A file of
 tasks only needs no mission. `//` starts a comment. The language
 is case-sensitive. Whitespace only separates tokens.
 
@@ -252,7 +254,7 @@ program uses the value afterwards.
 ### More kinds: fill, confidence, pressure, count
 
 ```rob
-robolang 2.6;
+robolang 2.7;
 
 task shelf_check(robot r, location shelf, location aisle, object gauge, sensor cam, sensor tag, sensor pcam) {
     goal { robot_at r aisle; }
@@ -306,7 +308,7 @@ choose TYPE NAME from CANDIDATES [where CONDITION] [nearest to X | farthest from
 ```
 
 ```rob
-robolang 2.6;
+robolang 2.7;
 
 task send_tugger(robot a, robot b, location handoff) {
     goal { robot_at t handoff; }
@@ -363,7 +365,7 @@ statement. Use it when the request leaves the entity to the world: "whichever tu
 - **`choose` is not a loop:** it picks one entity. A request for **every** member of a set ("check every pan", "carry as many
   as counted") has no `choose`: a plan has a fixed number of steps.
 
-**Not in 2.6** (decline as `inexpressible`): choosing by a **reading** of each candidate ("the fullest bin", "any pan above
+**Not in 2.7** (decline as `inexpressible`): choosing by a **reading** of each candidate ("the fullest bin", "any pan above
 80 degC"); acting on **each** candidate in turn, with a memory of which are done ("every pan", "as many crates as there
 are bins"); **detecting objects the world does not list** ("if the camera sees something the stock list does not know":
 `objects at L` yields only what the world lists); **choosing a person** ("the robot nearest the person who called": a person
@@ -385,7 +387,7 @@ A request such as "if your battery is below 25 percent, go to dock_2 and tell ch
 to stop_c" reads the robot's own charge. It is a program, not a decline:
 
 ```rob
-robolang 2.6;
+robolang 2.7;
 
 task round_or_dock(robot r, location dock, location stop_c) {
     plan {
@@ -437,7 +439,7 @@ task round_or_dock(robot r, location dock, location stop_c) {
   state, for the robot chosen only:
 
 ```rob
-robolang 2.6;
+robolang 2.7;
 
 task relief(robot a, robot b, location dest) {
     goal { robot_at t dest; }
@@ -453,7 +455,7 @@ task relief(robot a, robot b, location dest) {
 - **Do not replace a charge check.** "If your battery is low" is a charge reading, never `robot_ready`, never dropped, never a
   `wait for` of a guessed time.
 
-**Not in 2.6** (decline as `inexpressible`): the robot's **health** beyond `robot_ready` and `sensor_ok`: a self-test and its result,
+**Not in 2.7** (decline as `inexpressible`): the robot's **health** beyond `robot_ready` and `sensor_ok`: a self-test and its result,
 its faults, a request for service; **a prediction from the charge**: how many minutes the robot can still run, whether it will make it
 back to the dock, how much charge a route costs (a charge cannot be predicted: there is no drain model, and a threshold the request
 does not give is a number you would invent); and **an interrupt**: "the moment your battery drops below 20
@@ -472,7 +474,7 @@ communicate r to "lead" with now;          // a time is sent as HH:MM:SS; an ela
 ```
 
 ```rob
-robolang 2.6;
+robolang 2.7;
 
 task tote_if_open(robot r, object tote, location inb, location outb) {
     plan {
@@ -488,8 +490,9 @@ task tote_if_open(robot r, object tote, location inb, location outb) {
 }
 ```
 
-The world list says when the task starts and in which zone: `clock: the task starts at 2026-11-17 21:30:00
-(Europe/Prague)`, or `clock: none (this world has no clock)`. The clock runs with the task: a `wait for 90 s` moves it
+The world list says when the task starts, on which weekday and in which zone: `clock: the task starts at 2026-11-17 Tuesday 21:30:00
+(Europe/Prague)`, or `clock: none (this world has no clock)`; when the zone's clocks change within a week of the start it adds
+`; the clocks go forward at 2027-03-28 02:00` (or `back`). The clock runs with the task: a `wait for 90 s` moves it
 90 seconds on.
 
 - **Reading the time.** `measure r time as now;` binds the time of day, `measure r elapsed as took;` the time since the
@@ -513,9 +516,9 @@ The world list says when the task starts and in which zone: `clock: the task sta
   wait with the timeout the request gives and `fail` in the handler. Two robots waiting for one time are one wait,
   then both robots act.
 - **A reading is exact** and is never unknown: the clock has no uncertainty.
-- **One day only.** A time literal is that time **on the day the task starts**. "Tomorrow at 01:00", "at midnight
-  tonight" (midnight is the next day), "on Monday" and every date cannot be said. If the clock would reach the end of
-  the day, a time reading fails (`S238`).
+- **The day.** A time literal with no day is that time **on the day the task starts**. To name another day, write the day in
+  front of the time (see "Dates and days"): `tomorrow 06:00`, `monday 09:00`. A bare `HH:MM` is never "tomorrow": the clock may be
+  past it already, or well before it.
 - **A time that has already passed.** A wait for a time that is before the start of the task (`wait until clock_time >=
   09:00` when the task starts at 10:30) fails before anything moves (`S010`): "at 09:00" never silently means "now".
   If the request says "if it is already after 9, go now", write `measure` and `if`. A request that wants an action
@@ -530,9 +533,8 @@ The world list says when the task starts and in which zone: `clock: the task sta
   whole job took" is `measure r elapsed as took;` after the last step, and "how long the job has taken so far" is the same
   right where it is asked. Sent in a message, it is `37 s`. The time between two moments is a difference of two
   readings (see "Calculation and text").
-- **Not in the language** (decline as `inexpressible`): another day, a date or a weekday ("tomorrow at 01:00", "on
-  Monday at 09:00", "tonight at midnight"); repeating at a time ("every morning at 6", "every night at 23:30", "every
-  hour": a task runs once); another format for a time or a duration ("just
+- **Not in the language** (decline as `inexpressible`): repeating at a time inside a task ("every hour": a task runs once; a
+  mission with a trigger and a bound repeats, see "Mission triggers" and "Dates and days"); another format for a time or a duration ("just
   HH:MM", "9:30 pm", minutes, a bare number of seconds in a message); a time zone in the request ("23:00 UTC"). Say
   that these cannot be represented. **"As soon as possible" asks for no clock:** it is a plain move.
 - **Never in a delegated goal.** The clock cannot be in a goal; `delegate` does not delegate a plan that reads it, and
@@ -548,7 +550,7 @@ goal { in_state door "open"; }      // the result is checked, never assumed
 ```
 
 ```rob
-robolang 2.6;
+robolang 2.7;
 
 task restock(robot r, object closet, object kit, location ward, location store) {
     goal { in_state closet "open"; object_at kit ward; }
@@ -665,7 +667,7 @@ Both words go after `@safety`, name a `region` parameter, and are written before
 order with `max_speed`. Bind the parameter to the region of the world that the request names, by its exact ID.
 
 ```rob
-robolang 2.6;
+robolang 2.7;
 
 task to_lobby(robot r, location lobby, region wet) {
     @safety no_go_region wet;
@@ -721,7 +723,7 @@ mission NAME(type param, ...) {
 ```
 
 ```rob
-robolang 2.6;
+robolang 2.7;
 
 task round(robot r, location home, location far) {
     goal { robot_at r home; }
@@ -775,7 +777,7 @@ mission shuttle(robot r, location home, location far, region quay) {
   with `at most 3 runs` is also accepted); "retry the grasp up to twice" is a failure handler (see "Failure handlers"):
 
 ```rob
-robolang 2.6;
+robolang 2.7;
 
 task three_round_trips(robot r, location a, location b) {
     goal { robot_at r a; }
@@ -785,7 +787,7 @@ task three_round_trips(robot r, location a, location b) {
 
 - **Not in the language** (decline as `inexpressible`): **no bound** ("forever", "keep going", "until it works",
   "until I tell you to stop", "as long as it takes": do not invent one); **triggers that are not a time or a message**
-  ("when the oven is hot", "every morning": see "Mission triggers"; without a trigger a mission starts a run when the
+  ("when the oven is hot": see "Mission triggers"; without a trigger a mission starts a run when the
   last one is done, and "wait 60 min" at the end of a task is a different request from "every hour on the hour");
   **nesting** (a loop inside a loop, a mission that runs a mission). **Choosing the next object** ("every
   part on the conveyor", "the next blank") is a mission that repeats a task that chooses `from objects at L`: each run
@@ -807,7 +809,7 @@ repeat at most 3 runs, on message_received "ops" with "GO" { run round(r, a, b);
 "Every hour from 09:00 until 13:00, send moxi1 on its round" is a program, not a decline:
 
 ```rob
-robolang 2.6;
+robolang 2.7;
 
 task round(robot r, location base, location ward, location lab) {
     goal { robot_at r base; }
@@ -824,7 +826,7 @@ mission hourly_rounds(robot r, location base, location ward, location lab) {
 "Each time channel "ops" sends "GO", send moxi1 on its round. Do this 3 times." is the other form:
 
 ```rob
-robolang 2.6;
+robolang 2.7;
 
 task round(robot r, location base, location ward, location lab) {
     goal { robot_at r base; }
@@ -839,8 +841,9 @@ mission on_go(robot r, location base, location ward, location lab) {
 ```
 
 - **`every D [from T]`** (a time trigger): a run starts at `T`, then every `D` after that. With no `from`, the first run starts when the
-  mission starts ("every 20 minutes for 2 hours, starting now" is `every 20 min` and `for at most 120 min`). `D` is in `s` or `min`,
-  at least `1 s`: **no hours**, an hour is `60 min`. `T` is a time of day, on the day the mission starts. Write the `from` the
+  mission starts ("every 20 minutes for 2 hours, starting now" is `every 20 min` and `for at most 120 min`). `D` is in `s`, `min` or `d`,
+  at least `1 s`: **no hours**, an hour is `60 min`; `1 d` is a day (see "Dates and days"). `T` is a time of day, on the day the mission
+  starts, or a day and a time (`from tomorrow 06:00`). Write the `from` the
   request states ("starting at 09:30" is `from 09:30`). **"On the hour"** is `every 60 min from` any whole hour at or before the first
   tick, such as the hour the world's clock is in (`from 09:00` for a clock at 09:50): the ticks are the same. A `from` that has already
   passed when the mission starts takes the next tick after the start, never a run now in its place. "Every hour" with no "on the hour"
@@ -876,12 +879,11 @@ mission on_go(robot r, location base, location ward, location lab) {
   send it out" is one `wait until clock_time >= 10:30 ...` and the task, with no mission. A mission with no trigger for a request that
   names the times, a `wait for` of the period at the end of the task, runs back to back, and a mission of message waits (a message
   during a run is then lost) are all another request.
-- **Not in 2.6** (decline as `inexpressible`): **interrupts**, acting "the moment" something happens **inside** a run ("the moment your
+- **Not in 2.7** (decline as `inexpressible`): **interrupts**, acting "the moment" something happens **inside** a run ("the moment your
   battery drops, even in the middle of a round", "if STOP comes, stop the round at once"): a trigger starts a run and never
   pre-empts one; **triggers on the robot's state or on objects**: "when the battery drops below 20 percent", "whenever a new crate
   appears" (a check at the start of each run is a different request, and an object that arrives is an object the world does not
-  list); **schedules across days** ("every morning at 6", "every night": a time of day is a time on the day the mission starts);
-  **no bound**.
+  list); **no bound** ("every morning" with no last day is a repeat that never ends: do not invent an end).
 
 ## Incoming messages
 
@@ -894,7 +896,7 @@ message_received "nurse"                         // any message at all on that c
 ```
 
 ```rob
-robolang 2.6;
+robolang 2.7;
 
 task feed(robot r, object tote, location src, location handoff, location line) {
     goal { object_at tote line; }
@@ -957,7 +959,7 @@ in a `let`:** an `if` or a `wait until` compares names and literals, so every co
 **Every example below shows only what its request states.** Read each value with `measure` first.
 
 ```rob
-robolang 2.6;
+robolang 2.7;
 
 task total_weight(robot r, object a, object b, sensor s, location l) {
     goal { robot_at r l; }
@@ -983,9 +985,9 @@ yourself is not what was asked.
   its kind and unit. Division is exact (nothing is rounded; at most 28 digits are shown). `/ 0` is `E305`. A bare number in a
   sum is a count's, so it is whole: `n + 3`. A `%` literal takes the kind of the other operand: `c - 20 %` of a charge is a charge.
 - **Times.** `measure r time as t1;` reads the clock. `t2 - t1` of two times is an `elapsed` time (in seconds). A time plus or minus a
-  duration is a time: `arrived + 120 min` for "two hours after it arrived". Two times cannot be added. A time is a time of day on the
-  day the task starts: a result before midnight or at or past the next midnight fails the step with `S238`, so a request whose
-  answer falls on another day is `infeasible`, not a program; dates are not in the language.
+  duration is a time: `arrived + 120 min` for "two hours after it arrived". Two times cannot be added. A time carries its date, so
+  the result may fall on the next day: `arrived + 180 min` is `00:30:00` when it arrived at 21:30. A message shows a time as `HH:MM:SS`;
+  a request that also wants the day reads `measure r date` too (see "Dates and days").
 - **Uncertainty.** A computed value carries an interval like a reading: a sum adds the uncertainties, a product by `2` doubles
   it, a `count` is exact. A comparison the interval cannot decide is unknown and fails closed (`S261`), so
   `if total > 12 kg { ... }` on `11.95 +- 0.1` fails the run, as for a reading. Do not shift a limit to make it decide.
@@ -1002,7 +1004,7 @@ yourself is not what was asked.
   to wait for one exact text takes no `as`.
 
 ```rob
-robolang 2.6;
+robolang 2.7;
 
 task pass_on(robot r, location home) {
     goal { robot_at r home; }
@@ -1019,16 +1021,145 @@ task pass_on(robot r, location home) {
   A fixed text that happens to hold a number ("tote_1 is a 4 kg tote") is a plain message, no reading. A comparison with a limit
   ("if it is over 12 kg") compares the reading, no difference. A wait for one exact text takes no `as`.
 - **Checks.** A kind mix, a product of two readings or a lone `}` is a static error (`E319`, `E333`, `E334`), so validate before you answer.
-  A request that needs a number the world cannot read (`S234`, `S231`), a clock the world does not have (`S237`) or a time past
-  midnight (`S238`) is `infeasible`.
+  A request that needs a number the world cannot read (`S234`, `S231`) or a clock the world does not have (`S237`) is `infeasible`.
 - A task that computes or builds text is not delegated to a robot, as for `measure`: the planner runs it.
 
-**Not in 2.6** (decline as `inexpressible`): a **rate or a product of two readings** ("millimetres per second", a density: `/` and `*`
+**Not in 2.7** (decline as `inexpressible`): a **rate or a product of two readings** ("millimetres per second", a density: `/` and `*`
 take a plain number, never a reading, and there are no compound units); **a total, an average or a maximum over a set known only at run
 time** ("the heaviest tote on the conveyor", "all the loads weighed since the job started", a total accumulated over a mission's runs: a
 name lives in one run); **a pattern** ("any message that contains READY": a match is exact, and an exact word in its place changes the
-request); **a date or a day** ("in three days", "tomorrow"); **a number read out of a text**; and **rounding or another format**
+request); **a number read out of a text**; and **rounding or another format**
 ("rounded to a whole number", "in kilograms" where the reading is in grams: a template shows the value as it is).
+
+## Dates and days
+
+A time with no day is a time on the day the task starts. To name another day, write the day **in front of the time**: three forms,
+counted from the day the task starts (for a mission, the day the mission starts).
+
+```text
+wait until clock_time >= tomorrow 06:00 timeout 1600 min else { fail "06:00 did not come"; }   // the day after the start day
+wait until clock_time >= +4d 08:00 timeout 6000 min else { fail "too late"; }                    // 4 calendar days after the start day (0 to 366)
+wait until clock_time >= friday 08:30 timeout 9000 min else { fail "too late"; }                 // monday ... sunday: the first one on or after the start day
+measure r date as today;                   // the calendar date, in the world's zone: no `of`, no `using`
+let due = today + 3 d;                     // a date plus a whole number of days is a date
+if today == 2026-12-08 { ... }             // a date literal is YYYY-MM-DD; compare with <, <=, >, >=, ==, !=
+communicate r to "lead" with "back on {due}";   // a date is sent as YYYY-MM-DD, a time as HH:MM:SS
+```
+
+**Every example below shows only what its request states.**
+
+```rob
+robolang 2.7;
+
+task morning_run(robot r, location workshop) {
+    goal { robot_at r workshop; }
+    plan {
+        wait until clock_time >= tomorrow 06:00 timeout 1600 min else { fail "06:00 did not come"; }
+        move r to workshop;
+    }
+}
+```
+
+*"Tomorrow at 06:00, send tug1 to the workshop."* The bare `06:00` is **not** this request: on a clock that reads 04:30 it is in 90
+minutes, on the same day, and the job runs a day early; a `wait for` of the gap the world shows is right on that clock only.
+
+```rob
+robolang 2.7;
+
+task night_run(robot r, location stack_a, location stack_b, location gate) {
+    goal { robot_at r gate; }
+    plan {
+        move r to stack_a;
+        wait until clock_time >= tomorrow 00:30 timeout 180 min else { fail "00:30 did not come"; }
+        move r to stack_b;
+        move r to gate;
+    }
+}
+```
+
+*"Send tug1 to stack_a now, then on to stack_b at 00:30 tonight, and back to the gate."* Tonight's 00:30 is **tomorrow's** `00:30`
+when the clock starts in the evening: a time before the start on the start day has already passed.
+
+```rob
+robolang 2.7;
+
+task return_date(robot r, location home) {
+    goal { robot_at r home; }
+    plan {
+        measure r date as today;
+        let back = today + 10 d;
+        communicate r to "lead" with "return on {back}";
+    }
+}
+```
+
+*"Tell channel lead 'return on' followed by the date ten days from now."* A date is read with `measure`, moved with `+ N d` (a whole
+number of days, written as a literal) and sent as `YYYY-MM-DD`. A fixed text with a date you worked out is not what was asked.
+
+```rob
+robolang 2.7;
+
+task round(robot r, location home, location far) {
+    goal { robot_at r home; }
+    plan { move r to far; wait for 5 min; move r to home; }
+}
+
+mission daily_for_a_week(robot r, location home, location far) {
+    repeat for at most 7 d, every 1 d from tomorrow 06:00 { run round(r, home, far); };
+}
+```
+
+*"Starting tomorrow, send spot1 on its round every morning at 06:00, for a week."* A daily schedule is a time trigger with the period
+`1 d`; "for a week" is `for at most 7 d`, counted from the start of the mission. Never write a day as `1440 min` or a morning as a
+count of runs.
+
+- **The three day forms.** `tomorrow HH:MM`; `+Nd HH:MM` with N a whole number from 0 to 366 (`+0d` is the start day; N is calendar days);
+  `monday` ... `sunday` followed by `HH:MM`, the **first such weekday on or after the start day**. A day form is a time literal: it stands in
+  a `wait until clock_time`, in a comparison with a time name, in a `let`, and in `from` and `until` of a mission trigger. A day offset
+  over 366 or one that is not whole is `E336`. The words `tomorrow`, the weekdays and `date` are recognised by position and are not reserved.
+  Do not write a calendar date for a day the request gives as a word or an offset: a program should be right on any start day.
+- **"Tonight" and "today".** "At 23:00 tonight" is a bare `23:00`; "at 00:30 tonight", "after midnight", "in the small hours" with an evening
+  start is `tomorrow 00:30`. A time **equal to the start** has not passed.
+- **A weekday that is today.** "On Monday at 09:00" on a Monday at 09:50 could mean today at 09:00 (gone) or next Monday: the world list shows
+  the weekday and the time, so see which. **When the weekday is the start day and the time has passed, ask** (`"decision": "clarify"`, the
+  question in `reason`, `entities` empty): do not guess today and do not guess next week. A program for it fails before anything moves
+  (`S010`). If the request itself rules one out ("not next Monday", "of this week"), it is `infeasible` when that one has passed. A weekday that
+  is not the start day, or a time on the start day that has not passed, is a program.
+- **The wait is long.** A timeout is **at least as long as the wait the world shows** (`tomorrow 06:00` from 04:30 is 1530 minutes: `timeout 1600
+  min`), and the world may start at another time, so give a timeout that covers the whole wait, never one that only fits the first morning; a
+  timeout shorter than the wait fails the run (`S262`). The request's own limit on the wait is a different thing: if it is shorter than the wait
+  the world shows, the request is `infeasible`.
+- **`d` is a unit.** One day of 24 hours of elapsed time in a duration, a timeout or a bound (`wait for 1 d`, `timeout 2 d`, `for at most 7 d`).
+  **Still no `h`:** hours are written in minutes. `+4d` in a time is four **calendar** days; they differ only across a clock change.
+- **The date.** `measure r date as d;` reads the local calendar date (a world with `clock: none` fails, `S237`). A date compares with a date or a literal
+  `2026-12-08` (a day that does not exist, such as `2026-02-30`, is `E336`) with `<`, `<=`, `>`, `>=`, `==` and `!=`; `d + 3 d` and `d - 3 d` are dates; two
+  dates are not added, a date is not scaled or mixed with a time or a mass (`E319`). "The date three days from now" is a `measure`, a `let` and a template, as
+  for any computed value. A request for the time **and** the date reads both: a time in a message is `HH:MM:SS`.
+- **Midnight.** A time carries its date, so time arithmetic may cross midnight: from 22:30, `now + 240 min` is `02:30:00` of the next day, and a
+  wait for `tomorrow 01:00` is a wait for that instant. No time reading fails at midnight (`S238` is for files before 2.7).
+- **Daylight saving.** The world's zone decides local times. A local time that **does not exist** that day (the clocks go forward: 02:30 on the day
+  they go from 02:00 to 03:00) **fails closed** before the run (`S240`): the request is `infeasible`, say so, and do not move the time. A local time
+  that occurs **twice** (the clocks go back) is its first occurrence. The record shows each timed wait with its date and its UTC instant. The world
+  list says when the clocks change if that is within a week of the start; a request that names a time in that hour is the one this is for.
+- **Daily triggers.** `every 1 d from 06:00` starts a run at 06:00 local time each day, **also across a clock change**; `from tomorrow 06:00` starts
+  the first one tomorrow: write it **only when the request says "starting tomorrow"**. "Every day at 06:00" is `from 06:00` (today's
+  06:00 if it is still ahead). The bound is still required: `for at most 7 d` ("for a week"), `at most 5 runs`, or an `until` that names a day
+  (`until clock_time >= friday 12:00`, `until clock_time >= +7d 00:00`; a weekday here counts from the start of the mission). A first tick that is
+  not before the `until` is `infeasible` (`S403`). "Every morning" with **no last day** is a repeat with no bound: decline it as `inexpressible`;
+  with an end ("every morning at 6 for the next week") it is a program.
+- **What the world says** decides what is infeasible: a time or a date in a world with `clock: none` (`S237`), a weekday time that has passed
+  with no way on (`S010`), a local time that does not exist (`S240`), a daily trigger whose first tick is past its `until` (`S403`), a wait the request
+  allows less time for than it takes.
+- **Do not replace a day, and do not add one.** A bare `HH:MM`, a guessed `wait for`, a daily trigger written as `every 1440 min`, a fixed date text, or the
+  arrival time itself in place of a day the request names is a program that runs and does not do what was asked. A request that names no day ("at 23:00",
+  "wait two hours", "every 30 minutes until noon") takes no `tomorrow`, no `date` and no `d`.
+- **Never in a delegated goal.** A time or a date cannot be in a goal; `delegate` does not delegate a plan that reads the clock, and the ROS 2 backend
+  refuses `measure r time` and `measure r date`.
+
+**Not in 2.7** (decline as `inexpressible`): **calendars**: "every working day", "except holidays", "the first Monday of the month", "every public
+holiday next year", months and years as units; **a time zone for one task** ("at 09:00 New York time": the world's zone is the only zone); and
+**a repeat with no end** ("every morning" with no last day: every `repeat` has its bound). A request that needs one of these is declined; a
+single run on a named day, or a daily trigger with a stated end, is not one of them.
 
 ## What symbolic simulation requires
 
@@ -1095,12 +1226,14 @@ are:
 | `S401` | a mission's task cannot fit its duration bound even once: its waits alone are longer |
 | `S402` | a mission's `until` is unknown after a run: the mission stops |
 | `E322` | a live reading, `clock_time` / `clock_elapsed` or `robot_charge` anywhere but the condition of a `wait until` (and a mission's `until` for `robot_charge`) |
-| `S010` | `wait until clock_time >= T` where T has already passed when the task starts |
+| `S010` | `wait until clock_time >= T` where T (or a weekday's T on the start day) has already passed when the task starts |
 | `S012` | a charge that is never known (the robot has none and no event gives it one), and the step has no fallback: fails before anything moves |
 | `S013` | `wait until robot_charge r >= T` that no charge the world gives the robot can meet, and no fallback: fails before anything moves |
 | `S239` | a charge reading of a robot the world gives no charge: unknown, fails closed |
 | `S237` | a `time` reading and the world has no clock |
-| `S238` | a `time` reading after the clock has reached the end of the day the task started on |
+| `S238` | (files before 2.7) a `time` reading after the clock has reached the end of the day the task started on |
+| `S240` | a local time that does not exist that day (the clocks go forward), or a zone this machine cannot read: fails closed before anything moves |
+| `E336` | a day offset over 366 or not whole, or a date that does not exist (`2026-02-30`) |
 | `S006` | a `do` names an action the robot does not list in the world |
 | `S007` | the target of a `do` is an object where the action acts on a location, or the reverse |
 | `S008` | a `do` gives a value the action does not take, no value where it takes one, or a value of the wrong kind |
@@ -1122,7 +1255,7 @@ records completion. Its parameters still
 need bindings to concrete world entities before simulation.
 
 ```rob
-robolang 2.6;
+robolang 2.7;
 
 task deliver(robot r, object box, location src, location dst, region cell, sensor camera) {
     @safety max_speed 0.5 m/s;
@@ -1146,7 +1279,7 @@ This task chooses at run time. If the cell is clear when the job reaches the `if
 `a`; otherwise it goes to `b`. Each path has its own goal.
 
 ```rob
-robolang 2.6;
+robolang 2.7;
 
 task route(robot r, object box, location src, location a, location b, region cell) {
     plan {
@@ -1168,7 +1301,7 @@ task route(robot r, object box, location src, location a, location b, region cel
 This task retries a failed grasp once. If the second grasp also fails, it reports and stops.
 
 ```rob
-robolang 2.6;
+robolang 2.7;
 
 task fetch(robot r, object box, location src, location dst) {
     goal { object_at box dst; }
@@ -1192,7 +1325,7 @@ reading to the "pass" channel, and moves the pan only if the reading is clearly 
 may be too hot.
 
 ```rob
-robolang 2.6;
+robolang 2.7;
 
 task check_pan(robot r, object pan, sensor probe, location src, location dst) {
     goal { object_at pan dst; }

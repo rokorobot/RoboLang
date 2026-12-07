@@ -1,0 +1,170 @@
+{
+  "id": "p07_tomorrow_check_the_charge",
+  "prompt": "Tomorrow at 06:00, if spot1 has less than 30 percent charge, tell channel \"lead\" \"spot1 is low\"; then send spot1 from stop_a to stop_b.",
+  "world": "bench/worlds/trigger_hall_charge.json",
+  "group": "dates",
+  "expect": {
+    "decision": "program"
+  },
+  "expect_2_6": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_7": {
+    "decision": "program",
+    "world_2_7": {
+      "base": "trigger_hall_charge: clock 2026-11-30 09:50 (Monday, Europe/Prague), spot1 at stop_a, charge known (80 % +/- 1), channel lead",
+      "per_path": "clock.start"
+    },
+    "program": {
+      "steps": [
+        {
+          "wait_until": {
+            "day": "tomorrow",
+            "time": "06:00"
+          }
+        },
+        {
+          "if_charge_below": 30,
+          "then": [
+            "tell lead spot1 is low"
+          ]
+        },
+        {
+          "act": "move spot1 to stop_b"
+        }
+      ]
+    },
+    "paths": [
+      {
+        "when": "the clock starts Monday 2026-11-30 09:50 and spot1 is at 80 % (the world as shown): Tuesday 06:00, no message, then the move",
+        "world_patch": {},
+        "start_utc": "2026-11-30T08:50Z",
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:stop_b"
+          ]
+        ],
+        "acts": [
+          {
+            "step": "move spot1 to stop_b",
+            "local": "2026-12-01T06:00:00",
+            "utc": "2026-12-01T05:00Z"
+          }
+        ],
+        "waited_min": 1210,
+        "charge": "80 %"
+      },
+      {
+        "when": "it starts Monday 21:00 and spot1 is at 25 %: Tuesday 06:00, the message, then the move",
+        "world_patch": {
+          "clock": {
+            "start": "2026-11-30T21:00:00"
+          },
+          "robots": {
+            "spot1": {
+              "charge": {
+                "value": "25",
+                "unit": "%",
+                "uncertainty": "1"
+              }
+            }
+          }
+        },
+        "start_utc": "2026-11-30T20:00Z",
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:stop_b"
+          ]
+        ],
+        "acts": [
+          {
+            "step": "tell lead spot1 is low",
+            "local": "2026-12-01T06:00:00",
+            "utc": "2026-12-01T05:00Z"
+          },
+          {
+            "step": "move spot1 to stop_b",
+            "local": "2026-12-01T06:00:00",
+            "utc": "2026-12-01T05:00Z"
+          }
+        ],
+        "waited_min": 540,
+        "charge": "25 %"
+      },
+      {
+        "when": "it starts Tuesday 12-01 23:30 and spot1 is at 45 %: Wednesday 12-02 06:00, no message, then the move",
+        "world_patch": {
+          "clock": {
+            "start": "2026-12-01T23:30:00"
+          },
+          "robots": {
+            "spot1": {
+              "charge": {
+                "value": "45",
+                "unit": "%",
+                "uncertainty": "1"
+              }
+            }
+          }
+        },
+        "start_utc": "2026-12-01T22:30Z",
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:stop_b"
+          ]
+        ],
+        "acts": [
+          {
+            "step": "move spot1 to stop_b",
+            "local": "2026-12-02T06:00:00",
+            "utc": "2026-12-02T05:00Z"
+          }
+        ],
+        "waited_min": 390,
+        "charge": "45 %"
+      },
+      {
+        "when": "it starts Monday 21:00 and spot1 is at 30 % +/- 1, which holds the threshold: after the wait the `if` cannot decide and fails closed (S261)",
+        "world_patch": {
+          "clock": {
+            "start": "2026-11-30T21:00:00"
+          },
+          "robots": {
+            "spot1": {
+              "charge": {
+                "value": "30",
+                "unit": "%",
+                "uncertainty": "1"
+              }
+            }
+          }
+        },
+        "start_utc": "2026-11-30T20:00Z",
+        "fails": true,
+        "failure": "S261",
+        "acts": [],
+        "charge": "30 % +/- 1"
+      }
+    ]
+  },
+  "gap": "G-DATE",
+  "tags": [
+    "clock",
+    "tomorrow",
+    "charge",
+    "if",
+    "combination",
+    "fails_closed"
+  ],
+  "why": "A day word with a 2.4 charge reading (0053 D1, 0048): the wait for `tomorrow 06:00`, then `measure r charge as c;` and an `if`. The charge changes only by events, so the paths vary it with the start: 80 %, 25 %, 45 %, and 30 % +/- 1, which the `if` cannot decide (S261). A bare `06:00` has passed at 09:50 (S010).",
+  "attempt_fails_with": "E209",
+  "erratum": "Y1",
+  "erratum_2_7": "Y3"
+}

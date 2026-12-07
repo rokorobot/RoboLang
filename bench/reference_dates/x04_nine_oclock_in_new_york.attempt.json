@@ -1,0 +1,9 @@
+{
+  "task": "",
+  "mission": "nine_o_clock_daily",
+  "bindings": {
+    "r": "spot1",
+    "home": "stop_a",
+    "far": "stop_b"
+  }
+}

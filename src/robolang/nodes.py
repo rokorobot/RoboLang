@@ -44,6 +44,7 @@ class DurationUnit(Enum):
     MS = "ms"
     S = "s"
     MIN = "min"
+    D = "d"  # RoboLang 2.7 (decision 0053 D4): a day of 24 h of elapsed time
 
 
 # -------- leaves --------
@@ -189,9 +190,22 @@ class LiveReading:
 
 @dataclass(frozen=True)
 class TimeLit:
-    """RoboLang 1.9 (decision 0042 T2): `22:00` or `22:00:00`, a time of day. `seconds` is the second of the day."""
+    """
+    RoboLang 1.9 (decision 0042 T2): `22:00` or `22:00:00`, a time of day. `seconds` is the second of the day. RoboLang
+    2.7 (decision 0053 D1): `day` names the day, counted from the start day: an int (`tomorrow` is 1, `+Nd` is N, from 0
+    to 366), a weekday name (`monday`, the first on or after the start day), or None (the start day).
+    """
 
     seconds: int
+    span: Span
+    day: int | str | None = None
+
+
+@dataclass(frozen=True)
+class DateLit:
+    """RoboLang 2.7 (decision 0053 D3): `2026-12-08`, a calendar date. `value` is the canonical `YYYY-MM-DD`."""
+
+    value: str
     span: Span
 
 
@@ -225,7 +239,7 @@ class Compare:
 
     left: Name | LiveReading | LiveClock | LiveCharge
     op: str
-    right: Name | QuantityLit | StringLit | TimeLit
+    right: Name | QuantityLit | StringLit | TimeLit | DateLit
     span: Span
 
 
@@ -448,8 +462,8 @@ class Choose:
 class BinaryOp:
     """
     RoboLang 2.6 (decision 0052 C2): `left op right` in a `let` expression, `op` one of `+ - * /`. Parentheses are not
-    nodes: they only group. An operand is a Name (a binding), a QuantityLit (`unit` None: a plain number), a TimeLit or
-    another BinaryOp.
+    nodes: they only group. An operand is a Name (a binding), a QuantityLit (`unit` None: a plain number), a TimeLit, a
+    DateLit (RoboLang 2.7) or another BinaryOp.
     """
 
     op: str
@@ -458,7 +472,7 @@ class BinaryOp:
     span: Span
 
 
-Expression = Union[Name, QuantityLit, TimeLit, BinaryOp]
+Expression = Union[Name, QuantityLit, TimeLit, DateLit, BinaryOp]
 
 
 @dataclass(frozen=True)

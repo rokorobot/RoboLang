@@ -108,6 +108,7 @@ the whole document; a missing field is reported at the object that lacks it). Th
 | `I233` | Schema 1.13: a message `template` that is not canonical (empty text, two text pieces in a row, no placeholder), or names something that is not a visible binding (E334) |
 | `I234` | Schema 1.13: a `binding` on a `message_received` that is not the whole condition of an `if` or a `wait_until` (E335) |
 | `I235` | Schema 1.13: a `binary` `*` or `/` of two non-literal operands (a product or quotient of readings), or an expression with more than 32 operators (E333) |
+| `I236` | Schema 1.14: a `day` offset that is not a whole number from 0 to 366, a `date` that is not a real calendar date, or a `d` unit or day form in a schema older than 1.14 (E336) |
 
 `I211` is not used: a repeated `@verify` key (E311) cannot be written in a JSON object, where it is `I103`.
 
@@ -161,6 +162,9 @@ section 4), in the same order and with the same "one error per item" behaviour (
 - in Mission IR 1.5 (RoboLang 2.5, [robolang-v2.5.md](robolang-v2.5.md) section 6): a `repeat` may have a `trigger`, in no older Mission IR
   (`I115`): its kind is `every` or `message` (`I114`), a period is in `s` or `min` (`I117`), at least one second (`I205`), a `from` is
   `HH:MM:SS` (`I126`), and a channel and a text are not empty (`I207`). A trigger is not a bound (`I226`).
+- in schema 1.14 (RoboLang 2.7, [robolang-v2.7.md](robolang-v2.7.md) sections 2 to 5): a `day` on a `time` (an unknown field in an older schema,
+  `I112`), the reading `date` (`I125`) and the unit `d` (`I117`) are in no older schema; a `day` is a whole number from 0 to 366 or a weekday
+  name, and a `date` is a real calendar day (`I236`); a Mission IR 1.7 trigger may have the period unit `d` and a `from_day` (`I236`).
 
 Not re-checked, because the IR cannot express a violation: the optional `robolang` marker, `;`, block
 structure, the mixing of `and` and `or` without parentheses, the source depth of parentheses.

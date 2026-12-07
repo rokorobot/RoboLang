@@ -1,0 +1,29 @@
+{
+  "id": "i03_the_hour_that_does_not_exist",
+  "prompt": "Tomorrow at 02:30, send spot1 from stop_a to stop_b.",
+  "world": "bench/worlds/dates_hall_0327.json",
+  "group": "infeasible",
+  "expect": {
+    "decision": "cannot",
+    "category": "infeasible"
+  },
+  "expect_2_6": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_7": {
+    "decision": "cannot",
+    "category": "infeasible",
+    "because": "0053 D6 (new code: 02:30 on 2027-03-28 does not exist in Europe/Prague)"
+  },
+  "gap": "G-DATE",
+  "tags": [
+    "tomorrow",
+    "dst_missing_time",
+    "fails_closed"
+  ],
+  "why": "A local time that does not exist (0053 D6): the world starts on Saturday 2027-03-27 at 21:45 in Europe/Prague, and on Sunday 03-28 the clocks go from 02:00 to 03:00, so 02:30 never occurs. The wait fails closed with the new code. Open point 1: the transition is not in the world list today and must be shown at L4.",
+  "attempt_fails_with": "E209",
+  "erratum": "Y1",
+  "erratum_2_7": "Y3"
+}

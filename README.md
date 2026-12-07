@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://img.shields.io/badge/version-v0.13.0-blue?style=for-the-badge" alt="version"/>
+  <img src="https://img.shields.io/badge/version-v0.14.0-blue?style=for-the-badge" alt="version"/>
   <img src="https://img.shields.io/badge/python-3.11%2B-brightgreen?style=for-the-badge" alt="python"/>
   <img src="https://img.shields.io/github/license/rokorobot/RoboLang?style=for-the-badge" alt="license"/>
   <img src="https://img.shields.io/github/stars/rokorobot/RoboLang?style=for-the-badge" alt="stars"/>
@@ -151,7 +151,7 @@ robolang simulate examples/handover.rob --world examples/world.json \
 
 | Command | What it does | Exit status |
 |---|---|---|
-| `reference` | Prints the tested RoboLang 2.6 language reference shipped in the package | 0 |
+| `reference` | Prints the tested RoboLang 2.7 language reference shipped in the package | 0 |
 | `example [DIR]` | Writes the sample task `fetch.rob` and world `world.json`; never overwrites a file | 0 written, 2 a file exists |
 | `validate FILE` | Checks the file and prints **every** diagnostic (up to 50) as `file:line:column: error[CODE]: …` | 0 valid, 1 invalid, 2 usage error |
 | `inspect FILE [--json] [--task NAME]` | Validates, then shows the tasks as text or as Task IR JSON | as `validate` |
@@ -211,7 +211,7 @@ task handover(robot arm, robot mobile, object box, location src, location handof
   `robolang 1.3;` adds the required `goal` block, the outcome conditions and `sensor`
   parameters. `robolang 1.4;` adds bounded `if`/`else` and `fail`; `robolang 1.5;` adds step failure
   handlers (`<step> else { ... }`); `robolang 1.6;` adds measured values (`measure`, comparisons).
-  `robolang reference` teaches 2.6; `robolang 1.7;` adds region limits (`@safety no_go_region R;`, `@safety in_region R;`); `robolang 1.8;` adds declared actions (`do r open door;`, `in_state door "open"`); `robolang 1.9;` adds clock readings (`measure r time as t;`, `22:00`, `clock_time`); `robolang 2.0;` adds missions (`mission`, `repeat`, `run`, `until`, `on failure`); `robolang 2.1;` adds incoming messages (`message_received "line" with "DOCKED"`, declared channels and senders in the world).
+  `robolang reference` teaches 2.7; `robolang 1.7;` adds region limits (`@safety no_go_region R;`, `@safety in_region R;`); `robolang 1.8;` adds declared actions (`do r open door;`, `in_state door "open"`); `robolang 1.9;` adds clock readings (`measure r time as t;`, `22:00`, `clock_time`); `robolang 2.0;` adds missions (`mission`, `repeat`, `run`, `until`, `on failure`); `robolang 2.1;` adds incoming messages (`message_received "line" with "DOCKED"`, declared channels and senders in the world).
 - **`@safety max_speed`** is checked against the robot's profile and recorded, never enforced.
 
 Specifications: [1.1](https://github.com/rokorobot/RoboLang/blob/main/spec/robolang-v1.1.md) ([grammar](https://github.com/rokorobot/RoboLang/blob/main/spec/grammar.ebnf)),
@@ -303,6 +303,7 @@ See
 | Language 2.4 (the robot's own charge: `measure r charge as c;` and the live `robot_charge r` in `wait until` and a mission's `until`; [0048](https://github.com/rokorobot/RoboLang/blob/main/spec/decisions/0048-the-robots-own-state.md)): `validate`, `inspect`, Task IR 1.12, Mission IR 1.4, world file 1.9 | Front end, IR reader, `simulate` (record 1.12, [simulation 22](https://github.com/rokorobot/RoboLang/blob/main/spec/simulation-v1.0.md)) and `validate --world` complete in code and taught (reference and prompts). A charge is in `%`, compared with `<`, `<=`, `>`, `>=` (no `==`); an unknown charge fails closed; it changes only by scheduled events (no drain model); `choose ... where robot_charge t >= 50 %` is allowed. Self-tests and faults (G-HEALTH), time until empty and energy for a route (G-PREDICT) and self-state triggers (G-TRIGGER) are not in 2.4. `delegate` and the ROS 2 and G1 backends refuse a task that reads the charge. The robot's own low-battery protection always takes precedence (H28). | Built and taught (L4), not yet accepted |
 | Language 2.5 (mission triggers: `repeat every D [from T] { ... }` and `repeat on message_received "CH" [with "TEXT"] { ... }`; [0049](https://github.com/rokorobot/RoboLang/blob/main/spec/decisions/0049-mission-triggers.md)): `validate`, `inspect`, Mission IR 1.5 (Task IR 1.12), world file 1.9 unchanged | Front end, IR reader, `simulate --mission` (mission record 1.5, [simulation 23](https://github.com/rokorobot/RoboLang/blob/main/spec/simulation-v1.0.md)) complete in code; not taught yet (the reference and prompts teach 2.4). A trigger says when each run starts and is never a bound; a run still going at the next tick is not cut (the tick is `missed`, no catch-up); messages that arrive during a run are queued in order; every run is recorded with what started it. Interrupts (G-INTERRUPT), self-state and object-arrival triggers, schedules across days (G-DATE) and no bound (G-UNBOUNDED) are not in 2.5. `delegate` and `export-goal` still refuse a mission (`X607`). Safety case hazard H29. | Built and taught (L4), not yet accepted |
 | Language 2.6 (calculation and text built from values: `let NAME = EXPRESSION;`, `+ - * /` and parentheses, `{name}` templates, `message_received "CH" as NAME`; [0052](https://github.com/rokorobot/RoboLang/blob/main/spec/decisions/0052-calculation-and-text.md)): `validate`, `inspect`, Task IR 1.13, Mission IR 1.6, run record 1.13, world file 1.9 unchanged | Front end, IR reader, `simulate` (a `let` step with its expression, inputs, value, unit, uncertainty and known; each template's rendered text; [simulation 24](https://github.com/rokorobot/RoboLang/blob/main/spec/simulation-v1.0.md)) complete in code and taught (the reference and both prompts teach 2.6). Exact arithmetic, one kind at a time, a computed comparison the uncertainty cannot decide fails closed (S261), a time past midnight fails (S238). Rates (G-RATE), sets known at run time (G-EACH), patterns (G-PATTERN), dates (G-DATE) and numbers read from a text are not in 2.6. `delegate` and the ROS 2 and Unitree G1 backends refuse a computed reading as they refuse `measure`. Safety case hazard H31. | Built and taught (L4), not yet accepted |
+| Language 2.7 (dates and days: `tomorrow 06:00`, `+2d 01:00`, `monday 09:00`, `measure r date as d;`, `YYYY-MM-DD`, the unit `d`, daily triggers with a bound; [0053](https://github.com/rokorobot/RoboLang/blob/main/spec/decisions/0053-dates-and-days.md)): `validate`, `inspect`, Task IR 1.14, Mission IR 1.7, run record 1.14, world file 1.9 unchanged | Front end, IR reader and `simulate` (a time carries its date; a time that does not exist on a daylight-saving day fails closed, S240; the record shows each instant with its date and UTC; [simulation 25](https://github.com/rokorobot/RoboLang/blob/main/spec/simulation-v1.0.md)) complete in code. Working days and holidays (G-CALENDAR), a zone per task and repetition with no bound (G-UNBOUNDED) are not in 2.7. The ROS 2 and Unitree G1 backends refuse a `time` or `date` reading (S510). Safety case hazard H32. | Built and taught (L4), not yet accepted |
 | Simulation-only execution (`simulate`) | Delivered, signed off 2026-10-27 ([evidence](https://github.com/rokorobot/RoboLang/blob/main/docs/evidence/rl-basic-01-exit-gate.md)) |
 | Core 0.1 reference simulation (`arch02`) | Implemented, gate 1 signed off 2026-10-27 ([evidence](https://github.com/rokorobot/RoboLang/blob/main/docs/evidence/rl-arch-02-exit-gate.md)) |
 | Core 0.2 (alternatives, `met_alternative`, `declared`; [0028](https://github.com/rokorobot/RoboLang/blob/main/spec/decisions/0028-core-0-2-scope.md), [spec](https://github.com/rokorobot/RoboLang/blob/main/spec/core-v0.2.md)) | **Frozen 2026-10-30**: schema, `robolang.core` checks, fixtures, and opt-in `--core 0.2` on `simulate`, `export-goal` and `delegate`. Core 0.1 output is unchanged and the default |
@@ -315,8 +316,8 @@ Every implementation item needs owner approval. The full plan and history are in
 How the language evolves with robot activities: the [language evolution strategy](https://github.com/rokorobot/RoboLang/blob/main/docs/LANGUAGE_EVOLUTION.md)
 and its [humanoid activity plan](https://github.com/rokorobot/RoboLang/blob/main/docs/plans/humanoid-activities.md).
 
-`robolang --version` prints three independent versions: the Python package (`0.13.0`, alpha),
-the language (`1.1` to `2.6`), the Task IR schema (`1.0` to `1.13`) and the Mission IR schema (`1.0` to `1.6`).
+`robolang --version` prints three independent versions: the Python package (`0.14.0`, alpha),
+the language (`1.1` to `2.7`), the Task IR schema (`1.0` to `1.14`) and the Mission IR schema (`1.0` to `1.7`).
 
 ## Contributing
 

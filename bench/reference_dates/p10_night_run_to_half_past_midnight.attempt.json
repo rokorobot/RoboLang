@@ -1,0 +1,9 @@
+{
+  "task": "night_run",
+  "bindings": {
+    "r": "tug1",
+    "first": "stack_a",
+    "second": "stack_b",
+    "home": "gate_in"
+  }
+}

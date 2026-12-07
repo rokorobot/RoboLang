@@ -1,0 +1,15 @@
+// RoboLang v2.7 fixture: valid
+// expect: ok
+// why: measure r date as d; the date plus 3 d is a date, sent YYYY-MM-DD (D3).
+
+robolang 2.7;
+
+task due_date(robot r, location dock) {
+    goal { robot_at r dock; }
+    plan {
+        measure r date as today;
+        let due = today + 3 d;
+        communicate r to "ops" with "due {due}";
+        move r to dock;
+    }
+}

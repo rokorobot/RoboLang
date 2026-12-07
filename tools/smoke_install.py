@@ -72,7 +72,8 @@ def build(dist: Path) -> tuple[Path, Path]:
     headers = metadata.split("\n\n", 1)[0].splitlines()  # the README follows the header block
     requires = [line for line in headers if line.startswith("Requires-Dist:")]
     runtime = [line for line in requires if "extra ==" not in line]
-    expect(runtime == [], "wheel declares no runtime dependencies")
+    expect(all("tzdata" in line and "win32" in line for line in runtime),
+           "the only runtime dependency is tzdata, on Windows only (0053)")
     expect(
         not any(name in line for line in requires for name in FORBIDDEN),
         "no dependency, required or optional, names a ROS 2 package",
@@ -110,7 +111,8 @@ def check_install(artifact: Path, work: Path):
     names = {package["name"].lower() for package in json.loads(installed)}
     expect("robolang" in names, "robolang is installed")
     expect(not names & set(FORBIDDEN), "no ROS 2 package was installed")
-    expect(names <= {"robolang", "pip", "setuptools", "wheel"}, f"nothing else was installed ({sorted(names)})")
+    allowed = {"robolang", "pip", "setuptools", "wheel"} | ({"tzdata"} if sys.platform == "win32" else set())  # 0053
+    expect(names <= allowed, f"nothing else was installed ({sorted(names)})")
 
     location = run(
         [python, "-c", "import robolang, robolang.cli; print(robolang.__file__)"], cwd=outside, env=env
@@ -129,9 +131,9 @@ def check_install(artifact: Path, work: Path):
         expect(attempt.returncode == 2, f"'robolang {word}' is not a command (exit 2)")
 
     version = run([robolang, "--version"], cwd=outside, env=env).stdout.decode().strip()
-    languages = "1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 2.0, 2.1, 2.2, 2.3, 2.4, 2.5 and 2.6"
-    schemas = "1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 1.10, 1.11, 1.12 and 1.13"
-    missions = "1.0, 1.1, 1.2, 1.3, 1.4, 1.5 and 1.6"
+    languages = "1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 2.0, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6 and 2.7"
+    schemas = "1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 1.10, 1.11, 1.12, 1.13 and 1.14"
+    missions = "1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6 and 1.7"
     expected = f"robolang {VERSION} (language {languages}, IR schema {schemas}, mission IR {missions})"
     expect(version == expected, f"--version: {version}")
 

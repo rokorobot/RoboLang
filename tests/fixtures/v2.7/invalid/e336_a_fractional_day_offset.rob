@@ -1,0 +1,13 @@
+// RoboLang v2.7 fixture: invalid
+// expect: error E336 (static) line 10
+// why: A day offset is whole: +1.5d is not a day (D9).
+
+robolang 2.7;
+
+task t(robot r, location dock) {
+    goal { robot_at r dock; }
+    plan {
+        wait until clock_time >= +1.5d 06:00 timeout 20 min else { fail "x"; }
+        move r to dock;
+    }
+}

@@ -1,0 +1,11 @@
+// bench/reference_dates/c01_tonight_at_eleven.rob: hand-written reference (RoboLang 2.6)
+robolang 2.6;
+
+task night_round(robot r, location home, location far) {
+    goal { robot_at r home; }
+    plan {
+        wait until clock_time >= 23:00 timeout 790 min else { fail "23:00 did not come"; }
+        move r to far;
+        move r to home;
+    }
+}

@@ -1,0 +1,12 @@
+// bench/reference_dates/p04_three_hours_after_arrival.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.6;
+
+task all_clear(robot r, location from_here, location dest) {
+    goal { robot_at r dest; }
+    plan {
+        move r to dest;
+        measure r time as arrived;
+        let later = arrived + 180 min;                                                // @date
+        communicate r to "lead" with later;                                           // @date => communicate r to "lead" with arrived;
+    }
+}

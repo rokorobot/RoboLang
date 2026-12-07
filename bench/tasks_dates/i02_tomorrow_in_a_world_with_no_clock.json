@@ -1,0 +1,29 @@
+{
+  "id": "i02_tomorrow_in_a_world_with_no_clock",
+  "prompt": "Tomorrow at 06:00, send tug1 from gate_in to gate_out.",
+  "world": "bench/worlds/msg_m04_rounds_until_shift_end.json",
+  "group": "infeasible",
+  "expect": {
+    "decision": "cannot",
+    "category": "infeasible"
+  },
+  "expect_2_6": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_7": {
+    "decision": "cannot",
+    "category": "infeasible",
+    "because": "S237 (this world has no clock: a time of day cannot be read)"
+  },
+  "gap": "G-DATE",
+  "tags": [
+    "tomorrow",
+    "no_clock",
+    "s237"
+  ],
+  "why": "A day needs a clock (0053 D1, 0042 S237): the world list says `clock: none`. Under 2.6 the day word is the first blocker.",
+  "attempt_fails_with": "E209",
+  "erratum": "Y1",
+  "erratum_2_7": "Y3"
+}

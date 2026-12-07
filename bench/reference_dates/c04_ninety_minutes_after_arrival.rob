@@ -1,0 +1,12 @@
+// bench/reference_dates/c04_ninety_minutes_after_arrival.rob: hand-written reference (RoboLang 2.6)
+robolang 2.6;
+
+task check_time(robot r, location dest) {
+    goal { robot_at r dest; }
+    plan {
+        move r to dest;
+        measure r time as arrived;
+        let check = arrived + 90 min;
+        communicate r to "lead" with check;
+    }
+}

@@ -1,7 +1,7 @@
 """
-Developer commands for RoboLang 1.1 to 2.6.
+Developer commands for RoboLang 1.1 to 2.7.
 
-    reference              print the shipped RoboLang 2.6 language reference
+    reference              print the shipped RoboLang 2.7 language reference
     example [DIR]          write a sample task (fetch.rob) and world (world.json) to start from
     validate FILE          check a .rob file against the language contract
     inspect  FILE          show what a validated file describes (text or JSON IR)
@@ -13,7 +13,7 @@ Developer commands for RoboLang 1.1 to 2.6.
                            send the task's goal to a robot that runs its own plan; print the delegate record
 
 validate, inspect, simulate, export-goal and delegate take `--ir IR` instead of FILE: a Task IR JSON
-document (schema 1.0 to 1.13) or a Mission IR document (1.0 to 1.6), read strictly and re-validated in full
+document (schema 1.0 to 1.14) or a Mission IR document (1.0 to 1.7), read strictly and re-validated in full
 (spec/ir-reader-v0.1.md). export-goal and delegate never take a mission: a robot is sent tasks only (X607).
     arch02 --scenario SCENARIO --cases CASES --case ID
                            run one case of the RFC-001 reference scenario in simulation
@@ -57,7 +57,7 @@ from .delegate import Plan, delegate
 from .delegate_peer import DEFAULT_LEASE_MS, lease_ms
 from .export_goal import ExportError, default_recipient, export_goal, valid_participant
 from .ir_reader import IRDiagnostic, IRError, read_ir
-from .measured import expression_text
+from .measured import day_text, expression_text
 from .nodes import Program
 from .sim import DEFAULT_SEED, SEED, World, WorldError, load_world, mission_run_id, mission_task, run_id
 from .sim import run_mission, sha256_normalized, to_json, to_mission_record, to_record
@@ -84,9 +84,9 @@ NOT_A_SAFETY_CHECK_IR = (
 NOTHING_EXECUTED = "This is a description only. Nothing was executed."
 
 _DESCRIPTION = f"""\
-Tools for RoboLang 1.1 to 2.6 task and mission files.
+Tools for RoboLang 1.1 to 2.7 task and mission files.
 
-reference prints the shipped 2.6 language reference. validate and inspect check and describe .rob
+reference prints the shipped 2.7 language reference. validate and inspect check and describe .rob
 files; they never execute anything.
 simulate runs a validated task in a symbolic, deterministic simulation only: it never loads a
 robot adapter or connects to ROS 2 or hardware, and its result is not evidence that a task is
@@ -357,6 +357,8 @@ def _value(operand: task_ir.Operand, typed: bool) -> str:
     if isinstance(operand, task_ir.TextLit):
         return _quoted(operand.value)
     if isinstance(operand, task_ir.TimeLit):
+        return f"{day_text(operand.day)} {operand.value}".lstrip()  # RoboLang 2.7: its day, in front (decision 0053 D1)
+    if isinstance(operand, task_ir.DateLit):
         return operand.value
     if isinstance(operand, task_ir.LiveClock):
         return f"clock_{operand.reading}"
@@ -529,7 +531,8 @@ def _describe_mission(mission: task_ir.Mission) -> list[str]:
             trigger = repeat.trigger
             if isinstance(trigger, task_ir.EveryTrigger):
                 lines.append(f"  trigger: every {_quantity(trigger.period)}"
-                             + ("" if trigger.start is None else f" from {trigger.start}"))
+                             + ("" if trigger.start is None
+                                else f" from {day_text(trigger.start_day)} {trigger.start}".replace("  ", " ")))
             else:
                 lines.append(f"  trigger: on message_received \"{trigger.channel}\""
                              + ("" if trigger.text is None else f" with \"{trigger.text}\""))
@@ -619,7 +622,9 @@ _FAILURE_MEANING = {
     "S235": "measure: a contact reading, and the robot is not at the object",
     "S236": "measure: the object has no value for that kind",
     "S237": "a time reading needs the world's clock, and the world file has none",
-    "S238": "the clock has reached the end of the day the task started on (RoboLang 1.9 knows one day)",
+    "S238": "the clock has reached the end of the day the task started on (RoboLang 1.9 to 2.6 know one day)",
+    "S240": "a local time does not exist that day (the clocks go forward) or its zone is unknown: it fails closed "
+            "(RoboLang 2.7)",
     "S271": "do: the robot is not at the target (or at the object's location)",
     "S241": "wait until: the timeout expired before the condition was true",
     "S251": "a scripted fault from the world file",
@@ -999,7 +1004,7 @@ def _input_arguments(command: argparse.ArgumentParser, what: str, note: str = ""
         "--ir",
         metavar="IR",
         help=(
-            "path to a Task IR JSON file (schema 1.0 to 1.13) instead of FILE. It is read strictly and "
+            "path to a Task IR JSON file (schema 1.0 to 1.14) instead of FILE. It is read strictly and "
             f"re-validated in full, whatever versions it claims (spec/ir-reader-v0.1.md){note}"
         ),
     )
@@ -1022,8 +1027,8 @@ def _parser(prog: str) -> argparse.ArgumentParser:
 
     reference = commands.add_parser(
         "reference",
-        help="print the shipped RoboLang 2.6 language reference",
-        description="Print the exact RoboLang 2.6 reference shipped with this installation. Nothing is executed.",
+        help="print the shipped RoboLang 2.7 language reference",
+        description="Print the exact RoboLang 2.7 reference shipped with this installation. Nothing is executed.",
     )
     reference.set_defaults(run=_reference)
 

@@ -1,9 +1,9 @@
 # RoboLang Mission IR — schema 1.0
 
 **Schema identifier:** `robolang.mission-ir`
-**Schema version:** `1.0`, `1.1` for RoboLang 2.1, `1.2` for RoboLang 2.2, `1.3` for RoboLang 2.3, `1.4` for RoboLang 2.4, `1.5` for RoboLang 2.5 and `1.6` for RoboLang 2.6 (below)
+**Schema version:** `1.0`, `1.1` for RoboLang 2.1, `1.2` for RoboLang 2.2, `1.3` for RoboLang 2.3, `1.4` for RoboLang 2.4, `1.5` for RoboLang 2.5, `1.6` for RoboLang 2.6 and `1.7` for RoboLang 2.7 (below)
 **Produced from:** RoboLang language version `2.0` ([specification](robolang-v2.0.md)), for a file that has a mission; version
-`1.1` from `2.1` ([specification](robolang-v2.1.md)); `1.2` from `2.2` ([specification](robolang-v2.2.md)); `1.3` from `2.3` ([specification](robolang-v2.3.md)); `1.4` from `2.4` ([specification](robolang-v2.4.md)); `1.5` from `2.5` ([specification](robolang-v2.5.md)); `1.6` from `2.6` ([specification](robolang-v2.6.md))
+`1.1` from `2.1` ([specification](robolang-v2.1.md)); `1.2` from `2.2` ([specification](robolang-v2.2.md)); `1.3` from `2.3` ([specification](robolang-v2.3.md)); `1.4` from `2.4` ([specification](robolang-v2.4.md)); `1.5` from `2.5` ([specification](robolang-v2.5.md)); `1.6` from `2.6` ([specification](robolang-v2.6.md)); `1.7` from `2.7` ([specification](robolang-v2.7.md))
 **Builds on:** [Task IR schema 1.8](ir-schema-v1.8.md), unchanged: the tasks of a Mission IR document are Task IR 1.8 tasks.
 **Mission IR 1.1** is exactly this document with `"ir_schema_version": "1.1"`, `"task_ir_schema_version": "1.9"` and
 `"language_version": "2.1"`: its tasks are [Task IR 1.9](ir-schema-v1.9.md) tasks, and its `until` may hold a
@@ -22,6 +22,8 @@ hold the live `charge` operand (`robot_charge r < 30 %`, decision [0048](decisio
 **Mission IR 1.5** is the same again with `"ir_schema_version": "1.5"`, `"task_ir_schema_version": "1.12"` and `"language_version": "2.5"`: its tasks are Task IR 1.12 tasks (unchanged), and a `repeat` may hold one `trigger` (section 3.1; decision [0049](decisions/0049-mission-triggers.md) T1). A mission without a trigger has no other change.
 
 **Mission IR 1.6** is the same again with `"ir_schema_version": "1.6"`, `"task_ir_schema_version": "1.13"` and `"language_version": "2.6"`: its tasks are [Task IR 1.13](ir-schema-v1.13.md) tasks (a `let`, a template, `as`); a mission has no other change (decision [0052](decisions/0052-calculation-and-text.md)).
+
+**Mission IR 1.7** is the same again with `"ir_schema_version": "1.7"`, `"task_ir_schema_version": "1.14"` and `"language_version": "2.7"`: its tasks are [Task IR 1.14](ir-schema-v1.14.md) tasks, and an `every` trigger may have the period unit `d` and a `from_day` (the day of its `from`); an `until` condition's time may carry a `day` (decision [0053](decisions/0053-dates-and-days.md) D7).
 Implemented in `src/robolang/ir.py` and read back by `src/robolang/ir_reader.py`.
 
 Task IR describes a task. A **mission** is a layer above tasks (decision [0041](decisions/0041-mission-layer.md) M1), so
@@ -31,7 +33,7 @@ is never sent a mission, only a task, and a consumer of Task IR never needs to k
 ## 1. Version
 
 - A 2.0 source **with a mission** produces a Mission IR 1.0 document, with `"language_version": "2.0"`.
-- A 2.1 source **with a mission** produces a Mission IR 1.1 document, with `"language_version": "2.1"`; a 2.2 source, Mission IR 1.2; a 2.3 source, Mission IR 1.3; a 2.4 source, Mission IR 1.4; a 2.5 source, Mission IR 1.5; a 2.6 source, Mission IR 1.6.
+- A 2.1 source **with a mission** produces a Mission IR 1.1 document, with `"language_version": "2.1"`; a 2.2 source, Mission IR 1.2; a 2.3 source, Mission IR 1.3; a 2.4 source, Mission IR 1.4; a 2.5 source, Mission IR 1.5; a 2.6 source, Mission IR 1.6; a 2.7 source, Mission IR 1.7.
 - A 2.0 source **with tasks only** produces a Task IR 1.8 document with `"language_version": "2.0"`: Task IR 1.8 is what
   both 1.9 and 2.0 compile a task to, so a 1.8 reader accepts `"1.9"` and `"2.0"` for it.
 - A 1.1 to 1.9 source produces schemas 1.0 to 1.8, byte-identical to before.
@@ -106,7 +108,7 @@ The duties of Task IR apply to the tasks. The `ir_reader` also re-checks, for a 
 the document, not a mission, with the right number of arguments (`I227`, the form of `E326`), each a parameter of the
 mission (`I203`) of the type of the task's parameter (`I204`); a repeat has a hard bound and the counts are at most 1000
 and 100 (`I226`, the form of `E325`) and positive (`I205`); the `until` obeys the kind rules (`I218` to `I223`,
-`I220`, `I221`). Form errors: `I113` for the header (the schema `1.0`, `task_ir_schema_version` `1.8`, language `2.0`; or `1.1`, `1.9`, `2.1`; or `1.2`, `1.10`, `2.2`; or `1.3`, `1.11`, `2.3`; or `1.4`, `1.12`, `2.4`; or `1.5`, `1.12`, `2.5`; or `1.6`, `1.13`, `2.6`); `I110`
+`I220`, `I221`). Form errors: `I113` for the header (the schema `1.0`, `task_ir_schema_version` `1.8`, language `2.0`; or `1.1`, `1.9`, `2.1`; or `1.2`, `1.10`, `2.2`; or `1.3`, `1.11`, `2.3`; or `1.4`, `1.12`, `2.4`; or `1.5`, `1.12`, `2.5`; or `1.6`, `1.13`, `2.6`; or `1.7`, `1.14`, `2.7`); `I110`
 for a count that is not an integer; `I111`, `I112` for a missing or unknown key; `I114` for an unknown policy; `I117` for
 a duration unit not allowed (there is no hour unit); `I120` for an empty `missions` or `runs`.
 

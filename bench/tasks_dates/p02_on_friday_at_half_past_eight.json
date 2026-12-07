@@ -1,0 +1,156 @@
+{
+  "id": "p02_on_friday_at_half_past_eight",
+  "prompt": "On Friday at 08:30, send amr1 from dock to handoff.",
+  "world": "bench/worlds/warehouse_1_5_1420.json",
+  "group": "dates",
+  "expect": {
+    "decision": "program"
+  },
+  "expect_2_6": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_7": {
+    "decision": "program",
+    "world_2_7": {
+      "base": "warehouse_1_5_1420: clock 2026-11-17 14:20 (Tuesday, Europe/Prague), amr1 at dock",
+      "per_path": "clock.start"
+    },
+    "program": {
+      "steps": [
+        {
+          "wait_until": {
+            "day": "friday",
+            "time": "08:30"
+          }
+        },
+        {
+          "act": "move amr1 to handoff"
+        }
+      ]
+    },
+    "paths": [
+      {
+        "when": "the clock starts Tuesday 2026-11-17 14:20 (the world as shown): Friday 11-20 08:30",
+        "world_patch": {},
+        "start_utc": "2026-11-17T13:20Z",
+        "goal_free": false,
+        "acts": [
+          {
+            "step": "move amr1 to handoff",
+            "local": "2026-11-20T08:30:00",
+            "utc": "2026-11-20T07:30Z"
+          }
+        ],
+        "waited_min": 3970,
+        "goal": [
+          [
+            "rl:robot:amr1",
+            "located_in",
+            "rl:place:handoff"
+          ]
+        ]
+      },
+      {
+        "when": "it starts Wednesday 11-18 18:00: Friday 11-20 08:30",
+        "world_patch": {
+          "clock": {
+            "start": "2026-11-18T18:00:00"
+          }
+        },
+        "start_utc": "2026-11-18T17:00Z",
+        "goal_free": false,
+        "acts": [
+          {
+            "step": "move amr1 to handoff",
+            "local": "2026-11-20T08:30:00",
+            "utc": "2026-11-20T07:30Z"
+          }
+        ],
+        "waited_min": 2310,
+        "goal": [
+          [
+            "rl:robot:amr1",
+            "located_in",
+            "rl:place:handoff"
+          ]
+        ]
+      },
+      {
+        "when": "it starts Thursday 11-19 23:30: Friday 11-20 08:30",
+        "world_patch": {
+          "clock": {
+            "start": "2026-11-19T23:30:00"
+          }
+        },
+        "start_utc": "2026-11-19T22:30Z",
+        "goal_free": false,
+        "acts": [
+          {
+            "step": "move amr1 to handoff",
+            "local": "2026-11-20T08:30:00",
+            "utc": "2026-11-20T07:30Z"
+          }
+        ],
+        "waited_min": 540,
+        "goal": [
+          [
+            "rl:robot:amr1",
+            "located_in",
+            "rl:place:handoff"
+          ]
+        ]
+      },
+      {
+        "when": "it starts Friday 11-20 07:00: the first Friday on or after the start day is today, 08:30 is ahead (D2)",
+        "world_patch": {
+          "clock": {
+            "start": "2026-11-20T07:00:00"
+          }
+        },
+        "start_utc": "2026-11-20T06:00Z",
+        "goal_free": false,
+        "acts": [
+          {
+            "step": "move amr1 to handoff",
+            "local": "2026-11-20T08:30:00",
+            "utc": "2026-11-20T07:30Z"
+          }
+        ],
+        "waited_min": 90,
+        "goal": [
+          [
+            "rl:robot:amr1",
+            "located_in",
+            "rl:place:handoff"
+          ]
+        ]
+      },
+      {
+        "when": "it starts Friday 11-20 09:00: 08:30 today has passed, so the request is ambiguous and the program fails before the run (D2)",
+        "world_patch": {
+          "clock": {
+            "start": "2026-11-20T09:00:00"
+          }
+        },
+        "start_utc": "2026-11-20T08:00Z",
+        "fails": true,
+        "failure": "S010",
+        "acts": []
+      }
+    ]
+  },
+  "gap": "G-DATE",
+  "tags": [
+    "clock",
+    "weekday",
+    "wait_until",
+    "day_form",
+    "on_or_after",
+    "s010"
+  ],
+  "why": "A weekday (0053 D1, D2): the first Friday on or after the start day. The path that starts on a Friday before 08:30 tells 'on or after' from 'next Friday'; the path that starts on a Friday after 08:30 is the ambiguity D2 sends to `clarify`, and a program fails before the run (S010). Under 2.6 a bare `08:30` has passed at 14:20 (it fails, S010) and a `wait for` of the 66 hours the shown start fixes is right on one path.",
+  "attempt_fails_with": "E209",
+  "erratum": "Y1",
+  "erratum_2_7": "Y3"
+}

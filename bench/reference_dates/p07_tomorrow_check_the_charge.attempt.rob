@@ -1,0 +1,14 @@
+// bench/reference_dates/p07_tomorrow_check_the_charge.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.6;
+
+task check_then_go(robot r, location from_here, location far) {
+    goal { robot_at r far; }
+    plan {
+        wait until clock_time >= tomorrow 06:00 timeout 1210 min else { fail "06:00 did not come"; }// @date => wait for 1210 min;
+        measure r charge as c;
+        if c < 30 % {
+            communicate r to "lead" with "spot1 is low";
+        }
+        move r to far;
+    }
+}

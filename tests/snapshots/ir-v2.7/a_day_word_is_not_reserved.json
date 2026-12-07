@@ -1,0 +1,45 @@
+{
+  "ir_schema": "robolang.task-ir",
+  "ir_schema_version": "1.14",
+  "language_version": "2.7",
+  "tasks": [
+    {
+      "name": "names",
+      "parameters": [
+        {
+          "name": "r",
+          "type": "robot"
+        },
+        {
+          "name": "monday",
+          "type": "location"
+        },
+        {
+          "name": "tomorrow",
+          "type": "location"
+        }
+      ],
+      "safety": [],
+      "preconditions": [],
+      "goal": [
+        {
+          "kind": "robot_at",
+          "robot": "r",
+          "location": "tomorrow"
+        }
+      ],
+      "steps": [
+        {
+          "kind": "move",
+          "robot": "r",
+          "target": "monday"
+        },
+        {
+          "kind": "move",
+          "robot": "r",
+          "target": "tomorrow"
+        }
+      ]
+    }
+  ]
+}

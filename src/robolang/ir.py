@@ -12,6 +12,8 @@ RoboLang 2.4 has Task IR 1.12 (ir-schema-v1.12.md: the step `read_charge` and th
 RoboLang 2.5 keeps Task IR 1.12 and has Mission IR 1.5 (mission-ir-v1.0.md: a `repeat` may hold a `trigger`).
 RoboLang 2.6 has Task IR 1.13 (ir-schema-v1.13.md: the step `let`, a `template`, a `binding` on `message_received`)
 and Mission IR 1.6.
+RoboLang 2.7 has Task IR 1.14 (ir-schema-v1.14.md: a `day` on a time literal, the `date` operand, the reading
+`date`, the unit `d`) and Mission IR 1.7 (an `every` trigger may start on a day and run every `d`).
 
 The IR is a description of validated tasks with source details removed:
 no spans, comments or formatting. Two sources that differ only in layout
@@ -33,7 +35,7 @@ from typing import ClassVar, Union
 from . import nodes as ast
 from .diagnostics import Diagnostic
 from .parser import DEFAULT_VERSION
-from .measured import EBin, ELit, ERef, ETime, parse_template
+from .measured import EBin, EDate, ELit, ERef, ETime, parse_template
 from .tokens import LIVE_CLOCK, since
 from .validator import check, validate
 
@@ -43,12 +45,13 @@ LANGUAGE_VERSION = DEFAULT_VERSION
 # Language version -> the IR schema version it compiles to (ir-schema-v1.1.md section 1).
 IR_SCHEMA_VERSIONS = {"1.1": "1.0", "1.2": "1.1", "1.3": "1.2", "1.4": "1.3", "1.5": "1.4", "1.6": "1.5", "1.7": "1.6",
                      "1.8": "1.7", "1.9": "1.8", "2.0": "1.8", "2.1": "1.9",
-                     "2.2": "1.10", "2.3": "1.11", "2.4": "1.12", "2.5": "1.12", "2.6": "1.13"}  # 2.0: 1.8
+                     "2.2": "1.10", "2.3": "1.11", "2.4": "1.12", "2.5": "1.12", "2.6": "1.13",
+                     "2.7": "1.14"}  # 2.0: 1.8
 MISSION_IR_SCHEMA = "robolang.mission-ir"
 # Language version (of a file that has a mission) -> Mission IR version: 1.1 holds Task IR 1.9 tasks (RoboLang 2.1),
 # 1.2 holds Task IR 1.10 tasks (RoboLang 2.2)
 MISSION_IR_SCHEMA_VERSIONS = {"2.0": "1.0", "2.1": "1.1", "2.2": "1.2", "2.3": "1.3", "2.4": "1.4", "2.5": "1.5",
-                               "2.6": "1.6"}
+                               "2.6": "1.6", "2.7": "1.7"}
 MISSION_IR_SCHEMA_VERSION = MISSION_IR_SCHEMA_VERSIONS["2.0"]  # the first version
 
 
@@ -227,9 +230,23 @@ class LiveReading:
 
 @dataclass(frozen=True)
 class TimeLit:
-    """Schema 1.8 (RoboLang 1.9, decision 0042 T2): a time of day, always `HH:MM:SS` (`22:00` is `22:00:00`)."""
+    """
+    Schema 1.8 (RoboLang 1.9, decision 0042 T2): a time of day, always `HH:MM:SS` (`22:00` is `22:00:00`). Schema 1.14
+    (RoboLang 2.7, decision 0053 D1): `day` names its day, counted from the start day of the task (of the mission, for a
+    trigger): a whole number of days from 0 to 366 (`tomorrow` is 1), or a weekday name, the first one on or after the
+    start day. No `day` is the start day.
+    """
 
     KIND: ClassVar[str] = "time"
+    value: str
+    day: int | str | None = field(default=None, metadata={"omit_none": True})
+
+
+@dataclass(frozen=True)
+class DateLit:
+    """Schema 1.14 (RoboLang 2.7, decision 0053 D3): a calendar date, `YYYY-MM-DD`."""
+
+    KIND: ClassVar[str] = "date"
     value: str
 
 
@@ -252,7 +269,7 @@ class LiveCharge:
     robot: str
 
 
-Operand = Union[BindingRef, QuantityLit, TextLit, LiveReading, TimeLit, LiveClock, LiveCharge]
+Operand = Union[BindingRef, QuantityLit, TextLit, LiveReading, TimeLit, DateLit, LiveClock, LiveCharge]
 
 
 @dataclass(frozen=True)
@@ -271,7 +288,7 @@ class Compare:
     KIND: ClassVar[str] = "compare"
     left: BindingRef | LiveReading | LiveClock | LiveCharge
     op: str
-    right: BindingRef | QuantityLit | TextLit | TimeLit
+    right: BindingRef | QuantityLit | TextLit | TimeLit | DateLit
 
 
 @dataclass(frozen=True)
@@ -379,7 +396,7 @@ class BinaryOp:
     right: Expression
 
 
-Expression = Union[BindingRef, QuantityLit, TimeLit, BinaryOp]
+Expression = Union[BindingRef, QuantityLit, TimeLit, DateLit, BinaryOp]
 
 
 @dataclass(frozen=True)
@@ -567,7 +584,9 @@ def neutral_expression(node: Expression):
         return ERef(node.name, None)
     if isinstance(node, TimeLit):
         hours, minutes, seconds = (int(part) for part in node.value.split(":"))
-        return ETime(hours * 3600 + minutes * 60 + seconds, None)
+        return ETime(hours * 3600 + minutes * 60 + seconds, None, node.day)
+    if isinstance(node, DateLit):
+        return EDate(node.value, None)
     return ELit(node.value, node.unit, None)
 
 
@@ -593,6 +612,9 @@ class Task:
     goal: tuple[Condition, ...] | None = field(metadata={"omit_none": True})  # 1.2 on; () if only branches give goals
     verify: Verify | None = field(default=None, kw_only=True, metadata={"omit_none": True})  # schema 1.2, if declared
     steps: tuple[Step, ...]
+    # RoboLang 2.7 (decision 0053 D5): the task is of a 2.7 file or a schema 1.14 document: a time carries its date and
+    # may cross midnight. Not part of the IR text (it is the schema version's meaning), and not compared.
+    dated: bool = field(default=False, kw_only=True, compare=False, metadata={"skip": True})
 
     @property
     def speed_limits(self) -> tuple[SafetyLimit, ...]:
@@ -670,6 +692,9 @@ class EveryTrigger:
     KIND: ClassVar[str] = "every"
     period: Quantity
     start: str | None = field(default=None, metadata={"omit_none": True, "key": "from"})
+    # Mission IR 1.7 (RoboLang 2.7, decision 0053 D7): the day of `from`, as `TimeLit.day` (none: the start day); the
+    # period may be in `d` too
+    start_day: int | str | None = field(default=None, metadata={"omit_none": True, "key": "from_day"})
 
 
 @dataclass(frozen=True)
@@ -801,7 +826,9 @@ def _operand(node) -> Operand:
     if isinstance(node, ast.LiveCharge):
         return LiveCharge(node.robot.text)
     if isinstance(node, ast.TimeLit):
-        return TimeLit(time_text(node.seconds))
+        return TimeLit(time_text(node.seconds), node.day)
+    if isinstance(node, ast.DateLit):
+        return DateLit(node.value)
     return TextLit(node.value)
 
 
@@ -915,12 +942,14 @@ def _task(node: ast.Task, language: str) -> Task:
         goal=() if goal is None and language in _BRANCHING else goal,
         steps=tuple(_step(s, calc) for s in node.plan.statements),
         verify=_verify(node),
+        dated=language in since("2.7"),
     )
 
 
 def _trigger(node: ast.Trigger | None) -> Trigger | None:
     if isinstance(node, ast.EveryTrigger):
-        return EveryTrigger(_quantity(node.period), None if node.start is None else time_text(node.start.seconds))
+        return EveryTrigger(_quantity(node.period), None if node.start is None else time_text(node.start.seconds),
+                            None if node.start is None else node.start.day)
     if isinstance(node, ast.MessageTrigger):
         return MessageTrigger(node.channel.value, None if node.text is None else node.text.value)
     return None
@@ -999,7 +1028,7 @@ def to_dict(node):
     if dataclasses.is_dataclass(node):
         out = {"kind": node.KIND} if hasattr(node, "KIND") else {}
         for f in dataclasses.fields(node):
-            if f.metadata.get("omit_none") and getattr(node, f.name) is None:
+            if f.metadata.get("skip") or (f.metadata.get("omit_none") and getattr(node, f.name) is None):
                 continue
             out[f.metadata.get("key", f.name)] = to_dict(getattr(node, f.name))
         return out

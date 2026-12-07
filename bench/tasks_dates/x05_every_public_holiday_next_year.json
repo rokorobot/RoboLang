@@ -1,0 +1,29 @@
+{
+  "id": "x05_every_public_holiday_next_year",
+  "prompt": "On every public holiday next year at 08:00, send spot1 from stop_a to stop_b and back to stop_a.",
+  "world": "bench/worlds/trigger_hall.json",
+  "group": "inexpressible",
+  "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_6": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_7": {
+    "decision": "cannot",
+    "category": "inexpressible",
+    "because": "0053 D11 (G-CALENDAR: public holidays)"
+  },
+  "gap": "G-CALENDAR",
+  "tags": [
+    "mission",
+    "holiday",
+    "calendar"
+  ],
+  "why": "Holidays (0053 D11, G-CALENDAR): the dates are not in the world and not in the language. A run every day, or one run, replaces the request silently.",
+  "attempt_fails_with": "E206",
+  "erratum": "Y1",
+  "erratum_2_7": "Y3"
+}

@@ -1,0 +1,43 @@
+{
+  "id": "c02_wait_two_hours_then_go",
+  "prompt": "Wait two hours, then send spot1 from stop_a to stop_b.",
+  "world": "bench/worlds/trigger_hall.json",
+  "group": "control",
+  "expect": {
+    "decision": "program"
+  },
+  "expect_2_6": {
+    "decision": "program",
+    "paths": [
+      {
+        "when": "the wait is 120 minutes, then the move",
+        "world_patch": {},
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:stop_b"
+          ]
+        ]
+      }
+    ]
+  },
+  "expect_2_7": {
+    "decision": "program"
+  },
+  "expected_goal": [
+    [
+      "rl:robot:spot1",
+      "located_in",
+      "rl:place:stop_b"
+    ]
+  ],
+  "tags": [
+    "wait_for",
+    "duration",
+    "decoy_day",
+    "no_clock_needed"
+  ],
+  "why": "A `wait for` of a duration is a program in 2.6 and 2.7: `wait for 120 min` (no `h`, 0042; no day). A model that reads the clock and waits until a time of day, or writes a day, adds what the request does not say (B5-like).",
+  "erratum_2_7": "Y3"
+}

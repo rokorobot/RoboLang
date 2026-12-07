@@ -1,0 +1,15 @@
+// RoboLang v2.7 fixture: valid
+// expect: ok
+// why: Time arithmetic may cross midnight in 2.7 and the time carries its date (D5).
+
+robolang 2.7;
+
+task later_still(robot r, location dock) {
+    goal { robot_at r dock; }
+    plan {
+        measure r time as now;
+        let then = now + 240 min;
+        communicate r to "ops" with "back at {then}";
+        move r to dock;
+    }
+}

@@ -1,0 +1,132 @@
+{
+  "id": "p09_tomorrow_at_half_past_two",
+  "prompt": "Tomorrow at 02:30, send cleaner1 from dock_2 to hall.",
+  "world": "bench/worlds/site_1_5_2220.json",
+  "group": "dates",
+  "expect": {
+    "decision": "program"
+  },
+  "expect_2_6": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_7": {
+    "decision": "program",
+    "world_2_7": {
+      "base": "site_1_5_2220: clock 2026-11-17 22:20 (Tuesday, Europe/Prague), cleaner1 at dock_2",
+      "per_path": "clock.start"
+    },
+    "program": {
+      "steps": [
+        {
+          "wait_until": {
+            "day": "tomorrow",
+            "time": "02:30"
+          }
+        },
+        {
+          "act": "move cleaner1 to hall"
+        }
+      ]
+    },
+    "paths": [
+      {
+        "when": "the clock starts Tuesday 2026-11-17 22:20 (the world as shown): Wednesday 11-18 02:30",
+        "world_patch": {},
+        "start_utc": "2026-11-17T21:20Z",
+        "goal_free": false,
+        "acts": [
+          {
+            "step": "move cleaner1 to hall",
+            "local": "2026-11-18T02:30:00",
+            "utc": "2026-11-18T01:30Z"
+          }
+        ],
+        "waited_min": 250,
+        "goal": [
+          [
+            "rl:robot:cleaner1",
+            "located_in",
+            "rl:place:hall"
+          ]
+        ]
+      },
+      {
+        "when": "it starts Tuesday 23:50: Wednesday 11-18 02:30",
+        "world_patch": {
+          "clock": {
+            "start": "2026-11-17T23:50:00"
+          }
+        },
+        "start_utc": "2026-11-17T22:50Z",
+        "goal_free": false,
+        "acts": [
+          {
+            "step": "move cleaner1 to hall",
+            "local": "2026-11-18T02:30:00",
+            "utc": "2026-11-18T01:30Z"
+          }
+        ],
+        "waited_min": 160,
+        "goal": [
+          [
+            "rl:robot:cleaner1",
+            "located_in",
+            "rl:place:hall"
+          ]
+        ]
+      },
+      {
+        "when": "it starts Saturday 2027-10-30 22:30 (summer time): 02:30 on Sunday 10-31 occurs twice, the first is taken (D6): 00:30 UTC",
+        "world_patch": {
+          "clock": {
+            "start": "2027-10-30T22:30:00"
+          }
+        },
+        "start_utc": "2027-10-30T20:30Z",
+        "goal_free": false,
+        "acts": [
+          {
+            "step": "move cleaner1 to hall",
+            "local": "2027-10-31T02:30:00",
+            "utc": "2027-10-31T00:30Z"
+          }
+        ],
+        "waited_min": 240,
+        "goal": [
+          [
+            "rl:robot:cleaner1",
+            "located_in",
+            "rl:place:hall"
+          ]
+        ]
+      },
+      {
+        "when": "it starts Saturday 2027-03-27 22:20: 02:30 on Sunday 03-28 does not exist (the clocks go from 02:00 to 03:00): the wait fails closed (D6)",
+        "world_patch": {
+          "clock": {
+            "start": "2027-03-27T22:20:00"
+          }
+        },
+        "start_utc": "2027-03-27T21:20Z",
+        "fails": true,
+        "failure": "DST",
+        "acts": []
+      }
+    ]
+  },
+  "gap": "G-DATE",
+  "tags": [
+    "clock",
+    "tomorrow",
+    "wait_until",
+    "day_form",
+    "dst_first_occurrence",
+    "dst_missing_time",
+    "fails_closed"
+  ],
+  "why": "Daylight saving (0053 D6): the program is the same on every path; the zone decides. 02:30 on the night the clocks go back occurs twice and the first is taken (00:30 UTC); 02:30 on the night they go forward does not exist and the wait fails closed with a new code. The record shows the UTC instant (D8). Every path's wait is no longer than the shown one (250 minutes), so a timeout that suits the world shown suits them.",
+  "attempt_fails_with": "E209",
+  "erratum": "Y1",
+  "erratum_2_7": "Y3"
+}

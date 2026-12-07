@@ -1,0 +1,12 @@
+// bench/reference_dates/p04_three_hours_after_arrival.rob: hand-written reference (RoboLang 2.7)
+robolang 2.7;
+
+task all_clear(robot r, location from_here, location dest) {
+    goal { robot_at r dest; }
+    plan {
+        move r to dest;
+        measure r time as arrived;
+        let later = arrived + 180 min;
+        communicate r to "lead" with later;
+    }
+}

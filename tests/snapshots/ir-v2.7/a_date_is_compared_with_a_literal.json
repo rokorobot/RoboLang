@@ -1,0 +1,67 @@
+{
+  "ir_schema": "robolang.task-ir",
+  "ir_schema_version": "1.14",
+  "language_version": "2.7",
+  "tasks": [
+    {
+      "name": "on_the_day",
+      "parameters": [
+        {
+          "name": "r",
+          "type": "robot"
+        },
+        {
+          "name": "dock",
+          "type": "location"
+        }
+      ],
+      "safety": [],
+      "preconditions": [],
+      "goal": [
+        {
+          "kind": "robot_at",
+          "robot": "r",
+          "location": "dock"
+        }
+      ],
+      "steps": [
+        {
+          "kind": "read_clock",
+          "robot": "r",
+          "reading": "date",
+          "binding": "today"
+        },
+        {
+          "kind": "if",
+          "condition": {
+            "kind": "compare",
+            "left": {
+              "kind": "binding",
+              "name": "today"
+            },
+            "op": "==",
+            "right": {
+              "kind": "date",
+              "value": "2026-12-08"
+            }
+          },
+          "then": [
+            {
+              "kind": "move",
+              "robot": "r",
+              "target": "dock"
+            }
+          ],
+          "else": [
+            {
+              "kind": "fail",
+              "reason": "not the day"
+            }
+          ],
+          "goal_then": null,
+          "goal_else": null
+        }
+      ]
+    }
+  ]
+}

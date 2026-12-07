@@ -12,6 +12,7 @@ class TokenKind(Enum):
     KEYWORD = "keyword"
     NUMBER = "number"
     TIME = "time of day"  # RoboLang 1.9 files only: 22:00 or 22:00:00
+    DATE = "date"  # RoboLang 2.7 files only: 2026-12-08 (decision 0053 D3)
     STRING = "string"
     SPEED_UNIT = "speed unit"
     PERCENT = "%"  # RoboLang 2.2 files only: the unit of a `fill` or `confidence` (decision 0044 K2)
@@ -122,9 +123,22 @@ CALC_OPERATORS = ("+", "-", "*", "/")
 MAX_EXPRESSION_DEPTH = 8  # parentheses inside one expression (E333), as MAX_CONDITION_DEPTH bounds a condition
 MAX_EXPRESSION_OPERATORS = 32  # operators in one expression (E333): a tree is never deeper than this
 MAX_DIGITS = 28  # a computed value shows at most this many significant digits (decision 0052 clarification 10)
+# RoboLang 2.7 adds dates and days (decision 0053): a time literal may name its day (`tomorrow 06:00`, `+2d 01:00`,
+# `monday 09:00`, D1), the kind `date` (`measure r date as d;`, the literal `2026-12-08`, D3) and the duration unit `d`
+# (D4). Day words, `date` and `d` are recognised by position and are not reserved (D9): a 2.6 program that uses them
+# as names still parses, and in a file below 2.7 a day form, a date literal and `1 d` keep their errors (E209, E201,
+# E206, E217). Still no `h` (0042).
+WEEKDAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
+DAY_TOMORROW = "tomorrow"
+DATE_KIND = "date"
+CLOCK_KINDS_V2_7 = CLOCK_KINDS + (DATE_KIND,)
+DAY_UNIT = "d"  # one day of 24 h of elapsed time (D4)
+DURATION_UNITS_V2_7 = ("ms", "s", "min", DAY_UNIT)
+TRIGGER_PERIOD_UNITS_V2_7 = TRIGGER_PERIOD_UNITS + (DAY_UNIT,)
+MAX_DAY_OFFSET = 366  # `+Nd`: N from 0 to 366 (D1, D9)
 # Every language version, oldest first. `since("1.6")` is the versions from 1.6 on.
 VERSIONS = ("1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "2.0", "2.1", "2.2", "2.3", "2.4", "2.5",
-            "2.6")
+            "2.6", "2.7")
 
 
 def since(first: str) -> tuple[str, ...]:
@@ -137,7 +151,7 @@ RESERVED_BY_VERSION = {
     "1.2": RESERVED_V1_2, "1.3": RESERVED_V1_3, "1.4": RESERVED_V1_4, "1.5": RESERVED_V1_4, "1.6": RESERVED_V1_6,
     "1.7": RESERVED_V1_6, "1.8": RESERVED_V1_8, "1.9": RESERVED_V1_9, "2.0": RESERVED_V2_0,
     "2.1": RESERVED_V2_0, "2.2": RESERVED_V2_0, "2.3": RESERVED_V2_0, "2.4": RESERVED_V2_0,
-    "2.5": RESERVED_V2_0, "2.6": RESERVED_V2_0,
+    "2.5": RESERVED_V2_0, "2.6": RESERVED_V2_0, "2.7": RESERVED_V2_0,
 }
 
 # Recognized only in their grammatical position; not reserved.

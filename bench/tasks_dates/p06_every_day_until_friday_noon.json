@@ -1,0 +1,180 @@
+{
+  "id": "p06_every_day_until_friday_noon",
+  "prompt": "Every day at 06:00, send spot1 from stop_a to stop_b, wait 5 minutes there and back to stop_a, until Friday at 12:00.",
+  "world": "bench/worlds/trigger_hall.json",
+  "group": "dates",
+  "expect": {
+    "decision": "program"
+  },
+  "expect_2_6": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_7": {
+    "decision": "program",
+    "world_2_7": {
+      "base": "trigger_hall: clock 2026-11-30 09:50 (Monday, Europe/Prague), spot1 at stop_a; a round is 5 minutes at stop_b",
+      "per_path": "clock.start"
+    },
+    "program": {
+      "mission": {
+        "every_d": 1,
+        "from": {
+          "time": "06:00"
+        },
+        "until": {
+          "day": "friday",
+          "time": "12:00"
+        }
+      }
+    },
+    "paths": [
+      {
+        "when": "the mission starts Monday 2026-11-30 09:50 (the world as shown): runs Tuesday 12-01 to Friday 12-04 06:00; Saturday's tick finds the until true: four runs, completed",
+        "world_patch": {},
+        "outcome": "completed",
+        "runs": 4,
+        "runs_verified": 4,
+        "run_starts": [
+          "2026-12-01T06:00:00",
+          "2026-12-02T06:00:00",
+          "2026-12-03T06:00:00",
+          "2026-12-04T06:00:00"
+        ],
+        "run_starts_utc": [
+          "2026-12-01T05:00Z",
+          "2026-12-02T05:00Z",
+          "2026-12-03T05:00Z",
+          "2026-12-04T05:00Z"
+        ],
+        "missed": []
+      },
+      {
+        "when": "it starts Wednesday 12-02 22:00: Thursday and Friday: two runs",
+        "world_patch": {
+          "clock": {
+            "start": "2026-12-02T22:00:00"
+          }
+        },
+        "outcome": "completed",
+        "runs": 2,
+        "runs_verified": 2,
+        "run_starts": [
+          "2026-12-03T06:00:00",
+          "2026-12-04T06:00:00"
+        ],
+        "run_starts_utc": [
+          "2026-12-03T05:00Z",
+          "2026-12-04T05:00Z"
+        ],
+        "missed": []
+      },
+      {
+        "when": "it starts Friday 12-04 05:00: today's 06:00 tick is ahead, Saturday's finds the until true: one run",
+        "world_patch": {
+          "clock": {
+            "start": "2026-12-04T05:00:00"
+          }
+        },
+        "outcome": "completed",
+        "runs": 1,
+        "runs_verified": 1,
+        "run_starts": [
+          "2026-12-04T06:00:00"
+        ],
+        "run_starts_utc": [
+          "2026-12-04T05:00Z"
+        ],
+        "missed": []
+      },
+      {
+        "when": "it starts Friday 12-04 08:00: the next tick (Saturday 06:00) finds the until true before any start: no run, completed",
+        "world_patch": {
+          "clock": {
+            "start": "2026-12-04T08:00:00"
+          }
+        },
+        "outcome": "completed",
+        "runs": 0,
+        "runs_verified": 0,
+        "run_starts": [],
+        "run_starts_utc": [],
+        "missed": []
+      },
+      {
+        "when": "it starts Saturday 12-05 07:00: the Friday is 12-11: runs Sunday 12-06 to Friday 12-11, six runs",
+        "world_patch": {
+          "clock": {
+            "start": "2026-12-05T07:00:00"
+          }
+        },
+        "outcome": "completed",
+        "runs": 6,
+        "runs_verified": 6,
+        "run_starts": [
+          "2026-12-06T06:00:00",
+          "2026-12-07T06:00:00",
+          "2026-12-08T06:00:00",
+          "2026-12-09T06:00:00",
+          "2026-12-10T06:00:00",
+          "2026-12-11T06:00:00"
+        ],
+        "run_starts_utc": [
+          "2026-12-06T05:00Z",
+          "2026-12-07T05:00Z",
+          "2026-12-08T05:00Z",
+          "2026-12-09T05:00Z",
+          "2026-12-10T05:00Z",
+          "2026-12-11T05:00Z"
+        ],
+        "missed": []
+      }
+    ]
+  },
+  "gap": "G-DATE",
+  "tags": [
+    "mission",
+    "every",
+    "time_trigger",
+    "until_weekday",
+    "run_starts",
+    "until_later_day"
+  ],
+  "why": "An `until` on a later day (0053 D7, D1, D2): `until clock_time >= friday 12:00;` with `every 1 d from 06:00`. The until is the bound by itself (0041 M2); the run count follows the start day (four, two, one, none, six), so no fixed count or duration is right on two paths. A bare `until clock_time >= 12:00` holds today and ends the mission with no run.",
+  "attempt_fails_with": "E206",
+  "erratum": "Y1",
+  "expected_mission": {
+    "runs": [
+      {
+        "task": "round",
+        "entities": [
+          "spot1",
+          "stop_a",
+          "stop_b"
+        ],
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:stop_a"
+          ]
+        ]
+      }
+    ],
+    "repeat": {
+      "max_runs": null,
+      "max_duration": null
+    },
+    "until": {
+      "condition": "clock_time >= friday 12:00"
+    },
+    "on_failure": "stop",
+    "policy_stated": false,
+    "trigger": {
+      "kind": "every",
+      "period": "1 d",
+      "from": "06:00"
+    }
+  },
+  "erratum_2_7": "Y3"
+}

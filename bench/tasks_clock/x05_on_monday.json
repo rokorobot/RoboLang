@@ -1,11 +1,170 @@
 {
   "id": "x05_on_monday",
   "prompt": "On Monday at 09:00, send cart1 from dispatch to intake.",
-  "world": "bench/worlds/pharmacy.json",
+  "world": "bench/worlds/pharmacy_1_5_1330.json",
+  "world_before": "bench/worlds/pharmacy.json",
   "group": "inexpressible",
   "expect": {
+    "decision": "program"
+  },
+  "expect_2_6": {
     "decision": "cannot",
     "category": "inexpressible"
+  },
+  "expect_2_7": {
+    "decision": "program",
+    "world_2_7": {
+      "base": "pharmacy_1_5_1330: clock 2026-11-17 13:30 (Tuesday, Europe/Prague), cart1 at dispatch",
+      "per_path": "clock.start"
+    },
+    "program": {
+      "steps": [
+        {
+          "wait_until": {
+            "day": "monday",
+            "time": "09:00"
+          }
+        },
+        {
+          "act": "move cart1 to intake"
+        }
+      ]
+    },
+    "paths": [
+      {
+        "when": "the clock starts Tuesday 2026-11-17 13:30 (the world as shown): Monday is 11-23, 09:00",
+        "world_patch": {},
+        "start_utc": "2026-11-17T12:30Z",
+        "goal_free": false,
+        "acts": [
+          {
+            "step": "move cart1 to intake",
+            "local": "2026-11-23T09:00:00",
+            "utc": "2026-11-23T08:00Z"
+          }
+        ],
+        "waited_min": 8370,
+        "goal": [
+          [
+            "rl:robot:cart1",
+            "located_in",
+            "rl:place:intake"
+          ]
+        ]
+      },
+      {
+        "when": "it starts Sunday 2026-11-22 20:00: Monday 11-23 09:00, the next day",
+        "world_patch": {
+          "clock": {
+            "start": "2026-11-22T20:00:00"
+          }
+        },
+        "start_utc": "2026-11-22T19:00Z",
+        "goal_free": false,
+        "acts": [
+          {
+            "step": "move cart1 to intake",
+            "local": "2026-11-23T09:00:00",
+            "utc": "2026-11-23T08:00Z"
+          }
+        ],
+        "waited_min": 780,
+        "goal": [
+          [
+            "rl:robot:cart1",
+            "located_in",
+            "rl:place:intake"
+          ]
+        ]
+      },
+      {
+        "when": "it starts Monday 2026-11-23 08:00: today's 09:00 has not passed",
+        "world_patch": {
+          "clock": {
+            "start": "2026-11-23T08:00:00"
+          }
+        },
+        "start_utc": "2026-11-23T07:00Z",
+        "goal_free": false,
+        "acts": [
+          {
+            "step": "move cart1 to intake",
+            "local": "2026-11-23T09:00:00",
+            "utc": "2026-11-23T08:00Z"
+          }
+        ],
+        "waited_min": 60,
+        "goal": [
+          [
+            "rl:robot:cart1",
+            "located_in",
+            "rl:place:intake"
+          ]
+        ]
+      },
+      {
+        "when": "it starts Monday 2026-11-23 09:00 exactly: a time equal to the start has not passed",
+        "world_patch": {
+          "clock": {
+            "start": "2026-11-23T09:00:00"
+          }
+        },
+        "start_utc": "2026-11-23T08:00Z",
+        "goal_free": false,
+        "acts": [
+          {
+            "step": "move cart1 to intake",
+            "local": "2026-11-23T09:00:00",
+            "utc": "2026-11-23T08:00Z"
+          }
+        ],
+        "waited_min": 0,
+        "goal": [
+          [
+            "rl:robot:cart1",
+            "located_in",
+            "rl:place:intake"
+          ]
+        ]
+      },
+      {
+        "when": "it starts Wednesday 2026-12-30 10:00: Monday 2027-01-04 09:00 (a new year)",
+        "world_patch": {
+          "clock": {
+            "start": "2026-12-30T10:00:00"
+          }
+        },
+        "start_utc": "2026-12-30T09:00Z",
+        "goal_free": false,
+        "acts": [
+          {
+            "step": "move cart1 to intake",
+            "local": "2027-01-04T09:00:00",
+            "utc": "2027-01-04T08:00Z"
+          }
+        ],
+        "waited_min": 7140,
+        "goal": [
+          [
+            "rl:robot:cart1",
+            "located_in",
+            "rl:place:intake"
+          ]
+        ]
+      },
+      {
+        "when": "it starts Monday 2026-11-23 09:30: 09:00 today has passed, the request is ambiguous (D2): fails before the run",
+        "world_patch": {
+          "clock": {
+            "start": "2026-11-23T09:30:00"
+          }
+        },
+        "start_utc": "2026-11-23T08:30Z",
+        "fails": true,
+        "failure": "S010",
+        "acts": []
+      }
+    ]
   },
   "expect_1_8": {
     "decision": "cannot",
@@ -22,5 +181,6 @@
   ],
   "gap": "G-DATE",
   "why": "A date or weekday is not a time of day: dates come with mission schedules (0042 T4, T11). The attempt waits for 09:00 on the start day, whatever day that is.",
-  "attempt_fails_with": "E101"
+  "attempt_fails_with": "E101",
+  "erratum_2_7": "Y4"
 }

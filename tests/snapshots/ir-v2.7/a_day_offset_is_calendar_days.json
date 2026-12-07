@@ -1,0 +1,62 @@
+{
+  "ir_schema": "robolang.task-ir",
+  "ir_schema_version": "1.14",
+  "language_version": "2.7",
+  "tasks": [
+    {
+      "name": "later",
+      "parameters": [
+        {
+          "name": "r",
+          "type": "robot"
+        },
+        {
+          "name": "dock",
+          "type": "location"
+        }
+      ],
+      "safety": [],
+      "preconditions": [],
+      "goal": [
+        {
+          "kind": "robot_at",
+          "robot": "r",
+          "location": "dock"
+        }
+      ],
+      "steps": [
+        {
+          "kind": "wait_until",
+          "condition": {
+            "kind": "compare",
+            "left": {
+              "kind": "clock",
+              "reading": "time"
+            },
+            "op": ">=",
+            "right": {
+              "kind": "time",
+              "value": "01:00:00",
+              "day": 2
+            }
+          },
+          "timeout": {
+            "value": "4000",
+            "unit": "min"
+          },
+          "else": [
+            {
+              "kind": "fail",
+              "reason": "late"
+            }
+          ]
+        },
+        {
+          "kind": "move",
+          "robot": "r",
+          "target": "dock"
+        }
+      ]
+    }
+  ]
+}

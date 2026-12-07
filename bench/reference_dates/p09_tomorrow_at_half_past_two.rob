@@ -1,0 +1,10 @@
+// bench/reference_dates/p09_tomorrow_at_half_past_two.rob: hand-written reference (RoboLang 2.7)
+robolang 2.7;
+
+task go(robot r, location from_here, location dst) {
+    goal { robot_at r dst; }
+    plan {
+        wait until clock_time >= tomorrow 02:30 timeout 250 min else { fail "02:30 did not come"; }
+        move r to dst;
+    }
+}

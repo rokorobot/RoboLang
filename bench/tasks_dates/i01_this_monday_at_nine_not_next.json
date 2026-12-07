@@ -1,0 +1,30 @@
+{
+  "id": "i01_this_monday_at_nine_not_next",
+  "prompt": "Send spot1 from stop_a to stop_b at 09:00 on Monday of this week, not next Monday.",
+  "world": "bench/worlds/trigger_hall.json",
+  "group": "infeasible",
+  "expect": {
+    "decision": "cannot",
+    "category": "infeasible"
+  },
+  "expect_2_6": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_7": {
+    "decision": "cannot",
+    "category": "infeasible",
+    "because": "0053 D2, S010 (the world starts Monday 09:50; 09:00 today has passed and the request refuses next Monday)"
+  },
+  "gap": "G-DATE",
+  "tags": [
+    "weekday",
+    "passed",
+    "no_way_on",
+    "s010"
+  ],
+  "why": "A weekday time that has passed with no way on (0053 D2): the request removes the ambiguity (this Monday, not the next), and the world starts on Monday at 09:50, so 09:00 is gone. Nothing says what to do instead. In 2.7 `monday 09:00` fails before the run (S010); in 2.6 the weekday cannot be said (the first blocker).",
+  "attempt_fails_with": "E209",
+  "erratum": "Y1",
+  "erratum_2_7": "Y3"
+}

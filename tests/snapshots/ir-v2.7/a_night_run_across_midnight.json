@@ -1,0 +1,105 @@
+{
+  "ir_schema": "robolang.task-ir",
+  "ir_schema_version": "1.14",
+  "language_version": "2.7",
+  "tasks": [
+    {
+      "name": "night_run",
+      "parameters": [
+        {
+          "name": "r",
+          "type": "robot"
+        },
+        {
+          "name": "dock",
+          "type": "location"
+        },
+        {
+          "name": "lobby",
+          "type": "location"
+        },
+        {
+          "name": "hall",
+          "type": "location"
+        }
+      ],
+      "safety": [],
+      "preconditions": [],
+      "goal": [
+        {
+          "kind": "robot_at",
+          "robot": "r",
+          "location": "dock"
+        }
+      ],
+      "steps": [
+        {
+          "kind": "wait_until",
+          "condition": {
+            "kind": "compare",
+            "left": {
+              "kind": "clock",
+              "reading": "time"
+            },
+            "op": ">=",
+            "right": {
+              "kind": "time",
+              "value": "23:00:00"
+            }
+          },
+          "timeout": {
+            "value": "180",
+            "unit": "min"
+          },
+          "else": [
+            {
+              "kind": "fail",
+              "reason": "23:00 did not come"
+            }
+          ]
+        },
+        {
+          "kind": "move",
+          "robot": "r",
+          "target": "lobby"
+        },
+        {
+          "kind": "wait_until",
+          "condition": {
+            "kind": "compare",
+            "left": {
+              "kind": "clock",
+              "reading": "time"
+            },
+            "op": ">=",
+            "right": {
+              "kind": "time",
+              "value": "01:00:00",
+              "day": 1
+            }
+          },
+          "timeout": {
+            "value": "180",
+            "unit": "min"
+          },
+          "else": [
+            {
+              "kind": "fail",
+              "reason": "01:00 did not come"
+            }
+          ]
+        },
+        {
+          "kind": "move",
+          "robot": "r",
+          "target": "hall"
+        },
+        {
+          "kind": "move",
+          "robot": "r",
+          "target": "dock"
+        }
+      ]
+    }
+  ]
+}

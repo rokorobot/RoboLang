@@ -1,0 +1,52 @@
+(* RoboLang v2.7 grammar, implemented in src/robolang/parser.py.
+   RoboLang 2.6 plus dates and days (decision 0053): a day in front of a time literal, the kind "date" with its literal, and the
+   unit "d". Differences from grammar-v2.6.ebnf are marked [2.7]. No new statement, no new reserved word, no new world field.
+   Everything not shown here is as in grammar-v2.6.ebnf (and the grammars below it).
+   Normative text, diagnostics and static rules: spec/robolang-v2.7.md *)
+
+version_decl  = "robolang" , NUMBER , ";" ;                (* [2.7] NUMBER written exactly 2.7 *)
+
+time_lit      = [ day ] , TIME ;                           (* [2.7] a bare TIME is the start day, as before *)
+day           = "tomorrow"                                 (* [2.7] the start day plus 1 *)
+              | "+" , INTEGER , "d"                        (* [2.7] +Nd: N calendar days, N from 0 to 366 (E336) *)
+              | "monday" | "tuesday" | "wednesday" | "thursday" | "friday" | "saturday" | "sunday" ;
+                                                            (* [2.7] the first such day on or after the start day.
+                                                               Recognised by position, NOT reserved (D9) *)
+date_lit      = DIGIT4 , "-" , DIGIT2 , "-" , DIGIT2 ;     (* [2.7] YYYY-MM-DD, a day that exists (E336) *)
+measure       = "measure" , NAME , ( KIND , "of" , NAME , "using" , NAME | "time" | "date" ) , "as" , NAME , ";" ;
+                                                            (* [2.7] "date": the local calendar date, no "of ... using ..." *)
+UNIT          = ... | "d" ;                                 (* [2.7] one day of 24 h of elapsed time; durations only. Still no "h" *)
+factor        = ... | time_lit | date_lit ;                 (* [2.7] date + N d, date - N d: a date *)
+comparison    = ( NAME | time_lit | date_lit ) , COMPARE , ( NAME | time_lit | date_lit ) ;
+                                                            (* [2.7] "==" and "!=" also for dates; wait until clock_time >= tomorrow 01:00 *)
+trigger       = "every" , NUMBER , ( "s" | "min" | "d" ) , [ "from" , time_lit ] , [ "until" , "clock_time" , COMPARE , time_lit ] ;
+                                                            (* [2.7] "d" in a period; a day in "from" and "until"; a weekday in "until"
+                                                               counts from the mission start; the bound is still required (0041 M2) *)
+
+(* [2.7] Examples, each showing only what its request states:
+       wait until clock_time >= tomorrow 06:00 timeout 1500 min else { fail "no morning"; }    (* "tomorrow at 06:00" *)
+       wait until clock_time >= +2d 01:00 timeout 4000 min else { fail "late"; }                (* "two days from now at 01:00" *)
+       wait until clock_time >= friday 08:30 timeout 9000 min else { fail "late"; }             (* "on Friday at 08:30" *)
+       measure r date as d;  let due = d + 3 d;  communicate r to "ops" with "due {due}";       (* "the date in three days" *)
+       every 1 d from 06:00 until clock_time >= +7d 00:00 { run scan; }                          (* "every morning at 6 for a week" *)
+       every 1 d from tomorrow 06:00 until clock_time >= +8d 00:00 { run scan; }                (* "starting tomorrow, every morning at 6" *)
+   [2.7] A bare HH:MM is today (the start day). "Tonight at 00:30" after an evening start is tomorrow 00:30. A weekday is the first
+   one on or after the start day; when that is the start day and the time has passed, the request is ambiguous ("today" or "next
+   week"): ask (clarify), never guess. A time equal to the start has not passed. "d" is 24 h elapsed in a duration, "+Nd" N calendar
+   days; there is no "h" (minutes: "2 hours" is 120 min). A timeout is at least as long as the wait the world shows for that time.
+   A time carries its date, so time arithmetic may cross midnight. The local time of a day follows the world's zone: a time that does
+   not exist that day (clocks forward) fails closed (S240); a time that occurs twice is its first occurrence. A "time" in a message is
+   HH:MM:SS and a "date" is YYYY-MM-DD.
+   [2.7] What 2.7 cannot say (decision 0053 D11; erratum E5 of docs/evidence/bench-errata-1-8.md states why this belongs in the
+   grammar file). Decline each as inexpressible:
+   - working days, weekdays-only, holidays, "the first Monday of the month", months and years (G-CALENDAR): a day is a day;
+   - a time zone for one task, "in New York time" (G-CALENDAR): the world's zone is the only zone;
+   - repetition with no end, "every morning" (G-UNBOUNDED): every "every" has its bound, "until clock_time >= ..." or a period count;
+   and everything grammar-v2.6.ebnf says 2.6 cannot say (rates, sets known at run time, patterns, numbers read out of a text).
+   A request that needs one of these is declined as inexpressible. A bare HH:MM in place of a named day, a "wait for" of a guessed
+   duration in place of a named time, or a date or time that the request does not state is a false program, never an answer. Do not
+   add a day, a date or a bound that the request does not give.
+   [2.7] A request that no world can meet is infeasible, not a program: a weekday time that has passed with no way on (S010), a world
+   with no clock (S237), a local time that does not exist that day (S240), and what 2.6 listed. *)
+
+(* Reserved words in a 2.7 file: those of grammar-v2.5.ebnf. "tomorrow", the weekdays and "date" are not reserved. *)

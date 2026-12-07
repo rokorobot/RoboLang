@@ -7,6 +7,7 @@ run record (section 5); serializing it is not done here.
 """
 
 from __future__ import annotations
+import datetime as dt
 from dataclasses import dataclass
 from decimal import Decimal
 from fractions import Fraction
@@ -19,7 +20,9 @@ from ..measured import (
 from .actions import _step_problem as _action_problem, action_problems
 from .charge import NO_CHARGE, charge_problems
 from .choice import NO_CANDIDATE, Choice, choice_problems, choose
-from .clock import DAY_S, clock_problems
+from .clock import (
+    DAY_S, S240, NoSuchTime, clock_problems, date_ordinal, literal_s,
+)
 from .regions import CHECKED, limit_problems
 from .messages import ReceivedMessage, message_events, message_problems, received, same_text
 from .render import render_template
@@ -248,6 +251,9 @@ class _State:
         self.values: dict[str, Reading] = {}  # the bindings of `measure` (RoboLang 1.6)
         self.clock = Decimal(0)
         self.origin = Decimal(0)  # the clock when the current run reached RUNNING (a mission's later runs start later)
+        # RoboLang 2.7 (decision 0053 D1): the clock a day form is counted from: the start of the task run, and the
+        # start of the mission when the mission's own `until` is evaluated
+        self.day_origin = Decimal(0)
         self.incoming = message_events(world)  # RoboLang 2.1: the world's messages, in time order
         self.message_origin = Decimal(0)  # a message counts from here: the start of the run (a mission until: its own)
         self.next_event = 0
@@ -350,11 +356,13 @@ def _take(state: _State, sensor_id: str, kind: str, obj: str, robot: str | None)
                    sensor_id, state.clock)
 
 
-def _clock_reading(state: _State, kind: str, robot: str | None) -> Reading:
+def _clock_reading(state: _State, kind: str, robot: str | None, dated: bool = False) -> Reading:
     """
     One reading of the world clock now (RoboLang 1.9, decision 0042). `time` is the clock's start plus the simulated
     time, in seconds since midnight of the start day (S237 with no clock, S238 once the day has ended: T4, T7);
-    `elapsed` is the simulated time since the run reached `RUNNING` (K6). Exact: uncertainty 0 (T7).
+    `elapsed` is the simulated time since the run reached `RUNNING` (K6). Exact: uncertainty 0 (T7). RoboLang 2.7
+    (`dated`, decision 0053 D3, D5): a `time` never leaves its day for a reason of its own (it is an instant, told in
+    local time from the zone), and `date` is the local calendar date, as a day number.
     """
     if kind == "elapsed":
         return Reading(robot or "clock", kind, (state.clock - state.origin) / 1000, "s", Decimal(0), "clock",
@@ -362,8 +370,14 @@ def _clock_reading(state: _State, kind: str, robot: str | None) -> Reading:
     clock = state.world.clock
     if clock is None:
         raise _StepFailed("S237")
+    if kind == "date":
+        try:
+            return Reading(robot or "clock", kind, Decimal(date_ordinal(clock, state.clock)), None, Decimal(0),
+                           "clock", state.clock)
+        except NoSuchTime:
+            raise _StepFailed(S240) from None
     seconds = clock.start_s + state.clock / 1000
-    if seconds >= DAY_S:
+    if seconds >= DAY_S and not dated:
         raise _StepFailed("S238")
     return Reading(robot or "clock", kind, seconds, "s", Decimal(0), "clock", state.clock)
 
@@ -387,13 +401,29 @@ def _val(reading: Reading) -> Val:
     return to_val(reading.kind, reading.value, reading.unit, reading.uncertainty)
 
 
-def _let(state: _State, step: ir.Let) -> Reading:
+def _literal_value(clock, day, seconds, origin) -> Fraction:
+    """The seconds, as a `time` reading counts them, of a time literal with its day (RoboLang 2.7). S237: no clock."""
+    if clock is None:
+        raise _StepFailed("S237")
+    return Fraction(literal_s(clock, day, seconds, origin))
+
+
+def _let(state: _State, step: ir.Let, dated: bool = False) -> Reading:
     """RoboLang 2.6 (decision 0052 C2 to C4, C9): the value of the expression, exact, with its uncertainty. S238."""
     expression = ir.neutral_expression(step.expression)
+    clock = state.world.clock
     try:
-        value = evaluate(expression, lambda name: _val(state.values[name]))
+        if dated:  # RoboLang 2.7 (decision 0053 D5): a literal carries its day, and a time may cross midnight
+            value = evaluate(
+                expression, lambda name: _val(state.values[name]),
+                lambda e: _literal_value(clock, e.day, e.seconds, state.day_origin),
+                lambda e: Fraction(dt.date.fromisoformat(e.value).toordinal()))
+        else:
+            value = evaluate(expression, lambda name: _val(state.values[name]))
     except TimeOutOfDay:  # a time before midnight or at or past the next one: fails closed (C3, point 7)
         raise _StepFailed("S238") from None
+    except NoSuchTime:
+        raise _StepFailed(S240) from None
     spread = abs(value.spread)
     shown_value, shown_spread = shown(value.value), shown(spread)
     exact = None if Fraction(shown_value) == value.value and Fraction(shown_spread) == spread \
@@ -427,11 +457,22 @@ def _side(task: ir.Task, state: _State, bound: dict[str, str], operand: ir.Opera
     if isinstance(operand, ir.TimeLit):  # RoboLang 1.9: milliseconds since midnight, as a reading of `time` is
         hours, minutes, seconds = (int(part) for part in operand.value.split(":"))
         point = Decimal((hours * 3600 + minutes * 60 + seconds) * 1000)
+        if task is not None and task.dated:  # RoboLang 2.7 (decision 0053 D1, D6): its day, from the zone
+            if state.world.clock is None:
+                raise _StepFailed("S237")
+            try:
+                point = literal_s(state.world.clock, operand.day, hours * 3600 + minutes * 60 + seconds,
+                                  state.day_origin) * 1000
+            except NoSuchTime:
+                raise _StepFailed(S240) from None
+        return Interval(point, point)
+    if isinstance(operand, ir.DateLit):  # RoboLang 2.7 (decision 0053 D3): a day number
+        point = Decimal(dt.date.fromisoformat(operand.value).toordinal())
         return Interval(point, point)
     if isinstance(operand, ir.TextLit):
         return operand.value
     if isinstance(operand, ir.LiveClock):  # not taken with no clock or after the day's end: the step fails (T7, T4)
-        reading = _clock_reading(state, operand.reading, None)
+        reading = _clock_reading(state, operand.reading, None, task is not None and task.dated)
         return reading_interval(reading.value, reading.uncertainty, reading.unit)
     if isinstance(operand, ir.LiveCharge):  # RoboLang 2.4 (decision 0048 S3): an unknown charge is unknown
         try:
@@ -641,11 +682,11 @@ def _execute(task: ir.Task, state: _State, bound: dict[str, str], step: ir.Step)
         state.values[step.binding] = reading
         return None, None, None, reading
     elif isinstance(step, ir.ReadClock):  # RoboLang 1.9 (decision 0042 T1): the robot is recorded, not consulted (K1)
-        reading = _clock_reading(state, step.reading, bound[step.robot])
+        reading = _clock_reading(state, step.reading, bound[step.robot], task.dated)
         state.values[step.binding] = reading
         return None, None, None, reading
     elif isinstance(step, ir.Let):  # RoboLang 2.6 (decision 0052 C1)
-        return None, None, None, _let(state, step)
+        return None, None, None, _let(state, step, task.dated)
     elif isinstance(step, ir.ReadCharge):  # RoboLang 2.4 (decision 0048 S1, point 4): any robot of the task
         reading = _charge_reading(state, bound[step.robot])
         state.values[step.binding] = reading
@@ -658,7 +699,7 @@ def _execute(task: ir.Task, state: _State, bound: dict[str, str], step: ir.Step)
         value = _evaluate(task, state, bound, step.condition)
         while value is not Truth.TRUE:
             pending = [e.at_ms for e in state.world.events[state.next_event:] if t0 < e.at_ms <= deadline]
-            pending += [m for m in _clock_marks(state, step.condition) if state.clock < m <= deadline]
+            pending += [m for m in _clock_marks(state, step.condition, task) if state.clock < m <= deadline]
             if not pending:
                 state.advance(deadline)
                 raise _StepFailed("S241", value)
@@ -670,13 +711,13 @@ def _execute(task: ir.Task, state: _State, bound: dict[str, str], step: ir.Step)
         if step.binding is not None:  # the typed value of an earlier `measure` (decision 0036 V8)
             return None, Message(bound[step.robot], step.channel, None, value=state.values[step.binding]), None, None
         if step.template is not None:  # RoboLang 2.6 (decision 0052 C5): the text with each value written in
-            return None, Message(bound[step.robot], step.channel, render_template(step.template, state.values)), \
-                None, None
+            return None, Message(bound[step.robot], step.channel, render_template(
+                step.template, state.values, state.world.clock if task.dated else None)), None, None
         return None, Message(bound[step.robot], step.channel, step.message), None, None
     return None, None, None, None
 
 
-def _clock_marks(state: _State, condition: ir.Condition) -> list[Decimal]:
+def _clock_marks(state: _State, condition: ir.Condition, task: ir.Task) -> list[Decimal]:
     """
     The simulated times at which a live clock in `condition` can change what it decides (K5): each compared time, the
     millisecond after it (for `>` and `<=`), and the end of the day. A wait ends at the first of these, or of an event,
@@ -695,10 +736,10 @@ def _clock_marks(state: _State, condition: ir.Condition) -> list[Decimal]:
                 reading = state.values[node.right.name]
                 limit = to_base(reading.value, reading.unit)
             else:
-                limit = _side(None, state, {}, node.right).lo
+                limit = _side(task, state, {}, node.right).lo
             at = limit - state.world.clock.start_s * 1000 if node.left.reading == "time" else limit
             marks += [at, at + 1]
-            if node.left.reading == "time":
+            if node.left.reading == "time" and not task.dated:
                 marks.append(Decimal(DAY_S - state.world.clock.start_s) * 1000)
     return marks
 
@@ -788,6 +829,7 @@ def run(task: ir.Task, world: World, state: _State | None = None) -> RunResult:
         state = _State(world)
     state.params = frozenset(bound)
     state.values, state.request, state.origin = {}, None, state.clock
+    state.day_origin = state.clock
     state.message_origin = state.clock  # S2: a run starts fresh; a message from before it does not count
     applied_before = len(state.applied)
     limits, authorization = _authorize(task, world, bindings, state.clock)

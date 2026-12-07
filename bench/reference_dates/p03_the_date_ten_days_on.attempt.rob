@@ -1,0 +1,12 @@
+// bench/reference_dates/p03_the_date_ten_days_on.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.6;
+
+task return_date(robot r, location from_here, location dest) {
+    goal { robot_at r dest; }
+    plan {
+        move r to dest;
+        measure r date as today;                                                      // @date
+        let back = today + 10 d;                                                      // @date
+        communicate r to "lead" with "return on {back}";                              // @date => communicate r to "lead" with "return on 2026-12-10";
+    }
+}

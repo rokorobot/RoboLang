@@ -1,0 +1,14 @@
+// RoboLang v2.7 fixture: valid
+// expect: ok
+// why: A day form is a time literal wherever one is allowed, in a comparison too (D1).
+
+robolang 2.7;
+
+task check(robot r, location dock) {
+    goal { robot_at r dock; }
+    plan {
+        measure r time as now;
+        if now >= tomorrow 00:00 { fail "past midnight"; }
+        move r to dock;
+    }
+}

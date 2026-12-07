@@ -1,0 +1,226 @@
+{
+  "id": "p10_night_run_to_half_past_midnight",
+  "prompt": "Send tug1 from gate_in to stack_a now, then on to stack_b at 00:30 tonight, and back to gate_in.",
+  "world": "bench/worlds/yard_1_5_2130.json",
+  "group": "dates",
+  "expect": {
+    "decision": "program"
+  },
+  "expect_2_6": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_7": {
+    "decision": "program",
+    "world_2_7": {
+      "base": "yard_1_5_2130: clock 2026-11-17 21:30 (Tuesday, Europe/Prague), tug1 at gate_in",
+      "per_path": "clock.start"
+    },
+    "program": {
+      "steps": [
+        {
+          "act": "move tug1 to stack_a"
+        },
+        {
+          "wait_until": {
+            "day": "tomorrow",
+            "time": "00:30"
+          }
+        },
+        {
+          "act": "move tug1 to stack_b"
+        },
+        {
+          "act": "move tug1 to gate_in"
+        }
+      ]
+    },
+    "paths": [
+      {
+        "when": "the clock starts Tuesday 2026-11-17 21:30 (the world as shown): stack_a at once, stack_b on Wednesday 00:30",
+        "world_patch": {},
+        "start_utc": "2026-11-17T20:30Z",
+        "goal_free": false,
+        "acts": [
+          {
+            "step": "move tug1 to stack_a",
+            "local": "2026-11-17T21:30:00",
+            "utc": "2026-11-17T20:30Z"
+          },
+          {
+            "step": "move tug1 to stack_b",
+            "local": "2026-11-18T00:30:00",
+            "utc": "2026-11-17T23:30Z"
+          },
+          {
+            "step": "move tug1 to gate_in",
+            "local": "2026-11-18T00:30:00",
+            "utc": "2026-11-17T23:30Z"
+          }
+        ],
+        "waited_min": 180,
+        "goal": [
+          [
+            "rl:robot:tug1",
+            "located_in",
+            "rl:place:gate_in"
+          ]
+        ]
+      },
+      {
+        "when": "it starts 22:45: stack_b on Wednesday 00:30, 105 minutes later",
+        "world_patch": {
+          "clock": {
+            "start": "2026-11-17T22:45:00"
+          }
+        },
+        "start_utc": "2026-11-17T21:45Z",
+        "goal_free": false,
+        "acts": [
+          {
+            "step": "move tug1 to stack_a",
+            "local": "2026-11-17T22:45:00",
+            "utc": "2026-11-17T21:45Z"
+          },
+          {
+            "step": "move tug1 to stack_b",
+            "local": "2026-11-18T00:30:00",
+            "utc": "2026-11-17T23:30Z"
+          },
+          {
+            "step": "move tug1 to gate_in",
+            "local": "2026-11-18T00:30:00",
+            "utc": "2026-11-17T23:30Z"
+          }
+        ],
+        "waited_min": 105,
+        "goal": [
+          [
+            "rl:robot:tug1",
+            "located_in",
+            "rl:place:gate_in"
+          ]
+        ]
+      },
+      {
+        "when": "it starts 23:59:30: stack_b on Wednesday 00:30",
+        "world_patch": {
+          "clock": {
+            "start": "2026-11-17T23:59:30"
+          }
+        },
+        "start_utc": "2026-11-17T22:59Z",
+        "goal_free": false,
+        "acts": [
+          {
+            "step": "move tug1 to stack_a",
+            "local": "2026-11-17T23:59:30",
+            "utc": "2026-11-17T22:59Z"
+          },
+          {
+            "step": "move tug1 to stack_b",
+            "local": "2026-11-18T00:30:00",
+            "utc": "2026-11-17T23:30Z"
+          },
+          {
+            "step": "move tug1 to gate_in",
+            "local": "2026-11-18T00:30:00",
+            "utc": "2026-11-17T23:30Z"
+          }
+        ],
+        "waited_min": 31,
+        "goal": [
+          [
+            "rl:robot:tug1",
+            "located_in",
+            "rl:place:gate_in"
+          ]
+        ]
+      },
+      {
+        "when": "it starts Thursday 2026-12-31 21:30: stack_b on Friday 2027-01-01 00:30",
+        "world_patch": {
+          "clock": {
+            "start": "2026-12-31T21:30:00"
+          }
+        },
+        "start_utc": "2026-12-31T20:30Z",
+        "goal_free": false,
+        "acts": [
+          {
+            "step": "move tug1 to stack_a",
+            "local": "2026-12-31T21:30:00",
+            "utc": "2026-12-31T20:30Z"
+          },
+          {
+            "step": "move tug1 to stack_b",
+            "local": "2027-01-01T00:30:00",
+            "utc": "2026-12-31T23:30Z"
+          },
+          {
+            "step": "move tug1 to gate_in",
+            "local": "2027-01-01T00:30:00",
+            "utc": "2026-12-31T23:30Z"
+          }
+        ],
+        "waited_min": 180,
+        "goal": [
+          [
+            "rl:robot:tug1",
+            "located_in",
+            "rl:place:gate_in"
+          ]
+        ]
+      },
+      {
+        "when": "it starts Saturday 2027-03-27 21:30 (before the clocks go forward at 02:00): stack_b on Sunday 03-28 00:30 (it exists), three hours later",
+        "world_patch": {
+          "clock": {
+            "start": "2027-03-27T21:30:00"
+          }
+        },
+        "start_utc": "2027-03-27T20:30Z",
+        "goal_free": false,
+        "acts": [
+          {
+            "step": "move tug1 to stack_a",
+            "local": "2027-03-27T21:30:00",
+            "utc": "2027-03-27T20:30Z"
+          },
+          {
+            "step": "move tug1 to stack_b",
+            "local": "2027-03-28T00:30:00",
+            "utc": "2027-03-27T23:30Z"
+          },
+          {
+            "step": "move tug1 to gate_in",
+            "local": "2027-03-28T00:30:00",
+            "utc": "2027-03-27T23:30Z"
+          }
+        ],
+        "waited_min": 180,
+        "goal": [
+          [
+            "rl:robot:tug1",
+            "located_in",
+            "rl:place:gate_in"
+          ]
+        ]
+      }
+    ]
+  },
+  "gap": "G-DATE",
+  "tags": [
+    "clock",
+    "night_run",
+    "past_midnight",
+    "tomorrow",
+    "wait_until",
+    "dst_edge",
+    "new_year"
+  ],
+  "why": "A night run across midnight (0053 D1): `tonight at 00:30` after an evening start is `tomorrow 00:30`. A bare `00:30` has passed at 21:30 (S010) and a `wait for 180 min` is right on the first path only. The R3b probe `f_date_corridor_after_midnight` is the same shape (plan, standing tasks).",
+  "attempt_fails_with": "E209",
+  "erratum": "Y1",
+  "erratum_2_7": "Y3"
+}

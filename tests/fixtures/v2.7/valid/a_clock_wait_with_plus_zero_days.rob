@@ -1,0 +1,13 @@
+// RoboLang v2.7 fixture: valid
+// expect: ok
+// why: +0d is the start day (D1).
+
+robolang 2.7;
+
+task today(robot r, location dock) {
+    goal { robot_at r dock; }
+    plan {
+        wait until clock_time >= +0d 22:00 timeout 180 min else { fail "late"; }
+        move r to dock;
+    }
+}

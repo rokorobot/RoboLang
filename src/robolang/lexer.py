@@ -1,5 +1,5 @@
 """
-Lexer for RoboLang v1.1 to v2.6 (spec/robolang-v1.1.md, sections 2 and 3).
+Lexer for RoboLang v1.1 to v2.7 (spec/robolang-v1.1.md, sections 2 and 3).
 
 Tokens are produced on demand. The parser uses this to reject an unsupported
 language version (E213) without interpreting the rest of the file; after the
@@ -8,6 +8,7 @@ switches the reserved words to that version's set before any later word is lexed
 """
 
 from __future__ import annotations
+import datetime
 import re
 
 from .diagnostics import Diagnostic, RoboLangError
@@ -18,6 +19,7 @@ _LETTERS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
 _DIGITS = "0123456789"
 _TIMEISH = re.compile(r"[0-9][0-9.]*(?::[0-9.]*)*")  # what looks like a time of day, right or wrong
 _TIME = re.compile(r"([01][0-9]|2[0-3]):[0-5][0-9](:[0-5][0-9])?")
+_DATE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}(?![0-9A-Za-z_.])")  # RoboLang 2.7 (decision 0053 D3): 2026-12-08
 _WORD_CHARS = _LETTERS + _DIGITS + "_"
 _PUNCTUATION = {
     "(": TokenKind.LPAREN,
@@ -46,6 +48,7 @@ class Lexer:
         self.clock = False  # time literals `22:00` are tokens after a `robolang 1.9;` or `2.0;` marker only
         self.percent = False  # `%` is a token after a `robolang 2.2;` marker only (decision 0044 K2)
         self.calc = False  # `= + - * /` are tokens after a `robolang 2.6;` marker only (decision 0052 C1, C2)
+        self.dates = False  # `2026-12-08` is a token after a `robolang 2.7;` marker only (decision 0053 D3)
 
     def set_language(self, version: str):
         """Switch to the words and annotations of language `version` (a `robolang` marker was read)."""
@@ -56,6 +59,7 @@ class Lexer:
         self.clock = version in since("1.9")
         self.percent = version in since("2.2")
         self.calc = version in since("2.6")
+        self.dates = version in since("2.7")
 
     # -------- helpers --------
 
@@ -104,6 +108,8 @@ class Lexer:
         if ch == '"':
             return self._string()
         if ch in _DIGITS:
+            if self.dates and _DATE.match(self._src, self._pos):
+                return self._date()
             return self._number()
         if ch == "." and self._peek(1) and self._peek(1) in _DIGITS:
             self._error("E103", "malformed number: a decimal point needs digits on both sides")
@@ -165,6 +171,15 @@ class Lexer:
         if self.clock and self._peek(i) == ":":
             return self._time()
         return self._take(TokenKind.NUMBER, i)
+
+    def _date(self) -> Token:
+        """`YYYY-MM-DD` (RoboLang 2.7, decision 0053 D3, D9): a real calendar day, year 0001 to 9999 (E336)."""
+        text = self._src[self._pos:self._pos + 10]
+        try:
+            datetime.date(int(text[:4]), int(text[5:7]), int(text[8:]))
+        except ValueError:
+            self._error("E336", f"not a date: '{text}'; write YYYY-MM-DD, a day that exists in the calendar", length=10)
+        return self._take(TokenKind.DATE, 10)
 
     def _time(self) -> Token:
         """`HH:MM` or `HH:MM:SS` (RoboLang 1.9, decision 0042 T2): 24-hour, two digits each, hours 00 to 23."""

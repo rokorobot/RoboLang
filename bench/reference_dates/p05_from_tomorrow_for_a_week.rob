@@ -1,0 +1,14 @@
+// bench/reference_dates/p05_from_tomorrow_for_a_week.rob: hand-written reference (RoboLang 2.7)
+robolang 2.7;
+
+task round(robot r, location home, location far) {
+    goal { robot_at r home; }
+    plan { move r to far; wait for 5 min; move r to home; }
+}
+
+mission daily_for_a_week(robot r, location home, location far) {
+    repeat for at most 7 d, every 1 d from tomorrow 06:00 {
+        run round(r, home, far);
+    };
+    on failure { stop; }
+}

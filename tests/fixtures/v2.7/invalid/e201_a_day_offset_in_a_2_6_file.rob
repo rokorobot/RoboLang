@@ -1,0 +1,13 @@
+// RoboLang v2.7 fixture: invalid
+// expect: error E201 (syntax) line 10
+// why: Under 2.6 +1d is not a time (D1).
+
+robolang 2.6;
+
+task t(robot r, location dock) {
+    goal { robot_at r dock; }
+    plan {
+        wait until clock_time >= +1d 06:00 timeout 20 min else { fail "x"; }
+        move r to dock;
+    }
+}

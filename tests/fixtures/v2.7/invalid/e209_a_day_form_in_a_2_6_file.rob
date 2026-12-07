@@ -1,0 +1,13 @@
+// RoboLang v2.7 fixture: invalid
+// expect: error E209 (syntax) line 10
+// why: Under 2.6 tomorrow is not a day: the time after the wait is not a timeout (D1).
+
+robolang 2.6;
+
+task t(robot r, location dock) {
+    goal { robot_at r dock; }
+    plan {
+        wait until clock_time >= tomorrow 06:00 timeout 20 min else { fail "x"; }
+        move r to dock;
+    }
+}

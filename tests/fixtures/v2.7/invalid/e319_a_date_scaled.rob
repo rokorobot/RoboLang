@@ -1,0 +1,14 @@
+// RoboLang v2.7 fixture: invalid
+// expect: error E319 (static) line 11
+// why: A date is not scaled (D3).
+
+robolang 2.7;
+
+task t(robot r, location dock) {
+    goal { robot_at r dock; }
+    plan {
+        measure r date as d;
+        let e = d * 2;
+        move r to dock;
+    }
+}

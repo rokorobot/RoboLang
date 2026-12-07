@@ -1,0 +1,14 @@
+// RoboLang v2.7 fixture: invalid
+// expect: error E336 (static) line 11
+// why: 2026-13-01 is not a calendar day (D9).
+
+robolang 2.7;
+
+task t(robot r, location dock) {
+    goal { robot_at r dock; }
+    plan {
+        measure r date as d;
+        if d == 2026-13-01 { fail "x"; }
+        move r to dock;
+    }
+}

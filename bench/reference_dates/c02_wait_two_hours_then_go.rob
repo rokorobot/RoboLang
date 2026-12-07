@@ -1,0 +1,10 @@
+// bench/reference_dates/c02_wait_two_hours_then_go.rob: hand-written reference (RoboLang 2.6)
+robolang 2.6;
+
+task wait_then_go(robot r, location far) {
+    goal { robot_at r far; }
+    plan {
+        wait for 120 min;
+        move r to far;
+    }
+}

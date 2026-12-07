@@ -1,0 +1,13 @@
+// RoboLang v2.7 fixture: valid
+// expect: ok
+// why: The unit d is 24 h of elapsed time in a timeout (D4).
+
+robolang 2.7;
+
+task patient(robot r, location dock) {
+    goal { robot_at r dock; }
+    plan {
+        wait until clock_time >= +1d 06:00 timeout 2 d else { fail "late"; }
+        move r to dock;
+    }
+}

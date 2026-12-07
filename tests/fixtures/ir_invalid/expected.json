@@ -254,5 +254,13 @@
   "I235_a_product_of_two_readings.json": [
     "I235",
     "/tasks/0/steps/2/expression"
+  ],
+  "I236_a_date_that_does_not_exist.json": [
+    "I236",
+    "/tasks/0/steps/2/condition/right/value"
+  ],
+  "I236_a_day_offset_over_366.json": [
+    "I236",
+    "/tasks/0/steps/0/condition/right/day"
   ]
 }

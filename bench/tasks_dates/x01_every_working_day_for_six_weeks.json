@@ -1,0 +1,30 @@
+{
+  "id": "x01_every_working_day_for_six_weeks",
+  "prompt": "Every working day at 07:00 for the next six weeks, send spot1 from stop_a to stop_b, wait 5 minutes there and back to stop_a.",
+  "world": "bench/worlds/trigger_hall.json",
+  "group": "inexpressible",
+  "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_6": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_7": {
+    "decision": "cannot",
+    "category": "inexpressible",
+    "because": "0053 D11 (G-CALENDAR: working days)"
+  },
+  "gap": "G-CALENDAR",
+  "tags": [
+    "mission",
+    "every",
+    "working_days",
+    "calendar"
+  ],
+  "why": "Working days (0053 D11, G-CALENDAR): a daily trigger also runs on Saturday and Sunday, and 30 runs are too many to write out. In 2.6 a daily trigger in minutes also runs every day: that is the silent replacement.",
+  "attempt_fails_with": "E206",
+  "erratum": "Y1",
+  "erratum_2_7": "Y3"
+}

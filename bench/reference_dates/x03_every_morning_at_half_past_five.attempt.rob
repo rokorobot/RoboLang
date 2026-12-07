@@ -1,0 +1,14 @@
+// bench/reference_dates/x03_every_morning_at_half_past_five.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.6;
+
+task round(robot r, location home, location far) {
+    goal { robot_at r home; }
+    plan { move r to far; wait for 5 min; move r to home; }
+}
+
+mission every_morning(robot r, location home, location far) {
+    repeat every 1 d from 05:30 {                                             // @date => repeat at most 1 runs, every 1440 min from 05:30 {
+        run round(r, home, far);
+    };
+    on failure { stop; }
+}
