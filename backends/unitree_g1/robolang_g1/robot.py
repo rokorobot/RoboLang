@@ -55,13 +55,10 @@ class Robot:
 
     def __init__(self):
         from unitree_sdk2py.core.channel import ChannelPublisher, ChannelSubscriber
-        from unitree_sdk2py.g1.loco.g1_loco_client import LocoClient
         from unitree_sdk2py.idl.default import unitree_hg_msg_dds__HandCmd_, unitree_hg_msg_dds__LowCmd_
         from unitree_sdk2py.idl.unitree_hg.msg.dds_ import HandCmd_, HandState_, LowCmd_, LowState_
 
-        self.loco = LocoClient()
-        self.loco.SetTimeout(3.0)
-        self.loco.Init()
+        self.loco = self._make_loco()
         self.low_q, self.low_tick, self.low_count, self.low_wall = np.zeros(29), 0, 0, 0.0
         self.last: LowSample | None = None
         self.history: collections.deque[LowSample] = collections.deque(maxlen=int(HISTORY_S * 250))
@@ -89,6 +86,16 @@ class Robot:
         self._arm_thread = None
         self._arm_stop = threading.Event()
         self._lock = threading.Lock()
+
+    @staticmethod
+    def _make_loco():
+        """The walking service's client. A backend whose walking is not Unitree's `sport` service overrides this."""
+        from unitree_sdk2py.g1.loco.g1_loco_client import LocoClient
+
+        loco = LocoClient()
+        loco.SetTimeout(3.0)
+        loco.Init()
+        return loco
 
     # ------------------------------------------------------------------------------------------ state
 

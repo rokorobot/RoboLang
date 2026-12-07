@@ -238,6 +238,7 @@ class G1Operations:
 
     tracker: HeadingTracker | None = None  # the belief heading (made in guard(), once there is an IMU to read)
     robot: Robot | None = None
+    robot_class: type[Robot] = Robot  # a backend with another walking service (robolang-isaac) sets its own
 
     def __init__(self, site: dict, stop: Stop | None = None, head_dir: str | None = None):
         self.site, self.stop, self.head_dir = site, stop, head_dir
@@ -275,14 +276,14 @@ class G1Operations:
     def guard(self, model: str | None = None) -> None:
         """The simulation guard (S501), then the clients. Nothing is sent to the robot before it passes."""
         try:
-            self.sim, self.identity = guard.require_simulation()
+            self.sim, self.identity = self._require_simulation()
         except guard.GuardError as exc:
             raise BackendFailure(guard.CODE, exc.reason) from exc
         self.stance_now = self.identity.get("stance_model")
         head = self.head_dir or self.identity.get("head_camera_dir")
         if not head:
             raise BackendFailure("S501", "the robot reports no head camera frame source and none was given")
-        self.robot = Robot()
+        self.robot = self.robot_class()
         self.robot.wait_state()
         self.tracker = HeadingTracker(self._heading0, yaw_of(self.robot.last.quat), self.robot.last.tick)
         self._hold_heading(self.identity.get("stance_model") == "supported")  # (a stand-in started welded)
@@ -292,6 +293,10 @@ class G1Operations:
         self.q_carry = self.robot.low_q.copy()  # the arms as the walking controller holds them: the carry pose
         self.q_carry[WAIST_PITCH - 2 : WAIST_PITCH + 1] = 0.0
         self.arm_kp, self.arm_kd = arm_gains(np.zeros(29), np.zeros(29))
+
+    @staticmethod
+    def _require_simulation():
+        return guard.require_simulation()
 
     def now_ms(self) -> int:
         return self.robot.now_ms

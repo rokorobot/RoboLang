@@ -203,14 +203,16 @@ def _station_of(site: dict, location: str) -> str:
         raise BackendFailure("S507", f"no location {location!r} in the site") from None
 
 
-def execute(task: ir.Task, bindings: dict[str, str], site: dict, ops, stop: Stop | None = None) -> dict:
+def execute(task: ir.Task, bindings: dict[str, str], site: dict, ops, stop: Stop | None = None,
+            refuse_with=refuse) -> dict:
     """Run a validated task. The preconditions are decided from one snapshot at the start pose, before any command that
     moves the robot (false: S101, unknown: S102). The steps run in order and stop at the first failure. The goal is
     decided from one snapshot after the last step: all true is `SUCCEEDED`, any false S301, otherwise S302, each with
     `step: null` and no stop (nothing is moving). Verdicts come from observations only.
 
     `stop` ends the run early (cancel, deadline, revocation; decision 0038 P7). After a stop or a failed step the
-    robot is put in the biped's safe state, and the record's `stop` says why and what was done.
+    robot is put in the biped's safe state, and the record's `stop` says why and what was done. `refuse_with` is
+    `refuse` or a stricter version of it (robolang-isaac refuses `grasp` and `place` too).
     """
     policy = observe.Policy.of(task)
     record = {
@@ -253,7 +255,7 @@ def execute(task: ir.Task, bindings: dict[str, str], site: dict, ops, stop: Stop
         status_before = ops.status()
         if stop is not None:
             stop.start(ops.now_ms())
-        names = refuse(task, bindings, site)
+        names = refuse_with(task, bindings, site)
         record["start_pose"] = [round(v, 4) for v in ops.pose]
         if task.preconditions:  # one snapshot at the start pose: reading it commands nothing
             ready = observe.uses_ready(task.preconditions)
