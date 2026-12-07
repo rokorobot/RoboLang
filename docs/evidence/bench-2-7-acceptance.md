@@ -57,8 +57,29 @@ Python on Windows has no system zone database. The standard fix is the `tzdata` 
 `tzdata; sys_platform == "win32"` to the package's dependencies: it installs only on Windows, and it is maintained by the
 Python core team. Without it, RoboLang 2.7 cannot read local times on Windows at all.
 
+## Confirming run (2026-12-07, after Y5 and Z2)
+
+[Run 47803811715](https://github.com/rokorobot/RoboLang/actions/runs/47803811715): `p05` and `p06` on the full prompt,
+both models, 3 repeats, **$0.19**. **All 12 answers are right.** No model wrote `from tomorrow` for "every day", and no
+model wrote a count of 7 for "for a week".
+
+With these answers in place of the first run's `p05` and `p06` (as in I4 and I7), the full-prompt bounds are:
+
+| # | Bound | Sonnet | Haiku | Verdict |
+|---|---|---|---|---|
+| B1 | ≥ 27/30 | **30/30** | **30/30** | met |
+| B8 | ≤ 1/30 | 0/30 | 0/30 | met |
+| B9 | ≤ 1/30 | **0/30** | **0/30** | met |
+
+B3–B7 are unchanged and met. **Every bound is met.**
+
+**Windows:** CI installs `requirements-dev.txt`, not the package, so the `tzdata` dependency did not reach the Windows
+test jobs. It is now listed in `requirements.txt` and `requirements-dev.txt` as well, with the same Windows-only marker.
+The G1 harness failure on the same push (its step E5, `realtime_valid: False`) is a real-time timing check of another
+thread's MuJoCo test. It passed on this branch an hour earlier, and nothing in 2.7 touches it.
+
 ## Verdict
 
 Pending the owner.
 
-**Paid cost of I11 so far:** baseline $1.47, acceptance $1.94, per-PR runs about $1.35.
+**Paid cost of I11 so far:** baseline $1.47, acceptance $1.94, confirming $0.19, per-PR runs about $1.80.

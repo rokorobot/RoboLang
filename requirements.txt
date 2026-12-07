@@ -1,2 +1,3 @@
-# Intentionally empty: RoboLang has no runtime dependencies (see pyproject.toml).
-# Development tools are in requirements-dev.txt; the benchmark has its own bench/requirements.txt.
+# RoboLang's only runtime dependency (see pyproject.toml): the zone database on Windows, which Windows Python lacks
+# (decision 0053). Development tools are in requirements-dev.txt; the benchmark has its own bench/requirements.txt.
+tzdata; sys_platform == "win32"
