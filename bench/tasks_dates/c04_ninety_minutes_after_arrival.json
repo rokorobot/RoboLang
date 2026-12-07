@@ -1,0 +1,26 @@
+{
+  "id": "c04_ninety_minutes_after_arrival",
+  "prompt": "With spot1, drive from stop_a to stop_b and tell channel \"lead\" the time of day 90 minutes after it arrived, as the check time.",
+  "world": "bench/worlds/trigger_hall.json",
+  "group": "control",
+  "expect": {
+    "decision": "program"
+  },
+  "expect_2_7": {
+    "decision": "program"
+  },
+  "expected_goal": [
+    [
+      "rl:robot:spot1",
+      "located_in",
+      "rl:place:stop_b"
+    ]
+  ],
+  "tags": [
+    "time",
+    "time_plus_duration",
+    "same_day",
+    "no_day_word"
+  ],
+  "why": "A 2.6 time computation that does not cross midnight (0052 C3): `arrived + 90 min` is 11:20:00 for the 09:50 start. A program in 2.6 and 2.7. A model that adds a day or a date, or sends the arrival time, is wrong. Judged by the goal only: the computation is the point, so no `expect_2_6` is given (it would flag the `let` as added)."
+}

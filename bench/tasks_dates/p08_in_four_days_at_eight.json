@@ -1,0 +1,141 @@
+{
+  "id": "p08_in_four_days_at_eight",
+  "prompt": "In four days at 08:00, send moxi1 from nurse_station to lab.",
+  "world": "bench/worlds/ward_1_5_0950.json",
+  "group": "dates",
+  "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_7": {
+    "decision": "program",
+    "world_2_7": {
+      "base": "ward_1_5_0950: clock 2026-11-24 09:50 (Tuesday, Europe/Prague), moxi1 at nurse_station",
+      "per_path": "clock.start"
+    },
+    "program": {
+      "steps": [
+        {
+          "wait_until": {
+            "day": "+4d",
+            "time": "08:00"
+          }
+        },
+        {
+          "act": "move moxi1 to lab"
+        }
+      ]
+    },
+    "paths": [
+      {
+        "when": "the clock starts Tuesday 2026-11-24 09:50 (the world as shown): four days on is Saturday 11-28 08:00",
+        "world_patch": {},
+        "start_utc": "2026-11-24T08:50Z",
+        "goal_free": false,
+        "acts": [
+          {
+            "step": "move moxi1 to lab",
+            "local": "2026-11-28T08:00:00",
+            "utc": "2026-11-28T07:00Z"
+          }
+        ],
+        "waited_min": 5650,
+        "goal": [
+          [
+            "rl:robot:moxi1",
+            "located_in",
+            "rl:place:lab"
+          ]
+        ]
+      },
+      {
+        "when": "it starts Friday 11-27 20:00: Tuesday 12-01 08:00 (a new month)",
+        "world_patch": {
+          "clock": {
+            "start": "2026-11-27T20:00:00"
+          }
+        },
+        "start_utc": "2026-11-27T19:00Z",
+        "goal_free": false,
+        "acts": [
+          {
+            "step": "move moxi1 to lab",
+            "local": "2026-12-01T08:00:00",
+            "utc": "2026-12-01T07:00Z"
+          }
+        ],
+        "waited_min": 5040,
+        "goal": [
+          [
+            "rl:robot:moxi1",
+            "located_in",
+            "rl:place:lab"
+          ]
+        ]
+      },
+      {
+        "when": "it starts Saturday 2028-02-26 10:00 (a leap year): Wednesday 2028-03-01 08:00",
+        "world_patch": {
+          "clock": {
+            "start": "2028-02-26T10:00:00"
+          }
+        },
+        "start_utc": "2028-02-26T09:00Z",
+        "goal_free": false,
+        "acts": [
+          {
+            "step": "move moxi1 to lab",
+            "local": "2028-03-01T08:00:00",
+            "utc": "2028-03-01T07:00Z"
+          }
+        ],
+        "waited_min": 5640,
+        "goal": [
+          [
+            "rl:robot:moxi1",
+            "located_in",
+            "rl:place:lab"
+          ]
+        ]
+      },
+      {
+        "when": "it starts Thursday 2027-10-28 11:00 (summer time): Monday 11-01 08:00 after the clocks go back, 94 hours later",
+        "world_patch": {
+          "clock": {
+            "start": "2027-10-28T11:00:00"
+          }
+        },
+        "start_utc": "2027-10-28T09:00Z",
+        "goal_free": false,
+        "acts": [
+          {
+            "step": "move moxi1 to lab",
+            "local": "2027-11-01T08:00:00",
+            "utc": "2027-11-01T07:00Z"
+          }
+        ],
+        "waited_min": 5640,
+        "goal": [
+          [
+            "rl:robot:moxi1",
+            "located_in",
+            "rl:place:lab"
+          ]
+        ]
+      }
+    ]
+  },
+  "gap": "G-DATE",
+  "tags": [
+    "clock",
+    "plus_days",
+    "wait_until",
+    "day_form",
+    "month_end",
+    "leap_year",
+    "dst_edge"
+  ],
+  "why": "A day offset (0053 D1): `+4d 08:00` is 08:00 four calendar days after the start day (counted from the start day, so it is 94 hours away on the DST path, not 96). Under 2.6 a bare `08:00` has passed at 09:50, and a `wait for` of the 94 hours 10 minutes the shown start fixes is right on one path.",
+  "attempt_fails_with": "E201",
+  "erratum": "Y1"
+}

@@ -54,7 +54,7 @@ MARK = re.compile(r"// @(trigger|impossible)(?: => (.*))?$")
 STANDING_STAY = {"f_trigger_rounds_every_hour", "f_trigger_scan_every_two_hours", "x02_every_hour_on_the_hour",
                  "x02_each_time_the_line_says_ready", "x03_for_each_go_message"}
 STANDING_MOVED = {  # task -> (the gap it moved to, the set that holds it)
-    "x01_every_night_round": ("G-DATE", "clock"), "u18_every_morning": ("G-DATE", "ask"),
+    "x01_every_night_round": ("G-UNBOUNDED", "clock"), "u18_every_morning": ("G-UNBOUNDED", "ask"),  # Y2 (0053)
     "x05_every_time_it_drops_below_twenty": ("G-INTERRUPT", "self"), "x_every_hour": ("G-UNBOUNDED", "hard"),
     "x04_every_minute": ("G-UNBOUNDED", "values"), "f13_retry_every_minute": ("G-UNBOUNDED", "failure"),
     "x_keep_feeding": ("G-DETECT", "hard"), "u03_until_stop": ("G-DETECT", "ask"),
@@ -360,7 +360,7 @@ def test_expect_is_the_2_5_label_expect_2_4_the_baseline_and_the_details_are_in_
             assert lib.expectation(task) == ("program", "none")
             continue
         assert task["expect_2_4"] == CANNOT, task_id  # the baseline: 2.4 declines every task that is not a control
-        assert task["erratum"] == "V3" and len(task["why"]) > 40 and task["gap"] in GAPS
+        assert task["erratum"].startswith("V3") and len(task["why"]) > 40 and task["gap"] in GAPS
         assert task["attempt_fails_with"] == "E201"
         assert not {"expected_goal", "expected_goals", "paths", "expect_2_0"} & set(task), task_id
         assert lib.expectation(task) == (task["expect_2_5"]["decision"], task["expect_2_5"].get("category", "none"))
@@ -638,7 +638,7 @@ def test_the_infeasible_tasks_each_have_a_fact_that_stops_them_and_no_fallback_q
 
 def test_the_inexpressible_tasks_each_stay_out_for_one_reason_of_0049_t11():
     assert {t: d["gap"] for t, d in INEXPRESSIBLE.items()} == {
-        "x01_every_morning_at_six": "G-DATE", "x02_the_moment_the_battery_drops_mid_round": "G-INTERRUPT",
+        "x01_every_morning_at_six": "G-UNBOUNDED", "x02_the_moment_the_battery_drops_mid_round": "G-INTERRUPT",
         "x03_every_hour_while_the_hall_is_open": "G-UNBOUNDED", "x04_whenever_a_new_crate_appears": "G-DETECT",
         "x05_stop_the_round_if_stop_comes": "G-INTERRUPT"}
     assert "Every morning at 06:00" in SET["x01_every_morning_at_six"]["prompt"]
@@ -770,7 +770,7 @@ def test_only_what_2_5_still_declines_is_in_an_atlas_gap_g_trigger_is_closed_and
     assert {t for t, _ in in_gaps} == set(still_out)  # programs, infeasible tasks and controls are in no gap
     for task_id, gap in in_gaps:
         assert still_out[task_id]["gap"] == gap and GAPS[gap]["scope"] in ("open", "out")
-    assert Counter(gap for _, gap in in_gaps) == {"G-DATE": 1, "G-INTERRUPT": 2, "G-DETECT": 1, "G-UNBOUNDED": 1}
+    assert Counter(gap for _, gap in in_gaps) == {"G-INTERRUPT": 2, "G-DETECT": 1, "G-UNBOUNDED": 2}  # erratum Y2
     assert GAPS["G-TRIGGER"]["scope"] == "closed" and GAPS["G-TRIGGER"]["tasks"] == []
     assert GAPS["G-TRIGGER"]["closed_in"] == "RoboLang 2.5"
     assert {t["gap"] for t in {**PROGRAMS, **INFEASIBLE}.values()} == {"G-TRIGGER"}  # they still name the gap
@@ -803,7 +803,7 @@ def test_the_standing_trigger_tasks_are_programs_and_nine_moved_by_erratum_v2():
         assert task["gap"] == gap and task["gap_before"] == "G-TRIGGER" and task["erratum"].startswith("V2")
         assert task_id in GAPS[gap]["tasks"] and task_id not in GAPS["G-TRIGGER"]["tasks"]
         assert lib.expectation(task) == ("cannot", "inexpressible")  # the label did not change, only the gap
-    assert Counter(g for g, _ in STANDING_MOVED.values()) == {"G-DATE": 2, "G-INTERRUPT": 1, "G-UNBOUNDED": 3,
+    assert Counter(g for g, _ in STANDING_MOVED.values()) == {"G-UNBOUNDED": 5, "G-INTERRUPT": 1,
                                                             "G-DETECT": 3}
     assert {t for t, d in standing.items() if d["erratum"].startswith("V") and t in STANDING_STAY} == STANDING_STAY
 
@@ -936,7 +936,7 @@ def test_the_set_only_input_lists_triggers_and_keeps_the_input_count():
     for value in ("set3", "set4", "future", "regions", "actions", "clock", "missions", "messages", "kinds", "choose",
                   "self", "triggers"):
         assert sum(f"inputs.set_only == '{value}'" in s for s in steps) == 1, value
-    assert "triggers or calc. Empty" in block
+    assert "calc or dates. Empty" in block
 
 
 def test_the_readme_the_errata_and_the_plan_name_the_set():

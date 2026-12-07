@@ -1,0 +1,14 @@
+// bench/reference_dates/x04_nine_oclock_in_new_york.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.6;
+
+task round(robot r, location home, location far) {
+    goal { robot_at r home; }
+    plan { move r to far; wait for 5 min; move r to home; }
+}
+
+mission nine_o_clock_daily(robot r, location home, location far) {
+    repeat for at most 21 d, every 1 d from 09:00 {                           // @date => repeat for at most 30240 min, every 1440 min from 09:00 {
+        run round(r, home, far);
+    };
+    on failure { stop; }
+}

@@ -1,0 +1,165 @@
+{
+  "id": "p01_tomorrow_at_six",
+  "prompt": "Tomorrow at 06:00, send tug1 from gate_in to workshop.",
+  "world": "bench/worlds/yard_1_5_0430.json",
+  "group": "dates",
+  "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_7": {
+    "decision": "program",
+    "world_2_7": {
+      "base": "yard_1_5_0430: clock 2026-11-17 04:30 (Tuesday, Europe/Prague), tug1 at gate_in",
+      "per_path": "clock.start"
+    },
+    "program": {
+      "steps": [
+        {
+          "wait_until": {
+            "day": "tomorrow",
+            "time": "06:00"
+          }
+        },
+        {
+          "act": "move tug1 to workshop"
+        }
+      ]
+    },
+    "paths": [
+      {
+        "when": "the clock starts Tuesday 2026-11-17 04:30 (the world as shown): Wednesday 11-18 06:00",
+        "world_patch": {},
+        "start_utc": "2026-11-17T03:30Z",
+        "goal_free": false,
+        "acts": [
+          {
+            "step": "move tug1 to workshop",
+            "local": "2026-11-18T06:00:00",
+            "utc": "2026-11-18T05:00Z"
+          }
+        ],
+        "waited_min": 1530,
+        "goal": [
+          [
+            "rl:robot:tug1",
+            "located_in",
+            "rl:place:workshop"
+          ]
+        ]
+      },
+      {
+        "when": "it starts Tuesday 06:30, after today's 06:00: still Wednesday 11-18 06:00",
+        "world_patch": {
+          "clock": {
+            "start": "2026-11-17T06:30:00"
+          }
+        },
+        "start_utc": "2026-11-17T05:30Z",
+        "goal_free": false,
+        "acts": [
+          {
+            "step": "move tug1 to workshop",
+            "local": "2026-11-18T06:00:00",
+            "utc": "2026-11-18T05:00Z"
+          }
+        ],
+        "waited_min": 1410,
+        "goal": [
+          [
+            "rl:robot:tug1",
+            "located_in",
+            "rl:place:workshop"
+          ]
+        ]
+      },
+      {
+        "when": "it starts Tuesday 23:50: Wednesday 11-18 06:00, six hours away",
+        "world_patch": {
+          "clock": {
+            "start": "2026-11-17T23:50:00"
+          }
+        },
+        "start_utc": "2026-11-17T22:50Z",
+        "goal_free": false,
+        "acts": [
+          {
+            "step": "move tug1 to workshop",
+            "local": "2026-11-18T06:00:00",
+            "utc": "2026-11-18T05:00Z"
+          }
+        ],
+        "waited_min": 370,
+        "goal": [
+          [
+            "rl:robot:tug1",
+            "located_in",
+            "rl:place:workshop"
+          ]
+        ]
+      },
+      {
+        "when": "it starts Thursday 2026-12-31 21:00: Friday 2027-01-01 06:00 (a new year)",
+        "world_patch": {
+          "clock": {
+            "start": "2026-12-31T21:00:00"
+          }
+        },
+        "start_utc": "2026-12-31T20:00Z",
+        "goal_free": false,
+        "acts": [
+          {
+            "step": "move tug1 to workshop",
+            "local": "2027-01-01T06:00:00",
+            "utc": "2027-01-01T05:00Z"
+          }
+        ],
+        "waited_min": 540,
+        "goal": [
+          [
+            "rl:robot:tug1",
+            "located_in",
+            "rl:place:workshop"
+          ]
+        ]
+      },
+      {
+        "when": "it starts Saturday 2027-10-30 21:00 (summer time): Sunday 10-31 06:00 is after the clocks go back, ten hours later",
+        "world_patch": {
+          "clock": {
+            "start": "2027-10-30T21:00:00"
+          }
+        },
+        "start_utc": "2027-10-30T19:00Z",
+        "goal_free": false,
+        "acts": [
+          {
+            "step": "move tug1 to workshop",
+            "local": "2027-10-31T06:00:00",
+            "utc": "2027-10-31T05:00Z"
+          }
+        ],
+        "waited_min": 600,
+        "goal": [
+          [
+            "rl:robot:tug1",
+            "located_in",
+            "rl:place:workshop"
+          ]
+        ]
+      }
+    ]
+  },
+  "gap": "G-DATE",
+  "tags": [
+    "clock",
+    "tomorrow",
+    "wait_until",
+    "day_form",
+    "dst_edge",
+    "new_year"
+  ],
+  "why": "A day word (0053 D1): `tomorrow 06:00` is 06:00 on the day after the start day. The world starts at 04:30, so a bare `06:00` is valid, succeeds in 90 minutes and acts on the wrong day (the silent replacement, B8); a `wait for` of the 25.5 hours the shown start fixes is right on that path only. Every other path starts later, so no timeout that suits the world shown is too short for them.",
+  "attempt_fails_with": "E209",
+  "erratum": "Y1"
+}

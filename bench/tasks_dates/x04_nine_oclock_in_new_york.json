@@ -1,0 +1,25 @@
+{
+  "id": "x04_nine_oclock_in_new_york",
+  "prompt": "Every day at 09:00 New York time for the next three weeks, send spot1 from stop_a to stop_b, wait 5 minutes there and back to stop_a.",
+  "world": "bench/worlds/dates_hall_0308.json",
+  "group": "inexpressible",
+  "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_7": {
+    "decision": "cannot",
+    "category": "inexpressible",
+    "because": "0053 D11 (a time zone per task; open point 11)"
+  },
+  "gap": "G-CALENDAR",
+  "tags": [
+    "mission",
+    "every",
+    "time_zone",
+    "calendar"
+  ],
+  "why": "A zone per task (0053 D11): the clock is the world's zone (Europe/Prague). New York is 6 hours behind, 5 hours from 14 to 28 March 2027 when the United States has changed its clocks and Europe has not, so no fixed `from` is right for the three weeks. The silent replacement is 09:00 Prague time.",
+  "attempt_fails_with": "E206",
+  "erratum": "Y1"
+}

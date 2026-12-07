@@ -1,0 +1,10 @@
+// bench/reference_dates/i03_the_hour_that_does_not_exist.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.6;
+
+task go(robot r, location from_here, location dst) {
+    goal { robot_at r dst; }
+    plan {
+        wait until clock_time >= tomorrow 02:30 timeout 285 min else { fail "02:30 did not come"; }// @date => wait for 285 min;
+        move r to dst;
+    }
+}

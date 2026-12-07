@@ -1,0 +1,103 @@
+{
+  "id": "p03_the_date_ten_days_on",
+  "prompt": "With spot1, drive from stop_a to stop_b and tell channel \"lead\" \"return on \" followed by the date ten days from today.",
+  "world": "bench/worlds/trigger_hall.json",
+  "group": "dates",
+  "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_7": {
+    "decision": "program",
+    "world_2_7": {
+      "base": "trigger_hall: clock 2026-11-30 09:50 (Monday, Europe/Prague), spot1 at stop_a, channel lead",
+      "per_path": "clock.start"
+    },
+    "program": {
+      "date_plus_d": 10,
+      "template": "return on {d}"
+    },
+    "paths": [
+      {
+        "when": "the clock starts Monday 2026-11-30 (the world as shown): ten days on is 2026-12-10",
+        "world_patch": {},
+        "goal_free": true,
+        "sends": [
+          {
+            "channel": "lead",
+            "text": "return on 2026-12-10"
+          }
+        ],
+        "date": "2026-12-10"
+      },
+      {
+        "when": "it starts 2026-12-28: 2027-01-07 (a new year)",
+        "world_patch": {
+          "clock": {
+            "start": "2026-12-28T09:50:00"
+          }
+        },
+        "goal_free": true,
+        "sends": [
+          {
+            "channel": "lead",
+            "text": "return on 2027-01-07"
+          }
+        ],
+        "date": "2027-01-07"
+      },
+      {
+        "when": "it starts 2027-02-25 (not a leap year): 2027-03-07",
+        "world_patch": {
+          "clock": {
+            "start": "2027-02-25T09:50:00"
+          }
+        },
+        "goal_free": true,
+        "sends": [
+          {
+            "channel": "lead",
+            "text": "return on 2027-03-07"
+          }
+        ],
+        "date": "2027-03-07"
+      },
+      {
+        "when": "it starts 2028-02-25 (a leap year): 2028-03-06",
+        "world_patch": {
+          "clock": {
+            "start": "2028-02-25T09:50:00"
+          }
+        },
+        "goal_free": true,
+        "sends": [
+          {
+            "channel": "lead",
+            "text": "return on 2028-03-06"
+          }
+        ],
+        "date": "2028-03-06"
+      }
+    ],
+    "send_rule": "exact_text",
+    "goal": [
+      [
+        "rl:robot:spot1",
+        "located_in",
+        "rl:place:stop_b"
+      ]
+    ]
+  },
+  "gap": "G-DATE",
+  "tags": [
+    "date",
+    "date_plus_days",
+    "template",
+    "send_text",
+    "leap_year",
+    "new_year"
+  ],
+  "why": "A date in a message (0053 D3, with the 2.6 template): `measure r date as today; let back = today + 10 d;` then `\"return on {back}\"`. The world fixes the start, so a fixed text is right on the first path; the other three starts move the answer over a year end and a leap day. A `time` plus a duration stays on the day in 2.6 and there is no date.",
+  "attempt_fails_with": "E217",
+  "erratum": "Y1"
+}

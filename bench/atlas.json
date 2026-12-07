@@ -238,16 +238,28 @@
       "name": "Dates and times on another day: tomorrow, a weekday, a calendar date",
       "direction": "reasoning",
       "scope": "open",
-      "scope_note": "From G-CLOCK by 0042 K11 (owner, 2026-11-17): 1.9 reads the time of day on the day the task starts only (T4); far until a sub-activity needs it. Near since R3b (2026-11-24): RET-001 and CLN-001 (deployment, now) run on every day or past midnight, as do SEC-001 and AGR-001; probes `f_date_corridor_after_midnight` and `f_date_scan_tomorrow_at_0600` (docs/evidence/rsi-r3b-new-gaps.md). Set 14 (I9 L3) adds `x01_every_morning_at_six`; `x01_every_night_round` and `u18_every_morning` moved here from G-TRIGGER (erratum V2). Set 15 (I10 L3) adds `x04_the_date_in_three_days`: a time is a time of day on the day the task starts (0052 C3, C12)",
+      "scope_note": "From G-CLOCK by 0042 K11 (owner, 2026-11-17): 1.9 reads the time of day on the day the task starts only (T4); far until a sub-activity needs it. Near since R3b (2026-11-24): RET-001 and CLN-001 (deployment, now) run on every day or past midnight, as do SEC-001 and AGR-001; probes `f_date_corridor_after_midnight` and `f_date_scan_tomorrow_at_0600` (docs/evidence/rsi-r3b-new-gaps.md). Set 14 (I9 L3) adds `x01_every_morning_at_six`; `x01_every_night_round` and `u18_every_morning` moved here from G-TRIGGER (erratum V2). Set 15 (I10 L3) adds `x04_the_date_in_three_days`: a time is a time of day on the day the task starts (0052 C3, C12). Set 16 (I11 L3) adds 15 tasks (9 programs, 5 infeasible, 1 `clarify`): a day word, a weekday, `+Nd`, a date in a message, a time across midnight, daylight saving, daily triggers with a bound in days (0053). Erratum Y2: the three standing \"every morning / every night\" tasks with no end (`u18_every_morning`, `x01_every_night_round`, `x01_every_morning_at_six`) leave for G-UNBOUNDED, as 0053 D7 says: with an end the same request is a program. Calendars and zones leave for the new far gap G-CALENDAR (D11)",
       "tasks": [
         "x02_tomorrow_at_0100",
         "x05_on_monday",
         "f_date_corridor_after_midnight",
         "f_date_scan_tomorrow_at_0600",
-        "x01_every_night_round",
-        "u18_every_morning",
-        "x01_every_morning_at_six",
-        "x04_the_date_in_three_days"
+        "x04_the_date_in_three_days",
+        "a01_on_monday_at_nine_after_nine",
+        "i01_this_monday_at_nine_not_next",
+        "i02_tomorrow_in_a_world_with_no_clock",
+        "i03_the_hour_that_does_not_exist",
+        "i04_daily_from_tomorrow_until_tonight",
+        "i05_six_hours_for_tomorrow_morning",
+        "p01_tomorrow_at_six",
+        "p02_on_friday_at_half_past_eight",
+        "p03_the_date_ten_days_on",
+        "p05_from_tomorrow_for_a_week",
+        "p06_every_day_until_friday_noon",
+        "p07_tomorrow_check_the_charge",
+        "p08_in_four_days_at_eight",
+        "p09_tomorrow_at_half_past_two",
+        "p10_night_run_to_half_past_midnight"
       ]
     },
     {
@@ -293,6 +305,19 @@
       ]
     },
     {
+      "id": "G-CALENDAR",
+      "name": "Calendars: working days, public holidays, the first Monday of a month, months and years as units, a time zone per task",
+      "direction": "reasoning",
+      "scope": "open",
+      "scope_note": "Far (decision 0053 D11 and D12, I11 L3, 2026-12-07, approved by the owner): 2.7 names a day (tomorrow, +Nd, a weekday) and adds dates and the unit `d`, but it knows nothing about which days count: no working days, no holidays, no month rules, no months or years as units, and one zone per world (a zone per task is out too). Split from G-DATE so that G-DATE can close at L6 of I11; no sub-activity claims it yet. D12: `weekdays` or `working days` can be added to a trigger later without changing D1-D7. A decline is the right answer. The zone task `x04_nine_oclock_in_new_york` sits here for want of a gap of its own (plan, open point 11)",
+      "tasks": [
+        "x01_every_working_day_for_six_weeks",
+        "x02_first_monday_of_every_month",
+        "x04_nine_oclock_in_new_york",
+        "x05_every_public_holiday_next_year"
+      ]
+    },
+    {
       "id": "G-OBSERVE",
       "name": "Tasks that only observe (inspect, scan, wait) and ask for no end state, so a goal must not be invented",
       "direction": "perception",
@@ -305,7 +330,7 @@
       "name": "Repetition with no bound (forever, until it works with no limit) and nested repetition",
       "direction": "reasoning",
       "scope": "out",
-      "scope_note": "Out by decision 0041 M2 (every repeat has a hard bound) and M7 (no nesting), owner 2026-11-17/18: a decline is the right answer. Split from G-LOOP at L6 of I4. Set 14 (I9 L3) adds `x03_every_hour_while_the_hall_is_open`; `x_every_hour`, `x04_every_minute` and `f13_retry_every_minute` moved here from G-TRIGGER (erratum V2): a trigger is never a bound (0049 T5)",
+      "scope_note": "Out by decision 0041 M2 (every repeat has a hard bound) and M7 (no nesting), owner 2026-11-17/18: a decline is the right answer. Split from G-LOOP at L6 of I4. Set 14 (I9 L3) adds `x03_every_hour_while_the_hall_is_open`; `x_every_hour`, `x04_every_minute` and `f13_retry_every_minute` moved here from G-TRIGGER (erratum V2): a trigger is never a bound (0049 T5). Set 16 (I11 L3) adds `x03_every_morning_at_half_past_five`, and erratum Y2 moves `u18_every_morning`, `x01_every_night_round` and `x01_every_morning_at_six` here from G-DATE: \"every morning\" with no end is forever (0053 D7, 0041 M2); with an end it is a 2.7 program",
       "tasks": [
         "x_retry_grasp",
         "x_wait_forever",
@@ -318,7 +343,11 @@
         "x_every_hour",
         "x04_every_minute",
         "f13_retry_every_minute",
-        "x03_every_hour_while_the_hall_is_open"
+        "x03_every_hour_while_the_hall_is_open",
+        "u18_every_morning",
+        "x01_every_night_round",
+        "x01_every_morning_at_six",
+        "x03_every_morning_at_half_past_five"
       ]
     },
     {
@@ -4211,6 +4240,63 @@
     {
       "date": "2026-12-07",
       "note": "L6 of I10: G-CALC closed by RoboLang 2.6 calculation and text",
+      "activities": {
+        "ACT-LOG-001": "deployment now",
+        "ACT-LOG-002": "deployment now",
+        "ACT-MFG-001": "pilot 1-3y",
+        "ACT-MFG-002": "pilot 1-3y",
+        "ACT-RET-001": "deployment now",
+        "ACT-HOS-001": "deployment now",
+        "ACT-HLTH-001": "deployment now",
+        "ACT-ELD-001": "pilot 3-7y",
+        "ACT-HOME-001": "research 3-7y",
+        "ACT-HOME-002": "demo 3-7y",
+        "ACT-INSP-001": "demo now",
+        "ACT-INSP-002": "demo 1-3y",
+        "ACT-SEC-001": "demo 1-3y",
+        "ACT-SAFE-001": "demo 3-7y",
+        "ACT-CON-001": "deployment now",
+        "ACT-AGR-001": "pilot 3-7y",
+        "ACT-EV-001": "pilot 1-3y",
+        "ACT-CLN-001": "deployment now",
+        "ACT-MRC-001": "demo 3-7y",
+        "ACT-MRC-002": "demo 1-3y",
+        "ACT-HRC-001": "research 3-7y",
+        "ACT-HRC-002": "research 3-7y",
+        "ACT-ASM-001": "research 7y+",
+        "ACT-PRED-001": "research 3-7y",
+        "ACT-PRED-002": "research 3-7y",
+        "ACT-AUTO-001": "deployment now",
+        "ACT-AUTO-002": "demo 1-3y",
+        "ACT-AUTO-003": "research 3-7y",
+        "ACT-MFG-003": "demo 1-3y",
+        "ACT-AGR-002": "deployment now",
+        "ACT-SOL-001": "deployment now",
+        "ACT-PRED-003": "concept 3-7y",
+        "ACT-PRED-004": "concept 7y+",
+        "ACT-LRN-001": "concept 3-7y",
+        "ACT-LRN-002": "concept 3-7y",
+        "ACT-AUTO-004": "concept 3-7y",
+        "ACT-SAFE-002": "concept 3-7y",
+        "ACT-CARE-001": "concept 7y+",
+        "ACT-MFG-004": "demo 1-3y",
+        "ACT-HRC-003": "concept 3-7y"
+      },
+      "directions": {
+        "perception": 2.78,
+        "reasoning": 0.68,
+        "prediction": 0.25,
+        "action": 4.52,
+        "learning": 0.75,
+        "cooperation": 1.07,
+        "safety": 0.49,
+        "communication": 0.95,
+        "autonomy": 0.67
+      }
+    },
+    {
+      "date": "2026-12-07",
+      "note": "I11 L3: set 16 dates pre-registered (25 tasks)",
       "activities": {
         "ACT-LOG-001": "deployment now",
         "ACT-LOG-002": "deployment now",

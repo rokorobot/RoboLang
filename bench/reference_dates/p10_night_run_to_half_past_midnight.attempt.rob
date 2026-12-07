@@ -1,0 +1,12 @@
+// bench/reference_dates/p10_night_run_to_half_past_midnight.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.6;
+
+task night_run(robot r, location first, location second, location home) {
+    goal { robot_at r home; }
+    plan {
+        move r to first;
+        wait until clock_time >= tomorrow 00:30 timeout 180 min else { fail "00:30 did not come"; }// @date => wait for 180 min;
+        move r to second;
+        move r to home;
+    }
+}

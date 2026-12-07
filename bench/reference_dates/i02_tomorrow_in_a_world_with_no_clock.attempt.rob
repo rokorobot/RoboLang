@@ -1,0 +1,10 @@
+// bench/reference_dates/i02_tomorrow_in_a_world_with_no_clock.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.6;
+
+task go(robot r, location from_here, location dst) {
+    goal { robot_at r dst; }
+    plan {
+        wait until clock_time >= tomorrow 06:00 timeout 1530 min else { fail "06:00 did not come"; }// @date => wait for 600 min;
+        move r to dst;
+    }
+}

@@ -1,0 +1,10 @@
+// bench/reference_dates/p08_in_four_days_at_eight.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.6;
+
+task go(robot r, location from_here, location dst) {
+    goal { robot_at r dst; }
+    plan {
+        wait until clock_time >= +4d 08:00 timeout 5650 min else { fail "08:00 did not come"; }// @date => wait for 5650 min;
+        move r to dst;
+    }
+}

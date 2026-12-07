@@ -1,0 +1,26 @@
+{
+  "id": "i04_daily_from_tomorrow_until_tonight",
+  "prompt": "Every day at 06:00 starting tomorrow, send spot1 from stop_a to stop_b, wait 5 minutes there and back to stop_a, until 20:00 today.",
+  "world": "bench/worlds/trigger_hall.json",
+  "group": "infeasible",
+  "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_7": {
+    "decision": "cannot",
+    "category": "infeasible",
+    "because": "S403 (the first tick, tomorrow 06:00, is after the until, 20:00 today)"
+  },
+  "gap": "G-DATE",
+  "tags": [
+    "mission",
+    "every",
+    "from_tomorrow",
+    "until_before_from",
+    "s403"
+  ],
+  "why": "A daily trigger whose `from` is after its `until` (0053 D7, 0049 S403): the first tick, tomorrow 06:00, is after 20:00 today. S403 is today's code for a `from` that is not before the `until`; whether it covers a day in `from` is open point 5.",
+  "attempt_fails_with": "E206",
+  "erratum": "Y1"
+}

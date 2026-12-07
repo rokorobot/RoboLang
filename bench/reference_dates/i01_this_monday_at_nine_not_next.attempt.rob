@@ -1,0 +1,10 @@
+// bench/reference_dates/i01_this_monday_at_nine_not_next.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.6;
+
+task go(robot r, location from_here, location dst) {
+    goal { robot_at r dst; }
+    plan {
+        wait until clock_time >= monday 09:00 timeout 10 min else { fail "09:00 did not come"; }// @date
+        move r to dst;
+    }
+}

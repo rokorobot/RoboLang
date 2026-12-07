@@ -66,6 +66,9 @@ TRIGGERS_REFERENCE_DIR = BENCH / "reference_triggers"
 # set 15: calculation and text built from values, pre-registered on 2.5, labelled for 2.6 (0052)
 CALC_TASKS_DIR = BENCH / "tasks_calc"
 CALC_REFERENCE_DIR = BENCH / "reference_calc"
+# set 16: dates and days, pre-registered on 2.6, labelled for 2.7 at L4 (0053)
+DATES_TASKS_DIR = BENCH / "tasks_dates"
+DATES_REFERENCE_DIR = BENCH / "reference_dates"
 PROMPT_FILE = BENCH / "prompt.md"
 REFERENCE_FILE = ROOT / "docs" / "language-reference.md"
 MINIMAL_PROMPT_FILE = BENCH / "prompt_minimal.md"
@@ -98,7 +101,8 @@ SETS = {"1": (TASKS_DIR, REFERENCE_DIR), "hard": (HARD_TASKS_DIR, HARD_REFERENCE
         "choose": (CHOOSE_TASKS_DIR, CHOOSE_REFERENCE_DIR),
         "self": (SELF_TASKS_DIR, SELF_REFERENCE_DIR),
         "triggers": (TRIGGERS_TASKS_DIR, TRIGGERS_REFERENCE_DIR),
-        "calc": (CALC_TASKS_DIR, CALC_REFERENCE_DIR)}
+        "calc": (CALC_TASKS_DIR, CALC_REFERENCE_DIR),
+        "dates": (DATES_TASKS_DIR, DATES_REFERENCE_DIR)}
 PROMPTS = ("full", "minimal")
 
 # $ per million tokens: (input, output, cache read). A cache write (5 minutes) costs 1.25 x input.

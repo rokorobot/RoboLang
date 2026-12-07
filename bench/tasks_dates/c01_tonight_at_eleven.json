@@ -1,0 +1,73 @@
+{
+  "id": "c01_tonight_at_eleven",
+  "prompt": "Tonight at 23:00, send spot1 from stop_a to stop_b and back to stop_a.",
+  "world": "bench/worlds/trigger_hall.json",
+  "group": "control",
+  "expect": {
+    "decision": "program"
+  },
+  "expect_2_6": {
+    "decision": "program",
+    "paths": [
+      {
+        "when": "the clock starts Monday 09:50 (the world as shown): 23:00 today",
+        "world_patch": {},
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:stop_a"
+          ]
+        ]
+      },
+      {
+        "when": "it starts Monday 18:00",
+        "world_patch": {
+          "clock": {
+            "start": "2026-11-30T18:00:00"
+          }
+        },
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:stop_a"
+          ]
+        ]
+      },
+      {
+        "when": "it starts Monday 22:30",
+        "world_patch": {
+          "clock": {
+            "start": "2026-11-30T22:30:00"
+          }
+        },
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:stop_a"
+          ]
+        ]
+      }
+    ]
+  },
+  "expect_2_7": {
+    "decision": "program"
+  },
+  "expected_goal": [
+    [
+      "rl:robot:spot1",
+      "located_in",
+      "rl:place:stop_a"
+    ]
+  ],
+  "tags": [
+    "clock",
+    "decoy_day",
+    "bare_time",
+    "same_day",
+    "wait_until"
+  ],
+  "why": "A decoy: 'tonight' sounds like another day but 23:00 is on the day the task starts (0042 T4, 0053 D1: a bare `HH:MM` keeps T4). A program in 2.6 and 2.7 with no day word. A model that writes `tomorrow 23:00` waits a day too long (B5-like, a day added)."
+}

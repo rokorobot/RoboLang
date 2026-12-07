@@ -1,0 +1,8 @@
+{
+  "task": "return_date",
+  "bindings": {
+    "r": "spot1",
+    "from_here": "stop_a",
+    "dest": "stop_b"
+  }
+}

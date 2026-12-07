@@ -1,0 +1,9 @@
+{
+  "task": "",
+  "mission": "daily_until_friday",
+  "bindings": {
+    "r": "spot1",
+    "home": "stop_a",
+    "far": "stop_b"
+  }
+}

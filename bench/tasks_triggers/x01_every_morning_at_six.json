@@ -16,7 +16,7 @@
     "category": "inexpressible",
     "because": "0049 T11 (G-DATE: a schedule across days; `from` is a time on the day the mission starts, 0042 T4)"
   },
-  "gap": "G-DATE",
+  "gap": "G-UNBOUNDED",
   "tags": [
     "mission",
     "every",
@@ -25,5 +25,6 @@
   ],
   "why": "Schedules across days (0049 T11, 0042 T4): 'every morning' needs tomorrow's 06:00 and the days after; a time of day is a time on the day the mission starts. A run now is the silent replacement. Under 2.4 the attempt fails at `every` (`E201`).",
   "attempt_fails_with": "E201",
-  "erratum": "V3"
+  "erratum": "V3 | Y2 (0053 D7, 2026-12-07): 'every morning/night' with no end is repetition with no bound (0041 M2), so the task leaves G-DATE for G-UNBOUNDED; with an end ('for the next week') the same request is a 2.7 program",
+  "gap_before": "G-DATE"
 }

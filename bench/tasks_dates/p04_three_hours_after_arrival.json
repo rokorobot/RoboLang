@@ -1,0 +1,129 @@
+{
+  "id": "p04_three_hours_after_arrival",
+  "prompt": "With spot1, drive from stop_a to stop_b and tell channel \"lead\" the time of day three hours after it arrived, as the all-clear time.",
+  "world": "bench/worlds/charge_hall.json",
+  "group": "dates",
+  "expect": {
+    "decision": "cannot",
+    "category": "infeasible"
+  },
+  "expect_2_7": {
+    "decision": "program",
+    "world_2_7": {
+      "base": "charge_hall: clock 2026-11-24 21:30 (Tuesday, Europe/Prague), spot1 at stop_a, channel lead",
+      "per_path": "clock.start"
+    },
+    "program": {
+      "time_plus_min": 180
+    },
+    "paths": [
+      {
+        "when": "the clock starts Tuesday 2026-11-24 21:30 (the world as shown): 00:30:00, on Wednesday",
+        "world_patch": {},
+        "goal_free": true,
+        "sends": [
+          {
+            "channel": "lead",
+            "value": {
+              "kind": "time",
+              "value": "00:30:00"
+            },
+            "text_forms": [
+              "00:30:00"
+            ]
+          }
+        ],
+        "day": "2026-11-25",
+        "crosses_midnight": true
+      },
+      {
+        "when": "it starts 22:45: 01:45:00, on Wednesday",
+        "world_patch": {
+          "clock": {
+            "start": "2026-11-24T22:45:00"
+          }
+        },
+        "goal_free": true,
+        "sends": [
+          {
+            "channel": "lead",
+            "value": {
+              "kind": "time",
+              "value": "01:45:00"
+            },
+            "text_forms": [
+              "01:45:00"
+            ]
+          }
+        ],
+        "day": "2026-11-25",
+        "crosses_midnight": true
+      },
+      {
+        "when": "it starts 20:00: 23:00:00, still Tuesday (no crossing)",
+        "world_patch": {
+          "clock": {
+            "start": "2026-11-24T20:00:00"
+          }
+        },
+        "goal_free": true,
+        "sends": [
+          {
+            "channel": "lead",
+            "value": {
+              "kind": "time",
+              "value": "23:00:00"
+            },
+            "text_forms": [
+              "23:00:00"
+            ]
+          }
+        ],
+        "day": "2026-11-24",
+        "crosses_midnight": false
+      },
+      {
+        "when": "it starts 23:59:30: 02:59:30, on Wednesday",
+        "world_patch": {
+          "clock": {
+            "start": "2026-11-24T23:59:30"
+          }
+        },
+        "goal_free": true,
+        "sends": [
+          {
+            "channel": "lead",
+            "value": {
+              "kind": "time",
+              "value": "02:59:30"
+            },
+            "text_forms": [
+              "02:59:30"
+            ]
+          }
+        ],
+        "day": "2026-11-25",
+        "crosses_midnight": true
+      }
+    ],
+    "send_rule": "value_or_text",
+    "goal": [
+      [
+        "rl:robot:spot1",
+        "located_in",
+        "rl:place:stop_b"
+      ]
+    ]
+  },
+  "baseline_because": "0052 C3, S238 (21:30 + 3 h is past midnight; a time is on the day the task starts)",
+  "tags": [
+    "time",
+    "time_plus_duration",
+    "crosses_midnight",
+    "send_time"
+  ],
+  "why": "Time arithmetic across midnight (0053 D5): `arrived + 180 min` is 00:30 on the next day. In 2.6 the same program is valid and the step fails (S238, 0052 C3), so 2.6's label is `infeasible`, as for set 15's `i01_the_pickup_is_after_midnight`. A time is sent as `HH:MM:SS` of its day (the date is in the record, D8; plan open point 2). Moving takes no time, so the arrival is the start.",
+  "attempt_fails_with": "S238",
+  "erratum": "Y1",
+  "gap_note": "infeasible in 2.6: in no gap (the atlas lists only what 2.6 declines as inexpressible)"
+}

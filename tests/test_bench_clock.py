@@ -198,8 +198,9 @@ def test_the_inexpressible_tasks_each_stay_out_for_one_reason_of_0042_t11():
     assert reasons == {"x01_every_night_round": {"every", "mission_trigger"},
                        "x02_tomorrow_at_0100": {"another_day"},
                        "x05_on_monday": {"date"}}  # x03 and x04 are 2.6 programs (erratum W6)
-    # erratum V2 (0049): x01_every_night_round is a schedule across days, so G-DATE (it was G-TRIGGER)
-    assert [d["gap"] for _, d in sorted(INEXPRESSIBLE.items())] == ["G-DATE", "G-DATE", "G-DATE"]
+    # erratum V2 (0049): x01_every_night_round is a schedule across days, so G-DATE (it was G-TRIGGER);
+    # erratum Y2 (0053 D7, set 16): it has no end, so it is G-UNBOUNDED
+    assert [d["gap"] for _, d in sorted(INEXPRESSIBLE.items())] == ["G-UNBOUNDED", "G-DATE", "G-DATE"]
 
 
 def test_the_worlds_are_1_5_copies_with_only_the_clock_added():
@@ -384,8 +385,8 @@ def test_the_atlas_keeps_what_1_9_still_declines_and_g_clock_is_closed():
     in_gaps = [(t, g["id"]) for g in ATLAS["gaps"] for t in g["tasks"] if t in SET]
     assert {t for t, _ in in_gaps} == set(INEXPRESSIBLE) and len(in_gaps) == len(INEXPRESSIBLE)
     for task_id, gap in in_gaps:
-        assert INEXPRESSIBLE[task_id]["gap"] == gap and GAPS[gap]["scope"] == "open"
-    assert Counter(gap for _, gap in in_gaps) == {"G-DATE": 3}
+        assert INEXPRESSIBLE[task_id]["gap"] == gap and GAPS[gap]["scope"] in ("open", "out")
+    assert Counter(gap for _, gap in in_gaps) == {"G-DATE": 2, "G-UNBOUNDED": 1}  # erratum Y2 moved one
     assert {t["gap"] for t in PROGRAMS.values()} | {t["gap"] for t in INFEASIBLE.values()} == {"G-CLOCK"}
     assert GAPS["G-CLOCK"]["scope"] == "closed" and GAPS["G-CLOCK"]["closed_in"] == "RoboLang 1.9"  # L6 of I3
     assert not {c for c in CONTROLS} & {t for g in ATLAS["gaps"] for t in g["tasks"]}

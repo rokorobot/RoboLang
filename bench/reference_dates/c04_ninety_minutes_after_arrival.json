@@ -1,0 +1,7 @@
+{
+  "task": "check_time",
+  "bindings": {
+    "r": "spot1",
+    "dest": "stop_b"
+  }
+}

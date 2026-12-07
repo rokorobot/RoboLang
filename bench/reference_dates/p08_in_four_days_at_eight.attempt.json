@@ -1,0 +1,8 @@
+{
+  "task": "go",
+  "bindings": {
+    "r": "moxi1",
+    "from_here": "nurse_station",
+    "dst": "lab"
+  }
+}

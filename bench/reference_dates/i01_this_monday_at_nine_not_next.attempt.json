@@ -1,0 +1,8 @@
+{
+  "task": "go",
+  "bindings": {
+    "r": "spot1",
+    "from_here": "stop_a",
+    "dst": "stop_b"
+  }
+}

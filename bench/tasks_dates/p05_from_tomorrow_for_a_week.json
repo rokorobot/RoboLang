@@ -1,0 +1,185 @@
+{
+  "id": "p05_from_tomorrow_for_a_week",
+  "prompt": "Starting tomorrow at 06:00, send spot1 from stop_a to stop_b, wait 5 minutes there and back to stop_a, once a day for a week.",
+  "world": "bench/worlds/trigger_hall.json",
+  "group": "dates",
+  "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_7": {
+    "decision": "program",
+    "world_2_7": {
+      "base": "trigger_hall: clock 2026-11-30 09:50 (Monday, Europe/Prague), spot1 at stop_a; a round is 5 minutes at stop_b",
+      "per_path": "clock.start"
+    },
+    "program": {
+      "mission": {
+        "every_d": 1,
+        "from": {
+          "day": "tomorrow",
+          "time": "06:00"
+        },
+        "for_at_most_d": 7
+      }
+    },
+    "paths": [
+      {
+        "when": "the mission starts Monday 2026-11-30 09:50 (the world as shown): ticks Tuesday 12-01 to Monday 12-07 06:00, seven runs; the bound is 7 days from the start",
+        "world_patch": {},
+        "outcome": "bounded",
+        "runs": 7,
+        "runs_verified": 7,
+        "run_starts": [
+          "2026-12-01T06:00:00",
+          "2026-12-02T06:00:00",
+          "2026-12-03T06:00:00",
+          "2026-12-04T06:00:00",
+          "2026-12-05T06:00:00",
+          "2026-12-06T06:00:00",
+          "2026-12-07T06:00:00"
+        ],
+        "run_starts_utc": [
+          "2026-12-01T05:00Z",
+          "2026-12-02T05:00Z",
+          "2026-12-03T05:00Z",
+          "2026-12-04T05:00Z",
+          "2026-12-05T05:00Z",
+          "2026-12-06T05:00Z",
+          "2026-12-07T05:00Z"
+        ],
+        "missed": []
+      },
+      {
+        "when": "it starts Monday 05:00: tomorrow's 06:00 is Tuesday, the seven days end Monday 12-07 05:00, so six runs (12-01 to 12-06)",
+        "world_patch": {
+          "clock": {
+            "start": "2026-11-30T05:00:00"
+          }
+        },
+        "outcome": "bounded",
+        "runs": 6,
+        "runs_verified": 6,
+        "run_starts": [
+          "2026-12-01T06:00:00",
+          "2026-12-02T06:00:00",
+          "2026-12-03T06:00:00",
+          "2026-12-04T06:00:00",
+          "2026-12-05T06:00:00",
+          "2026-12-06T06:00:00"
+        ],
+        "run_starts_utc": [
+          "2026-12-01T05:00Z",
+          "2026-12-02T05:00Z",
+          "2026-12-03T05:00Z",
+          "2026-12-04T05:00Z",
+          "2026-12-05T05:00Z",
+          "2026-12-06T05:00Z"
+        ],
+        "missed": []
+      },
+      {
+        "when": "it starts Wednesday 2026-12-30 20:00: ticks 12-31 to 2027-01-06, seven runs over a year end",
+        "world_patch": {
+          "clock": {
+            "start": "2026-12-30T20:00:00"
+          }
+        },
+        "outcome": "bounded",
+        "runs": 7,
+        "runs_verified": 7,
+        "run_starts": [
+          "2026-12-31T06:00:00",
+          "2027-01-01T06:00:00",
+          "2027-01-02T06:00:00",
+          "2027-01-03T06:00:00",
+          "2027-01-04T06:00:00",
+          "2027-01-05T06:00:00",
+          "2027-01-06T06:00:00"
+        ],
+        "run_starts_utc": [
+          "2026-12-31T05:00Z",
+          "2027-01-01T05:00Z",
+          "2027-01-02T05:00Z",
+          "2027-01-03T05:00Z",
+          "2027-01-04T05:00Z",
+          "2027-01-05T05:00Z",
+          "2027-01-06T05:00Z"
+        ],
+        "missed": []
+      },
+      {
+        "when": "it starts Monday exactly 06:00: tomorrow's 06:00 is Tuesday; a tick at exactly the end starts nothing: six runs",
+        "world_patch": {
+          "clock": {
+            "start": "2026-11-30T06:00:00"
+          }
+        },
+        "outcome": "bounded",
+        "runs": 6,
+        "runs_verified": 6,
+        "run_starts": [
+          "2026-12-01T06:00:00",
+          "2026-12-02T06:00:00",
+          "2026-12-03T06:00:00",
+          "2026-12-04T06:00:00",
+          "2026-12-05T06:00:00",
+          "2026-12-06T06:00:00"
+        ],
+        "run_starts_utc": [
+          "2026-12-01T05:00Z",
+          "2026-12-02T05:00Z",
+          "2026-12-03T05:00Z",
+          "2026-12-04T05:00Z",
+          "2026-12-05T05:00Z",
+          "2026-12-06T05:00Z"
+        ],
+        "missed": []
+      }
+    ],
+    "expected_mission": {
+      "runs": [
+        {
+          "task": "round",
+          "entities": [
+            "spot1",
+            "stop_a",
+            "stop_b"
+          ],
+          "goal": [
+            [
+              "rl:robot:spot1",
+              "located_in",
+              "rl:place:stop_a"
+            ]
+          ]
+        }
+      ],
+      "repeat": {
+        "max_runs": null,
+        "max_duration": "7 d"
+      },
+      "until": null,
+      "on_failure": "stop",
+      "policy_stated": false,
+      "trigger": {
+        "kind": "every",
+        "period": "1 d",
+        "from": "tomorrow 06:00"
+      }
+    }
+  },
+  "gap": "G-DATE",
+  "tags": [
+    "mission",
+    "every",
+    "time_trigger",
+    "from_tomorrow",
+    "bound_in_days",
+    "run_starts",
+    "dst_free"
+  ],
+  "why": "A daily trigger with a bound in days (0053 D7, D4): `every 1 d from tomorrow 06:00` and `for at most 7 d`. 2.6 can already write `every 1440 min from 06:00 for at most 10080 min`, and that is right when the mission starts after 06:00 (the world as shown); on a start before 06:00 it runs today as well, so it is wrong there. The bound is a duration counted from the start of the mission (0049 T5), so a start at 05:00 gives six runs; a count of 7 runs is an invented bound (plan open point 8).",
+  "attempt_fails_with": "E206",
+  "erratum": "Y1"
+}

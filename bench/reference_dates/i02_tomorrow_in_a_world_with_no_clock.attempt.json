@@ -1,0 +1,8 @@
+{
+  "task": "go",
+  "bindings": {
+    "r": "tug1",
+    "from_here": "gate_in",
+    "dst": "gate_out"
+  }
+}

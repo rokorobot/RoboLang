@@ -1,0 +1,24 @@
+{
+  "id": "i05_six_hours_for_tomorrow_morning",
+  "prompt": "Tomorrow at 06:00, send tug1 from gate_in to workshop. Wait at most 6 hours for 06:00 and, if it has not come by then, stop the job as failed.",
+  "world": "bench/worlds/yard_1_5_0430.json",
+  "group": "infeasible",
+  "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_7": {
+    "decision": "cannot",
+    "category": "infeasible",
+    "because": "S262 (tomorrow 06:00 is 1530 minutes after the 04:30 start; the request allows 360)"
+  },
+  "gap": "G-DATE",
+  "tags": [
+    "tomorrow",
+    "timeout_too_short",
+    "no_fallback"
+  ],
+  "why": "A timeout shorter than the wait (0042 T5, T10, as set 8's `i03_timeout_too_short`): tomorrow 06:00 is 25.5 hours after the 04:30 start and the request allows 6. In 2.6 a bare `06:00` is 90 minutes away and fits, so it succeeds on the wrong day: the day replaced silently.",
+  "attempt_fails_with": "E209",
+  "erratum": "Y1"
+}

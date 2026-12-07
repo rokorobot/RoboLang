@@ -1,0 +1,14 @@
+// bench/reference_dates/i04_daily_from_tomorrow_until_tonight.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.6;
+
+task round(robot r, location home, location far) {
+    goal { robot_at r home; }
+    plan { move r to far; wait for 5 min; move r to home; }
+}
+
+mission daily_until_tonight(robot r, location home, location far) {
+    repeat every 1 d from tomorrow 06:00 {                                    // @date => repeat every 1440 min from 06:00 {
+        run round(r, home, far);
+    } until clock_time >= 20:00;
+    on failure { stop; }
+}

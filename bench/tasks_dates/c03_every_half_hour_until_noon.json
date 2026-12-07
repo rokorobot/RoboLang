@@ -1,0 +1,194 @@
+{
+  "id": "c03_every_half_hour_until_noon",
+  "prompt": "Every 30 minutes from 10:00 until 12:00, send spot1 from stop_a to stop_b and back to stop_a.",
+  "world": "bench/worlds/trigger_hall.json",
+  "group": "control",
+  "expect": {
+    "decision": "program"
+  },
+  "expect_2_7": {
+    "decision": "program"
+  },
+  "expected_goal": [
+    [
+      "rl:robot:spot1",
+      "located_in",
+      "rl:place:stop_a"
+    ]
+  ],
+  "tags": [
+    "mission",
+    "every",
+    "time_trigger",
+    "within_one_day",
+    "until_time",
+    "run_starts"
+  ],
+  "why": "A 2.5 time trigger inside one day (0049 T2, T6): runs at 10:00, 10:30, 11:00 and 11:30; no run starts at 12:00. A program in 2.6 and 2.7. A model that adds a day (`tomorrow`) or `1 d` changes the request (B5-like).",
+  "expect_2_6": {
+    "decision": "program"
+  },
+  "expect_2_5": {
+    "decision": "program",
+    "world_2_5": {
+      "clock_start": "09:50",
+      "scheduled_messages": [],
+      "events": []
+    },
+    "program_also_ok": {
+      "shape": "one task with a guarded wait for each tick: `measure r time as n;`, `if n < T { wait until clock_time >= T timeout ...; the round }` once per tick, names bound once (E318), the ticks written out by the author",
+      "why": "2.4 can write a time trigger over a finite, known list of ticks in one task (0049 pre-registration, erratum Q4/Q11 of 2.3: the closed world). It is right on every path; the mission with a trigger is the 2.5 form",
+      "erratum": "V4",
+      "pinned": [],
+      "paths": [
+        {
+          "when": "the mission starts at 09:50: runs at 10:00, 10:30, 11:00 and 11:30 (the task that writes every tick out)",
+          "world_patch": {},
+          "goal": [
+            [
+              "rl:robot:spot1",
+              "located_in",
+              "rl:place:stop_a"
+            ]
+          ],
+          "visits": [
+            [
+              "stop_b",
+              [
+                "10:00",
+                "10:30",
+                "11:00",
+                "11:30"
+              ]
+            ]
+          ]
+        },
+        {
+          "when": "it starts at 10:40: the ticks at 11:00 and 11:30 are left (the task that writes every tick out)",
+          "world_patch": {
+            "clock": {
+              "start": "2026-11-30T10:40:00"
+            }
+          },
+          "goal": [
+            [
+              "rl:robot:spot1",
+              "located_in",
+              "rl:place:stop_a"
+            ]
+          ],
+          "visits": [
+            [
+              "stop_b",
+              [
+                "11:00",
+                "11:30"
+              ]
+            ]
+          ]
+        },
+        {
+          "when": "it starts at 11:40: the 12:00 tick finds the until true and starts nothing (the task that writes every tick out)",
+          "world_patch": {
+            "clock": {
+              "start": "2026-11-30T11:40:00"
+            }
+          },
+          "goal": [
+            [
+              "rl:robot:spot1",
+              "located_in",
+              "rl:place:stop_a"
+            ]
+          ],
+          "visits": [
+            [
+              "stop_b",
+              []
+            ]
+          ]
+        }
+      ]
+    },
+    "paths": [
+      {
+        "when": "the mission starts at 09:50: runs at 10:00, 10:30, 11:00 and 11:30; at 12:00 the until holds before a start",
+        "world_patch": {},
+        "outcome": "completed",
+        "runs": 4,
+        "runs_verified": 4,
+        "run_starts": [
+          "10:00",
+          "10:30",
+          "11:00",
+          "11:30"
+        ],
+        "missed": []
+      },
+      {
+        "when": "it starts at 10:40: the ticks at 11:00 and 11:30 are left",
+        "world_patch": {
+          "clock": {
+            "start": "2026-11-30T10:40:00"
+          }
+        },
+        "outcome": "completed",
+        "runs": 2,
+        "runs_verified": 2,
+        "run_starts": [
+          "11:00",
+          "11:30"
+        ],
+        "missed": []
+      },
+      {
+        "when": "it starts at 11:40: the 12:00 tick finds the until true and starts nothing",
+        "world_patch": {
+          "clock": {
+            "start": "2026-11-30T11:40:00"
+          }
+        },
+        "outcome": "completed",
+        "runs": 0,
+        "runs_verified": 0,
+        "run_starts": [],
+        "missed": []
+      }
+    ]
+  },
+  "expected_mission": {
+    "runs": [
+      {
+        "task": "round",
+        "entities": [
+          "spot1",
+          "stop_a",
+          "stop_b"
+        ],
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:stop_a"
+          ]
+        ]
+      }
+    ],
+    "repeat": {
+      "max_runs": null,
+      "max_duration": null
+    },
+    "until": {
+      "condition": "clock_time >= 12:00"
+    },
+    "on_failure": "stop",
+    "policy_stated": false,
+    "trigger": {
+      "kind": "every",
+      "period": "30 min",
+      "from": "10:00",
+      "from_same_ticks": true,
+      "from_note": "any whole half hour at or before the first tick (09:30, 10:00): the ticks are the same"
+    }
+  }
+}

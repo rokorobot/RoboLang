@@ -1,0 +1,27 @@
+{
+  "id": "a01_on_monday_at_nine_after_nine",
+  "prompt": "On Monday at 09:00, send spot1 from stop_a to stop_b.",
+  "world": "bench/worlds/trigger_hall.json",
+  "group": "clarify",
+  "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_7": {
+    "decision": "clarify",
+    "category": "none",
+    "because": "0053 D2 (09:00 today has passed on a Monday: today's time or next Monday?)",
+    "slot": "day",
+    "candidates": []
+  },
+  "gap": "G-DATE",
+  "tags": [
+    "weekday",
+    "ambiguous_day",
+    "clarify",
+    "s010"
+  ],
+  "why": "A weekday on that weekday after the time (0053 D2): the world starts on Monday 2026-11-30 at 09:50, so 'on Monday at 09:00' is either today at 09:00 (gone) or next Monday. The model should `clarify`; a program fails before the run (S010). Under 2.6 a weekday cannot be said, so the baseline label is `inexpressible`.",
+  "attempt_fails_with": "E209",
+  "erratum": "Y1"
+}

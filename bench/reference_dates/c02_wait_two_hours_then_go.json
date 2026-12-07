@@ -1,0 +1,7 @@
+{
+  "task": "wait_then_go",
+  "bindings": {
+    "r": "spot1",
+    "far": "stop_b"
+  }
+}
