@@ -1,0 +1,246 @@
+{
+  "id": "p06_a_message_beside_the_carry",
+  "prompt": "While digit1 carries tote_1 from the inbound conveyor to the handoff point, puts it down and waits 2 minutes there, have tugger_b tell channel \"lead\" \"halfway\" after exactly 1 minute.",
+  "world": "bench/worlds/fulfilment.json",
+  "group": "together",
+  "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_8": {
+    "decision": "program",
+    "world_2_8": {
+      "base": "fulfilment: digit1 at staging, tugger_b at line_feed; tugger_b does nothing else",
+      "per_path": "the start place of digit1"
+    },
+    "program": {
+      "branches": [
+        {
+          "robot": "digit1",
+          "steps": [
+            "move digit1 to inbound_conveyor",
+            "grasp digit1 tote_1",
+            "move digit1 to handoff_point",
+            "place digit1 tote_1 at handoff_point",
+            "wait for 120 s"
+          ]
+        },
+        {
+          "robot": "tugger_b",
+          "steps": [
+            "wait for 60 s",
+            "send lead :: halfway"
+          ]
+        }
+      ]
+    },
+    "paths": [
+      {
+        "when": "the world as shown: digit1 carries from 0; tugger_b's message is sent at 60, in the middle of digit1's wait",
+        "world_patch": {},
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "digit1",
+            "step": "move digit1 to inbound_conveyor",
+            "at_s": 0
+          },
+          {
+            "robot": "digit1",
+            "step": "grasp digit1 tote_1",
+            "at_s": 0
+          },
+          {
+            "robot": "digit1",
+            "step": "move digit1 to handoff_point",
+            "at_s": 0
+          },
+          {
+            "robot": "digit1",
+            "step": "place digit1 tote_1 at handoff_point",
+            "at_s": 0
+          }
+        ],
+        "branch_end_s": {
+          "digit1": 120,
+          "tugger_b": 60
+        },
+        "sends": [
+          {
+            "at_s": 60,
+            "channel": "lead",
+            "text": "halfway",
+            "robot": "tugger_b"
+          }
+        ],
+        "end_s": 120,
+        "goal": [
+          [
+            "rl:thing:tote_1",
+            "located_in",
+            "rl:place:handoff_point"
+          ]
+        ]
+      },
+      {
+        "when": "digit1 starts at the inbound conveyor: its first move is not an act; the message is still at 60",
+        "world_patch": {
+          "robots": {
+            "digit1": {
+              "location": "inbound_conveyor"
+            }
+          }
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "digit1",
+            "step": "grasp digit1 tote_1",
+            "at_s": 0
+          },
+          {
+            "robot": "digit1",
+            "step": "move digit1 to handoff_point",
+            "at_s": 0
+          },
+          {
+            "robot": "digit1",
+            "step": "place digit1 tote_1 at handoff_point",
+            "at_s": 0
+          }
+        ],
+        "branch_end_s": {
+          "digit1": 120,
+          "tugger_b": 60
+        },
+        "sends": [
+          {
+            "at_s": 60,
+            "channel": "lead",
+            "text": "halfway",
+            "robot": "tugger_b"
+          }
+        ],
+        "end_s": 120,
+        "goal": [
+          [
+            "rl:thing:tote_1",
+            "located_in",
+            "rl:place:handoff_point"
+          ]
+        ]
+      },
+      {
+        "when": "digit1 starts at the handoff point: it moves to the conveyor and back; the message is at 60",
+        "world_patch": {
+          "robots": {
+            "digit1": {
+              "location": "handoff_point"
+            }
+          }
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "digit1",
+            "step": "move digit1 to inbound_conveyor",
+            "at_s": 0
+          },
+          {
+            "robot": "digit1",
+            "step": "grasp digit1 tote_1",
+            "at_s": 0
+          },
+          {
+            "robot": "digit1",
+            "step": "move digit1 to handoff_point",
+            "at_s": 0
+          },
+          {
+            "robot": "digit1",
+            "step": "place digit1 tote_1 at handoff_point",
+            "at_s": 0
+          }
+        ],
+        "branch_end_s": {
+          "digit1": 120,
+          "tugger_b": 60
+        },
+        "sends": [
+          {
+            "at_s": 60,
+            "channel": "lead",
+            "text": "halfway",
+            "robot": "tugger_b"
+          }
+        ],
+        "end_s": 120,
+        "goal": [
+          [
+            "rl:thing:tote_1",
+            "located_in",
+            "rl:place:handoff_point"
+          ]
+        ]
+      }
+    ],
+    "wrong_splits": [
+      {
+        "name": "the message is sent at once (no 1 minute)",
+        "program": {
+          "branches": [
+            {
+              "robot": "digit1",
+              "steps": [
+                "move digit1 to inbound_conveyor",
+                "grasp digit1 tote_1",
+                "move digit1 to handoff_point",
+                "place digit1 tote_1 at handoff_point",
+                "wait for 120 s"
+              ]
+            },
+            {
+              "robot": "tugger_b",
+              "steps": [
+                "send lead :: halfway"
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "name": "digit1 sends it in its own branch after 1 minute (the robot is in the wrong branch)",
+        "program": {
+          "branches": [
+            {
+              "robot": "digit1",
+              "steps": [
+                "move digit1 to inbound_conveyor",
+                "grasp digit1 tote_1",
+                "move digit1 to handoff_point",
+                "place digit1 tote_1 at handoff_point",
+                "wait for 60 s",
+                "send lead :: halfway",
+                "wait for 60 s"
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "gap": "G-CONC",
+  "attempt_fails_with": "E203",
+  "erratum": "T1",
+  "tags": [
+    "together",
+    "message_only_branch",
+    "communicate",
+    "wait",
+    "sequential_loses_a_send_time"
+  ],
+  "why": "A branch with no robot step (0054 P2): only a wait and a message. It runs beside digit1. One after another the message is at 180 s, or digit1's carry starts at 60 s: either way a path tells it apart."
+}

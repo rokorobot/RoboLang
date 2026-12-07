@@ -1,0 +1,25 @@
+{
+  "id": "x03_whenever_one_stops_the_other_stops",
+  "prompt": "Have digit1 carry tote_1 from the inbound conveyor to the handoff point and tugger_a drive to line_feed at the same time, and whenever one of them stops, the other must stop too.",
+  "world": "bench/worlds/fulfilment.json",
+  "group": "inexpressible",
+  "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_8": {
+    "decision": "cannot",
+    "category": "inexpressible",
+    "because": "0049 T11 and 0054 P5 (G-INTERRUPT: stopping a robot the moment another stops needs an interrupt; `together` only stops the others at a failure, at a step boundary)"
+  },
+  "gap": "G-INTERRUPT",
+  "tags": [
+    "together",
+    "interrupt",
+    "stop_the_other",
+    "g_interrupt"
+  ],
+  "why": "'Whenever one stops, the other stops too' is an interrupt (G-INTERRUPT, 0049 T11). `together` stops the others only when a branch fails, and only at their next step boundary (P5). The attempt is the block with no such rule.",
+  "attempt_fails_with": "E203",
+  "erratum": "T1"
+}

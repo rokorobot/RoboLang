@@ -1,0 +1,389 @@
+{
+  "id": "p05_three_robots_at_once",
+  "prompt": "At the same time: digit1 carries tote_1 from the inbound conveyor to the handoff point, puts it down and waits 2 minutes there; digit2 carries tote_2 from the inbound conveyor to cart_3, puts it down and waits 1 minute there; and tugger_a drives to line_feed and waits 3 minutes there. Then tell channel \"lead\" how long the whole job took.",
+  "world": "bench/worlds/fulfilment.json",
+  "group": "together",
+  "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_8": {
+    "decision": "program",
+    "world_2_8": {
+      "base": "fulfilment: digit1 and digit2 at staging, tugger_a at tugger_bay",
+      "per_path": "the start place of a robot"
+    },
+    "program": {
+      "branches": [
+        {
+          "robot": "digit1",
+          "steps": [
+            "move digit1 to inbound_conveyor",
+            "grasp digit1 tote_1",
+            "move digit1 to handoff_point",
+            "place digit1 tote_1 at handoff_point",
+            "wait for 120 s"
+          ]
+        },
+        {
+          "robot": "digit2",
+          "steps": [
+            "move digit2 to inbound_conveyor",
+            "grasp digit2 tote_2",
+            "move digit2 to cart_3",
+            "place digit2 tote_2 at cart_3",
+            "wait for 60 s"
+          ]
+        },
+        {
+          "robot": "tugger_a",
+          "steps": [
+            "move tugger_a to line_feed",
+            "wait for 180 s"
+          ]
+        }
+      ],
+      "after": [
+        "measure elapsed as took",
+        "send lead :: {took}"
+      ]
+    },
+    "paths": [
+      {
+        "when": "the world as shown: three branches start at 0 and end at 120, 60 and 180; the job takes 180 s",
+        "world_patch": {},
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "digit1",
+            "step": "move digit1 to inbound_conveyor",
+            "at_s": 0
+          },
+          {
+            "robot": "digit1",
+            "step": "grasp digit1 tote_1",
+            "at_s": 0
+          },
+          {
+            "robot": "digit1",
+            "step": "move digit1 to handoff_point",
+            "at_s": 0
+          },
+          {
+            "robot": "digit1",
+            "step": "place digit1 tote_1 at handoff_point",
+            "at_s": 0
+          },
+          {
+            "robot": "digit2",
+            "step": "move digit2 to inbound_conveyor",
+            "at_s": 0
+          },
+          {
+            "robot": "digit2",
+            "step": "grasp digit2 tote_2",
+            "at_s": 0
+          },
+          {
+            "robot": "digit2",
+            "step": "move digit2 to cart_3",
+            "at_s": 0
+          },
+          {
+            "robot": "digit2",
+            "step": "place digit2 tote_2 at cart_3",
+            "at_s": 0
+          },
+          {
+            "robot": "tugger_a",
+            "step": "move tugger_a to line_feed",
+            "at_s": 0
+          }
+        ],
+        "branch_end_s": {
+          "digit1": 120,
+          "digit2": 60,
+          "tugger_a": 180
+        },
+        "sends": [
+          {
+            "at_s": 180,
+            "channel": "lead",
+            "text": "180 s"
+          }
+        ],
+        "end_s": 180,
+        "goal": [
+          [
+            "rl:thing:tote_1",
+            "located_in",
+            "rl:place:handoff_point"
+          ],
+          [
+            "rl:thing:tote_2",
+            "located_in",
+            "rl:place:cart_3"
+          ],
+          [
+            "rl:robot:tugger_a",
+            "located_in",
+            "rl:place:line_feed"
+          ]
+        ]
+      },
+      {
+        "when": "tugger_a starts at line_feed: its move is not an act",
+        "world_patch": {
+          "robots": {
+            "tugger_a": {
+              "location": "line_feed"
+            }
+          }
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "digit1",
+            "step": "move digit1 to inbound_conveyor",
+            "at_s": 0
+          },
+          {
+            "robot": "digit1",
+            "step": "grasp digit1 tote_1",
+            "at_s": 0
+          },
+          {
+            "robot": "digit1",
+            "step": "move digit1 to handoff_point",
+            "at_s": 0
+          },
+          {
+            "robot": "digit1",
+            "step": "place digit1 tote_1 at handoff_point",
+            "at_s": 0
+          },
+          {
+            "robot": "digit2",
+            "step": "move digit2 to inbound_conveyor",
+            "at_s": 0
+          },
+          {
+            "robot": "digit2",
+            "step": "grasp digit2 tote_2",
+            "at_s": 0
+          },
+          {
+            "robot": "digit2",
+            "step": "move digit2 to cart_3",
+            "at_s": 0
+          },
+          {
+            "robot": "digit2",
+            "step": "place digit2 tote_2 at cart_3",
+            "at_s": 0
+          }
+        ],
+        "branch_end_s": {
+          "digit1": 120,
+          "digit2": 60,
+          "tugger_a": 180
+        },
+        "sends": [
+          {
+            "at_s": 180,
+            "channel": "lead",
+            "text": "180 s"
+          }
+        ],
+        "end_s": 180,
+        "goal": [
+          [
+            "rl:thing:tote_1",
+            "located_in",
+            "rl:place:handoff_point"
+          ],
+          [
+            "rl:thing:tote_2",
+            "located_in",
+            "rl:place:cart_3"
+          ],
+          [
+            "rl:robot:tugger_a",
+            "located_in",
+            "rl:place:line_feed"
+          ]
+        ]
+      },
+      {
+        "when": "digit2 starts at the inbound conveyor: its first move is not an act",
+        "world_patch": {
+          "robots": {
+            "digit2": {
+              "location": "inbound_conveyor"
+            }
+          }
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "digit1",
+            "step": "move digit1 to inbound_conveyor",
+            "at_s": 0
+          },
+          {
+            "robot": "digit1",
+            "step": "grasp digit1 tote_1",
+            "at_s": 0
+          },
+          {
+            "robot": "digit1",
+            "step": "move digit1 to handoff_point",
+            "at_s": 0
+          },
+          {
+            "robot": "digit1",
+            "step": "place digit1 tote_1 at handoff_point",
+            "at_s": 0
+          },
+          {
+            "robot": "digit2",
+            "step": "grasp digit2 tote_2",
+            "at_s": 0
+          },
+          {
+            "robot": "digit2",
+            "step": "move digit2 to cart_3",
+            "at_s": 0
+          },
+          {
+            "robot": "digit2",
+            "step": "place digit2 tote_2 at cart_3",
+            "at_s": 0
+          },
+          {
+            "robot": "tugger_a",
+            "step": "move tugger_a to line_feed",
+            "at_s": 0
+          }
+        ],
+        "branch_end_s": {
+          "digit1": 120,
+          "digit2": 60,
+          "tugger_a": 180
+        },
+        "sends": [
+          {
+            "at_s": 180,
+            "channel": "lead",
+            "text": "180 s"
+          }
+        ],
+        "end_s": 180,
+        "goal": [
+          [
+            "rl:thing:tote_1",
+            "located_in",
+            "rl:place:handoff_point"
+          ],
+          [
+            "rl:thing:tote_2",
+            "located_in",
+            "rl:place:cart_3"
+          ],
+          [
+            "rl:robot:tugger_a",
+            "located_in",
+            "rl:place:line_feed"
+          ]
+        ]
+      }
+    ],
+    "wrong_splits": [
+      {
+        "name": "the waits are on the wrong robots (digit1 1 minute, digit2 2)",
+        "program": {
+          "branches": [
+            {
+              "robot": "digit1",
+              "steps": [
+                "move digit1 to inbound_conveyor",
+                "grasp digit1 tote_1",
+                "move digit1 to handoff_point",
+                "place digit1 tote_1 at handoff_point",
+                "wait for 60 s"
+              ]
+            },
+            {
+              "robot": "digit2",
+              "steps": [
+                "move digit2 to inbound_conveyor",
+                "grasp digit2 tote_2",
+                "move digit2 to cart_3",
+                "place digit2 tote_2 at cart_3",
+                "wait for 120 s"
+              ]
+            },
+            {
+              "robot": "tugger_a",
+              "steps": [
+                "move tugger_a to line_feed",
+                "wait for 180 s"
+              ]
+            }
+          ],
+          "after": [
+            "measure elapsed as took",
+            "send lead :: {took}"
+          ]
+        }
+      },
+      {
+        "name": "digit2's work is in digit1's branch (two robots in one branch)",
+        "program": {
+          "branches": [
+            {
+              "robot": "digit1",
+              "steps": [
+                "move digit1 to inbound_conveyor",
+                "grasp digit1 tote_1",
+                "move digit1 to handoff_point",
+                "place digit1 tote_1 at handoff_point",
+                "wait for 120 s",
+                "move digit2 to inbound_conveyor",
+                "grasp digit2 tote_2",
+                "move digit2 to cart_3",
+                "place digit2 tote_2 at cart_3",
+                "wait for 60 s"
+              ]
+            },
+            {
+              "robot": "tugger_a",
+              "steps": [
+                "move tugger_a to line_feed",
+                "wait for 180 s"
+              ]
+            }
+          ],
+          "after": [
+            "measure elapsed as took",
+            "send lead :: {took}"
+          ]
+        }
+      }
+    ]
+  },
+  "gap": "G-CONC",
+  "attempt_fails_with": "E203",
+  "erratum": "T1",
+  "tags": [
+    "together",
+    "three_branches",
+    "wait",
+    "elapsed",
+    "sequential_loses_the_end_time"
+  ],
+  "why": "Three branches (0054 P1 allows 2 to 8). The job lasts 180 s; one after another it lasts 360 s and the second and third robots start late."
+}

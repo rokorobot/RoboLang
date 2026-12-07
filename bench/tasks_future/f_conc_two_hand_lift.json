@@ -8,11 +8,13 @@
     "category": "inexpressible"
   },
   "activity": "ACT-MFG-002",
-  "gap": "G-CONC",
+  "gap": "G-JOINT",
+  "gap_before": "G-CONC",
   "tags": [
     "concurrency",
     "two_robots"
   ],
   "why": "A robot holds one object at a time and steps run one after another, so a lift by two robots at the same moment has no form (language reference: 'What symbolic simulation requires').",
-  "attempt_fails_with": "E203"
+  "attempt_fails_with": "E203",
+  "erratum": "T2 (0054 P11, 2026-12-07): two robots lifting one object is joint manipulation, which 2.8 keeps out (one grasp or place per object, P3), so the task leaves G-CONC for the new far gap G-JOINT; the old gap is kept here as history"
 }

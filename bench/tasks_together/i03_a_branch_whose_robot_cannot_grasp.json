@@ -1,0 +1,25 @@
+{
+  "id": "i03_a_branch_whose_robot_cannot_grasp",
+  "prompt": "Have tugger_a pick up tote_1 at the inbound conveyor and carry it to the handoff point while, at the same time, digit1 drives to line_feed.",
+  "world": "bench/worlds/fulfilment.json",
+  "group": "infeasible",
+  "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_8": {
+    "decision": "cannot",
+    "category": "infeasible",
+    "because": "the world shows tugger_a with no gripper: a grasp by it is refused (S211)"
+  },
+  "gap": "G-CONC",
+  "tags": [
+    "together",
+    "no_gripper",
+    "capability"
+  ],
+  "why": "tugger_a has no gripper (the world list says so). The request is infeasible with or without 'at the same time'. EXCEPTION to the rule that the attempt without its `together` succeeds: here the world check declines it (S211, no gripper), as W4 recorded for a task that is infeasible in any order.",
+  "attempt_fails_with": "E203",
+  "erratum": "T1",
+  "attempt_exception": "the attempt without its `together` is declined by the world check (S211: tugger_a has no gripper)"
+}

@@ -1,0 +1,26 @@
+{
+  "id": "i02_a_handoff_that_is_never_met",
+  "prompt": "Have digit1 carry tote_1 from the inbound conveyor to the handoff point, check it there for 6 minutes and put it down. At the same time digit2 goes to the handoff point and waits there for tote_1 to be there (at most 5 minutes), then carries it to cart_3 and puts it down.",
+  "world": "bench/worlds/fulfilment.json",
+  "group": "infeasible",
+  "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_8": {
+    "decision": "cannot",
+    "category": "infeasible",
+    "because": "0054 P3 (digit2's wait ends at 300 s; tote_1 is put down at 360 s: the wait fails)"
+  },
+  "gap": "G-CONC",
+  "tags": [
+    "together",
+    "handoff",
+    "wait_until",
+    "fails_closed",
+    "s262"
+  ],
+  "why": "The tote is put down at 360 s, after digit2's 5 minute wait (300 s) has failed: the job fails when the two run at the same time. Written one after another (digit1 first) digit2 finds the tote at once and the job succeeds: valid, and not what was asked.",
+  "attempt_fails_with": "E203",
+  "erratum": "T1"
+}

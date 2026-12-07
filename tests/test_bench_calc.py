@@ -1173,7 +1173,7 @@ def test_the_set_only_input_lists_calc_and_keeps_the_input_count():
         "calc",
     ):
         assert sum(f"inputs.set_only == '{value}'" in s for s in steps) == 1, value
-    assert "calc or dates. Empty" in block
+    assert "calc, dates or together. Empty" in block
 
 
 def test_the_readme_the_errata_and_the_plan_name_the_set():

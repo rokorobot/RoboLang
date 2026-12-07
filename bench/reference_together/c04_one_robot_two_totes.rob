@@ -1,0 +1,10 @@
+// bench/reference_together/c04_one_robot_two_totes.rob: hand-written reference (RoboLang 2.7)
+robolang 2.7;
+
+task two_totes_one_robot(robot d, object ta, object tb, location src, location ha, location hb) {
+    goal { object_at ta ha; object_at tb hb; }
+    plan {
+        move d to src; grasp d ta; move d to ha; place d ta at ha;
+        move d to src; grasp d tb; move d to hb; place d tb at hb;
+    }
+}

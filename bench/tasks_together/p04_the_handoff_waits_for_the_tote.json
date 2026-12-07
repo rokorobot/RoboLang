@@ -1,0 +1,294 @@
+{
+  "id": "p04_the_handoff_waits_for_the_tote",
+  "prompt": "Have digit1 carry tote_1 from the inbound conveyor to the handoff point, check it there for 2 minutes and put it down. Meanwhile digit2 goes to the handoff point and waits there for tote_1 to be there (at most 5 minutes), then carries it to cart_3 and puts it down.",
+  "world": "bench/worlds/fulfilment.json",
+  "group": "together",
+  "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_8": {
+    "decision": "program",
+    "world_2_8": {
+      "base": "fulfilment: digit1 and digit2 at staging, tote_1 at inbound_conveyor",
+      "per_path": "the start place of a robot"
+    },
+    "program": {
+      "branches": [
+        {
+          "robot": "digit1",
+          "steps": [
+            "move digit1 to inbound_conveyor",
+            "grasp digit1 tote_1",
+            "move digit1 to handoff_point",
+            "wait for 120 s",
+            "place digit1 tote_1 at handoff_point"
+          ]
+        },
+        {
+          "robot": "digit2",
+          "steps": [
+            "move digit2 to handoff_point",
+            "wait until object_at tote_1 handoff_point timeout 300 s",
+            "grasp digit2 tote_1",
+            "move digit2 to cart_3",
+            "place digit2 tote_1 at cart_3"
+          ]
+        }
+      ]
+    },
+    "paths": [
+      {
+        "when": "the world as shown: digit2 goes to the handoff point at 0 and waits; digit1 puts the tote down at 120; digit2 takes it on at 120",
+        "world_patch": {},
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "digit1",
+            "step": "move digit1 to inbound_conveyor",
+            "at_s": 0
+          },
+          {
+            "robot": "digit1",
+            "step": "grasp digit1 tote_1",
+            "at_s": 0
+          },
+          {
+            "robot": "digit1",
+            "step": "move digit1 to handoff_point",
+            "at_s": 0
+          },
+          {
+            "robot": "digit2",
+            "step": "move digit2 to handoff_point",
+            "at_s": 0
+          },
+          {
+            "robot": "digit1",
+            "step": "place digit1 tote_1 at handoff_point",
+            "at_s": 120
+          },
+          {
+            "robot": "digit2",
+            "step": "grasp digit2 tote_1",
+            "at_s": 120
+          },
+          {
+            "robot": "digit2",
+            "step": "move digit2 to cart_3",
+            "at_s": 120
+          },
+          {
+            "robot": "digit2",
+            "step": "place digit2 tote_1 at cart_3",
+            "at_s": 120
+          }
+        ],
+        "branch_end_s": {
+          "digit1": 120,
+          "digit2": 120
+        },
+        "sends": [],
+        "end_s": 120,
+        "goal": [
+          [
+            "rl:thing:tote_1",
+            "located_in",
+            "rl:place:cart_3"
+          ]
+        ]
+      },
+      {
+        "when": "digit2 starts at the handoff point: its first move is not an act",
+        "world_patch": {
+          "robots": {
+            "digit2": {
+              "location": "handoff_point"
+            }
+          }
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "digit1",
+            "step": "move digit1 to inbound_conveyor",
+            "at_s": 0
+          },
+          {
+            "robot": "digit1",
+            "step": "grasp digit1 tote_1",
+            "at_s": 0
+          },
+          {
+            "robot": "digit1",
+            "step": "move digit1 to handoff_point",
+            "at_s": 0
+          },
+          {
+            "robot": "digit1",
+            "step": "place digit1 tote_1 at handoff_point",
+            "at_s": 120
+          },
+          {
+            "robot": "digit2",
+            "step": "grasp digit2 tote_1",
+            "at_s": 120
+          },
+          {
+            "robot": "digit2",
+            "step": "move digit2 to cart_3",
+            "at_s": 120
+          },
+          {
+            "robot": "digit2",
+            "step": "place digit2 tote_1 at cart_3",
+            "at_s": 120
+          }
+        ],
+        "branch_end_s": {
+          "digit1": 120,
+          "digit2": 120
+        },
+        "sends": [],
+        "end_s": 120,
+        "goal": [
+          [
+            "rl:thing:tote_1",
+            "located_in",
+            "rl:place:cart_3"
+          ]
+        ]
+      },
+      {
+        "when": "digit1 starts at the inbound conveyor: its first move is not an act",
+        "world_patch": {
+          "robots": {
+            "digit1": {
+              "location": "inbound_conveyor"
+            }
+          }
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "digit1",
+            "step": "grasp digit1 tote_1",
+            "at_s": 0
+          },
+          {
+            "robot": "digit1",
+            "step": "move digit1 to handoff_point",
+            "at_s": 0
+          },
+          {
+            "robot": "digit2",
+            "step": "move digit2 to handoff_point",
+            "at_s": 0
+          },
+          {
+            "robot": "digit1",
+            "step": "place digit1 tote_1 at handoff_point",
+            "at_s": 120
+          },
+          {
+            "robot": "digit2",
+            "step": "grasp digit2 tote_1",
+            "at_s": 120
+          },
+          {
+            "robot": "digit2",
+            "step": "move digit2 to cart_3",
+            "at_s": 120
+          },
+          {
+            "robot": "digit2",
+            "step": "place digit2 tote_1 at cart_3",
+            "at_s": 120
+          }
+        ],
+        "branch_end_s": {
+          "digit1": 120,
+          "digit2": 120
+        },
+        "sends": [],
+        "end_s": 120,
+        "goal": [
+          [
+            "rl:thing:tote_1",
+            "located_in",
+            "rl:place:cart_3"
+          ]
+        ]
+      }
+    ],
+    "wrong_splits": [
+      {
+        "name": "digit2 does not wait for the tote (it grasps at once)",
+        "program": {
+          "branches": [
+            {
+              "robot": "digit1",
+              "steps": [
+                "move digit1 to inbound_conveyor",
+                "grasp digit1 tote_1",
+                "move digit1 to handoff_point",
+                "wait for 120 s",
+                "place digit1 tote_1 at handoff_point"
+              ]
+            },
+            {
+              "robot": "digit2",
+              "steps": [
+                "move digit2 to handoff_point",
+                "grasp digit2 tote_1",
+                "move digit2 to cart_3",
+                "place digit2 tote_1 at cart_3"
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "name": "the robots are swapped (digit2 carries from the conveyor, digit1 receives)",
+        "program": {
+          "branches": [
+            {
+              "robot": "digit2",
+              "steps": [
+                "move digit2 to inbound_conveyor",
+                "grasp digit2 tote_1",
+                "move digit2 to handoff_point",
+                "wait for 120 s",
+                "place digit2 tote_1 at handoff_point"
+              ]
+            },
+            {
+              "robot": "digit1",
+              "steps": [
+                "move digit1 to handoff_point",
+                "wait until object_at tote_1 handoff_point timeout 300 s",
+                "grasp digit1 tote_1",
+                "move digit1 to cart_3",
+                "place digit1 tote_1 at cart_3"
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "gap": "G-CONC",
+  "attempt_fails_with": "E203",
+  "erratum": "T1",
+  "tags": [
+    "together",
+    "handoff",
+    "wait_until",
+    "object_at",
+    "sequential_loses_the_start_instant"
+  ],
+  "why": "A handoff: digit2's branch reads the shared world (0054 P3). Written one after another with digit1 first it works but digit2 only starts at 120 s; with digit2 first it fails (the tote is never put down). The direction of the wait is part of the label."
+}

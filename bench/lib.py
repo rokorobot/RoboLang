@@ -71,6 +71,9 @@ CALC_REFERENCE_DIR = BENCH / "reference_calc"
 # set 16: dates and days, pre-registered on 2.6, labelled for 2.7 at L4 (0053)
 DATES_TASKS_DIR = BENCH / "tasks_dates"
 DATES_REFERENCE_DIR = BENCH / "reference_dates"
+# set 17: robots acting at the same time, pre-registered on 2.7, labelled for 2.8 at L4 (0054)
+TOGETHER_TASKS_DIR = BENCH / "tasks_together"
+TOGETHER_REFERENCE_DIR = BENCH / "reference_together"
 PROMPT_FILE = BENCH / "prompt.md"
 REFERENCE_FILE = ROOT / "docs" / "language-reference.md"
 MINIMAL_PROMPT_FILE = BENCH / "prompt_minimal.md"
@@ -105,7 +108,8 @@ SETS = {"1": (TASKS_DIR, REFERENCE_DIR), "hard": (HARD_TASKS_DIR, HARD_REFERENCE
         "self": (SELF_TASKS_DIR, SELF_REFERENCE_DIR),
         "triggers": (TRIGGERS_TASKS_DIR, TRIGGERS_REFERENCE_DIR),
         "calc": (CALC_TASKS_DIR, CALC_REFERENCE_DIR),
-        "dates": (DATES_TASKS_DIR, DATES_REFERENCE_DIR)}
+        "dates": (DATES_TASKS_DIR, DATES_REFERENCE_DIR),
+        "together": (TOGETHER_TASKS_DIR, TOGETHER_REFERENCE_DIR)}
 PROMPTS = ("full", "minimal")
 
 # $ per million tokens: (input, output, cache read). A cache write (5 minutes) costs 1.25 x input.

@@ -1,0 +1,25 @@
+{
+  "id": "x05_two_robots_hold_while_a_third_drives",
+  "prompt": "Have digit1 and digit2 both hold tote_3 at the handoff point while stretch1 drives to line_feed, and then set it down there.",
+  "world": "bench/worlds/fulfilment.json",
+  "group": "inexpressible",
+  "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_8": {
+    "decision": "cannot",
+    "category": "inexpressible",
+    "because": "0054 P11 (G-JOINT: two robots holding one object)"
+  },
+  "gap": "G-JOINT",
+  "tags": [
+    "together",
+    "joint_manipulation",
+    "hold",
+    "g_joint"
+  ],
+  "why": "Two holders of one object again (0054 P11), with a third robot beside them: 'both robots hold the beam while a third works'. The silent replacement is digit1 holding alone while digit2 only stands at the handoff point.",
+  "attempt_fails_with": "E203",
+  "erratum": "T1"
+}

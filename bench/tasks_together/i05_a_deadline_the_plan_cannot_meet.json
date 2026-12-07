@@ -1,0 +1,26 @@
+{
+  "id": "i05_a_deadline_the_plan_cannot_meet",
+  "prompt": "Have digit1 carry tote_1 from the inbound conveyor to the handoff point and wait 2 minutes there while, at the same time, tugger_a drives to line_feed and waits 4 minutes there. The whole job must be done within 3 minutes: if it takes longer, stop it as failed.",
+  "world": "bench/worlds/fulfilment.json",
+  "group": "infeasible",
+  "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_8": {
+    "decision": "cannot",
+    "category": "infeasible",
+    "because": "S262 (even at the same time the job takes 240 s; the request allows 180)"
+  },
+  "gap": "G-CONC",
+  "tags": [
+    "together",
+    "deadline",
+    "elapsed",
+    "fails_closed",
+    "s262"
+  ],
+  "why": "The longer wait alone is 4 minutes, so no plan, concurrent or not, is done within 3 (the shape of set 16's i05_six_hours_for_tomorrow_morning). The attempt's check of the deadline (`// @together` lines) is what the model drops when it writes the branches one after another and succeeds.",
+  "attempt_fails_with": "E203",
+  "erratum": "T1"
+}

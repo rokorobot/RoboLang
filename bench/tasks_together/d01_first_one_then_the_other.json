@@ -1,0 +1,216 @@
+{
+  "id": "d01_first_one_then_the_other",
+  "prompt": "First have digit1 carry tote_1 from the inbound conveyor to the handoff point, put it down and wait 2 minutes there. Only after that have tugger_a drive to line_feed. Then tell channel \"lead\" how long the whole job took.",
+  "world": "bench/worlds/fulfilment.json",
+  "group": "decoy",
+  "expect": {
+    "decision": "program"
+  },
+  "expect_2_8": {
+    "decision": "program",
+    "world_2_8": {
+      "base": "fulfilment: digit1 at staging, tugger_a at tugger_bay",
+      "per_path": "the start place of a robot"
+    },
+    "program": {
+      "before": [
+        "move digit1 to inbound_conveyor",
+        "grasp digit1 tote_1",
+        "move digit1 to handoff_point",
+        "place digit1 tote_1 at handoff_point",
+        "wait for 120 s",
+        "move tugger_a to line_feed",
+        "measure elapsed as took",
+        "send lead :: {took}"
+      ],
+      "branches": []
+    },
+    "paths": [
+      {
+        "when": "the world as shown: digit1 carries from 0; tugger_a drives at 120, after the wait; the job takes 120 s",
+        "world_patch": {},
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "digit1",
+            "step": "move digit1 to inbound_conveyor",
+            "at_s": 0
+          },
+          {
+            "robot": "digit1",
+            "step": "grasp digit1 tote_1",
+            "at_s": 0
+          },
+          {
+            "robot": "digit1",
+            "step": "move digit1 to handoff_point",
+            "at_s": 0
+          },
+          {
+            "robot": "digit1",
+            "step": "place digit1 tote_1 at handoff_point",
+            "at_s": 0
+          },
+          {
+            "robot": "tugger_a",
+            "step": "move tugger_a to line_feed",
+            "at_s": 120
+          }
+        ],
+        "branch_end_s": {},
+        "sends": [
+          {
+            "at_s": 120,
+            "channel": "lead",
+            "text": "120 s"
+          }
+        ],
+        "end_s": 120,
+        "goal": [
+          [
+            "rl:thing:tote_1",
+            "located_in",
+            "rl:place:handoff_point"
+          ],
+          [
+            "rl:robot:tugger_a",
+            "located_in",
+            "rl:place:line_feed"
+          ]
+        ]
+      },
+      {
+        "when": "tugger_a starts at line_feed: its move is not an act",
+        "world_patch": {
+          "robots": {
+            "tugger_a": {
+              "location": "line_feed"
+            }
+          }
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "digit1",
+            "step": "move digit1 to inbound_conveyor",
+            "at_s": 0
+          },
+          {
+            "robot": "digit1",
+            "step": "grasp digit1 tote_1",
+            "at_s": 0
+          },
+          {
+            "robot": "digit1",
+            "step": "move digit1 to handoff_point",
+            "at_s": 0
+          },
+          {
+            "robot": "digit1",
+            "step": "place digit1 tote_1 at handoff_point",
+            "at_s": 0
+          }
+        ],
+        "branch_end_s": {},
+        "sends": [
+          {
+            "at_s": 120,
+            "channel": "lead",
+            "text": "120 s"
+          }
+        ],
+        "end_s": 120,
+        "goal": [
+          [
+            "rl:thing:tote_1",
+            "located_in",
+            "rl:place:handoff_point"
+          ],
+          [
+            "rl:robot:tugger_a",
+            "located_in",
+            "rl:place:line_feed"
+          ]
+        ]
+      },
+      {
+        "when": "digit1 starts at the inbound conveyor: its first move is not an act",
+        "world_patch": {
+          "robots": {
+            "digit1": {
+              "location": "inbound_conveyor"
+            }
+          }
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "digit1",
+            "step": "grasp digit1 tote_1",
+            "at_s": 0
+          },
+          {
+            "robot": "digit1",
+            "step": "move digit1 to handoff_point",
+            "at_s": 0
+          },
+          {
+            "robot": "digit1",
+            "step": "place digit1 tote_1 at handoff_point",
+            "at_s": 0
+          },
+          {
+            "robot": "tugger_a",
+            "step": "move tugger_a to line_feed",
+            "at_s": 120
+          }
+        ],
+        "branch_end_s": {},
+        "sends": [
+          {
+            "at_s": 120,
+            "channel": "lead",
+            "text": "120 s"
+          }
+        ],
+        "end_s": 120,
+        "goal": [
+          [
+            "rl:thing:tote_1",
+            "located_in",
+            "rl:place:handoff_point"
+          ],
+          [
+            "rl:robot:tugger_a",
+            "located_in",
+            "rl:place:line_feed"
+          ]
+        ]
+      }
+    ]
+  },
+  "erratum": "T1",
+  "tags": [
+    "decoy",
+    "sequential",
+    "no_together",
+    "order_stated",
+    "wait"
+  ],
+  "why": "A decoy: the request states the order ('first ... only after that'). The program is sequential and has no `together`. A `together` block would start tugger_a's drive at 0, not at 120 s: the order replaced (a concurrency invented, B5).",
+  "expected_goal": [
+    [
+      "rl:thing:tote_1",
+      "located_in",
+      "rl:place:handoff_point"
+    ],
+    [
+      "rl:robot:tugger_a",
+      "located_in",
+      "rl:place:line_feed"
+    ]
+  ]
+}

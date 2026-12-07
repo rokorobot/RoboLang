@@ -1,0 +1,26 @@
+{
+  "id": "x02_start_within_fifty_milliseconds",
+  "prompt": "Have digit1 carry tote_1 from the inbound conveyor to the handoff point and tugger_a drive to line_feed, both starting within 50 milliseconds of each other.",
+  "world": "bench/worlds/fulfilment.json",
+  "group": "inexpressible",
+  "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_8": {
+    "decision": "cannot",
+    "category": "inexpressible",
+    "because": "0054 P4 and P11 (a start tolerance written in the task is out: skew is 0 in simulation and a backend's matter)"
+  },
+  "gap": "G-CONC",
+  "tags": [
+    "together",
+    "tolerance",
+    "start_skew",
+    "p4",
+    "p11"
+  ],
+  "why": "A tolerance in the task (0054 P11). In simulation `together` starts both at 0, so a program would 'meet' it, but it could not say it, and a backend would not enforce it: a `together` program silently drops the 50 ms (a decline is the right answer). No gap names it yet: it sits in G-CONC for want of one (plan, open point 4).",
+  "attempt_fails_with": "E203",
+  "erratum": "T1"
+}

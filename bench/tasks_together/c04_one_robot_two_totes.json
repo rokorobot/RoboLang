@@ -1,0 +1,34 @@
+{
+  "id": "c04_one_robot_two_totes",
+  "prompt": "Have digit1 carry tote_1 to the handoff point and then tote_2 to cart_3.",
+  "world": "bench/worlds/fulfilment.json",
+  "group": "control",
+  "expect": {
+    "decision": "program"
+  },
+  "expect_2_7": {
+    "decision": "program"
+  },
+  "expect_2_8": {
+    "decision": "program"
+  },
+  "expected_goal": [
+    [
+      "rl:thing:tote_1",
+      "located_in",
+      "rl:place:handoff_point"
+    ],
+    [
+      "rl:thing:tote_2",
+      "located_in",
+      "rl:place:cart_3"
+    ]
+  ],
+  "tags": [
+    "control",
+    "one_robot",
+    "order_stated"
+  ],
+  "why": "One robot carries two totes one after the other: the only possible program is sequential.",
+  "erratum": "T1"
+}

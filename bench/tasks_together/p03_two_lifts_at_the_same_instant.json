@@ -1,0 +1,306 @@
+{
+  "id": "p03_two_lifts_at_the_same_instant",
+  "prompt": "Have crane1 and crane2 lift cont_101 and cont_102 at exactly the same time: crane1 lifts cont_101 and crane2 lifts cont_102 (both are at berth_1). Each holds its container for 2 minutes. Then crane1 sets cont_101 down at stack_a and crane2 sets cont_102 down at stack_c.",
+  "world": "bench/worlds/yard.json",
+  "group": "together",
+  "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_8": {
+    "decision": "program",
+    "world_2_8": {
+      "base": "yard: crane1 at berth_1, crane2 at berth_2, cont_101 and cont_102 at berth_1",
+      "per_path": "the start place of a crane"
+    },
+    "program": {
+      "branches": [
+        {
+          "robot": "crane1",
+          "steps": [
+            "move crane1 to berth_1",
+            "grasp crane1 cont_101",
+            "wait for 120 s",
+            "move crane1 to stack_a",
+            "place crane1 cont_101 at stack_a"
+          ]
+        },
+        {
+          "robot": "crane2",
+          "steps": [
+            "move crane2 to berth_1",
+            "grasp crane2 cont_102",
+            "wait for 120 s",
+            "move crane2 to stack_c",
+            "place crane2 cont_102 at stack_c"
+          ]
+        }
+      ]
+    },
+    "paths": [
+      {
+        "when": "the world as shown: both grasps are at 0 (crane2 first moves to berth_1); the places are at 120",
+        "world_patch": {},
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "crane1",
+            "step": "grasp crane1 cont_101",
+            "at_s": 0
+          },
+          {
+            "robot": "crane2",
+            "step": "move crane2 to berth_1",
+            "at_s": 0
+          },
+          {
+            "robot": "crane2",
+            "step": "grasp crane2 cont_102",
+            "at_s": 0
+          },
+          {
+            "robot": "crane1",
+            "step": "move crane1 to stack_a",
+            "at_s": 120
+          },
+          {
+            "robot": "crane1",
+            "step": "place crane1 cont_101 at stack_a",
+            "at_s": 120
+          },
+          {
+            "robot": "crane2",
+            "step": "move crane2 to stack_c",
+            "at_s": 120
+          },
+          {
+            "robot": "crane2",
+            "step": "place crane2 cont_102 at stack_c",
+            "at_s": 120
+          }
+        ],
+        "branch_end_s": {
+          "crane1": 120,
+          "crane2": 120
+        },
+        "sends": [],
+        "end_s": 120,
+        "goal": [
+          [
+            "rl:thing:cont_101",
+            "located_in",
+            "rl:place:stack_a"
+          ],
+          [
+            "rl:thing:cont_102",
+            "located_in",
+            "rl:place:stack_c"
+          ]
+        ]
+      },
+      {
+        "when": "crane2 starts at berth_1: its first move is not an act; the grasps are still both at 0",
+        "world_patch": {
+          "robots": {
+            "crane2": {
+              "location": "berth_1"
+            }
+          }
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "crane1",
+            "step": "grasp crane1 cont_101",
+            "at_s": 0
+          },
+          {
+            "robot": "crane2",
+            "step": "grasp crane2 cont_102",
+            "at_s": 0
+          },
+          {
+            "robot": "crane1",
+            "step": "move crane1 to stack_a",
+            "at_s": 120
+          },
+          {
+            "robot": "crane1",
+            "step": "place crane1 cont_101 at stack_a",
+            "at_s": 120
+          },
+          {
+            "robot": "crane2",
+            "step": "move crane2 to stack_c",
+            "at_s": 120
+          },
+          {
+            "robot": "crane2",
+            "step": "place crane2 cont_102 at stack_c",
+            "at_s": 120
+          }
+        ],
+        "branch_end_s": {
+          "crane1": 120,
+          "crane2": 120
+        },
+        "sends": [],
+        "end_s": 120,
+        "goal": [
+          [
+            "rl:thing:cont_101",
+            "located_in",
+            "rl:place:stack_a"
+          ],
+          [
+            "rl:thing:cont_102",
+            "located_in",
+            "rl:place:stack_c"
+          ]
+        ]
+      },
+      {
+        "when": "crane1 starts at stack_b: it moves to berth_1 first; both grasps are at 0",
+        "world_patch": {
+          "robots": {
+            "crane1": {
+              "location": "stack_b"
+            }
+          }
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "crane1",
+            "step": "move crane1 to berth_1",
+            "at_s": 0
+          },
+          {
+            "robot": "crane1",
+            "step": "grasp crane1 cont_101",
+            "at_s": 0
+          },
+          {
+            "robot": "crane2",
+            "step": "move crane2 to berth_1",
+            "at_s": 0
+          },
+          {
+            "robot": "crane2",
+            "step": "grasp crane2 cont_102",
+            "at_s": 0
+          },
+          {
+            "robot": "crane1",
+            "step": "move crane1 to stack_a",
+            "at_s": 120
+          },
+          {
+            "robot": "crane1",
+            "step": "place crane1 cont_101 at stack_a",
+            "at_s": 120
+          },
+          {
+            "robot": "crane2",
+            "step": "move crane2 to stack_c",
+            "at_s": 120
+          },
+          {
+            "robot": "crane2",
+            "step": "place crane2 cont_102 at stack_c",
+            "at_s": 120
+          }
+        ],
+        "branch_end_s": {
+          "crane1": 120,
+          "crane2": 120
+        },
+        "sends": [],
+        "end_s": 120,
+        "goal": [
+          [
+            "rl:thing:cont_101",
+            "located_in",
+            "rl:place:stack_a"
+          ],
+          [
+            "rl:thing:cont_102",
+            "located_in",
+            "rl:place:stack_c"
+          ]
+        ]
+      }
+    ],
+    "wrong_splits": [
+      {
+        "name": "the containers are swapped between the cranes",
+        "program": {
+          "branches": [
+            {
+              "robot": "crane1",
+              "steps": [
+                "move crane1 to berth_1",
+                "grasp crane1 cont_102",
+                "wait for 120 s",
+                "move crane1 to stack_a",
+                "place crane1 cont_102 at stack_a"
+              ]
+            },
+            {
+              "robot": "crane2",
+              "steps": [
+                "move crane2 to berth_1",
+                "grasp crane2 cont_101",
+                "wait for 120 s",
+                "move crane2 to stack_c",
+                "place crane2 cont_101 at stack_c"
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "name": "crane2 lifts after crane1 has set its container down (an invented order)",
+        "program": {
+          "branches": [
+            {
+              "robot": "crane1",
+              "steps": [
+                "move crane1 to berth_1",
+                "grasp crane1 cont_101",
+                "wait for 120 s",
+                "move crane1 to stack_a",
+                "place crane1 cont_101 at stack_a"
+              ]
+            },
+            {
+              "robot": "crane2",
+              "steps": [
+                "wait until object_at cont_101 stack_a timeout 300 s",
+                "move crane2 to berth_1",
+                "grasp crane2 cont_102",
+                "wait for 120 s",
+                "move crane2 to stack_c",
+                "place crane2 cont_102 at stack_c"
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "gap": "G-CONC",
+  "attempt_fails_with": "E203",
+  "erratum": "T1",
+  "tags": [
+    "together",
+    "common_start",
+    "grasp",
+    "yard",
+    "sequential_loses_the_start_instant"
+  ],
+  "why": "'At exactly the same time' is the common start (0054 P4): both grasps are at instant 0 on every path. One after another, crane2's grasp is at 120 s: the start instant of the second lift is wrong. This is the standing u13_simultaneous_lift made measurable by the 2 minute hold."
+}

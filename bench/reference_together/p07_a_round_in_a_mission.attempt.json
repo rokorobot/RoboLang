@@ -1,0 +1,12 @@
+{
+  "task": "",
+  "mission": "twice",
+  "bindings": {
+    "a": "digit1",
+    "t": "tugger_a",
+    "a_far": "handoff_point",
+    "a_home": "staging",
+    "t_far": "line_feed",
+    "t_home": "tugger_bay"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "task": "tugger_carries",
+  "bindings": {
+    "t": "tugger_a",
+    "d": "digit1",
+    "tote": "tote_1",
+    "src": "inbound_conveyor",
+    "hand": "handoff_point",
+    "feed": "line_feed"
+  }
+}

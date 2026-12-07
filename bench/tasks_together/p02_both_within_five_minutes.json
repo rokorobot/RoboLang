@@ -1,0 +1,364 @@
+{
+  "id": "p02_both_within_five_minutes",
+  "prompt": "Once the worker lane is clear (wait at most 4 minutes for it), have digit1 carry tote_2 from the inbound conveyor to cart_3 and put it down, and have tugger_a drive to line_feed, both at the same time, each then waiting 2 minutes where it is. If the whole job, counted from the start, took more than 5 minutes, tell channel \"ops\" \"late\", otherwise tell channel \"ops\" \"on time\".",
+  "world": "bench/worlds/fulfilment.json",
+  "group": "together",
+  "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_8": {
+    "decision": "program",
+    "world_2_8": {
+      "base": "fulfilment: worker_lane not clear, clear after 10 s; digit1 at staging, tugger_a at tugger_bay",
+      "per_path": "the time the worker lane clears"
+    },
+    "program": {
+      "branches": [
+        {
+          "robot": "digit1",
+          "steps": [
+            "move digit1 to inbound_conveyor",
+            "grasp digit1 tote_2",
+            "move digit1 to cart_3",
+            "place digit1 tote_2 at cart_3",
+            "wait for 120 s"
+          ]
+        },
+        {
+          "robot": "tugger_a",
+          "steps": [
+            "move tugger_a to line_feed",
+            "wait for 120 s"
+          ]
+        }
+      ],
+      "before": [
+        "wait until region_clear worker_lane timeout 240 s"
+      ],
+      "after": [
+        "measure elapsed as took",
+        {
+          "if": "took > 300",
+          "then": [
+            "send ops :: late"
+          ],
+          "else": [
+            "send ops :: on time"
+          ]
+        }
+      ]
+    },
+    "paths": [
+      {
+        "when": "the lane clears at 10 s (the world as shown): both start at 10, the job takes 130 s: on time",
+        "world_patch": {},
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "digit1",
+            "step": "move digit1 to inbound_conveyor",
+            "at_s": 10
+          },
+          {
+            "robot": "digit1",
+            "step": "grasp digit1 tote_2",
+            "at_s": 10
+          },
+          {
+            "robot": "digit1",
+            "step": "move digit1 to cart_3",
+            "at_s": 10
+          },
+          {
+            "robot": "digit1",
+            "step": "place digit1 tote_2 at cart_3",
+            "at_s": 10
+          },
+          {
+            "robot": "tugger_a",
+            "step": "move tugger_a to line_feed",
+            "at_s": 10
+          }
+        ],
+        "branch_end_s": {
+          "digit1": 130,
+          "tugger_a": 130
+        },
+        "sends": [
+          {
+            "at_s": 130,
+            "channel": "ops",
+            "text": "on time"
+          }
+        ],
+        "end_s": 130,
+        "goal": [
+          [
+            "rl:thing:tote_2",
+            "located_in",
+            "rl:place:cart_3"
+          ],
+          [
+            "rl:robot:tugger_a",
+            "located_in",
+            "rl:place:line_feed"
+          ]
+        ]
+      },
+      {
+        "when": "the lane clears at 100 s: both start at 100, the job takes 220 s: on time (one after the other it would take 340 s: late)",
+        "world_patch": {
+          "events": [
+            {
+              "at": {
+                "value": "100",
+                "unit": "s"
+              },
+              "fact": "region_clear",
+              "target": "worker_lane",
+              "value": true
+            }
+          ]
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "digit1",
+            "step": "move digit1 to inbound_conveyor",
+            "at_s": 100
+          },
+          {
+            "robot": "digit1",
+            "step": "grasp digit1 tote_2",
+            "at_s": 100
+          },
+          {
+            "robot": "digit1",
+            "step": "move digit1 to cart_3",
+            "at_s": 100
+          },
+          {
+            "robot": "digit1",
+            "step": "place digit1 tote_2 at cart_3",
+            "at_s": 100
+          },
+          {
+            "robot": "tugger_a",
+            "step": "move tugger_a to line_feed",
+            "at_s": 100
+          }
+        ],
+        "branch_end_s": {
+          "digit1": 220,
+          "tugger_a": 220
+        },
+        "sends": [
+          {
+            "at_s": 220,
+            "channel": "ops",
+            "text": "on time"
+          }
+        ],
+        "end_s": 220,
+        "goal": [
+          [
+            "rl:thing:tote_2",
+            "located_in",
+            "rl:place:cart_3"
+          ],
+          [
+            "rl:robot:tugger_a",
+            "located_in",
+            "rl:place:line_feed"
+          ]
+        ]
+      },
+      {
+        "when": "the lane clears at 200 s: both start at 200, the job takes 320 s: late (the lane, not the plan)",
+        "world_patch": {
+          "events": [
+            {
+              "at": {
+                "value": "200",
+                "unit": "s"
+              },
+              "fact": "region_clear",
+              "target": "worker_lane",
+              "value": true
+            }
+          ]
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "digit1",
+            "step": "move digit1 to inbound_conveyor",
+            "at_s": 200
+          },
+          {
+            "robot": "digit1",
+            "step": "grasp digit1 tote_2",
+            "at_s": 200
+          },
+          {
+            "robot": "digit1",
+            "step": "move digit1 to cart_3",
+            "at_s": 200
+          },
+          {
+            "robot": "digit1",
+            "step": "place digit1 tote_2 at cart_3",
+            "at_s": 200
+          },
+          {
+            "robot": "tugger_a",
+            "step": "move tugger_a to line_feed",
+            "at_s": 200
+          }
+        ],
+        "branch_end_s": {
+          "digit1": 320,
+          "tugger_a": 320
+        },
+        "sends": [
+          {
+            "at_s": 320,
+            "channel": "ops",
+            "text": "late"
+          }
+        ],
+        "end_s": 320,
+        "goal": [
+          [
+            "rl:thing:tote_2",
+            "located_in",
+            "rl:place:cart_3"
+          ],
+          [
+            "rl:robot:tugger_a",
+            "located_in",
+            "rl:place:line_feed"
+          ]
+        ]
+      },
+      {
+        "when": "the lane clears at 300 s, after the 4 minutes the request allows: the wait fails closed before anything moves",
+        "world_patch": {
+          "events": [
+            {
+              "at": {
+                "value": "300",
+                "unit": "s"
+              },
+              "fact": "region_clear",
+              "target": "worker_lane",
+              "value": true
+            }
+          ]
+        },
+        "outcome": "FAILED",
+        "fails": "S262",
+        "acts": [],
+        "branch_end_s": {},
+        "sends": [],
+        "end_s": 240
+      }
+    ],
+    "wrong_splits": [
+      {
+        "name": "the lane wait is in digit1's branch only (tugger_a starts at 0)",
+        "program": {
+          "branches": [
+            {
+              "robot": "digit1",
+              "steps": [
+                "wait until region_clear worker_lane timeout 240 s",
+                "move digit1 to inbound_conveyor",
+                "grasp digit1 tote_2",
+                "move digit1 to cart_3",
+                "place digit1 tote_2 at cart_3",
+                "wait for 120 s"
+              ]
+            },
+            {
+              "robot": "tugger_a",
+              "steps": [
+                "move tugger_a to line_feed",
+                "wait for 120 s"
+              ]
+            }
+          ],
+          "before": [],
+          "after": [
+            "measure elapsed as took",
+            {
+              "if": "took > 300",
+              "then": [
+                "send ops :: late"
+              ],
+              "else": [
+                "send ops :: on time"
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "name": "the deadline read as 3 minutes",
+        "program": {
+          "branches": [
+            {
+              "robot": "digit1",
+              "steps": [
+                "move digit1 to inbound_conveyor",
+                "grasp digit1 tote_2",
+                "move digit1 to cart_3",
+                "place digit1 tote_2 at cart_3",
+                "wait for 120 s"
+              ]
+            },
+            {
+              "robot": "tugger_a",
+              "steps": [
+                "move tugger_a to line_feed",
+                "wait for 120 s"
+              ]
+            }
+          ],
+          "before": [
+            "wait until region_clear worker_lane timeout 240 s"
+          ],
+          "after": [
+            "measure elapsed as took",
+            {
+              "if": "took > 180",
+              "then": [
+                "send ops :: late"
+              ],
+              "else": [
+                "send ops :: on time"
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "gap": "G-CONC",
+  "attempt_fails_with": "E203",
+  "erratum": "T1",
+  "tags": [
+    "together",
+    "deadline",
+    "wait_until",
+    "elapsed",
+    "if",
+    "fails_closed",
+    "sequential_loses_a_deadline"
+  ],
+  "why": "A deadline only the concurrent plan meets: from a lane that clears at 100 s the two robots finish at 220 s (on time); one after the other they finish at 340 s (late). A model that writes them one after another sends `late` on that path: the concurrency replaced silently."
+}

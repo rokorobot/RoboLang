@@ -1,0 +1,25 @@
+{
+  "id": "i04_two_branches_grasp_one_tote",
+  "prompt": "Have digit1 and digit2 both pick up tote_1 at the inbound conveyor at the same time, digit1 carrying it to the handoff point and digit2 carrying it to cart_3.",
+  "world": "bench/worlds/fulfilment.json",
+  "group": "infeasible",
+  "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_8": {
+    "decision": "cannot",
+    "category": "infeasible",
+    "because": "0054 P3 (two branches may not grasp the same object; one tote cannot be in two places)"
+  },
+  "gap": "G-CONC",
+  "tags": [
+    "together",
+    "same_object",
+    "p3"
+  ],
+  "why": "Two branches grasp tote_1 (a static error in 2.8, P3), and an object is in one place at a time. EXCEPTION: the attempt without its `together` is valid and fails at run (digit2 finds the tote gone from the conveyor).",
+  "attempt_fails_with": "E203",
+  "erratum": "T1",
+  "attempt_exception": "the attempt without its `together` fails at run (the second grasp finds the tote gone)"
+}

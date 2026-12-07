@@ -98,7 +98,9 @@ def test_the_mix_of_tasks():
     assert set(DATES) == {"f_date_corridor_after_midnight", "f_date_scan_tomorrow_at_0600"}
     assert set(CALCS) == {"f_calc_total_weight", "f_calc_over_limit", "f_calc_text_line"}
     # probes per gap: change on purpose (R3 evidence, docs/evidence/rsi-r3-gap-verification.md)
-    assert Counter(d["gap"] for d in PROBES.values()) == {"G-CONC": 2}
+    # I12 L3 (erratum T2): `f_conc_two_hand_lift` moved to the new far gap G-JOINT (`gap_before`: G-CONC)
+    assert Counter(d["gap"] for d in PROBES.values()) == {"G-CONC": 1, "G-JOINT": 1}
+    assert Counter(d.get("gap_before", d["gap"]) for d in PROBES.values()) == {"G-CONC": 2}
     assert Counter(d["gap"] for d in DATES.values()) == {"G-DATE": 2}  # R3b added them (and two G-TRIGGER probes,
     # programs since 2.5, errata V5, V6); programs since 2.7 (erratum Y4), G-DATE stays open and holds none
     # G-CALC's three probes are programs since 2.6 (erratum W6)
@@ -130,7 +132,8 @@ def test_every_task_names_a_near_activity_and_every_probe_an_open_gap_that_activ
             assert gap["scope"] == "closed" and task["gap"] == "G-TRIGGER" and task_id not in gap["tasks"], task_id
             continue
         assert gap["scope"] == "open" and task["gap"] != "G-LOOP", task_id
-        assert task["gap"] in activity["needs"], f"{task_id}: {task['activity']} does not claim {task['gap']}"
+        claimed = task.get("gap_before", task["gap"])  # a moved task (erratum T2) was claimed under its old gap
+        assert claimed in activity["needs"], f"{task_id}: {task['activity']} does not claim {claimed}"
         # a probe is in the atlas under its gap; a relabelled one (a 1.7 program, decision 0039) left it
         assert (task_id in gap["tasks"]) == (task["group"] == "inexpressible"), task_id
     # each of the nine gaps has probes from the activities that claim it, in the atlas, and nowhere else
@@ -142,7 +145,8 @@ def test_every_task_names_a_near_activity_and_every_probe_an_open_gap_that_activ
 def test_every_gap_a_near_activity_claims_is_probed_except_the_proven_loop():
     claimed = {g for a in ATLAS["activities"] if atlas_report.is_near(a) for g in a["needs"]
                if GAPS[g]["scope"] == "open" and g != "G-LOOP"}  # G-LOOP: 12 standing tasks prove it; reopened by 0041
-    assert claimed == {t["gap"] for t in PROBES.values()}  # G-TRIGGER, G-CALC and G-DATE: closed at L6 of I9 to I11
+    # G-TRIGGER, G-CALC and G-DATE: closed at L6 of I9 to I11; a moved probe (T2) is counted under its old gap
+    assert claimed == {t.get("gap_before", t["gap"]) for t in PROBES.values()}
     assert {t["gap"] for t in CHOICES.values()} == {"G-CHOOSE"} and GAPS["G-CHOOSE"]["scope"] == "closed"  # L6 of I7
     assert {t["gap"] for t in MESSAGES.values()} == {"G-MSG"} and GAPS["G-MSG"]["scope"] == "closed"  # L6 of I5
     assert {t["gap"] for t in KINDS.values()} == {"G-PERCEIVE"} and GAPS["G-PERCEIVE"]["scope"] == "closed"  # L6 of I6

@@ -1,0 +1,13 @@
+// bench/reference_together/d01_first_one_then_the_other.rob: hand-written reference (RoboLang 2.7)
+robolang 2.7;
+
+task first_then(robot d, robot t, object tote, location src, location hand, location feed) {
+    goal { object_at tote hand; robot_at t feed; }
+    plan {
+        move d to src; grasp d tote; move d to hand; place d tote at hand;
+        wait for 2 min;
+        move t to feed;
+        measure d elapsed as took;
+        communicate d to "lead" with took;
+    }
+}
