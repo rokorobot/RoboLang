@@ -137,3 +137,20 @@ The owner approved P1–P12 as recommended. This answers open points 1–4.
   branches written one after another), and a B9-like measure, **wrong split or order** (a robot in the wrong branch, a
   handoff in the wrong direction, an invented wait).
 - **Economy:** 1 block form (`together … and …`), 0 world fields, about 3 codes and no reserved words.
+
+## Clarifications (APPROVED by the owner 2026-12-07, from writing the L3 set)
+
+The 11 open points in [bench-17-together.md](../../docs/plans/bench-17-together.md) are approved as recommended:
+
+- `move`, `grasp` and `place` take no simulated time. Concurrency is observable through waits, events and messages.
+- A branch later in written order never starts if another fails at the block's first instant.
+- A started wait finishes before its branch stops.
+- A message-only branch names a robot that no other branch uses.
+- Requests that only look nested are judged by what the program does.
+- A start tolerance goes to a new far gap, **G-SYNC**.
+- `together` on untimed controls is information only.
+- Values read in branches stay local.
+- The codes are named at L4.
+- One robot in two branches is infeasible.
+- `i03` and `i04` are exceptions to "the attempt without its block succeeds".
+

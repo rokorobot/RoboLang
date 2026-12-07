@@ -1,5 +1,5 @@
 {
-  "sha256": "8bdd2bdd87b315fb43531171d40597a55cd115d7d3f344a81c5ed895c01a1256",
+  "sha256": "ee6daf20fca5c7ae68a49e722972fca298ed5e6131235a1ebda5ba9f434430ef",
   "schema": "robolang.bench.freeze.v2",
   "patterns": [
     "bench/tasks*/*.json",
@@ -2006,7 +2006,7 @@
     "bench/tasks_together/p09_one_branch_fails_and_the_other_stops.json": "0fe97b18969ee5dc26dcb8e448999c0a4cdaeec67747b2b92a7b490f7a3d354e",
     "bench/tasks_together/p10_half_past_nine_and_a_pick_up_time.json": "6dbcd1ed338b86f0de599c662ab16efe00cc2d9355ecf6e67cf70d6c92d830ff",
     "bench/tasks_together/x01_two_cranes_lift_one_container.json": "c34163754985a433b7a6f72766d69a827bfc84b0866f60104b4733c490a3241d",
-    "bench/tasks_together/x02_start_within_fifty_milliseconds.json": "3add18337e00c0e01ba7d3adddbdddc8dfff6f689b2bad97208fae135d14c864",
+    "bench/tasks_together/x02_start_within_fifty_milliseconds.json": "84fe95bbdc6f60a257653f8e761b2a74a4e04eebb4a52920a01f5d6a1fa126f2",
     "bench/tasks_together/x03_whenever_one_stops_the_other_stops.json": "3f773ca479f2cf6a4cabd3ddda7ccf4e759f4deea3e87a8c12deb3a79dd48874",
     "bench/tasks_together/x04_a_failure_that_stays_in_a_group.json": "b53246f46776954e1a5a7a9d8253c126ec4dbce8bfa75024626ec08292c37de0",
     "bench/tasks_together/x05_two_robots_hold_while_a_third_drives.json": "9374affb37a2ad87b7572472ecf4e9ef0e394040138af103f75c17f985a28b6e",
@@ -2309,7 +2309,7 @@
     "tests/test_bench_open_models.py": "9047594530149cd4787f49a8c1ecacc7f973a5d996cc15eba2d25d96a1995b00",
     "tests/test_bench_regions.py": "ae936526a45e272d02a9dee414193a6455cd06550dda929e12a632cbca8e9550",
     "tests/test_bench_self.py": "e1eaa9506691347be11a57caa56dab2480c342227dee878b3ebab0cd6e6e5a9e",
-    "tests/test_bench_together.py": "c8587f791e93fc5a3a0d855a1e25b2a845a8a7ce90bf9c187371d4130b6eb4e9",
+    "tests/test_bench_together.py": "105f11bd462566ed18c43aa37710b4a59c4285f8a84f0b0c68a5c4c59c293083",
     "tests/test_bench_triggers.py": "afe7e745c4d163036e24aeaf0f8b230e9590e45aa586a87bbc5679b4a4a49650",
     "tests/test_bench_values.py": "c07e99cc47addab00eec2df75f8cabd6d90d8a651b3bc7838635f4bffbe6aa2c",
     "tools/bench_freeze.py": "921ce22129c37ddbfdd2ea2c716189f6195759b8377b6ce97383556a93852065"

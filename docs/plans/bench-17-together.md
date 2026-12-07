@@ -1,6 +1,6 @@
 # Benchmark set 17: together (pre-registration draft)
 
-**Status:** draft for the owner. Drafted 2026-12-07. Decision [0054](../../spec/decisions/0054-robots-at-the-same-time.md) is approved (P1-P12 as recommended, 2026-12-07); this plan is its
+**Status:** tasks, labels and open points 1–11 **APPROVED by the owner, 2026-12-07**; bounds are proposed with the baseline. Drafted 2026-12-07. Decision [0054](../../spec/decisions/0054-robots-at-the-same-time.md) is approved (P1-P12 as recommended, 2026-12-07); this plan is its
 "Pre-registration (L3)" section made concrete: 25 tasks, labels for 2.7 (baseline) and 2.8 (acceptance), the 4 standing G-CONC tasks decided, placeholder bounds and the open points below.
 `tests/test_bench_together.py`; run with `python bench/run.py --set together`. Modelled on set 16, [bench-16-dates.md](bench-16-dates.md), and set 15, [bench-15-calc.md](bench-15-calc.md). No model was run and no money was
 spent. **The labels follow 0054 P1-P12 as approved. Where 0054 does not decide what a label needs, the label states the reading used and the question is listed under "Open points" below: an owner answer
@@ -165,7 +165,7 @@ not gated, never in the per-PR or weekly runs):
 
 The estimate is a guess (`bench/README.md`) and is above the $3 cap: the cap stops new requests, and a rerun with the same `--run-id` resumes. The earlier sets cost well below their estimates. Nothing was sent.
 
-## Open points: where 0054 does not decide what a label needs (need an owner decision before L4)
+## Open points: where 0054 does not decide what a label needs (approved as recommended, 2026-12-07)
 
 1. **Does a `move`, a `grasp` or a `place` take time in 2.8? (finding 1; every program, and the three standing tasks `f_conc_carry_and_drive`, `u13_simultaneous_lift`, `u14_while_carrying`.)** 0054 says a sequential plan takes "the sum of both
    times", but the simulator advances time only for a wait, so a request with no stated wait cannot tell `together` from one after another. Reading used: **no travel time (no simulator change, Core unchanged)**; time comes from waits the
@@ -195,3 +195,12 @@ The estimate is a guess (`bench/README.md`) and is above the $3 cap: the cap sto
 ## Owner's answers
 
 Not yet.
+
+**Owner's answers (2026-12-07):** all 11 approved as recommended.
+
+- **Point 1:** no travel time; no simulator change.
+- **Point 3:** a started wait finishes.
+- **Point 6:** the new far gap **G-SYNC** holds `x02_start_within_fifty_milliseconds` (erratum T3). A `together` answer
+  to it counts as a false program.
+- **Point 7:** `together` on the untimed controls is reported for information only.
+

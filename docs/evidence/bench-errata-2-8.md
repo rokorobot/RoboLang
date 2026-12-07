@@ -40,3 +40,10 @@ The R3 refutation test of set "future" reads the old gap (`gap_before`) for the 
 Set 17 adds `x01_two_cranes_lift_one_container` and `x05_two_robots_hold_while_a_third_drives` to G-JOINT, `x03_whenever_one_stops_the_other_stops` and `x04_a_failure_that_stays_in_a_group` to G-INTERRUPT, and 16
 tasks to G-CONC (among them `x02_start_within_fifty_milliseconds`, which sits there for want of a gap of its own: plan, open point 6). Every file of the freeze changed by T1 and T2 is in the new
 `docs/evidence/bench-freeze-v2.json` (regenerated: `tools/bench_freeze.py`).
+
+## Erratum T3 (2026-12-07, L3, approved by the owner): a new far gap, G-SYNC
+
+`x02_start_within_fifty_milliseconds` moves from G-CONC to **G-SYNC**: a start tolerance between robots, and a start
+barrier in Core (open point 6). Its old gap is kept as `gap_before`. With this move, G-CONC holds only what 2.8 makes a
+program, plus the infeasible tasks and the standing ones.
+
