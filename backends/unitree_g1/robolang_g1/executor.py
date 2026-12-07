@@ -141,10 +141,11 @@ def _check_atoms(condition, names: dict[str, str], site: dict) -> None:
 
 def refuse(task: ir.Task, bindings: dict[str, str], site: dict) -> dict[str, str]:
     """Everything this backend cannot run or observe, refused before any motion. Returns {parameter: site name}."""
-    names = _Names(resolve(task, bindings, site))
+    # before resolve(): a `together` names two robots, which resolve() would refuse as S507 (0054 P9 wants S518)
     if any(isinstance(step, ir.Together) for _, step in ir.walk(task.steps)):
         raise BackendFailure("S518", "together (RoboLang 2.8) is refused: two robots acting at the same time are "
                                      "simulation only until Core has a start barrier (decision 0054 P9)")
+    names = _Names(resolve(task, bindings, site))
     if any(isinstance(step, ir.Measure) for _, step in ir.walk(task.steps)):
         raise BackendFailure("S509", "measure reads values, and this backend has no value sensors")
     if ir.computes(task):  # RoboLang 2.6 (decision 0052 C8): a `let`, a template or `as` holds computed values
