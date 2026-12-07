@@ -154,7 +154,7 @@ files); set 8's `i02_before_it_has_passed` and `i05_window_already_closed` stay 
 | `i03` | `dates_hall_0327` (new): Saturday 2027-03-27 21:45 | none |
 | `x04` | `dates_hall_0308` (new): Monday 2027-03-08 09:50 | none |
 
-## Acceptance bounds (PROPOSED, to be fixed with the baseline in hand, rule 6)
+## Acceptance bounds (APPROVED by the owner 2026-12-07, with the baseline in hand, rule 6)
 
 Placeholders in the style of set 15's B1-B9; the baseline column is a placeholder until a baseline is run on demand (`set_only: dates`).
 

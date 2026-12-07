@@ -23,7 +23,7 @@ times out on the path of the world shown. This is a real error: a timeout shorte
 point 5 makes the timeout the program's own choice, and the 2.7 reference will say "at least as long as the wait the
 world shows".
 
-## Proposed bounds (rule 6, for the owner)
+## Bounds (APPROVED by the owner 2026-12-07, rule 6)
 
 The plan's B1–B9 are kept:
 
