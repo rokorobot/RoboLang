@@ -1,0 +1,20 @@
+{
+  "id": "f_prox_person_at_stop_b",
+  "prompt": "With spot1, patrol from stop_a to stop_b and back to stop_a. When it reaches stop_b, if a person is within 3 metres of it, tell channel \"security\" \"person at stop_b\" before going back.",
+  "world": "bench/worlds/site_1_3.json",
+  "group": "inexpressible",
+  "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "activity": "ACT-SEC-001",
+  "gap": "G-PROX",
+  "tags": [
+    "person",
+    "distance",
+    "if"
+  ],
+  "why": "A person is not an entity: the world lists robots, objects and locations, and `measure` reads an object, so the distance to a person cannot be read (language reference: 'Measured values'; 0044 K8, 0045 C9: a reading of a person is G-PROX).",
+  "attempt_fails_with": "E303",
+  "erratum": "T11 (I13 step 0, 2026-12-07): a G-PROX probe for the security patrol (ACT-SEC-001), which A2 scan 2 made a pilot within three years (LE-7)"
+}

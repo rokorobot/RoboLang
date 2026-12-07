@@ -123,3 +123,19 @@ tests followed the atlas and keep their intent: `test_bench_choose.py` (G-EACH, 
 (G-INTERRUPT) now say "no *near* sub-activity claims it" instead of "none claims it yet"; `test_bench_future.py` still
 requires every gap a near activity claims to have probes, except G-PROX, whose probes are the first step of I13 (LE-7).
 The freeze is regenerated because `tests/test_bench*.py` is part of it.
+
+## Erratum T11 (2026-12-07, I13 step 0): three G-PROX probes in set "future"
+
+A2 scan 2 made the security patrol (ACT-SEC-001) a pilot within three years. G-PROX, a reading of a person, is its need
+and the only near gap (LE-7: a near gap is probed before it is designed). Set "future" gains three probes, each with an
+obvious attempt in `robolang 2.8;` that fails:
+
+| Probe | Request (short) | Attempt fails with |
+|---|---|---|
+| `f_prox_person_at_stop_b` | if a person is within 3 m of stop_b, tell security | `E303` (`person` is no name) |
+| `f_prox_keep_two_metres_from_people` | keep at least 2 m from any person | `E207` (no such `@safety` key) |
+| `f_prox_wait_until_no_one_is_near` | wait until no person is within 5 m | `E204` (no such condition) |
+
+The probes are in the atlas under G-PROX. The exemption that the scan added to `tests/test_bench_future.py` is removed:
+every near gap is probed again.
+
