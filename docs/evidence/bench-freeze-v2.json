@@ -1,5 +1,5 @@
 {
-  "sha256": "c92e2c756d7b6fd3664da8a3cebed8d5d1239b528609afb93c269170aa69f35f",
+  "sha256": "ac9216606e9dbee0ea366167c07a2c1e17496e2e1123c877a36f15ebaf250e7b",
   "schema": "robolang.bench.freeze.v2",
   "patterns": [
     "bench/tasks*/*.json",
@@ -25,6 +25,7 @@
     "bench/gate.json": "eee14479043dc6fdd5cf504d92b3514138c903f20a79cea053939bdf1a1134d5",
     "bench/gate.py": "85461506edd726f72c14830a682846715415404971f6e464a49218e58466b2db",
     "bench/lib.py": "0acc383cb3f6253c6649fa74121a8b9850e54a5ddfc0c33ddb031614dcf76f31",
+    "bench/openai_compat.py": "5863e3e16cd26c61da596a087d54cd9f3e0ae6358a93203c2931dfcb1bcb6bed",
     "bench/prompt.md": "3a383a95796fa7521c3e52cf07ca816d6525b0708e12df521dea7d247fc66e30",
     "bench/prompt_minimal.md": "9a2f6ebf741d290b24ac1e394e3143c399f8656df1a7275870d230308aa46f9d",
     "bench/reference/a_amr_ferry.json": "abec64c10f81cf7a91c2539fc38244cebba832903646ab1540fa52680a82a939",
@@ -1359,7 +1360,7 @@
     "bench/reference_values/x06_set_oven.json": "b6761ca534755bb8c2dfea6a401e4961d0da1a5b927149e59fbd14d3b94f644f",
     "bench/reference_values/x06_set_oven.rob": "3b5f35dbd05da573aadf0d9b40708f04c058f6bc1db4bb09660cec7edf014040",
     "bench/requirements.txt": "075e7806ef4ff0ea8ef041b1ce2b37d3515d70a444a29d1f65440fd9d8a9f35f",
-    "bench/run.py": "c2bebfbb4047c5d3a31f6cc38f6bb5671f86827d27c10a0a08b7c104737d48f9",
+    "bench/run.py": "d9e427020cd40f88583b5b88628bd3575f92e44cad009c9fa6d4d9f68f929f86",
     "bench/score.py": "53d8d4e13f67301b6d8b8a103fe56509ccfd6f50b9ab78c967e6936f8c4a559f",
     "bench/tasks/a_amr_ferry.json": "f00c7b2ad1ac13f8b74372dc43e253ad6316d586d85a6552dc2d06b41e030664",
     "bench/tasks/a_arm_handover.json": "331fe4a6c5e963778a9f97390ff1b787c9415f345bebf7a08251e21058d1e999",
@@ -2120,6 +2121,7 @@
     "tests/test_bench_kinds.py": "c9e6c2c3418856c4e89b8351e83a70a8b923d4a998a57682316a6c60a999b605",
     "tests/test_bench_messages.py": "d8295f0a4bc84cdb862023decf214aef7a6319dcfcf72673d1347392f577fd26",
     "tests/test_bench_missions.py": "ee826c0f382de20366beb2e9a4ee91eac2d302e45402cc342bc699911dfc7806",
+    "tests/test_bench_open_models.py": "9047594530149cd4787f49a8c1ecacc7f973a5d996cc15eba2d25d96a1995b00",
     "tests/test_bench_regions.py": "ae936526a45e272d02a9dee414193a6455cd06550dda929e12a632cbca8e9550",
     "tests/test_bench_self.py": "32420ff08a4459f2646de1185e980ca688c511d4315a878cdfbc6da26b0831a7",
     "tests/test_bench_triggers.py": "e8268cab031de4dbdd2262d967d327d7e363da1050f38acc94ff5e60137cceb3",

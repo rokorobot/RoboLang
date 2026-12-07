@@ -114,3 +114,10 @@ read the new groups (`calc`) and no longer count these tasks as inexpressible.
 G-CALC is closed in the atlas by RoboLang 2.6 and leaves the `needs` of its activities. The tests of sets "future" and 15
 expect it closed. No task or label changed.
 
+
+## Erratum W8 (2026-12-07): a second provider for decision 0050, no benchmark input changed
+
+Decision 0050 delivery step 1: `bench/run.py` gains `--provider openai-compatible` (new `bench/openai_compat.py`, standard
+library only), and a model ID with `/` is stored as `org__model`. Claude runs are unchanged: the same requests, the same
+paths for Claude IDs. No task, label, prompt, reference, world or scorer changes. New tests:
+`tests/test_bench_open_models.py`. Freeze v2 regenerated: `c92e2c756d7b6fd3664da8a3cebed8d5d1239b528609afb93c269170aa69f35f` → `ac9216606e9dbee0ea366167c07a2c1e17496e2e1123c877a36f15ebaf250e7b` (2108 files).
