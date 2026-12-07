@@ -154,3 +154,18 @@ The 11 open points in [bench-17-together.md](../../docs/plans/bench-17-together.
 - One robot in two branches is infeasible.
 - `i03` and `i04` are exceptions to "the attempt without its block succeeds".
 
+## Clarification of P3 (APPROVED by the owner 2026-12-07, raised at L4)
+
+P3 as written ("two branches may not `grasp` or `place` the same object") forbade a handoff: one robot puts an object
+down and another picks it up. Set 17's `p04` needs exactly that, and the humanoid-to-tugger handoff (ACT-MFG-002) is what
+G-CONC is for. The rule is narrowed to its safety intent, **no two robots ever hold one object at the same time**:
+
+- **Static (the validator):** two or more branches may `grasp` or `place` the same object **only as a handoff**. In every
+  branch except the first in written order that touches the object, the first touch must come after a
+  `wait until object_at OBJECT PLACE …` in that branch. Any other sharing is a static error (as `i04`, "two branches
+  grasp one tote").
+- **At run time:** a `grasp` of an object that another branch is holding fails the step with its own code, which stops
+  the block (P5).
+
+So `p04` stays a program, `i02` stays infeasible (its wait is never met), and `i04` stays infeasible (it has no wait).
+
