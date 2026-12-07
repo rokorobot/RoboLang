@@ -12,6 +12,7 @@ rosdep init > /dev/null 2>&1 || true
 rosdep update --rosdistro jazzy > /dev/null
 rosdep install --from-paths src --ignore-src -y -r --rosdistro jazzy \
   --skip-keys "fastcdr rti-connext-dds-6.0.1 urdfdom_headers python3-vcstool" > /tmp/rosdep.log 2>&1 || true
-colcon build --merge-install --packages-up-to rclcpp rclpy sensor_msgs geometry_msgs nav_msgs ament_cmake ros2topic \
-  rmw_fastrtps_cpp --cmake-args -DBUILD_TESTING=OFF -DCMAKE_BUILD_TYPE=Release --parallel-workers 64 > /tmp/colcon.log 2>&1
+# The box shows 128 CPUs but has 16 GB of memory: 64 workers ran the compiler out of memory (phase 2, fastrtps).
+MAKEFLAGS=-j4 colcon build --merge-install --packages-up-to rclcpp rclpy sensor_msgs geometry_msgs nav_msgs ament_cmake ros2topic \
+  rmw_fastrtps_cpp --cmake-args -DBUILD_TESTING=OFF -DCMAKE_BUILD_TYPE=Release --parallel-workers 2 > /tmp/colcon.log 2>&1
 echo ROS_BUILD_OK
