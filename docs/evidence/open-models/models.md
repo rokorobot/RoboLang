@@ -1,8 +1,7 @@
 # Open-weight models: pre-registration (decision 0050, delivery step 2)
 
-**Status:** **DRAFT, 2026-12-07, for the owner's approval.** Nothing runs until the owner approves this list (O2) and
-funds each run (O9). Once approved, it is frozen: a change is a new, dated pre-registration, never an edit after results
-exist.
+**Status:** **APPROVED by the owner, 2026-12-07**: M1–M9 with the settings below. **Frozen:** a change is a new, dated
+pre-registration, never an edit after results exist. Each run still needs funding the owner approves (O9).
 
 **Served through:** any OpenAI-compatible service (owner, 2026-12-07), or a self-hosted vLLM for models a service does
 not offer. The actual endpoint of every run is recorded in its `run.json` (`provider.base_url`); the model ID sent is
@@ -70,7 +69,7 @@ field dropped, in the pilot (delivery step 3), before any full sweep.
 
 | Item | Value |
 |---|---|
-| Model list M1–M9 approved | |
-| Licence reading of M8, M9 confirmed | |
-| Settings approved | |
-| Owner, date | |
+| Model list M1–M9 approved | Yes, as drafted |
+| Licence reading of M8, M9 | Approved with the list |
+| Settings approved | Yes, as drafted (including the 16,000-token cap) |
+| Owner, date | The owner, 2026-12-07 |
