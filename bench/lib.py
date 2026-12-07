@@ -2736,7 +2736,8 @@ def _judge_together_path(entry: dict, path: dict, task: task_ir.Task, runs: list
     failing = path["outcome"] == "FAILED"
     want_acts = _by_robot([(a["robot"], a["step"], Decimal(a["at_s"]) * 1000) for a in path["acts"]])
     ok = (outcome in ("SUCCEEDED", *MISSION_OUTCOMES_OK)) == (not failing) and (not failing or code == path["fails"])
-    ok = ok and _by_robot(acts) == want_acts
+    optional = set(path.get("optional_acts", []))  # erratum T7: an act the request allows but does not require
+    ok = ok and _by_robot([a for a in acts if a[1] not in optional]) == want_acts
     ok = ok and sorted(sends) == sorted((Decimal(m["at_s"]) * 1000, m["channel"], m["text"]) for m in path["sends"])
     ok = ok and end_ms == Decimal(path["end_s"]) * 1000
     if starts is not None and "run_starts_s" in path:
@@ -2744,7 +2745,7 @@ def _judge_together_path(entry: dict, path: dict, task: task_ir.Task, runs: list
     if failing:
         entry["goal_ok"] = entry["plan_ok"] = ok
         return
-    readings = [{tuple(t) for t in path["goal"]}]
+    readings = [{tuple(t) for t in g} for g in path.get("goals", [path["goal"]])]  # erratum T8: a stated end state
     goals = True
     for _, result, run_bindings in runs:
         effective = replace(task, goal=tuple(g.condition for g in result.goal))

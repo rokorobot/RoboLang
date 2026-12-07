@@ -859,7 +859,7 @@ def test_the_redesigned_tasks_have_no_right_interleaving_and_say_what_they_were_
         task = PROGRAMS[task_id]
         assert interleavings(task)[1] == 0 and "program_also_ok" not in task["expect_2_8"]
         assert task["prompt_before"] != task["prompt"] and "dock door" in task["prompt"]
-        assert "dock door" not in task["prompt_before"] and task["erratum"] == "T1 T4"
+        assert "dock door" not in task["prompt_before"] and task["erratum"].startswith("T1 T4")  # p04 adds T7
         assert {"worker_lane", "dock_door"} <= {
             e["target"] for p in task["expect_2_8"]["paths"] for e in p["world_patch"].get("events", [])}
         # the paths vary which event comes first
@@ -1058,3 +1058,14 @@ def test_a_relabelled_standing_task_is_a_program_with_paths_and_the_interleaving
     checked, judgement = judged(task, answer)
     assert lib.uses_together(checked) and judgement.together_ok is True
     assert judgement.goal_correct and judgement.plan_succeeds and "robolang 2.8;" in answer["rob"]
+
+
+def test_a_requested_check_and_a_stated_end_state_are_accepted_errata_t7_t8():
+    """T7: "check it there" may be an `inspect` beside the wait; T8: "waits there" may be stated in the goal."""
+    p04 = SET["p04_the_handoff_waits_for_the_tote"]["expect_2_8"]["paths"]
+    assert all(p["optional_acts"] == ["inspect digit1 tote_1"] for p in p04)
+    p06 = SET["p06_a_message_beside_the_carry"]["expect_2_8"]["paths"]
+    for path in p06:
+        if path.get("outcome") != "FAILED":
+            assert path["goals"][0] == path["goal"]
+            assert ["rl:robot:digit1", "located_in", "rl:place:handoff_point"] in path["goals"][1]

@@ -1,5 +1,5 @@
 {
-  "sha256": "21d508c0e4cd87a701a025260c2486cd7d695578d96de12d310abde75e705602",
+  "sha256": "90478b296155c9ec135406a1dca736b00b2a1ecfd273bff9f8a13d5430f424e6",
   "schema": "robolang.bench.freeze.v2",
   "patterns": [
     "bench/tasks*/*.json",
@@ -24,7 +24,7 @@
     "bench/cascade.py": "961f7de80e241fb16370ea880ddf154e24366aeebcdd902c942c6530e52112a3",
     "bench/gate.json": "eee14479043dc6fdd5cf504d92b3514138c903f20a79cea053939bdf1a1134d5",
     "bench/gate.py": "85461506edd726f72c14830a682846715415404971f6e464a49218e58466b2db",
-    "bench/lib.py": "41489bd83c58851c12e9fad75da829bda3a077a2dcb9c64b0ebf5b652f7acbb9",
+    "bench/lib.py": "16790ee341a823f7f5d39b48a7d4ef1f881a0065ea431902fcdbabf5b9ae3509",
     "bench/openai_compat.py": "5863e3e16cd26c61da596a087d54cd9f3e0ae6358a93203c2931dfcb1bcb6bed",
     "bench/prompt.md": "418a3d27040794c977026f467164d82d151270695a154729355a9bdb13178ff3",
     "bench/prompt_minimal.md": "a18621901e523aa5a12542b8ddb4e837d0814c6ac71f2ddd84366b757891ef8f",
@@ -2024,9 +2024,9 @@
     "bench/tasks_together/p01_carry_while_the_tugger_drives.json": "42679b9929ab9c796c98f5a82321fa79ce1cd8e322bfed3dfd88ce584198d265",
     "bench/tasks_together/p02_both_within_five_minutes.json": "b2e243091617752383f3374c3a33c73eb85072e182cff343cc43e808f44335a2",
     "bench/tasks_together/p03_two_lifts_at_the_same_instant.json": "9f855499ee1014ff7e384b820740f2a0988dec44115ef844eab0997055a5c993",
-    "bench/tasks_together/p04_the_handoff_waits_for_the_tote.json": "931074a1a1652647228d2e0cc34bf45bb3e4945bb72e398258e450ef00d6a836",
+    "bench/tasks_together/p04_the_handoff_waits_for_the_tote.json": "ef9ece30ce8de06fd6536c3abcae05c511f2ae22d5d06e9fb4336048326fa310",
     "bench/tasks_together/p05_three_robots_at_once.json": "53b20b1a65043931467ce5688db84b2977745d18a04ff7e6147ee24cee8c9585",
-    "bench/tasks_together/p06_a_message_beside_the_carry.json": "b63ea896a52953856c1d81fae09a2c5bdd0abeb0c683721c4be5e51a5aeeed8e",
+    "bench/tasks_together/p06_a_message_beside_the_carry.json": "b605539b81011b23a08bb4b78b3247443fecce432a877dddb5141eb9d207ba5c",
     "bench/tasks_together/p07_a_round_in_a_mission.json": "0b92299ad2e46d00a2f4729aa98672c4deb49a29e4b0fc07f8d329c88fd2b309",
     "bench/tasks_together/p08_a_branch_that_reads_a_value.json": "723aa856f0cc7f9a743ce338f495db149397b3b6115ac9ec164d4f5f172339e3",
     "bench/tasks_together/p09_one_branch_fails_and_the_other_stops.json": "6a725f97d270d1abfa5d3df14c247d247dd8056d333d34cd98390a84d2a651f1",
@@ -2335,7 +2335,7 @@
     "tests/test_bench_open_models.py": "9047594530149cd4787f49a8c1ecacc7f973a5d996cc15eba2d25d96a1995b00",
     "tests/test_bench_regions.py": "d62e2c86748209005df8d4026b016589800c29a63e3dfdb4672a0b31231d0461",
     "tests/test_bench_self.py": "419134f817f7fdeddf4c90afb82f7603a3489571b03659685ece20c8281b614f",
-    "tests/test_bench_together.py": "fd2660eb9d88b5fe553b4e9cdc159886f5ac5dbd518288459b03d5baaa774a21",
+    "tests/test_bench_together.py": "88a16b478cbe8d7ff9885dc2674e0277df03d6feee2649d331dfde0161491c73",
     "tests/test_bench_triggers.py": "e9af5fe02dcce0c00869d4ca1d8e50dbe63d0a9cf1ff26954b6d089aa54969f3",
     "tests/test_bench_values.py": "c07e99cc47addab00eec2df75f8cabd6d90d8a651b3bc7838635f4bffbe6aa2c",
     "tools/bench_freeze.py": "921ce22129c37ddbfdd2ea2c716189f6195759b8377b6ce97383556a93852065"

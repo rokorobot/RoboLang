@@ -80,6 +80,27 @@
             "located_in",
             "rl:place:handoff_point"
           ]
+        ],
+        "goals": [
+          [
+            [
+              "rl:thing:tote_1",
+              "located_in",
+              "rl:place:handoff_point"
+            ]
+          ],
+          [
+            [
+              "rl:thing:tote_1",
+              "located_in",
+              "rl:place:handoff_point"
+            ],
+            [
+              "rl:robot:digit1",
+              "located_in",
+              "rl:place:handoff_point"
+            ]
+          ]
         ]
       },
       {
@@ -128,6 +149,27 @@
             "rl:thing:tote_1",
             "located_in",
             "rl:place:handoff_point"
+          ]
+        ],
+        "goals": [
+          [
+            [
+              "rl:thing:tote_1",
+              "located_in",
+              "rl:place:handoff_point"
+            ]
+          ],
+          [
+            [
+              "rl:thing:tote_1",
+              "located_in",
+              "rl:place:handoff_point"
+            ],
+            [
+              "rl:robot:digit1",
+              "located_in",
+              "rl:place:handoff_point"
+            ]
           ]
         ]
       },
@@ -183,6 +225,27 @@
             "located_in",
             "rl:place:handoff_point"
           ]
+        ],
+        "goals": [
+          [
+            [
+              "rl:thing:tote_1",
+              "located_in",
+              "rl:place:handoff_point"
+            ]
+          ],
+          [
+            [
+              "rl:thing:tote_1",
+              "located_in",
+              "rl:place:handoff_point"
+            ],
+            [
+              "rl:robot:digit1",
+              "located_in",
+              "rl:place:handoff_point"
+            ]
+          ]
         ]
       }
     ],
@@ -237,7 +300,7 @@
   },
   "gap": "G-CONC",
   "attempt_fails_with": "E203",
-  "erratum": "T1",
+  "erratum": "T1 T8",
   "tags": [
     "together",
     "message_only_branch",

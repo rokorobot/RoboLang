@@ -98,6 +98,9 @@
             "located_in",
             "rl:place:cart_3"
           ]
+        ],
+        "optional_acts": [
+          "inspect digit1 tote_1"
         ]
       },
       {
@@ -185,6 +188,9 @@
             "located_in",
             "rl:place:cart_3"
           ]
+        ],
+        "optional_acts": [
+          "inspect digit1 tote_1"
         ]
       },
       {
@@ -245,7 +251,10 @@
           "digit2": 240
         },
         "sends": [],
-        "end_s": 240
+        "end_s": 240,
+        "optional_acts": [
+          "inspect digit1 tote_1"
+        ]
       }
     ],
     "wrong_splits": [
@@ -341,7 +350,7 @@
   },
   "gap": "G-CONC",
   "attempt_fails_with": "E203",
-  "erratum": "T1 T4",
+  "erratum": "T1 T4 T7",
   "tags": [
     "together",
     "handoff",
