@@ -1,0 +1,9 @@
+{
+  "task": "weigh_one",
+  "bindings": {
+    "r": "digit1",
+    "t": "tote_1",
+    "s": "scale_digit1",
+    "l": "inbound_conveyor"
+  }
+}

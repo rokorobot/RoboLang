@@ -1,0 +1,13 @@
+// RoboLang v2.6 fixture: invalid
+// expect: error E319 (static) line 11
+// why: A message text is never read as a number (C6).
+
+robolang 2.6;
+
+task t(robot r, object a, object b, sensor s, location l) {
+    goal { robot_at r l; }
+    plan {
+        wait until message_received "ops" as note timeout 1 min else { fail "no"; }
+        let x = note * 2;
+    }
+}

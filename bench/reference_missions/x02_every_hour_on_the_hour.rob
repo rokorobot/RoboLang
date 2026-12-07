@@ -1,0 +1,14 @@
+// bench/reference_missions/x02_every_hour_on_the_hour.rob: the 2.5 reference (decision 0049)
+robolang 2.5;
+
+task scan(robot r, object item, sensor cam, location st) {
+    goal { object_at item st; }
+    plan { inspect r item using cam; }
+}
+
+mission scan_hourly(robot r, object item, sensor cam, location st) {
+    repeat every 60 min from 14:00 {
+        run scan(r, item, cam, st);
+    } until clock_time >= 18:00;
+    on failure { stop; }
+}

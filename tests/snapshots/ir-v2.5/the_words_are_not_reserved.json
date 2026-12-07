@@ -1,0 +1,112 @@
+{
+  "ir_schema": "robolang.mission-ir",
+  "ir_schema_version": "1.5",
+  "task_ir_schema_version": "1.12",
+  "language_version": "2.5",
+  "tasks": [
+    {
+      "name": "round",
+      "parameters": [
+        {
+          "name": "r",
+          "type": "robot"
+        },
+        {
+          "name": "base",
+          "type": "location"
+        },
+        {
+          "name": "ward",
+          "type": "location"
+        }
+      ],
+      "safety": [],
+      "preconditions": [],
+      "goal": [
+        {
+          "kind": "robot_at",
+          "robot": "r",
+          "location": "base"
+        }
+      ],
+      "steps": [
+        {
+          "kind": "move",
+          "robot": "r",
+          "target": "ward"
+        },
+        {
+          "kind": "wait_for",
+          "duration": {
+            "value": "5",
+            "unit": "min"
+          }
+        },
+        {
+          "kind": "move",
+          "robot": "r",
+          "target": "base"
+        }
+      ]
+    },
+    {
+      "name": "every",
+      "parameters": [
+        {
+          "name": "on",
+          "type": "robot"
+        },
+        {
+          "name": "from",
+          "type": "location"
+        }
+      ],
+      "safety": [],
+      "preconditions": [],
+      "goal": [
+        {
+          "kind": "robot_at",
+          "robot": "on",
+          "location": "from"
+        }
+      ],
+      "steps": [
+        {
+          "kind": "move",
+          "robot": "on",
+          "target": "from"
+        }
+      ]
+    }
+  ],
+  "missions": [
+    {
+      "name": "from_on",
+      "parameters": [
+        {
+          "name": "on",
+          "type": "robot"
+        },
+        {
+          "name": "from",
+          "type": "location"
+        }
+      ],
+      "repeat": {
+        "max_runs": 2
+      },
+      "runs": [
+        {
+          "task": "every",
+          "arguments": [
+            "on",
+            "from"
+          ]
+        }
+      ],
+      "on_failure": {
+        "policy": "stop"
+      }
+    }
+  ]
+}

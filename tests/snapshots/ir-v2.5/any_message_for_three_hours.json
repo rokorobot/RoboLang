@@ -1,0 +1,95 @@
+{
+  "ir_schema": "robolang.mission-ir",
+  "ir_schema_version": "1.5",
+  "task_ir_schema_version": "1.12",
+  "language_version": "2.5",
+  "tasks": [
+    {
+      "name": "round",
+      "parameters": [
+        {
+          "name": "r",
+          "type": "robot"
+        },
+        {
+          "name": "base",
+          "type": "location"
+        },
+        {
+          "name": "ward",
+          "type": "location"
+        }
+      ],
+      "safety": [],
+      "preconditions": [],
+      "goal": [
+        {
+          "kind": "robot_at",
+          "robot": "r",
+          "location": "base"
+        }
+      ],
+      "steps": [
+        {
+          "kind": "move",
+          "robot": "r",
+          "target": "ward"
+        },
+        {
+          "kind": "wait_for",
+          "duration": {
+            "value": "5",
+            "unit": "min"
+          }
+        },
+        {
+          "kind": "move",
+          "robot": "r",
+          "target": "base"
+        }
+      ]
+    }
+  ],
+  "missions": [
+    {
+      "name": "on_any",
+      "parameters": [
+        {
+          "name": "r",
+          "type": "robot"
+        },
+        {
+          "name": "base",
+          "type": "location"
+        },
+        {
+          "name": "ward",
+          "type": "location"
+        }
+      ],
+      "repeat": {
+        "max_duration": {
+          "value": "180",
+          "unit": "min"
+        },
+        "trigger": {
+          "kind": "message",
+          "channel": "line"
+        }
+      },
+      "runs": [
+        {
+          "task": "round",
+          "arguments": [
+            "r",
+            "base",
+            "ward"
+          ]
+        }
+      ],
+      "on_failure": {
+        "policy": "stop"
+      }
+    }
+  ]
+}

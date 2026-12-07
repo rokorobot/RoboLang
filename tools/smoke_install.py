@@ -129,9 +129,10 @@ def check_install(artifact: Path, work: Path):
         expect(attempt.returncode == 2, f"'robolang {word}' is not a command (exit 2)")
 
     version = run([robolang, "--version"], cwd=outside, env=env).stdout.decode().strip()
-    languages = "1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 2.0, 2.1, 2.2, 2.3 and 2.4"
-    schemas = "1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 1.10, 1.11 and 1.12"
-    expected = f"robolang {VERSION} (language {languages}, IR schema {schemas}, mission IR 1.0, 1.1, 1.2, 1.3 and 1.4)"
+    languages = "1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 2.0, 2.1, 2.2, 2.3, 2.4, 2.5 and 2.6"
+    schemas = "1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 1.10, 1.11, 1.12 and 1.13"
+    missions = "1.0, 1.1, 1.2, 1.3, 1.4, 1.5 and 1.6"
+    expected = f"robolang {VERSION} (language {languages}, IR schema {schemas}, mission IR {missions})"
     expect(version == expected, f"--version: {version}")
 
     reference = run([robolang, "reference"], cwd=outside, env=env).stdout

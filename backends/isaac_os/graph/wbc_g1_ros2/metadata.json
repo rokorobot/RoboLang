@@ -1,0 +1,42 @@
+{
+  "application": {
+    "authors": [
+      {
+        "affiliation": "NVIDIA",
+        "name": "NVIDIA Corporation"
+      }
+    ],
+    "changelog": {},
+    "default_mode": "unitree_sim",
+    "description": "RoboLang Isaac OS backend: wbc_g1 with a ROS 2 bridge (walking velocity in on /cmd_vel).",
+    "holoscan_sdk": {
+      "minimum_required_version": "5.0.0",
+      "tested_versions": [
+        "5.0.0"
+      ]
+    },
+    "language": "C++",
+    "modes": {
+      "unitree_sim": {
+        "description": "Unitree MuJoCo on DDS domain 1 with ROS 2 velocity input.",
+        "run": {
+          "command": "<isaac_app_bin>/wbc_g1_ros2 --domain-id=1 --config-path=applications/wbc_g1_ros2/config/wbc_g1_robolang_sim.yaml",
+          "workdir": "isaac_root"
+        }
+      }
+    },
+    "name": "wbc_g1_ros2",
+    "platforms": [
+      "x86_64",
+      "aarch64"
+    ],
+    "ranking": 0,
+    "requirements": {},
+    "tags": [
+      "robotics",
+      "locomotion",
+      "testing"
+    ],
+    "version": "0.1.0"
+  }
+}

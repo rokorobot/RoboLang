@@ -31,6 +31,10 @@
     "I113",
     "/ir_schema_version"
   ],
+  "I114_a_charge_operand_in_schema_1_11.json": [
+    "I114",
+    "/tasks/0/steps/0/where/left/kind"
+  ],
   "I114_unknown_kind.json": [
     "I114",
     "/tasks/0/steps/0/kind"
@@ -38,6 +42,14 @@
   "I115_and_in_schema_1_0.json": [
     "I115",
     "/tasks/0/preconditions/0/kind"
+  ],
+  "I115_let_in_schema_1_12.json": [
+    "I115",
+    "/tasks/0/steps/2/kind"
+  ],
+  "I115_read_charge_in_schema_1_11.json": [
+    "I115",
+    "/tasks/0/steps/1/kind"
   ],
   "I116_bad_decimal.json": [
     "I116",
@@ -71,6 +83,22 @@
     "I123",
     "/tasks/0/steps/0/then/0/then/0/then/0/then/0"
   ],
+  "I124_unknown_operator.json": [
+    "I124",
+    "/tasks/0/steps/1/condition/op"
+  ],
+  "I125_measure_of_a_charge_with_a_sensor.json": [
+    "I125",
+    "/tasks/0/steps/1/reading"
+  ],
+  "I125_unknown_kind.json": [
+    "I125",
+    "/tasks/0/steps/0/reading"
+  ],
+  "I126_not_a_time_of_day.json": [
+    "I126",
+    "/tasks/0/steps/1/condition/right/value"
+  ],
   "I201_duplicate_task.json": [
     "I201",
     "/tasks/1/name"
@@ -79,6 +107,10 @@
     "I202",
     "/tasks/0/parameters/6/name"
   ],
+  "I203_robot_charge_of_an_undeclared_robot.json": [
+    "I203",
+    "/tasks/0/steps/0/condition/left/robot"
+  ],
   "I203_undeclared_name.json": [
     "I203",
     "/tasks/0/steps/0/target"
@@ -86,6 +118,10 @@
   "I204_wrong_type.json": [
     "I204",
     "/tasks/0/steps/0/robot"
+  ],
+  "I205_division_by_zero.json": [
+    "I205",
+    "/tasks/0/steps/2/expression/right"
   ],
   "I205_zero_duration.json": [
     "I205",
@@ -135,18 +171,6 @@
     "I217",
     "/tasks/0/steps/0"
   ],
-  "I124_unknown_operator.json": [
-    "I124",
-    "/tasks/0/steps/1/condition/op"
-  ],
-  "I125_unknown_kind.json": [
-    "I125",
-    "/tasks/0/steps/0/reading"
-  ],
-  "I126_not_a_time_of_day.json": [
-    "I126",
-    "/tasks/0/steps/1/condition/right/value"
-  ],
   "I218_binding_before_its_measure.json": [
     "I218",
     "/tasks/0/steps/0/condition/left"
@@ -154,6 +178,10 @@
   "I219_binding_named_like_a_parameter.json": [
     "I219",
     "/tasks/0/steps/0/binding"
+  ],
+  "I220_adding_a_temperature_to_a_mass.json": [
+    "I220",
+    "/tasks/0/steps/2/expression"
   ],
   "I220_unit_of_another_kind.json": [
     "I220",
@@ -203,28 +231,28 @@
     "I231",
     "/tasks/0/steps/0/where"
   ],
-  "I232_choose_uses_an_earlier_choice.json": [
-    "I232",
-    "/tasks/0/steps/1/order/reference"
-  ],
   "I231_choose_where_reads_another_robots_charge.json": [
     "I231",
     "/tasks/0/steps/0/where"
   ],
-  "I114_a_charge_operand_in_schema_1_11.json": [
-    "I114",
-    "/tasks/0/steps/0/where/left/kind"
+  "I232_choose_uses_an_earlier_choice.json": [
+    "I232",
+    "/tasks/0/steps/1/order/reference"
   ],
-  "I115_read_charge_in_schema_1_11.json": [
-    "I115",
-    "/tasks/0/steps/1/kind"
+  "I233_template_names_a_binding_that_is_not_there.json": [
+    "I233",
+    "/tasks/0/steps/3/template/1"
   ],
-  "I125_measure_of_a_charge_with_a_sensor.json": [
-    "I125",
-    "/tasks/0/steps/1/reading"
+  "I233_template_with_no_placeholder.json": [
+    "I233",
+    "/tasks/0/steps/3/template"
   ],
-  "I203_robot_charge_of_an_undeclared_robot.json": [
-    "I203",
-    "/tasks/0/steps/0/condition/left/robot"
+  "I234_binding_on_a_message_received_inside_an_or.json": [
+    "I234",
+    "/tasks/0/steps/0/condition/conditions/0/binding"
+  ],
+  "I235_a_product_of_two_readings.json": [
+    "I235",
+    "/tasks/0/steps/2/expression"
   ]
 }

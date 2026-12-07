@@ -1,6 +1,6 @@
 {
   "id": "m_pass_p1",
-  "prompt": "Pass p1 on to arm_b.",
+  "prompt": "With arm_a, take p1 to arm_b and hand it over, so that arm_b holds it.",
   "world": "bench/worlds/assembly.json",
   "group": "control",
   "expect": {
@@ -29,5 +29,6 @@
         }
       ]
     }
-  ]
+  ],
+  "prompt_before": "Pass p1 on to arm_b."
 }

@@ -1,0 +1,11 @@
+// bench/reference_values/x02_formatted.rob: the 2.6 reference: one program that does what the request says
+robolang 2.6;
+
+task say_temp(robot r, object p, sensor probe, location at_p) {
+    goal { robot_at r at_p; }
+    plan {
+        move r to at_p;
+        measure r temperature of p using probe as t;
+        communicate r to "pass" with "Pan 1 is at {t}, ready";
+    }
+}

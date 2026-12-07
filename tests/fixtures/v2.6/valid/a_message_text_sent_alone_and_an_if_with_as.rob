@@ -1,0 +1,17 @@
+// RoboLang v2.6 fixture: valid
+// expect: ok
+// why: A text binding may be sent as a bare name (point 9); as works in an if (C6).
+
+robolang 2.6;
+
+task t(robot r, object a, object b, sensor s, location l) {
+    goal { robot_at r l; }
+    plan {
+        move r to l;
+        if message_received "ops" as note {
+            communicate r to "lead" with note;
+        } else {
+            communicate r to "lead" with "nothing";
+        }
+    }
+}

@@ -1,0 +1,10 @@
+{
+  "task": "total_weight",
+  "bindings": {
+    "r": "picker_s",
+    "a": "carton_1",
+    "b": "carton_2",
+    "cam": "cam_picker",
+    "l": "backroom"
+  }
+}

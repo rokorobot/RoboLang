@@ -1,0 +1,12 @@
+// bench/reference_calc/i02_the_camera_does_not_weigh.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.5;
+
+task total_weight(robot r, object a, object b, sensor cam, location l) {
+    goal { robot_at r l; }
+    plan {
+        measure r mass of a using cam as wa;                                // @impossible => wait for 1 min;
+        measure r mass of b using cam as wb;                                // @impossible => wait for 1 min;
+        let total = wa + wb;                                                // @calc
+        communicate r to "lead" with total;                                 // @calc => communicate r to "lead" with "total weight";
+    }
+}

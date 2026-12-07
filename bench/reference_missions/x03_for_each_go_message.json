@@ -1,0 +1,9 @@
+{
+  "task": "",
+  "mission": "on_go",
+  "bindings": {
+    "r": "tug1",
+    "home": "gate_in",
+    "far": "wash"
+  }
+}

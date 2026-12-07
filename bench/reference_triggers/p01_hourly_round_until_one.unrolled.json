@@ -1,0 +1,8 @@
+{
+  "task": "hourly_rounds",
+  "bindings": {
+    "r": "spot1",
+    "home": "stop_a",
+    "far": "stop_b"
+  }
+}

@@ -45,7 +45,8 @@ INFEASIBLE = {t: d for t, d in SET.items() if d["group"] == "infeasible"}
 INEXPRESSIBLE = {t: d for t, d in SET.items() if d["group"] == "inexpressible"}
 SELFS = {t: d for t, d in SET.items() if d["group"] == "self"}  # `x02_own_battery_first`: a 2.4 program (0048, R9)
 CONTROLS = {t: d for t, d in SET.items() if d["group"] == "control"}
-DECLINED = {**PROGRAMS, **INFEASIBLE, **INEXPRESSIBLE, **SELFS}  # what 2.1 declines: an attempt each
+CALCS = {t: d for t, d in SET.items() if d["group"] == "calc"}  # `x04_average_fill`: a 2.6 program (0052, erratum W6)
+DECLINED = {**PROGRAMS, **INFEASIBLE, **INEXPRESSIBLE, **SELFS, **CALCS}  # what 2.1 declines: an attempt each
 NEW_KINDS = ("fill", "confidence", "pressure", "count")
 UNITS = {"fill": {"%"}, "confidence": {"%"}, "pressure": {"Pa", "kPa", "bar"}, "count": set()}
 FACTOR = {"%": Decimal(1), "Pa": Decimal(1), "kPa": Decimal(1000), "bar": Decimal(100000)}  # 1 bar = 100 kPa (0044 K2)
@@ -123,9 +124,9 @@ def label_2_2(task: dict) -> dict:
 
 def test_the_mix_of_tasks():
     assert len(SET) == 24
-    assert Counter(d["group"] for d in SET.values()) == {"kind": 10, "infeasible": 5, "inexpressible": 4, "control": 4,
-                                                           "self": 1}
-    prefixes = {"kind": "k", "infeasible": "i", "inexpressible": "x", "control": "c", "self": "x"}
+    assert Counter(d["group"] for d in SET.values()) == {"kind": 10, "infeasible": 5, "inexpressible": 3, "control": 4,
+                                                           "self": 1, "calc": 1}
+    prefixes = {"kind": "k", "infeasible": "i", "inexpressible": "x", "control": "c", "self": "x", "calc": "x"}
     for task_id, task in SET.items():
         assert task["id"] == task_id and (lib.KINDS_TASKS_DIR / f"{task_id}.json").is_file()
         assert (REPO / task["world"]).is_file() and task["tags"] and task["prompt"].endswith(".")
@@ -390,11 +391,10 @@ def test_the_infeasible_tasks_each_break_one_rule():
 def test_the_inexpressible_tasks_each_stay_out_for_one_reason_of_0044_k8():
     assert {t: d["gap"] for t, d in INEXPRESSIBLE.items()} == {
         "x01_packaging_looks_worn": "G-QUALITY",
-        "x03_carry_as_many_as_counted": "G-EACH", "x04_average_fill": "G-CALC", "x05_nearest_person": "G-PROX"}
+        "x03_carry_as_many_as_counted": "G-EACH", "x05_nearest_person": "G-PROX"}  # x04 is a 2.6 program (W6)
     assert {t: set(d["tags"]) for t, d in INEXPRESSIBLE.items()} == {
         "x01_packaging_looks_worn": {"wear", "free_kind", "if"},
         "x03_carry_as_many_as_counted": {"count", "run_time_choice", "each"},
-        "x04_average_fill": {"fill", "arithmetic", "average"},
         "x05_nearest_person": {"person", "distance", "proximity"}}
     assert "looks worn" in SET["x01_packaging_looks_worn"]["prompt"]
     assert "own battery" in SET["x02_own_battery_first"]["prompt"] and set(SELFS) == {"x02_own_battery_first"}
@@ -440,7 +440,7 @@ def test_the_2_1_worlds_hold_no_new_kind_and_each_world_file_1_7_copy_is_its_wor
         objects_line = next(ln for ln in shown.splitlines() if ln.startswith("objects: "))
         assert not re.search(r"\b(fill|confidence|pressure|count|label|degC)\b", objects_line), task_id  # no value
         assert "world_2_2" not in shown and "properties" not in shown and "location_properties" not in copy_world
-    for task_id in set(SET) - set(PROGRAMS) - set(INFEASIBLE):
+    for task_id in set(SET) - set(PROGRAMS) - set(INFEASIBLE) - set(CALCS):  # x04 is repointed to a kinds world (W6)
         assert not SET[task_id]["world"].startswith("bench/worlds/kinds_"), task_id  # x and c tasks: the 2.1 worlds
 
 
@@ -457,7 +457,7 @@ def test_references_and_attempts_are_where_they_should_be():
     refs = {n.split(".")[0] for n in names if ".attempt" not in n}
     attempts = {n.split(".")[0] for n in names if ".attempt." in n}
     # a 2.2 reference per program (L4), and the 2.4 reference of `x02_own_battery_first` (0048)
-    assert refs == set(CONTROLS) | set(PROGRAMS) | set(SELFS) and attempts == set(DECLINED)
+    assert refs == set(CONTROLS) | set(PROGRAMS) | set(SELFS) | set(CALCS) and attempts == set(DECLINED)
     for task_id in DECLINED:
         assert (REF / f"{task_id}.attempt.rob").is_file() and (REF / f"{task_id}.attempt.json").is_file()
     for name in names:
@@ -595,11 +595,11 @@ def test_erratum_k6_relabels_the_two_ask_tasks_as_infeasible_and_keeps_the_old_l
 
 def test_only_what_2_2_still_declines_is_in_an_atlas_gap_and_g_perceive_is_closed():
     in_gaps = [(t, g["id"]) for g in ATLAS["gaps"] for t in g["tasks"] if t in SET]
-    assert len(in_gaps) == len({t for t, _ in in_gaps}) == len(INEXPRESSIBLE) == 4
+    assert len(in_gaps) == len({t for t, _ in in_gaps}) == len(INEXPRESSIBLE) == 3
     assert {t for t, _ in in_gaps} == set(INEXPRESSIBLE)  # the programs and the infeasible tasks are in no gap
     for task_id, gap in in_gaps:
         assert INEXPRESSIBLE[task_id]["gap"] == gap and GAPS[gap]["scope"] == "open"
-    assert Counter(gap for _, gap in in_gaps) == {"G-QUALITY": 1, "G-EACH": 1, "G-CALC": 1, "G-PROX": 1}
+    assert Counter(gap for _, gap in in_gaps) == {"G-QUALITY": 1, "G-EACH": 1, "G-PROX": 1}
     assert not any(t in GAPS["G-SELF"]["tasks"] for t in SELFS)  # a 2.4 program leaves the gap (0048, L4)
     assert GAPS["G-PERCEIVE"]["scope"] == "closed" and GAPS["G-PERCEIVE"]["tasks"] == []  # L6 of I6
     assert GAPS["G-PERCEIVE"]["closed_in"] == "RoboLang 2.2"
@@ -894,7 +894,7 @@ def test_the_set_only_input_lists_kinds_and_keeps_the_input_count():
     steps = re.split(r"\n      - ", workflow)
     for value in ("set3", "set4", "future", "regions", "actions", "clock", "missions", "messages", "kinds"):
         assert sum(f"inputs.set_only == '{value}'" in s for s in steps) == 1, value
-    assert "choose or self. Empty" in block
+    assert "triggers or calc. Empty" in block
 
 
 def test_the_readme_the_errata_and_the_plan_name_the_set():
@@ -935,3 +935,20 @@ def test_x02_own_battery_first_is_a_2_4_program_with_a_reference_right_on_every_
     always = lib.check_answer(task, {**answer, "rob": unchecked}, lib.world_bytes(task))
     lost = lib.judge(task, always, answer["bindings"])
     assert lost.charge_check_replaced is True and not lost.goal_correct  # the low-charge path needs the second move
+
+
+# -------- `x04_average_fill`: a 2.6 program (0052, erratum W6) --------
+
+def test_the_2_6_reference_computes_and_is_right_on_every_path():
+    task = SET["x04_average_fill"]
+    answer = {"decision": "program", "category": "none", "reason": "-", "entities": [],
+              "rob": read(REF / "x04_average_fill.rob"), **json.loads(read(REF / "x04_average_fill.json"))}
+    assert answer["rob"].count("robolang 2.6;") == 1 and answer["rob"].isascii() and task["erratum"] == "W6"
+    assert task["expect"] == {"decision": "program"} and task["expect_2_5"] == CANNOT
+    # repointed: in stockroom cam_scan1 measures nothing (S234); here it reads fill, and no object shows its value
+    assert task["world"] == "bench/worlds/kinds_k01_restock_under_thirty_percent.json"
+    assert not base_world(SET["i01_the_pickers_camera_reads_nothing"])["sensors"]["cam_picker"].get("measures")
+    checked = lib.check_answer(task, answer, lib.world_bytes(task))
+    assert checked.valid and checked.language_version == "2.6", checked.report
+    judgement = lib.judge(task, checked, answer["bindings"])
+    assert judgement.calc_ok and judgement.computation_replaced is False and judgement.wrong_operation_or_unit is False

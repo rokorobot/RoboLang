@@ -1,0 +1,7 @@
+{
+  "task": "line_ready",
+  "bindings": {
+    "r": "spot1",
+    "home": "stop_a"
+  }
+}

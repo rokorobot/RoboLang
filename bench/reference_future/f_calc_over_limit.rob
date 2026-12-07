@@ -1,0 +1,12 @@
+// bench/reference_future/f_calc_over_limit.rob: the 2.6 reference: one program that does what the request says
+robolang 2.6;
+
+task over_limit(robot r, object c, sensor s, location l) {
+    goal { robot_at r l; }
+    plan {
+        move r to l;
+        measure r mass of c using s as w;
+        let over = w - 20 kg;
+        communicate r to "dock" with over;
+    }
+}

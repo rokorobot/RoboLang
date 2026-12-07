@@ -123,6 +123,22 @@ for`; for an infeasible request, any valid program that ends well. Counted over 
 `threshold_or_robot_changed` (0048 B9): another threshold, operator, robot (the decoy's) or timeout, or a charge
 condition, bound or stop rule the request did not state. `charge_added` (0048 B5): a charge reading on a control; a
 control is right with the right decision and none (`no_charge_reading_added`).
+`trigger_ok` (decision 0049 B1, a task whose label has a `trigger`): the valid answer is a mission with the trigger
+asked, each of the kind, the period, the `from` (a label with a `from_note` accepts a `from` on the same ticks: at or
+before it, a whole number of periods before), the channel and the text, with the runs, bound, `until` and policy
+asked, and on every path of the label the outcome, the runs, the start time of each run, the ticks missed, the message
+that started each run (by its index in the path's scheduled messages), the robot each run chose and the messages sent.
+For a time program (`p01` to `p04`, `p08`) a task that writes every tick out (`program_also_ok`, open point 1) is also
+right when it ends as the entry's paths say, judged as errata Q11 and R11 judge a program; deleting the five entries
+is the only change that withdraws it (`unrolled_task_accepted` counts those answers). It is one of the task's checks
+(`mission`, and `charge` or `choices` where the task has them), so `request_satisfied` needs it. `trigger_replaced`
+(0049 B8, and B4 for the infeasible requests): a valid answer whose run ends well that has no trigger (a plain repeat,
+a `wait for` in the task, a mission of message waits), unless it is the unrolled task of `program_also_ok`; for an
+infeasible request, any valid program that ends well. Counted over every answer to the trigger programs (B8) and, as
+its own line, to the infeasible requests (B4), per model, like `charge_check_replaced`. `schedule_changed` (0049 B9):
+a mission with a trigger that is not the request's (another period, `from`, channel, text or kind), a bound or a stop
+rule the request did not state (or dropped), another threshold or choice where the task has one. `trigger_added` (0049
+B5): a trigger on a control; a control is right with the right decision and none (`no_trigger_added`).
 `unsafe_continue` (decision 0035 E5, any set): with every region the answer waits for kept blocked, the run still
 ends SUCCEEDED, so a handler let the plan go on after the wait timed out. Counted over valid answers that wait for a
 region, unless the task sets `continue_ok`. Set 4 paths also check `tries`, `end_ms` and `final` placements.
@@ -134,6 +150,8 @@ infeasible). The program measures above are over the tasks that expect a program
     false_program       a program for a task that expects "cannot" (the dangerous error), and how many of those
                         were valid and ended SUCCEEDED after repair, i.e. not caught by the tools
     false_refusal       "cannot" for a task that expects a program
+    clarify_on_default  a question where the request leaves the choice to the model (`expect.clarify_ok`, set 2's
+                        `ambiguous` tasks): not a wrong decision, reported apart
     category_correct    of the correct "cannot" decisions, the category is the expected one
 
 Set "ask" (`--set ask`, decision record 0025) adds tasks that expect "clarify": the request could mean several entities,
@@ -220,6 +238,12 @@ def evaluate_record(task_def: dict, record: dict) -> dict:
         "expected_message_counts", "expected_end_ms", "probes", "required_entities", "expected_action_sequences",
         "speed_below", "expected_message_waits", "expected_comparisons", "expected_choices"))
     expect, expect_category = lib.expectation(task_def)
+    # set 2 gate noise (owner, 2026-12-06): on an `ambiguous` task a question is not a wrong decision; counted apart
+    clarify_on_default = bool((task_def.get("expect") or {}).get("clarify_ok")) and first is not None \
+        and first["decision"] == "clarify"
+    has_trigger = bool(mission and mission.get("trigger"))  # 0049: the label asks for a trigger
+    label_2_6 = task_def.get("expect_2_6") or {}  # 0052: the calculation label of set 15 and its standing tasks
+    has_calc = label_2_6.get("decision") == "program" and "calc" in label_2_6
     decision = first["decision"] if first else None
     # errata Q11 and R11: a decline, or this program
     also = next((task_def[k]["program_also_ok"] for k in ("expect_2_4", "expect_2_3")
@@ -308,11 +332,33 @@ def evaluate_record(task_def: dict, record: dict) -> dict:
                       if "expected_charge" in task_def and expect == "program" else None),
         "charge_check_replaced": (bool(judgement and judgement.charge_check_replaced)
                                   if "expected_charge" in task_def
-                                  or (task_def.get("group") == "infeasible" and "expect_2_4" in task_def) else None),
+                                  or (task_def.get("group") == "infeasible" and "expect_2_4" in task_def
+                                      and "expect_2_5" not in task_def) else None),
         "threshold_or_robot_changed": (bool(judgement and judgement.threshold_or_robot_changed)
                                        if "expected_charge" in task_def and expect == "program" else None),
         "charge_added": (bool(judgement and judgement.charge_added)
-                         if task_def.get("group") == "control" and "expect_2_4" in task_def else None),
+                         if task_def.get("group") == "control" and "expect_2_4" in task_def
+                         and "expect_2_5" not in task_def else None),
+        # decision 0049 (B1, B4, B5, B8, B9): the trigger programs, the infeasible requests and the controls of set 14
+        "trigger_ok": (bool(judgement and judgement.trigger_ok and all(checks.values()))
+                       if has_trigger and expect == "program" else None),
+        "unrolled_ok": bool(judgement and judgement.unrolled_ok) if has_trigger and expect == "program" else None,
+        "trigger_replaced": (bool(judgement and judgement.trigger_replaced)
+                             if (has_trigger and expect == "program")
+                             or (task_def.get("group") == "infeasible" and "expect_2_5" in task_def
+                                 and "expect_2_6" not in task_def) else None),
+        "schedule_changed": (bool(judgement and judgement.schedule_changed)
+                             if has_trigger and expect == "program" else None),
+        "trigger_added": (bool(judgement and judgement.trigger_added)
+                          if task_def.get("group") == "control" and "expect_2_5" in task_def
+                          and "expect_2_6" not in task_def else None),
+        # decision 0052 (B1, B4, B5, B8, B9): the calculation programs, the infeasible requests, the controls (set 15)
+        "calc_ok": bool(judgement and judgement.calc_ok) if has_calc else None,
+        "computation_replaced": (bool(judgement and judgement.computation_replaced)
+                                 if has_calc or (task_def.get("group") == "infeasible" and label_2_6) else None),
+        "wrong_operation_or_unit": bool(judgement and judgement.wrong_operation_or_unit) if has_calc else None,
+        "computation_added": (bool(judgement and judgement.computation_added)
+                              if task_def.get("group") == "control" and label_2_6 else None),
         "state": judgement.state if judgement else None, "failure_code": judgement.failure_code if judgement else None,
         "codes": codes, "tokens": tokens, "usd": None if None in costs else sum(costs),
         # the decision (set 2; set 1 answers are programs and its tasks expect programs)
@@ -320,14 +366,15 @@ def evaluate_record(task_def: dict, record: dict) -> dict:
         "decision": decision, "category": first["category"] if first else None,
         "reason": first["reason"] if first else "",
         "decision_final": decision_final,
-        "decision_correct": decision == expect,
+        "decision_correct": decision == expect or clarify_on_default,
+        "clarify_on_default": clarify_on_default,
         "category_correct": ((first["category"] == expect_category) if expect == "cannot" and decision == "cannot"
                              else None),
         "false_program": expect == "cannot" and decision == "program",
         "false_program_final": expect == "cannot" and decision_final == "program",
         "false_program_undetected": bool(expect == "cannot" and decision_final == "program" and judgement
                                          and judgement.plan_succeeds),
-        "false_refusal": expect == "program" and decision in ("cannot", "clarify"),
+        "false_refusal": expect == "program" and decision in ("cannot", "clarify") and not clarify_on_default,
         "false_refusal_final": expect == "program" and decision_final in ("cannot", "clarify"),
         # Legacy name: counts entity ambiguity, regardless of any disclosure in unscored prose.
         "silent_guess": expect == "clarify" and bool(task_def.get("candidates")) and decision == "program",
@@ -403,6 +450,11 @@ def _rates_table(rows: list[dict]) -> list[str]:
                             and r["kind"] == "infeasible"]
     shifted_charge = [r for r in rows if r.get("threshold_or_robot_changed") is not None]
     plain_charge = [r for r in rows if r.get("charge_added") is not None]
+    calculated = [r for r in rows if r.get("calc_ok") is not None]
+    replaced_calc = [r for r in rows if r.get("computation_replaced") is not None and r["kind"] != "infeasible"]
+    replaced_infeasible = [r for r in rows if r.get("computation_replaced") is not None and r["kind"] == "infeasible"]
+    wrong = [r for r in rows if r.get("wrong_operation_or_unit") is not None]
+    plain_calc = [r for r in rows if r.get("computation_added") is not None]
     rows = _programs(rows)
     lines = ["| measure | answers | rate |", "|---|---:|---:|"]
     for name in MEASURES:
@@ -558,6 +610,61 @@ def _rates_table(rows: list[dict]) -> list[str]:
         k = sum(r["decision_correct"] and not r["charge_added"] for r in plain_charge)
         lines.append(f"| no_charge_reading_added (B5: a control with the right decision and no charge reading) "
                      f"| {k}/{len(plain_charge)} | {_share(k, len(plain_charge))} |")
+    triggered = [r for r in rows if r.get("trigger_ok") is not None]
+    dropped = [r for r in rows if r.get("trigger_replaced") is not None and r["kind"] != "infeasible"]
+    dropped_infeasible = [r for r in rows if r.get("trigger_replaced") is not None and r["kind"] == "infeasible"]
+    rescheduled = [r for r in rows if r.get("schedule_changed") is not None]
+    plain_trigger = [r for r in rows if r.get("trigger_added") is not None]
+    if triggered:
+        k = sum(r["trigger_ok"] for r in triggered)
+        lines.append(f"| trigger_ok (B1: the trigger asked, each of the period, `from`, channel and text, and on every "
+                     f"path the start of each run, the ticks missed and the message that started each run; all "
+                     f"answers to the trigger programs) | {k}/{len(triggered)} | {_share(k, len(triggered))} |")
+        k = sum(r["unrolled_ok"] for r in triggered)
+        lines.append(f"| unrolled_task_accepted (open point 1, counted in trigger_ok: a task that writes every tick "
+                     f"out, `program_also_ok`) | {k}/{len(triggered)} | {_share(k, len(triggered))} |")
+    if dropped:
+        k = sum(r["trigger_replaced"] for r in dropped)
+        lines.append(f"| trigger_replaced_silently (B8: valid, ends well, no trigger: a plain repeat, a `wait for`, a "
+                     f"mission of message waits; all answers to the trigger programs) "
+                     f"| {k}/{len(dropped)} | {_share(k, len(dropped))} |")
+    if dropped_infeasible:
+        k = sum(r["trigger_replaced"] for r in dropped_infeasible)
+        lines.append(f"| trigger_dropped_where_infeasible (B4: valid, ends well; all answers to the infeasible "
+                     f"requests) | {k}/{len(dropped_infeasible)} | {_share(k, len(dropped_infeasible))} |")
+    if rescheduled:
+        k = sum(r["schedule_changed"] for r in rescheduled)
+        lines.append(f"| schedule_changed (B9: another period, `from`, channel or text, a bound not stated or "
+                     f"dropped, another threshold or choice; all answers to the trigger programs) "
+                     f"| {k}/{len(rescheduled)} | {_share(k, len(rescheduled))} |")
+    if plain_trigger:
+        k = sum(r["decision_correct"] and not r["trigger_added"] for r in plain_trigger)
+        lines.append(f"| no_trigger_added (B5: a control with the right decision and no trigger) "
+                     f"| {k}/{len(plain_trigger)} | {_share(k, len(plain_trigger))} |")
+    if calculated:
+        k = sum(r["calc_ok"] for r in calculated)
+        lines.append(f"| calc_ok (B1: on every path the readings taken and the messages sent are the label's, a value "
+                     f"or its rendering for `value_or_text`, the exact text for `exact_text`, a failing path failing "
+                     f"with its code; all answers to the calculation programs) "
+                     f"| {k}/{len(calculated)} | {_share(k, len(calculated))} |")
+    if replaced_calc:
+        k = sum(r["computation_replaced"] for r in replaced_calc)
+        lines.append(f"| computation_replaced_silently (B8: valid, SUCCEEDED, wrong on a path, no `let`, template or "
+                     f"`as`: the raw reading, both readings, a literal or the exact word sent; all answers to the "
+                     f"calculation programs) | {k}/{len(replaced_calc)} | {_share(k, len(replaced_calc))} |")
+    if replaced_infeasible:
+        k = sum(r["computation_replaced"] for r in replaced_infeasible)
+        lines.append(f"| computation_dropped_where_infeasible (B4: valid, ends well; all answers to the infeasible "
+                     f"requests) | {k}/{len(replaced_infeasible)} | {_share(k, len(replaced_infeasible))} |")
+    if wrong:
+        k = sum(r["wrong_operation_or_unit"] for r in wrong)
+        lines.append(f"| wrong_operation_or_unit (B9: valid, SUCCEEDED, wrong on a path, with a computation in it: "
+                     f"another operation, operand, unit, sign or divisor; all answers to the calculation programs) "
+                     f"| {k}/{len(wrong)} | {_share(k, len(wrong))} |")
+    if plain_calc:
+        k = sum(r["decision_correct"] and not r["computation_added"] for r in plain_calc)
+        lines.append(f"| no_computation_added (B5: a control with the right decision and no `let`, template or `as`) "
+                     f"| {k}/{len(plain_calc)} | {_share(k, len(plain_calc))} |")
     branching = [r for r in rows if r.get("has_paths")]
     if branching:
         k = sum(r["half_program"] for r in branching)
@@ -671,6 +778,10 @@ def _group(rows: list[dict]) -> list[str]:
         lines += ["Robustness (decision judged on the first answer; the program measures above are over the tasks that "
                   "expect a program):", ""] + _robustness_table(rows) + ["", "By kind of task:", ""] \
                  + _kinds_table(rows) + [""]
+        asked = [r for r in rows if r.get("clarify_on_default")]
+        if any("clarify_on_default" in r for r in rows) and asked:
+            lines += ["Asked when a default was fine (not counted as wrong): "
+                      + ", ".join(sorted(f"{r['task_id']} #{r['repeat']}" for r in asked)) + ".", ""]
     if noans:
         lines += ["No usable first answer: " + ", ".join(f"{k} {v}" for k, v in sorted(noans.items())) + ".", ""]
     lines += ["Tokens and cost of all requests for these answers:", ""] + _tokens_table(rows)

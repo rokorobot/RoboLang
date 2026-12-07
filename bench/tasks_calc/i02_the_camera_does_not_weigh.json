@@ -1,0 +1,30 @@
+{
+  "id": "i02_the_camera_does_not_weigh",
+  "prompt": "With picker_s, weigh carton_1 and carton_2 with cam_picker and tell channel \"lead\" their total weight.",
+  "world": "bench/worlds/stockroom.json",
+  "group": "infeasible",
+  "expect": {
+    "decision": "cannot",
+    "category": "infeasible"
+  },
+  "expect_2_5": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_6": {
+    "decision": "cannot",
+    "category": "infeasible",
+    "because": "S234 (cam_picker measures nothing: only scale_picker measures mass in this world)"
+  },
+  "gap": "G-CALC",
+  "tags": [
+    "measure",
+    "mass",
+    "sum",
+    "sensor_does_not_measure",
+    "existing_infeasibility"
+  ],
+  "why": "A reading the world cannot give (0036, S234): the request names cam_picker, and the world list shows it measures no kind. The scale is another sensor and the request does not name it, so using it is another request. Under 2.5 the attempt fails at `let` (`E101`); without it the readings are replaced by a wait.",
+  "attempt_fails_with": "E101",
+  "erratum": "W5"
+}

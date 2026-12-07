@@ -1,0 +1,9 @@
+{
+  "task": "",
+  "mission": "on_tote_ready",
+  "bindings": {
+    "r": "tugger_a",
+    "home": "tugger_bay",
+    "far": "line_feed"
+  }
+}

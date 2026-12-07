@@ -1,0 +1,10 @@
+// bench/reference_calc/i03_the_dispatch_channel_is_not_declared.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.5;
+
+task pass_on(robot r, location home) {
+    goal { robot_at r home; }
+    plan {
+        wait until message_received "dispatch" as note timeout 10 min else { fail "nothing from dispatch"; }   // @impossible => wait for 1 min;
+        communicate r to "lead" with "dispatch says: {note}";               // @calc => communicate r to "lead" with "dispatch said something";
+    }
+}

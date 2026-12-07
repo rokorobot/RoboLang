@@ -1,0 +1,9 @@
+{
+  "task": "limit_check",
+  "bindings": {
+    "r": "stretch1",
+    "c": "case_1",
+    "s": "scale_stretch1",
+    "l": "trailer_4"
+  }
+}

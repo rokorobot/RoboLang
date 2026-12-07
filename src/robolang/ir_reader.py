@@ -21,7 +21,9 @@ from decimal import Decimal
 from . import ir
 from .core import ReadError, read_document
 from .diagnostics import MAX_ERRORS
-from .measured import AREA_KINDS, CHARGE, KINDS, KINDS_V2_2, Atom, Operand, Scopes, View
+from .measured import (
+    AREA_KINDS, CHARGE, KINDS, KINDS_V2_2, TEXT, Atom, EBin, ELit, ERef, ETime, Operand, Scopes, View,
+)
 from .parser import MAX_CONDITION_DEPTH, MAX_IF_DEPTH
 from .paths import double_grasps, goalless_path
 from .tokens import (
@@ -31,13 +33,16 @@ from .tokens import (
     DURATION_UNITS,
     KIND_UNITS,
     KIND_UNITS_V2_2,
+    MAX_EXPRESSION_OPERATORS,
     MAX_MISSION_RUNS,
     MAX_RETRIES,
     RESERVED,
     RESERVED_BY_VERSION,
     MAX_REGION_LIMITS,
     REGION_LIMITS,
+    CALC_OPERATORS,
     SPEED_UNITS,
+    TRIGGER_PERIOD_UNITS,
     VERIFY_KEYS,
 )
 from .validator import double_grasp_message, fail_reason_problem
@@ -55,8 +60,11 @@ _MESSAGE_RANK = 9  # the first schema with the condition `message_received` (Rob
 _KINDS_RANK = 10  # the first schema with the kinds fill, confidence, pressure, count and a unitless count literal (2.2)
 _CHOOSE_RANK = 11  # the first schema with the step `choose` (RoboLang 2.3, decision 0045)
 _CHARGE_RANK = 12  # the first schema with the step `read_charge` and the `charge` operand (RoboLang 2.4, decision 0048)
+_CALC_RANK = 13  # the first schema with `let`, a message `template` and a `binding` on `message_received` (2.6)
 MAX_DECIMAL_CHARS = 64
 _POLICIES = ("stop", "continue", "retry")  # a mission's failure policy (Mission IR 1.0)
+_TRIGGER_MISSION_SCHEMA = "1.5"  # the first Mission IR with a `trigger` in a `repeat` (RoboLang 2.5, decision 0049)
+_TRIGGER_KINDS = ("every", "message")
 
 _READ_CODES = {"encoding": "I101", "json": "I102", "duplicate_key": "I103", "number": "I104", "depth": "I105"}
 _NAME = re.compile(r"[A-Za-z][A-Za-z0-9_]*")
@@ -96,7 +104,9 @@ _CLOCK_LEFT, _CLOCK_RIGHT = ("clock",), ("time",)  # the operands schema 1.8 add
 _CHARGE_LEFT = ("charge",)  # the operand schema 1.12 adds to a comparison (RoboLang 2.4)
 _CLOCK_UNITS = ("ms", "s", "min")  # a duration an `elapsed` value compares with (schema 1.8)
 _VALUE_CODES = {"scope": "I218", "clash": "I219", "kind": "I220", "operator": "I221", "goal": "I222", "live": "I223",
-                "unit": "I117", "count": "I229"}  # schema 1.10: a quantity with no unit is a count's, and whole
+                "unit": "I117", "count": "I229",
+                # schema 1.13 (RoboLang 2.6): a template name (E334), a product of readings (E333), a zero divisor
+                "template": "I233", "scale": "I235", "zero": "I205"}  # 1.10: no unit is a count's, and whole
 # kind -> (field, parameter type it must name): the uses E303 and E304 check
 _USES = {
     "sensor_ok": (),
@@ -119,6 +129,7 @@ _USES = {
     "do": (("robot", "robot"), ("target", ("object", "location"))),
     "in_state": (("target", ("object", "location")),),
     "message_received": (),
+    "let": (),
 }
 _PARAM_TYPES = {"robot": 0, "object": 0, "location": 0, "region": 0, "sensor": 2}
 _BRANCH_STEPS = {"if": 3, "fail": 3}  # kind -> first schema rank that has it
@@ -193,10 +204,12 @@ class _Reader:
         self.errors: list[IRDiagnostic] = []
         self._rank = 0
         self._schema = SCHEMA_VERSIONS[0]
+        self._mission_schema = ir.MISSION_IR_SCHEMA_VERSION  # the Mission IR version of a mission document
         self._reserved = RESERVED
         self._mission_names: set = set()
         self._chosen: set[str] = set()  # schema 1.11: the names a `choose` binds, visible here (also in _params)
         self._measured: set[str] = set()  # the names a `measure` has bound so far in the task
+        self._as_ok = 0  # id() of the `message_received` that is the whole condition read now
         self._owner = "task"  # what the names in scope are parameters of: "task", or "mission" (Mission IR)
 
     def error(self, code: str, message: str, pointer: str):
@@ -291,7 +304,11 @@ class _Reader:
         if kind == "message_received":
             if not self._needs(f"condition kind '{kind}'", _MESSAGE_RANK, _pointer(ptr, "kind")):
                 return False
-            return self.strings(node, ptr, _MESSAGE_KEYS, ("channel", "text"), ("text",))
+            optional = ("text", "binding") if self._rank >= _CALC_RANK else ("text",)
+            ok = self.strings(node, ptr, _MESSAGE_KEYS, ("channel", "text"), optional)
+            if "binding" in node and isinstance(node, dict):
+                ok = self.name(node["binding"], _pointer(ptr, "binding")) and ok
+            return ok
         if kind in _ATOMS:
             since, keys = _ATOMS[kind]
             if not self._needs(f"condition kind '{kind}'", since, _pointer(ptr, "kind")):
@@ -515,6 +532,15 @@ class _Reader:
         if kind == "choose":
             known = self._needs("step kind 'choose'", _CHOOSE_RANK, _pointer(ptr, "kind"))
             return known and self.choose(node, ptr, ifs)
+        if kind == "let":
+            if not self._needs("step kind 'let'", _CALC_RANK, _pointer(ptr, "kind")):
+                return False
+            ok = self.shape(node, ptr, ("kind", "binding", "expression"))
+            if "binding" in node:
+                ok = self.name(node["binding"], _pointer(ptr, "binding")) and ok
+            if "expression" in node:
+                ok = self.expression(node["expression"], _pointer(ptr, "expression"), [0]) and ok
+            return ok
         if kind == "communicate" and self._rank >= _VALUES_RANK:
             return self.communicate(node, ptr)
         if kind in _STEPS:
@@ -605,19 +631,72 @@ class _Reader:
         return self.handler(node, ptr, ifs) and ok
 
     def communicate(self, node, ptr: str) -> bool:
-        """Schema 1.5: `message` (text) or `binding` (the name of a `measure`), exactly one."""
+        """Schema 1.5: `message` (text) or `binding` (the name of a `measure`), exactly one; 1.13 adds `template`."""
+        calc = self._rank >= _CALC_RANK
         ok = self.strings(node, ptr, ("kind", "robot", "channel"), ("robot", "channel", "message"),
-                          ("message", "binding"))
+                          ("message", "binding", "template") if calc else ("message", "binding"))
         if "binding" in node:
             ok = self.name(node["binding"], _pointer(ptr, "binding")) and ok
+        if "template" in node:
+            ok = self.template(node["template"], _pointer(ptr, "template")) and ok
         if isinstance(node, dict):
-            if "message" in node and "binding" in node:
-                self.error("I112", "a communicate has 'message' or 'binding', not both", ptr)
+            given = [key for key in ("message", "binding", "template") if key in node]
+            if len(given) > 1:
+                self.error("I112", "a communicate has one of " + ", ".join(f"'{k}'" for k in given), ptr)
                 ok = False
-            elif "message" not in node and "binding" not in node:
-                self.error("I111", "a communicate needs 'message' (text) or 'binding' (a measured value)", ptr)
+            elif not given:
+                self.error("I111", "a communicate needs 'message' (text), 'binding' (a measured value)"
+                           + (" or 'template'" if calc else ""), ptr)
                 ok = False
         return ok
+
+    def template(self, parts, ptr: str) -> bool:
+        """Schema 1.13: the text pieces and `{"name": NAME}` placeholders of a message, in order (canonical)."""
+        if not self.array(parts, ptr):
+            return False
+        ok, named, last_text = True, False, False
+        for i, part in enumerate(parts):
+            at = _pointer(ptr, i)
+            if isinstance(part, dict):
+                ok = self.shape(part, at, ("name",)) and ok
+                if "name" in part:
+                    ok = self.name(part["name"], _pointer(at, "name")) and ok
+                named, last_text = True, False
+            elif self.string(part, at):
+                if part == "" or last_text:
+                    self.error("I233", "a template has no empty text and no two text pieces in a row", at)
+                    ok = False
+                last_text = True
+            else:
+                ok = False
+        if ok and not named:
+            self.error("I233", "a template holds at least one placeholder; a text without one is a 'message'", ptr)
+            ok = False
+        return ok
+
+    def expression(self, node, ptr: str, count: list) -> bool:
+        """Schema 1.13: a `binding`, a `quantity` (no unit: a plain number), a `time` or a `binary`."""
+        kind = self.kind(node, ptr)
+        if kind is None:
+            return False
+        if kind == "binary":
+            ok = self.shape(node, ptr, ("kind", "op", "left", "right"))
+            count[0] += 1
+            if count[0] == MAX_EXPRESSION_OPERATORS + 1:
+                self.error("I235", f"an expression has at most {MAX_EXPRESSION_OPERATORS} operators (E333)", ptr)
+                return False
+            if "op" in node and self.string(node["op"], _pointer(ptr, "op")):
+                if node["op"] not in CALC_OPERATORS:
+                    allowed = ", ".join(f"'{o}'" for o in CALC_OPERATORS)
+                    self.error("I124", f"unknown operator; expected one of {allowed}", _pointer(ptr, "op"))
+                    ok = False
+            elif "op" in node:
+                ok = False
+            for side in ("left", "right"):
+                if side in node:
+                    ok = self.expression(node[side], _pointer(ptr, side), count) and ok
+            return ok
+        return self.operand(node, ptr, ("binding", "quantity", "time"), durations=True)
 
     def handler(self, node: dict, ptr: str, ifs: int) -> bool:
         """Schema 1.4 (decisions 0033, 0034): `else`, the non-empty steps run when the step fails. No goal."""
@@ -890,6 +969,11 @@ class _Reader:
             elif node["left"]["kind"] == "charge":
                 self.uses(node["left"], _pointer(ptr, "left"))
         elif kind == "message_received":  # schema 1.9 (E307 for an empty channel or text)
+            if "binding" in node:  # schema 1.13 (E335): only the whole condition of an `if` or a `wait_until`
+                if id(node) != self._as_ok:
+                    self.error("I234", "'binding' on a message_received is allowed only when the whole condition of an "
+                                       "'if' or a 'wait_until' is this one condition (E335)", _pointer(ptr, "binding"))
+                self.binding_is_new(node["binding"], _pointer(ptr, "binding"))
             self.not_empty(node["channel"], "channel name", _pointer(ptr, "channel"))
             if "text" in node and node["text"].strip(" ") == "":
                 self.error("I207", "empty string: a message text must not be empty, or only spaces, which are "
@@ -994,6 +1078,8 @@ class _Reader:
 
     def plain_step_meaning(self, node: dict, ptr: str):
         kind = node["kind"]
+        if kind in ("if", "wait_until"):
+            self._as_ok = id(node["condition"])
         if kind == "if":
             self.condition_meaning(node["condition"], _pointer(ptr, "condition"))
             for side, key in (("then", "then"), ("else", "else")):
@@ -1017,12 +1103,8 @@ class _Reader:
                 self.error("I217", "in IR schema 1.4 a 'wait_until' needs a failure handler ('else') (E316)", ptr)
         else:
             self.uses(node, ptr)
-            if kind in ("measure", "read_clock", "read_charge"):
-                if node["binding"] in self._chosen:
-                    taken = _article(self._params[node["binding"]])
-                    self.error("I219", f"binding '{node['binding']}' has the name of {taken} that a 'choose' bound",
-                               _pointer(ptr, "binding"))
-                self._measured.add(node["binding"])
+            if kind in ("measure", "read_clock", "read_charge", "let"):
+                self.binding_is_new(node["binding"], _pointer(ptr, "binding"))
             if kind in ("inspect", "measure"):
                 self.sensor(node["sensor"], _pointer(ptr, "sensor"), kind)
             elif kind == "do":
@@ -1033,6 +1115,13 @@ class _Reader:
                 for key, what in (("channel", "channel name"), ("message", "message")):
                     if key in node:  # schema 1.5 may send a binding instead of a message
                         self.not_empty(node[key], what, _pointer(ptr, key))
+
+    def binding_is_new(self, name: str, ptr: str):
+        """I219: a binding must not share a name with an entity a `choose` bound."""
+        if name in self._chosen:
+            self.error("I219", f"binding '{name}' has the name of {_article(self._params[name])} that a 'choose' bound",
+                       ptr)
+        self._measured.add(name)
 
     def uses(self, node: dict, ptr: str):
         """E303 and E304: every parameter a condition or step names is declared, with the type it needs."""
@@ -1116,15 +1205,40 @@ class _Reader:
         return ok
 
     def repeat_form(self, repeat, ptr: str) -> bool:
-        ok = self.shape(repeat, ptr, (), ("max_runs", "max_duration", "until"))
+        ok = self.shape(repeat, ptr, (), ("max_runs", "max_duration", "trigger", "until"))
         if not isinstance(repeat, dict):
             return False
+        if "trigger" in repeat:
+            ok = self.trigger_form(repeat["trigger"], _pointer(ptr, "trigger")) and ok
         if "max_runs" in repeat:
             ok = self.count(repeat["max_runs"], _pointer(ptr, "max_runs")) and ok
         if "max_duration" in repeat:
             ok = self.quantity(repeat["max_duration"], _pointer(ptr, "max_duration"), DURATION_UNITS, False) and ok
         if "until" in repeat:
             ok = self.condition(repeat["until"], _pointer(ptr, "until")) and ok
+        return ok
+
+    def trigger_form(self, trigger, ptr: str) -> bool:
+        """Mission IR 1.5 (decision 0049 T1): `every` (a period, maybe a `from`) or `message` (a channel, a text)."""
+        if tuple(int(n) for n in self._mission_schema.split(".")) < tuple(
+                int(n) for n in _TRIGGER_MISSION_SCHEMA.split(".")):
+            self.error("I115", f"a 'trigger' is not part of Mission IR {self._mission_schema} (it needs "
+                               f"{_TRIGGER_MISSION_SCHEMA})", ptr)
+            return False
+        kind = self.kind(trigger, ptr)
+        if kind is None:
+            return False
+        if kind not in _TRIGGER_KINDS:
+            self.error("I114", f"unknown trigger kind '{kind}'; expected 'every' or 'message'",
+                       _pointer(ptr, "kind"))
+            return False
+        if kind == "message":
+            return self.strings(trigger, ptr, ("kind", "channel"), ("channel", "text"), ("text",))
+        ok = self.shape(trigger, ptr, ("kind", "period"), ("from",))
+        if "period" in trigger:
+            ok = self.quantity(trigger["period"], _pointer(ptr, "period"), TRIGGER_PERIOD_UNITS, False) and ok
+        if "from" in trigger:
+            ok = self.time_text(trigger["from"], _pointer(ptr, "from")) and ok
         return ok
 
     def runs_form(self, runs, ptr: str) -> bool:
@@ -1203,6 +1317,20 @@ class _Reader:
         if "max_duration" in repeat:
             self.positive(repeat["max_duration"]["value"], "the duration bound",
                           _pointer(_pointer(ptr, "max_duration"), "value"))
+        trigger = repeat.get("trigger")
+        if trigger is not None:  # Mission IR 1.5: a period of at least one second, and a channel that is named
+            at = _pointer(ptr, "trigger")
+            if trigger["kind"] == "every":
+                period = trigger["period"]
+                self.positive(period["value"], "the period of 'every'", _pointer(_pointer(at, "period"), "value"))
+                if 0 < Decimal(period["value"]) * (60 if period["unit"] == "min" else 1) < 1:
+                    self.error("I205", "the period of 'every' is at least 1 s (decision 0049 T2)",
+                               _pointer(_pointer(at, "period"), "value"))
+            else:
+                self.not_empty(trigger["channel"], "channel name", _pointer(at, "channel"))
+                if "text" in trigger and trigger["text"].strip(" ") == "":
+                    self.error("I207", "empty string: a message text must not be empty, or only spaces, which are "
+                                       "trimmed (decision 0043 S3)", _pointer(at, "text"))
         until = repeat.get("until")
         if until is not None:
             at = _pointer(ptr, "until")
@@ -1288,6 +1416,7 @@ class _Reader:
                        "/ir_schema_version")
             return False
         language = known[document["ir_schema_version"]]
+        self._mission_schema = document["ir_schema_version"]
         version = ir.IR_SCHEMA_VERSIONS[language]
         if document.get("task_ir_schema_version") != version:
             self.error("I113", f"task_ir_schema_version must be '{version}': the tasks of Mission IR "
@@ -1374,26 +1503,56 @@ def _view(handle: tuple) -> View:
     kind = step["kind"]
     if kind == "fail":
         return View("fail")
+    if kind == "let":
+        return View(let=(step["binding"], _expression_of(step["expression"], _pointer(ptr, "expression")),
+                         _pointer(ptr, "binding")))
     if kind == "if":
         goals = tuple(g for side in ("goal_then", "goal_else") if step[side] is not None
                       for g in _handles(step[side], _pointer(ptr, side)))
+        bound = step["condition"].get("binding") if step["condition"]["kind"] == "message_received" else None
         return View("if", (step["condition"], _pointer(ptr, "condition")), goals=goals,
                     then=_handles(step["then"], _pointer(ptr, "then")),
-                    orelse=_handles(step["else"], _pointer(ptr, "else")))
+                    orelse=_handles(step["else"], _pointer(ptr, "else")),
+                    then_bind=None if bound is None else (bound, TEXT, _pointer(_pointer(ptr, "condition"), "binding")))
     handler = _handles(step["else"], _pointer(ptr, "else")) if "else" in step else None
     if kind in ("measure", "read_clock"):
         return View(handler=handler, measure=(step["binding"], step["reading"], _pointer(ptr, "binding")))
     if kind == "read_charge":
         return View(handler=handler, measure=(step["binding"], CHARGE, _pointer(ptr, "binding")))
     if kind == "wait_until":
-        return View(condition=(step["condition"], _pointer(ptr, "condition")), live_ok=True, handler=handler)
+        bound = step["condition"].get("binding") if step["condition"]["kind"] == "message_received" else None
+        return View(condition=(step["condition"], _pointer(ptr, "condition")), live_ok=True, handler=handler,
+                    measure=None if bound is None else (bound, TEXT, _pointer(_pointer(ptr, "condition"), "binding")))
     if kind == "communicate" and "binding" in step:
         return View(send=Operand("binding", _pointer(ptr, "binding"), name=step["binding"]))
+    if kind == "communicate" and "template" in step:
+        return View(template=tuple((part["name"], _pointer(_pointer(ptr, "template"), i))
+                                   for i, part in enumerate(step["template"]) if isinstance(part, dict)))
     return View(handler=handler)
+
+
+def _expression_of(node: dict, ptr: str):
+    """A `let` expression object as `measured.Scopes` reads it."""
+    kind = node["kind"]
+    if kind == "binding":
+        return ERef(node["name"], ptr)
+    if kind == "quantity":
+        return ELit(Decimal(node["value"]), node.get("unit"), ptr)
+    if kind == "time":
+        hours, minutes, seconds = (int(part) for part in node["value"].split(":"))
+        return ETime(hours * 3600 + minutes * 60 + seconds, ptr)
+    return EBin(node["op"], _expression_of(node["left"], _pointer(ptr, "left")),
+                _expression_of(node["right"], _pointer(ptr, "right")), ptr)
 
 
 def _quantity(node: dict) -> ir.Quantity:
     return ir.Quantity(Decimal(node["value"]), node["unit"])
+
+
+def _trigger(node: dict) -> ir.Trigger:
+    if node["kind"] == "every":
+        return ir.EveryTrigger(_quantity(node["period"]), node.get("from"))
+    return ir.MessageTrigger(node["channel"], node.get("text"))
 
 
 def _mission(node: dict) -> ir.Mission:
@@ -1405,6 +1564,7 @@ def _mission(node: dict) -> ir.Mission:
         repeat=None if repeat is None else ir.Repeat(
             repeat.get("max_runs"),
             _quantity(repeat["max_duration"]) if "max_duration" in repeat else None,
+            _trigger(repeat["trigger"]) if "trigger" in repeat else None,
             _condition(repeat["until"]) if "until" in repeat else None),
         runs=tuple(ir.Run(r["task"], tuple(r["arguments"])) for r in node["runs"]),
         on_failure=ir.OnFailure(failure["policy"], failure.get("retries")),
@@ -1422,7 +1582,7 @@ def _condition(node: dict) -> ir.Condition:
     if kind == "in_state":
         return ir.InState(node["target"], node["label"])
     if kind == "message_received":
-        return ir.MessageReceived(node["channel"], node.get("text"))
+        return ir.MessageReceived(node["channel"], node.get("text"), node.get("binding"))
     return _of(next(c for c in _CONDITIONS if c.KIND == kind), node)
 
 
@@ -1433,6 +1593,12 @@ def _operand(node: dict) -> ir.Operand:
     classes = {"binding": ir.BindingRef, "text": ir.TextLit, "live": ir.LiveReading, "time": ir.TimeLit,
                "clock": ir.LiveClock, "charge": ir.LiveCharge}
     return _of(classes[kind], node)
+
+
+def _expression(node: dict) -> ir.Expression:
+    if node["kind"] == "binary":
+        return ir.BinaryOp(node["op"], _expression(node["left"]), _expression(node["right"]))
+    return _operand(node)
 
 
 def _of(cls, node: dict):
@@ -1515,7 +1681,12 @@ def _plain_step(node: dict) -> ir.Step:
     if kind == "wait_until":
         return ir.WaitUntil(_condition(node["condition"]), _quantity(node["timeout"]))
     if kind == "communicate":
-        return ir.Communicate(node["robot"], node["channel"], node.get("message"), binding=node.get("binding"))
+        template = node.get("template")
+        return ir.Communicate(node["robot"], node["channel"], node.get("message"), binding=node.get("binding"),
+                              template=None if template is None else tuple(
+                                  ir.Placeholder(p["name"]) if isinstance(p, dict) else p for p in template))
+    if kind == "let":
+        return ir.Let(node["binding"], _expression(node["expression"]))
     return _of(_STEP_TYPES[kind], node)
 
 

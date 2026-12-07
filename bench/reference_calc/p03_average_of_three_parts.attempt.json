@@ -1,0 +1,11 @@
+{
+  "task": "average_weight",
+  "bindings": {
+    "r": "digit1",
+    "a": "part_1",
+    "b": "part_2",
+    "c": "part_3",
+    "s": "scale_digit1",
+    "l": "container_2"
+  }
+}

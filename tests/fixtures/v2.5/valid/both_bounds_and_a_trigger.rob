@@ -1,0 +1,16 @@
+// RoboLang v2.5 fixture: valid
+// expect: ok
+// why: A count, a duration and a trigger: the trigger is last (T1).
+
+robolang 2.5;
+
+task round(robot r, location base, location ward) {
+    goal { robot_at r base; }
+    plan { move r to ward; wait for 5 min; move r to base; }
+}
+
+mission ten(robot r, location base, location ward) {
+    repeat at most 10 runs, for at most 120 min, every 10 min {
+        run round(r, base, ward);
+    };
+}

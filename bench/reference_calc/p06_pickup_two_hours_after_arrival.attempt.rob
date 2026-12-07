@@ -1,0 +1,12 @@
+// bench/reference_calc/p06_pickup_two_hours_after_arrival.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.5;
+
+task pickup(robot r, location from_here, location dest) {
+    goal { robot_at r dest; }
+    plan {
+        move r to dest;
+        measure r time as arrived;
+        let pickup = arrived + 120 min;                                     // @calc
+        communicate r to "lead" with pickup;                                // @calc => communicate r to "lead" with arrived;
+    }
+}

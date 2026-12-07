@@ -133,10 +133,3 @@ needs G-HEALTH instead (open point 11). The tests of sets "future" and 13 expect
 Decision 0047 delivery step 2 changes `src/robolang/authorization.py` (cell configuration 0.2: `energy_class`,
 `measurement_sheet`). No benchmark task, label, prompt, reference, world or scorer changes, and the benchmark never
 imports that module. Freeze v2 regenerated: `00cb7c2bd1394ea8aace03f260685790849007c1b7dddd15c1bac1ad43126239` → `4b72e806ad511aa3c12cdd3789181ae610b4985e5a920f5ff8b1be2d826ed687` (1867 files).
-
-## Erratum R14 (2026-11-30): a second provider, no benchmark input changed
-
-Decision 0050 delivery step 1: `bench/run.py` gains `--provider openai-compatible` (new `bench/openai_compat.py`, standard
-library only), and a model ID with `/` is stored as `org__model`. Claude runs are unchanged: the same requests, the same
-paths for Claude IDs. No task, label, prompt, reference, world or scorer changes. New tests:
-`tests/test_bench_open_models.py`. Freeze v2 regenerated: `4b72e806ad511aa3c12cdd3789181ae610b4985e5a920f5ff8b1be2d826ed687` → `55b6404273ff65d52dc4298b5ca8bd9c1a78bbf787e146d4961a5c297833126d` (1869 files).

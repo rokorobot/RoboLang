@@ -1,0 +1,14 @@
+// bench/reference_triggers/i02_the_first_tick_is_after_the_until.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.4;
+
+task round(robot r, location home, location far) {
+    goal { robot_at r home; }
+    plan { move r to far; wait for 5 min; move r to home; }
+}
+
+mission late_start(robot r, location home, location far) {
+    repeat every 30 min from 14:00 {                                        // @trigger => repeat {
+        run round(r, home, far);
+    } until clock_time >= 12:00;
+    on failure { stop; }
+}

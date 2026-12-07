@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "robolang-isaac"
+version = "0.1.0"
+description = "RoboLang backend for the Unitree G1 under NVIDIA's Isaac OS whole-body controller (simulation only; spec/isaac-backend-v0.1.md)."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "Apache-2.0"
+authors = [{ name = "Robert Konecny" }]
+# Everything else comes with robolang-g1. rclpy is not a pip dependency: it is imported lazily, only where the real
+# /cmd_vel publisher is made, from the ROS 2 installation that runs wbc_g1_ros2 (the core robolang wheel never needs it).
+dependencies = ["robolang-g1>=0.1.0"]
+
+[project.optional-dependencies]
+test = ["pytest>=8"]
+
+[tool.setuptools.packages.find]
+include = ["robolang_isaac*"]

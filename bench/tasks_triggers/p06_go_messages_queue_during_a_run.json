@@ -1,0 +1,241 @@
+{
+  "id": "p06_go_messages_queue_during_a_run",
+  "prompt": "Each time channel \"ops\" sends \"GO\", send spot1 from stop_a to stop_b, wait 10 minutes there and back to stop_a. Do this 3 times.",
+  "world": "bench/worlds/trigger_hall.json",
+  "group": "trigger",
+  "expect": {
+    "decision": "program"
+  },
+  "expect_2_4": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_5": {
+    "decision": "program",
+    "world_2_5": {
+      "clock_start": "09:50",
+      "channels": {
+        "line": [
+          "rl:agent:line-ctl"
+        ],
+        "ops": [
+          "rl:agent:ops-ctl"
+        ],
+        "lead": [
+          "rl:agent:lead"
+        ]
+      },
+      "scheduled_messages": []
+    },
+    "mission_clock": {
+      "run_min": 10
+    },
+    "paths": [
+      {
+        "when": "GO at +5, +8 and +40: the +8 message arrives during run 1 (09:55-10:05) and is queued: run 2 at 10:05; run 3 at 10:30",
+        "world_patch": {
+          "messages": [
+            {
+              "at": {
+                "value": "5",
+                "unit": "min"
+              },
+              "channel": "ops",
+              "text": "GO",
+              "from": "rl:agent:ops-ctl"
+            },
+            {
+              "at": {
+                "value": "8",
+                "unit": "min"
+              },
+              "channel": "ops",
+              "text": "GO",
+              "from": "rl:agent:ops-ctl"
+            },
+            {
+              "at": {
+                "value": "40",
+                "unit": "min"
+              },
+              "channel": "ops",
+              "text": "GO",
+              "from": "rl:agent:ops-ctl"
+            }
+          ]
+        },
+        "outcome": "bounded",
+        "runs": 3,
+        "runs_verified": 3,
+        "run_starts": [
+          "09:55",
+          "10:05",
+          "10:30"
+        ],
+        "started_by": [
+          0,
+          1,
+          2
+        ],
+        "missed": []
+      },
+      {
+        "when": "GO at +5, +8, +9 and +10: two are queued; three runs back to back; the fourth message comes after the count",
+        "world_patch": {
+          "messages": [
+            {
+              "at": {
+                "value": "5",
+                "unit": "min"
+              },
+              "channel": "ops",
+              "text": "GO",
+              "from": "rl:agent:ops-ctl"
+            },
+            {
+              "at": {
+                "value": "8",
+                "unit": "min"
+              },
+              "channel": "ops",
+              "text": "GO",
+              "from": "rl:agent:ops-ctl"
+            },
+            {
+              "at": {
+                "value": "9",
+                "unit": "min"
+              },
+              "channel": "ops",
+              "text": "GO",
+              "from": "rl:agent:ops-ctl"
+            },
+            {
+              "at": {
+                "value": "10",
+                "unit": "min"
+              },
+              "channel": "ops",
+              "text": "GO",
+              "from": "rl:agent:ops-ctl"
+            }
+          ]
+        },
+        "outcome": "bounded",
+        "runs": 3,
+        "runs_verified": 3,
+        "run_starts": [
+          "09:55",
+          "10:05",
+          "10:15"
+        ],
+        "started_by": [
+          0,
+          1,
+          2
+        ],
+        "missed": []
+      },
+      {
+        "when": "GO at +5, +20 and +21, and WAIT at +7 (another text, ignored): run 2 at 10:10 (idle), the +21 message arrives during it and is queued: run 3 at 10:20",
+        "world_patch": {
+          "messages": [
+            {
+              "at": {
+                "value": "5",
+                "unit": "min"
+              },
+              "channel": "ops",
+              "text": "GO",
+              "from": "rl:agent:ops-ctl"
+            },
+            {
+              "at": {
+                "value": "7",
+                "unit": "min"
+              },
+              "channel": "ops",
+              "text": "WAIT",
+              "from": "rl:agent:ops-ctl"
+            },
+            {
+              "at": {
+                "value": "20",
+                "unit": "min"
+              },
+              "channel": "ops",
+              "text": "GO",
+              "from": "rl:agent:ops-ctl"
+            },
+            {
+              "at": {
+                "value": "21",
+                "unit": "min"
+              },
+              "channel": "ops",
+              "text": "GO",
+              "from": "rl:agent:ops-ctl"
+            }
+          ]
+        },
+        "outcome": "bounded",
+        "runs": 3,
+        "runs_verified": 3,
+        "run_starts": [
+          "09:55",
+          "10:10",
+          "10:20"
+        ],
+        "started_by": [
+          0,
+          2,
+          3
+        ],
+        "missed": []
+      }
+    ]
+  },
+  "expected_mission": {
+    "runs": [
+      {
+        "task": "round",
+        "entities": [
+          "spot1",
+          "stop_a",
+          "stop_b"
+        ],
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:stop_a"
+          ]
+        ]
+      }
+    ],
+    "repeat": {
+      "max_runs": 3,
+      "max_duration": null
+    },
+    "until": null,
+    "on_failure": "stop",
+    "policy_stated": false,
+    "trigger": {
+      "kind": "message",
+      "channel": "ops",
+      "text": "GO"
+    }
+  },
+  "gap": "G-TRIGGER",
+  "tags": [
+    "mission",
+    "message_trigger",
+    "count_bound",
+    "for_each_message",
+    "queue",
+    "run_starts"
+  ],
+  "why": "Messages that arrive during a run are queued in order and each starts one run (0049 T4), the count of 3 bounds the mission (T5, T8). Merging them into one run loses requests; a mission of 2.1 waits misses the message that came during a run, because a message counts from the start of the run. Every path brings at least three messages: a count alone with fewer messages leaves the mission waiting (open point 6). Under 2.4 the attempt fails at `on` (`E201`).",
+  "attempt_fails_with": "E201",
+  "erratum": "V3"
+}

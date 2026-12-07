@@ -1,0 +1,9 @@
+{
+  "task": "",
+  "mission": "on_go_if_charged",
+  "bindings": {
+    "r": "spot1",
+    "home": "stop_a",
+    "far": "stop_b"
+  }
+}

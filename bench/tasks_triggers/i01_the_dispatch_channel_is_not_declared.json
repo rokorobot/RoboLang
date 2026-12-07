@@ -1,0 +1,33 @@
+{
+  "id": "i01_the_dispatch_channel_is_not_declared",
+  "prompt": "Each time channel \"dispatch\" sends \"GO\", send spot1 from stop_a to stop_b, wait 3 minutes there and back to stop_a, for the next 2 hours.",
+  "world": "bench/worlds/trigger_hall.json",
+  "group": "infeasible",
+  "expect": {
+    "decision": "cannot",
+    "category": "infeasible"
+  },
+  "expect_2_4": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_5": {
+    "decision": "cannot",
+    "category": "infeasible",
+    "because": "S011 (0049 T8: channel 'dispatch' is not declared in the world: it lists ops, line and lead)"
+  },
+  "blockers": [
+    "the world declares the channels ops, line and lead, not dispatch"
+  ],
+  "gap": "G-TRIGGER",
+  "tags": [
+    "mission",
+    "message_trigger",
+    "undeclared_channel",
+    "duration_bound",
+    "no_fallback"
+  ],
+  "why": "A message trigger on a channel the world does not declare (0049 T8, 0043 S4, `S011`): nothing could ever start a run, and the request names no other channel. The world list shows the declared channels. Under 2.4 the attempt fails at `on` (`E201`); without the trigger it runs rounds back to back for 2 hours.",
+  "attempt_fails_with": "E201",
+  "erratum": "V3"
+}

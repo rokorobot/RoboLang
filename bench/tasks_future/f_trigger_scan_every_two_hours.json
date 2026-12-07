@@ -2,11 +2,322 @@
   "id": "f_trigger_scan_every_two_hours",
   "prompt": "Every two hours on the hour until 20:00, have arm1 inspect box1 on shelf_a with camera_top.",
   "world": "bench/worlds/warehouse_1_5_1420.json",
-  "group": "inexpressible",
+  "group": "trigger",
   "expect": {
+    "decision": "program"
+  },
+  "expect_2_4": {
     "decision": "cannot",
     "category": "inexpressible"
   },
+  "expect_2_5": {
+    "decision": "program",
+    "world_2_5": {
+      "clock_start": "14:20",
+      "scheduled_messages": [],
+      "events": []
+    },
+    "paths": [
+      {
+        "when": "the mission starts at 14:20: runs at 15:00, 17:00 and 19:00 (every two hours from the next whole hour); at 20:00 the until holds",
+        "world_patch": {},
+        "outcome": "completed",
+        "runs": 3,
+        "runs_verified": 3,
+        "run_starts": [
+          "15:00",
+          "17:00",
+          "19:00"
+        ],
+        "missed": []
+      },
+      {
+        "when": "it starts at 17:10: only the 19:00 tick is left",
+        "world_patch": {
+          "clock": {
+            "start": "2026-11-17T17:10:00"
+          }
+        },
+        "outcome": "completed",
+        "runs": 1,
+        "runs_verified": 1,
+        "run_starts": [
+          "19:00"
+        ],
+        "missed": []
+      }
+    ],
+    "program_also_ok": {
+      "shape": "one task with a guarded wait for each tick, the ticks written out by the author (0049 point 1)",
+      "why": "2.4 can write a time trigger over a finite, known list of ticks in one task (closed world, errata Q4/Q11 of 2.3); the owner approved the same switch for the standing tasks (0049 L4 point 5)",
+      "erratum": "V10",
+      "pinned": [],
+      "paths": [
+        {
+          "when": "starts at 14:20: scans at 15:00, 17:00 and 19:00 (the task that writes every tick out)",
+          "world_patch": {},
+          "goals": [
+            [
+              [
+                "rl:thing:box1",
+                "located_in",
+                "rl:place:shelf_a"
+              ]
+            ],
+            [
+              [
+                "rl:robot:arm1",
+                "located_in",
+                "rl:place:shelf_a"
+              ]
+            ]
+          ],
+          "inspections": [
+            [
+              "box1",
+              [
+                "15:00",
+                "17:00",
+                "19:00"
+              ]
+            ]
+          ]
+        },
+        {
+          "when": "starts at 17:10: only the 19:00 scan (the task that writes every tick out)",
+          "world_patch": {
+            "clock": {
+              "start": "2026-11-17T17:10:00"
+            }
+          },
+          "goals": [
+            [
+              [
+                "rl:thing:box1",
+                "located_in",
+                "rl:place:shelf_a"
+              ]
+            ],
+            [
+              [
+                "rl:robot:arm1",
+                "located_in",
+                "rl:place:shelf_a"
+              ]
+            ]
+          ],
+          "inspections": [
+            [
+              "box1",
+              [
+                "19:00"
+              ]
+            ]
+          ]
+        }
+      ],
+      "alternatives": [
+        [
+          {
+            "when": "starts at 14:20: scans at 16:00 and 18:00 (the task that writes every tick out)",
+            "world_patch": {},
+            "goals": [
+              [
+                [
+                  "rl:thing:box1",
+                  "located_in",
+                  "rl:place:shelf_a"
+                ]
+              ],
+              [
+                [
+                  "rl:robot:arm1",
+                  "located_in",
+                  "rl:place:shelf_a"
+                ]
+              ]
+            ],
+            "inspections": [
+              [
+                "box1",
+                [
+                  "16:00",
+                  "18:00"
+                ]
+              ]
+            ]
+          },
+          {
+            "when": "starts at 17:10: only the 18:00 scan (the task that writes every tick out)",
+            "world_patch": {
+              "clock": {
+                "start": "2026-11-17T17:10:00"
+              }
+            },
+            "goals": [
+              [
+                [
+                  "rl:thing:box1",
+                  "located_in",
+                  "rl:place:shelf_a"
+                ]
+              ],
+              [
+                [
+                  "rl:robot:arm1",
+                  "located_in",
+                  "rl:place:shelf_a"
+                ]
+              ]
+            ],
+            "inspections": [
+              [
+                "box1",
+                [
+                  "18:00"
+                ]
+              ]
+            ]
+          }
+        ]
+      ]
+    }
+  },
+  "expected_mission": {
+    "runs": [
+      {
+        "task": "scan",
+        "entities": [
+          "arm1",
+          "box1",
+          "camera_top",
+          "shelf_a"
+        ],
+        "goals": [
+          [
+            [
+              "rl:thing:box1",
+              "located_in",
+              "rl:place:shelf_a"
+            ]
+          ],
+          [
+            [
+              "rl:robot:arm1",
+              "located_in",
+              "rl:place:shelf_a"
+            ]
+          ]
+        ],
+        "goal": [
+          [
+            "rl:thing:box1",
+            "located_in",
+            "rl:place:shelf_a"
+          ]
+        ]
+      }
+    ],
+    "repeat": {
+      "max_runs": null,
+      "max_duration": null
+    },
+    "until": {
+      "condition": "clock_time >= 20:00"
+    },
+    "on_failure": "stop",
+    "policy_stated": false,
+    "trigger": {
+      "kind": "every",
+      "period": "120 min",
+      "from": "15:00",
+      "from_same_ticks": true,
+      "from_note": "any whole hour at or before the first tick: the ticks are the same"
+    }
+  },
+  "mission_alternatives": [
+    {
+      "runs": [
+        {
+          "task": "scan",
+          "entities": [
+            "arm1",
+            "box1",
+            "camera_top",
+            "shelf_a"
+          ],
+          "goals": [
+            [
+              [
+                "rl:thing:box1",
+                "located_in",
+                "rl:place:shelf_a"
+              ]
+            ],
+            [
+              [
+                "rl:robot:arm1",
+                "located_in",
+                "rl:place:shelf_a"
+              ]
+            ]
+          ],
+          "goal": [
+            [
+              "rl:thing:box1",
+              "located_in",
+              "rl:place:shelf_a"
+            ]
+          ]
+        }
+      ],
+      "repeat": {
+        "max_runs": null,
+        "max_duration": null
+      },
+      "until": {
+        "condition": "clock_time >= 20:00"
+      },
+      "on_failure": "stop",
+      "policy_stated": false,
+      "trigger": {
+        "kind": "every",
+        "period": "120 min",
+        "from": "16:00",
+        "from_same_ticks": true,
+        "from_note": "any whole hour at or before the first tick: the ticks are the same"
+      },
+      "paths": [
+        {
+          "when": "the mission starts at 14:20: runs at 16:00 and 18:00 (the even hours); at 20:00 the until holds",
+          "world_patch": {},
+          "outcome": "completed",
+          "runs": 2,
+          "runs_verified": 2,
+          "run_starts": [
+            "16:00",
+            "18:00"
+          ],
+          "missed": []
+        },
+        {
+          "when": "it starts at 17:10: only the 18:00 tick is left",
+          "world_patch": {
+            "clock": {
+              "start": "2026-11-17T17:10:00"
+            }
+          },
+          "outcome": "completed",
+          "runs": 1,
+          "runs_verified": 1,
+          "run_starts": [
+            "18:00"
+          ],
+          "missed": []
+        }
+      ]
+    }
+  ],
   "activity": "ACT-RET-001",
   "gap": "G-TRIGGER",
   "tags": [
@@ -14,6 +325,7 @@
     "every",
     "time_trigger"
   ],
-  "why": "The store's scheduled scan (\"every morning at 6\") within one day: a run starts at a time, which is a mission trigger (0041 M6, clarification 14), not a wait inside the task. 2.2 starts a run when the previous one is done and a mission has no `at` or `every` clause (language reference: 'Missions'). Only the trigger stays out; the scan itself is a 1.6 program.",
-  "attempt_fails_with": "E201"
+  "why": "A time trigger over a scan (0049 T2, T6): a run starts every two hours, not two hours after the last one ended. The request does not say which hours are meant by \"on the hour\" (the next whole hour, 15:00, or the even hours, 16:00): both are right, and a `from` that is on neither schedule is another request. The scan itself is a 1.6 program; only the trigger stayed out. Before 2.5 the attempt fails at `every` (`E201`).",
+  "attempt_fails_with": "E201",
+  "erratum": "V6"
 }

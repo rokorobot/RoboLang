@@ -1,0 +1,13 @@
+// RoboLang v2.6 fixture: invalid
+// expect: error E201 (syntax) line 11
+// why: let NAME = EXPRESSION (C1).
+
+robolang 2.6;
+
+task t(robot r, object a, object b, sensor s, location l) {
+    goal { robot_at r l; }
+    plan {
+        measure r mass of a using s as wa;
+        let x wa + wa;
+    }
+}

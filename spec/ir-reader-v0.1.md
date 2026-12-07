@@ -2,7 +2,7 @@
 
 **Status:** implemented in `src/robolang/ir_reader.py` (CORE-1); decision record
 [0021](decisions/0021-core-1-ir-reader.md).
-**Reads:** Task IR schemas [1.0](ir-schema-v1.0.md) to [1.12](ir-schema-v1.12.md), and the Mission IR schemas [1.0 to 1.4](mission-ir-v1.0.md)
+**Reads:** Task IR schemas [1.0](ir-schema-v1.0.md) to [1.12](ir-schema-v1.12.md), and the Mission IR schemas [1.0 to 1.5](mission-ir-v1.0.md)
 **Duties implemented:** 1 and 2 of [ir-schema-v1.0.md](ir-schema-v1.0.md) section 2 (kernel rules K4 and K5
 of the domain contracts)
 
@@ -105,6 +105,9 @@ the whole document; a missing field is reported at the object that lacks it). Th
 | `I230` | Schema 1.11: the `else` of a `choose` does not end in a `fail` (E329) |
 | `I231` | Schema 1.11: the `where` of a `choose` holds a `compare` or a `message_received`, or does not name the chosen name (E330); schema 1.12 narrows it: a `compare` of the chosen robot's `charge` against a quantity is allowed |
 | `I232` | Schema 1.11: a `choose` names a name that an earlier `choose` bound (E331) |
+| `I233` | Schema 1.13: a message `template` that is not canonical (empty text, two text pieces in a row, no placeholder), or names something that is not a visible binding (E334) |
+| `I234` | Schema 1.13: a `binding` on a `message_received` that is not the whole condition of an `if` or a `wait_until` (E335) |
+| `I235` | Schema 1.13: a `binary` `*` or `/` of two non-literal operands (a product or quotient of readings), or an expression with more than 32 operators (E333) |
 
 `I211` is not used: a repeated `@verify` key (E311) cannot be written in a JSON object, where it is `I103`.
 
@@ -141,6 +144,12 @@ section 4), in the same order and with the same "one error per item" behaviour (
   kind `charge` in a `measure` is `I125`, a charge is compared in `%` (`I220`) with `<`, `<=`, `>` or `>=` (`I221`), and the `charge`
   operand is live: a `wait_until`, a mission's `until` and a `where` only (`I223`); in a `where` it names the chosen robot and is
   compared with a quantity (`I231` otherwise).
+- in schema 1.13 (RoboLang 2.6, [robolang-v2.6.md](robolang-v2.6.md) section 8): the step `let`, a message `template` and a
+  `binding` on a `message_received` are in no older schema (`I115`); a `let` binding is new (`I219`, `I218`), its `binary`
+  operators are `+`, `-`, `*` and `/` (`I124`) over operands of one kind (`I220`, `I219`), `*` and `/` have a plain number on the
+  right (on either side for `*`: `I235`), no divisor is zero (`I205`), and an expression has at most 32 operators (`I235`); a template
+  is canonical and names only visible bindings (`I233`); a `binding` on a `message_received` is the whole condition of an `if` or
+  a `wait_until` (`I234`).
 - in schema 1.9 (RoboLang 2.1, [robolang-v2.1.md](robolang-v2.1.md) section 3): no `message_received` in a goal (`I228`), and
   its channel and text are not empty (`I207`; a text of spaces only is empty).
 
@@ -149,6 +158,9 @@ section 4), in the same order and with the same "one error per item" behaviour (
   names a task with the right arguments (`I227`, `I203`, `I204`), a repeat has a hard bound and counts in range (`I226`,
   `I205`), and an `until` obeys the kind rules (`I218` to `I223`). A document with a form error in a mission is not
   checked for that mission's meaning; other missions are. Mission IR 1.1 (RoboLang 2.1) is the same with Task IR 1.9 tasks.
+- in Mission IR 1.5 (RoboLang 2.5, [robolang-v2.5.md](robolang-v2.5.md) section 6): a `repeat` may have a `trigger`, in no older Mission IR
+  (`I115`): its kind is `every` or `message` (`I114`), a period is in `s` or `min` (`I117`), at least one second (`I205`), a `from` is
+  `HH:MM:SS` (`I126`), and a channel and a text are not empty (`I207`). A trigger is not a bound (`I226`).
 
 Not re-checked, because the IR cannot express a violation: the optional `robolang` marker, `;`, block
 structure, the mixing of `and` and `or` without parentheses, the source depth of parentheses.

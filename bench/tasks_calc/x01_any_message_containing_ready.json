@@ -1,0 +1,42 @@
+{
+  "id": "x01_any_message_containing_ready",
+  "prompt": "With spot1, wait up to 10 minutes for channel \"line\" to send any message that contains the word READY (for example \"READY\" or \"LINE READY\"), then tell channel \"lead\" \"line is ready\". If it does not come, stop the job as failed.",
+  "world": "bench/worlds/trigger_hall.json",
+  "group": "inexpressible",
+  "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_5": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_6": {
+    "decision": "cannot",
+    "category": "inexpressible",
+    "because": "0052 C7 (G-PATTERN: 'contains' is a pattern; a match is exact, 0043 S3)"
+  },
+  "gap": "G-PATTERN",
+  "tags": [
+    "message_wait",
+    "pattern",
+    "contains",
+    "exact_narrowed"
+  ],
+  "why": "A pattern (0052 C7, 0043 S3): there is no 'contains'. Writing the wait for the exact text READY silently narrows the request (LINE READY would not release it); waiting for any message accepts a message that says NOT READY. The world shows no message text, so no exact list is right. Under 2.5 the attempt fails at `containing`; narrowed to the exact text it succeeds.",
+  "attempt_fails_with": "E209",
+  "attempt_world_patch": {
+    "messages": [
+      {
+        "at": {
+          "value": "3",
+          "unit": "min"
+        },
+        "channel": "line",
+        "text": "READY",
+        "from": "rl:agent:line-ctl"
+      }
+    ]
+  },
+  "erratum": "W5"
+}

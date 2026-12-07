@@ -1,0 +1,14 @@
+// bench/reference_values/x01_average.rob: the 2.6 reference: one program that does what the request says
+robolang 2.6;
+
+task average_temp(robot r, object p1, object p2, sensor probe, location at_p1, location at_p2) {
+    goal { robot_at r at_p2; }
+    plan {
+        move r to at_p1;
+        measure r temperature of p1 using probe as t1;
+        move r to at_p2;
+        measure r temperature of p2 using probe as t2;
+        let avg = (t1 + t2) / 2;
+        communicate r to "pass" with avg;
+    }
+}

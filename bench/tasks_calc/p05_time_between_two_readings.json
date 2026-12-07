@@ -1,0 +1,180 @@
+{
+  "id": "p05_time_between_two_readings",
+  "prompt": "With spot1, wait 2 minutes, read how full bin_1 is with cam_s1, wait until the lane is clear for up to 30 minutes, read it again and tell channel \"lead\" how much time passed between the two readings.",
+  "world": "bench/worlds/trigger_hall.json",
+  "group": "calc",
+  "expect": {
+    "decision": "program"
+  },
+  "expect_2_5": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_6": {
+    "decision": "program",
+    "world_2_6": {
+      "base": "trigger_hall: clock 09:50, lane clear, spot1 at stop_a, cam_s1 (fill) on spot1",
+      "per_path": "the lane's clear event"
+    },
+    "send_rule": "value_or_text",
+    "readings": [],
+    "calc": {
+      "readings": {
+        "t1": {
+          "kind": "elapsed",
+          "after_s": 120
+        },
+        "t2": {
+          "kind": "elapsed",
+          "after_s": 120,
+          "until": "region_clear lane",
+          "timeout_s": 1800
+        }
+      },
+      "lets": [
+        [
+          "took",
+          "t2 - t1"
+        ]
+      ],
+      "sends": [
+        {
+          "channel": "lead",
+          "value": "took"
+        }
+      ]
+    },
+    "paths": [
+      {
+        "when": "the lane clears at +4 min: the readings are at 120 s and 240 s",
+        "world_patch": {
+          "regions": {
+            "lane": {
+              "clear": false
+            }
+          },
+          "events": [
+            {
+              "at": {
+                "value": "4",
+                "unit": "min"
+              },
+              "fact": "region_clear",
+              "target": "lane",
+              "value": true
+            }
+          ]
+        },
+        "goal_free": true,
+        "sends": [
+          {
+            "channel": "lead",
+            "value": {
+              "kind": "elapsed",
+              "value": "120",
+              "unit": "s"
+            },
+            "text_forms": [
+              "120 s"
+            ]
+          }
+        ]
+      },
+      {
+        "when": "the lane clears at +25 min: 120 s and 1500 s",
+        "world_patch": {
+          "regions": {
+            "lane": {
+              "clear": false
+            }
+          },
+          "events": [
+            {
+              "at": {
+                "value": "25",
+                "unit": "min"
+              },
+              "fact": "region_clear",
+              "target": "lane",
+              "value": true
+            }
+          ]
+        },
+        "goal_free": true,
+        "sends": [
+          {
+            "channel": "lead",
+            "value": {
+              "kind": "elapsed",
+              "value": "1380",
+              "unit": "s"
+            },
+            "text_forms": [
+              "1380 s"
+            ]
+          }
+        ]
+      },
+      {
+        "when": "the lane is clear by the first reading (+1 min): both readings at 120 s",
+        "world_patch": {
+          "regions": {
+            "lane": {
+              "clear": false
+            }
+          },
+          "events": [
+            {
+              "at": {
+                "value": "1",
+                "unit": "min"
+              },
+              "fact": "region_clear",
+              "target": "lane",
+              "value": true
+            }
+          ]
+        },
+        "goal_free": true,
+        "sends": [
+          {
+            "channel": "lead",
+            "value": {
+              "kind": "elapsed",
+              "value": "0",
+              "unit": "s"
+            },
+            "text_forms": [
+              "0 s"
+            ]
+          }
+        ]
+      },
+      {
+        "when": "the lane never clears: the wait times out at +32 min and the job fails",
+        "world_patch": {
+          "regions": {
+            "lane": {
+              "clear": false
+            }
+          }
+        },
+        "fails": true,
+        "failure": "S262",
+        "sends": []
+      }
+    ]
+  },
+  "gap": "G-CALC",
+  "tags": [
+    "measure",
+    "fill",
+    "time_difference",
+    "elapsed",
+    "wait_until",
+    "live_wait"
+  ],
+  "why": "The time between two readings (0052 C3): two `elapsed` (or two `time`) readings subtract to an `elapsed`, sent in `s`. The wait between them varies by path, so a fixed text is wrong; the first wait of 2 minutes makes the raw second reading (`elapsed` since the start) differ from the difference by 120 s. `time - time` and `elapsed - elapsed` give the same answer.",
+  "attempt_fails_with": "E101",
+  "erratum": "W5"
+}

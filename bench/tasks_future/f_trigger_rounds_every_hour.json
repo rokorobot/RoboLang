@@ -2,10 +2,173 @@
   "id": "f_trigger_rounds_every_hour",
   "prompt": "Every hour on the hour until 13:00, send moxi1 from the nurse_station to ward_3, then to the lab, and back to the nurse_station.",
   "world": "bench/worlds/ward_1_5_0950.json",
-  "group": "inexpressible",
+  "group": "trigger",
   "expect": {
+    "decision": "program"
+  },
+  "expect_2_4": {
     "decision": "cannot",
     "category": "inexpressible"
+  },
+  "expect_2_5": {
+    "decision": "program",
+    "world_2_5": {
+      "clock_start": "09:50",
+      "scheduled_messages": [],
+      "events": []
+    },
+    "paths": [
+      {
+        "when": "the mission starts at 09:50: runs at 10:00, 11:00 and 12:00; at 13:00 the until holds before a start",
+        "world_patch": {},
+        "outcome": "completed",
+        "runs": 3,
+        "runs_verified": 3,
+        "run_starts": [
+          "10:00",
+          "11:00",
+          "12:00"
+        ],
+        "missed": []
+      },
+      {
+        "when": "it starts at 11:40: only the 12:00 tick is left",
+        "world_patch": {
+          "clock": {
+            "start": "2026-11-24T11:40:00"
+          }
+        },
+        "outcome": "completed",
+        "runs": 1,
+        "runs_verified": 1,
+        "run_starts": [
+          "12:00"
+        ],
+        "missed": []
+      },
+      {
+        "when": "it starts at 12:58: the 13:00 tick finds the until true and starts nothing",
+        "world_patch": {
+          "clock": {
+            "start": "2026-11-24T12:58:00"
+          }
+        },
+        "outcome": "completed",
+        "runs": 0,
+        "runs_verified": 0,
+        "run_starts": [],
+        "missed": []
+      }
+    ],
+    "program_also_ok": {
+      "shape": "one task with a guarded wait for each tick, the ticks written out by the author (0049 point 1)",
+      "why": "2.4 can write a time trigger over a finite, known list of ticks in one task (closed world, errata Q4/Q11 of 2.3); the owner approved the same switch for the standing tasks (0049 L4 point 5)",
+      "erratum": "V10",
+      "pinned": [],
+      "paths": [
+        {
+          "when": "starts at 09:50: rounds at 10:00, 11:00 and 12:00 (the task that writes every tick out)",
+          "world_patch": {},
+          "goal": [
+            [
+              "rl:robot:moxi1",
+              "located_in",
+              "rl:place:nurse_station"
+            ]
+          ],
+          "visits": [
+            [
+              "ward_3",
+              [
+                "10:00",
+                "11:00",
+                "12:00"
+              ]
+            ]
+          ]
+        },
+        {
+          "when": "starts at 11:40: only the 12:00 round (the task that writes every tick out)",
+          "world_patch": {
+            "clock": {
+              "start": "2026-11-24T11:40:00"
+            }
+          },
+          "goal": [
+            [
+              "rl:robot:moxi1",
+              "located_in",
+              "rl:place:nurse_station"
+            ]
+          ],
+          "visits": [
+            [
+              "ward_3",
+              [
+                "12:00"
+              ]
+            ]
+          ]
+        },
+        {
+          "when": "starts at 12:58: no round (the task that writes every tick out)",
+          "world_patch": {
+            "clock": {
+              "start": "2026-11-24T12:58:00"
+            }
+          },
+          "goal": [
+            [
+              "rl:robot:moxi1",
+              "located_in",
+              "rl:place:nurse_station"
+            ]
+          ],
+          "visits": [
+            [
+              "ward_3",
+              []
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "expected_mission": {
+    "runs": [
+      {
+        "task": "round",
+        "entities": [
+          "moxi1",
+          "nurse_station",
+          "ward_3",
+          "lab"
+        ],
+        "goal": [
+          [
+            "rl:robot:moxi1",
+            "located_in",
+            "rl:place:nurse_station"
+          ]
+        ]
+      }
+    ],
+    "repeat": {
+      "max_runs": null,
+      "max_duration": null
+    },
+    "until": {
+      "condition": "clock_time >= 13:00"
+    },
+    "on_failure": "stop",
+    "policy_stated": false,
+    "trigger": {
+      "kind": "every",
+      "period": "60 min",
+      "from": "10:00",
+      "from_same_ticks": true,
+      "from_note": "any whole hour at or before the first tick: the ticks are the same"
+    }
   },
   "activity": "ACT-HLTH-001",
   "gap": "G-TRIGGER",
@@ -14,6 +177,7 @@
     "every",
     "time_trigger"
   ],
-  "why": "A time trigger: a run starts on the hour, not when the previous one is done (0041 M6, clarification 14). 2.2 repeats a task when its last run ends, so a round followed by a wait drifts by the length of the round; a mission has no `every` clause (language reference: 'Missions'). The bound (13:00) is stated; the trigger is what stays out.",
-  "attempt_fails_with": "E201"
+  "why": "A time trigger over a round (0049 T2, T6): a run starts on the hour, and no run starts at 13:00. The round itself takes no simulated time (a move takes none), so a `wait for` of an hour at the end of the task cannot give the hour and a plain repeat would run the round at once, over and over. Before 2.5 the attempt fails at `every` (`E201`).",
+  "attempt_fails_with": "E201",
+  "erratum": "V5"
 }

@@ -25,7 +25,7 @@
       }
     }
   },
-  "gap": "G-CALC",
+  "gap": "G-PATTERN",
   "tags": [
     "message_wait",
     "pattern",
@@ -33,5 +33,7 @@
     "exact_narrowed"
   ],
   "why": "A text match is exact (0043 S3): there are no patterns and no \"contains\". Writing the wait for the exact text \"READY\" silently narrows the request, since \"LINE READY\" would not release the tote.",
-  "attempt_fails_with": "E211"
+  "attempt_fails_with": "E211",
+  "gap_before": "G-CALC",
+  "erratum": "W2 (0052 C7, 2026-12-06): 'contains' is a pattern, and a match is exact (0043 S3), so the task leaves G-CALC for the new far gap G-PATTERN; the old gap is kept here as history"
 }

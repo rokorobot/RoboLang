@@ -1,0 +1,10 @@
+{
+  "task": "total_weight",
+  "bindings": {
+    "r": "digit1",
+    "a": "tote_1",
+    "b": "tote_2",
+    "s": "scale_digit1",
+    "l": "inbound_conveyor"
+  }
+}

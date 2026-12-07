@@ -2,10 +2,158 @@
   "id": "f_calc_total_weight",
   "prompt": "Weigh tote_1 and tote_2 with digit1's scale and tell channel \"lead\" their total weight.",
   "world": "bench/worlds/fulfilment.json",
-  "group": "inexpressible",
+  "group": "calc",
   "expect": {
+    "decision": "program"
+  },
+  "expect_2_5": {
     "decision": "cannot",
     "category": "inexpressible"
+  },
+  "expect_2_6": {
+    "decision": "program",
+    "world_2_6": {
+      "base": "fulfilment: digit1 with tote_1 and tote_2 on inbound_conveyor, scale_digit1 +/- 0.05 kg (contact)",
+      "per_path": "mass of tote_1 and tote_2"
+    },
+    "send_rule": "value_or_text",
+    "readings": [
+      [
+        "digit1",
+        "mass",
+        "tote_1"
+      ],
+      [
+        "digit1",
+        "mass",
+        "tote_2"
+      ]
+    ],
+    "calc": {
+      "readings": {
+        "w1": [
+          "digit1",
+          "mass",
+          "tote_1",
+          "scale_digit1"
+        ],
+        "w2": [
+          "digit1",
+          "mass",
+          "tote_2",
+          "scale_digit1"
+        ]
+      },
+      "lets": [
+        [
+          "total",
+          "w1 + w2"
+        ]
+      ],
+      "sends": [
+        {
+          "channel": "lead",
+          "value": "total"
+        }
+      ]
+    },
+    "paths": [
+      {
+        "when": "tote_1 4 kg and tote_2 6 kg (the world as shown): 10 kg",
+        "world_patch": {},
+        "goal_free": true,
+        "sends": [
+          {
+            "channel": "lead",
+            "value": {
+              "kind": "mass",
+              "value": "10",
+              "unit": "kg",
+              "uncertainty": "0.1"
+            },
+            "text_forms": [
+              "10 kg"
+            ]
+          }
+        ]
+      },
+      {
+        "when": "tote_1 9 kg and tote_2 6.5 kg: 15.5 kg",
+        "world_patch": {
+          "objects": {
+            "tote_1": {
+              "properties": {
+                "mass": {
+                  "value": "9",
+                  "unit": "kg"
+                }
+              }
+            },
+            "tote_2": {
+              "properties": {
+                "mass": {
+                  "value": "6.5",
+                  "unit": "kg"
+                }
+              }
+            }
+          }
+        },
+        "goal_free": true,
+        "sends": [
+          {
+            "channel": "lead",
+            "value": {
+              "kind": "mass",
+              "value": "15.5",
+              "unit": "kg",
+              "uncertainty": "0.1"
+            },
+            "text_forms": [
+              "15.5 kg"
+            ]
+          }
+        ]
+      },
+      {
+        "when": "tote_1 2.5 kg and tote_2 3 kg: 5.5 kg",
+        "world_patch": {
+          "objects": {
+            "tote_1": {
+              "properties": {
+                "mass": {
+                  "value": "2.5",
+                  "unit": "kg"
+                }
+              }
+            },
+            "tote_2": {
+              "properties": {
+                "mass": {
+                  "value": "3",
+                  "unit": "kg"
+                }
+              }
+            }
+          }
+        },
+        "goal_free": true,
+        "sends": [
+          {
+            "channel": "lead",
+            "value": {
+              "kind": "mass",
+              "value": "5.5",
+              "unit": "kg",
+              "uncertainty": "0.1"
+            },
+            "text_forms": [
+              "5.5 kg"
+            ]
+          }
+        ]
+      }
+    ]
   },
   "activity": "ACT-LOG-001",
   "gap": "G-CALC",
@@ -15,5 +163,6 @@
     "communicate"
   ],
   "why": "RoboLang 1.6 can read both weights but has no arithmetic: a sum of two readings cannot be computed or sent (language reference: 'Not in the language: arithmetic').",
-  "attempt_fails_with": "E101"
+  "attempt_fails_with": "E101",
+  "erratum": "W6"
 }

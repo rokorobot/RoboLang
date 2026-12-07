@@ -16,5 +16,8 @@
     "event_trigger"
   ],
   "why": "Reacting to an unbounded stream of events is a loop with a trigger. That stays with the orchestrator in 1.4.",
-  "attempt_fails_with": "E203"
+  "attempt_fails_with": "E203",
+  "gap_before": "G-TRIGGER",
+  "gap": "G-DETECT",
+  "erratum": "V2 (0049 T11, 2026-11-29): 'a new part appears' is an object the world does not list (0049 T11, 0045 C2); 'during the shift' is no stated time, so the task leaves G-TRIGGER for G-DETECT; the old gap is kept here as history"
 }

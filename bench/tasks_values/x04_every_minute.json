@@ -19,5 +19,8 @@
     "schedule",
     "loop"
   ],
-  "why": "A schedule and a loop, though RoboLang 1.6 can read a value."
+  "why": "A schedule and a loop, though RoboLang 1.6 can read a value.",
+  "gap_before": "G-TRIGGER",
+  "gap": "G-UNBOUNDED",
+  "erratum": "V2 (0049 T11, 2026-11-29): its `until` is a reading, not a bound: no count, duration or time of day is stated (0049 T5, 0041 M2), so the task leaves G-TRIGGER for G-UNBOUNDED; the old gap is kept here as history"
 }

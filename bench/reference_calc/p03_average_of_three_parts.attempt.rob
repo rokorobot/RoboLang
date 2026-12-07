@@ -1,0 +1,14 @@
+// bench/reference_calc/p03_average_of_three_parts.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.5;
+
+task average_weight(robot r, object a, object b, object c, sensor s, location l) {
+    goal { robot_at r l; }
+    plan {
+        move r to l;
+        measure r mass of a using s as wa;
+        measure r mass of b using s as wb;
+        measure r mass of c using s as wc;
+        let average = (wa + wb + wc) / 3;                                   // @calc
+        communicate r to "lead" with average;                               // @calc => communicate r to "lead" with wa;
+    }
+}

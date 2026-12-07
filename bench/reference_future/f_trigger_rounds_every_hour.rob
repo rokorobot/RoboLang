@@ -1,0 +1,14 @@
+// bench/reference_future/f_trigger_rounds_every_hour.rob: the 2.5 reference (decision 0049)
+robolang 2.5;
+
+task round(robot r, location base, location ward, location lab) {
+    goal { robot_at r base; }
+    plan { move r to ward; move r to lab; move r to base; }
+}
+
+mission hourly_rounds(robot r, location base, location ward, location lab) {
+    repeat every 60 min from 09:00 {
+        run round(r, base, ward, lab);
+    } until clock_time >= 13:00;
+    on failure { stop; }
+}

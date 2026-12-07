@@ -1,0 +1,10 @@
+{
+  "task": "between",
+  "bindings": {
+    "r": "spot1",
+    "bin": "bin_1",
+    "cam": "cam_s1",
+    "lane": "lane",
+    "home": "stop_a"
+  }
+}

@@ -1,0 +1,13 @@
+// RoboLang v2.6 fixture: invalid
+// expect: error E328 (static) line 11
+// why: A bare number in a sum is a count's literal and is whole.
+
+robolang 2.6;
+
+task t(robot r, object a, object b, sensor s, location l) {
+    goal { robot_at r l; }
+    plan {
+        measure r count of a using s as n;
+        let x = n + 1.5;
+    }
+}

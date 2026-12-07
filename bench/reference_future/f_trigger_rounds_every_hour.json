@@ -1,0 +1,10 @@
+{
+  "task": "",
+  "mission": "hourly_rounds",
+  "bindings": {
+    "r": "moxi1",
+    "base": "nurse_station",
+    "ward": "ward_3",
+    "lab": "lab"
+  }
+}

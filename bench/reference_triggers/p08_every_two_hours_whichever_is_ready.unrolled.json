@@ -1,0 +1,8 @@
+{
+  "task": "every_two_hours",
+  "bindings": {
+    "a": "spot1",
+    "b": "spot2",
+    "stop_c": "stop_c"
+  }
+}

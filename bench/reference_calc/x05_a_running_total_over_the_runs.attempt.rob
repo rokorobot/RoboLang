@@ -1,0 +1,19 @@
+// bench/reference_calc/x05_a_running_total_over_the_runs.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.5;
+
+task weigh_load(robot r, object t, sensor s, location l) {
+    goal { robot_at r l; }
+    plan {
+        move r to l;
+        measure r mass of t using s as w;
+        let total = total_so_far + w;                                       // @calc
+        communicate r to "labels" with total;                               // @calc => communicate r to "labels" with w;
+    }
+}
+
+mission weigh_loads(robot r, object t, sensor s, location l) {
+    repeat at most 3 runs, on message_received "orders" with "NEXT" {
+        run weigh_load(r, t, s, l);
+    };
+    on failure { stop; }
+}

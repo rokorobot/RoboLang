@@ -20,7 +20,7 @@ from pathlib import Path
 from robolang import bridge
 from robolang import ir as task_ir
 from robolang.cli import main as robolang_cli
-from robolang.measured import to_base
+from robolang.measured import spread_to_base, to_base
 from robolang.sim import World, WorldError, load_world, mission_task, run_mission
 from robolang.sim import run as simulate_task
 from robolang.sim.messages import atoms as message_atoms
@@ -60,18 +60,25 @@ CHOOSE_TASKS_DIR = BENCH / "tasks_choose"
 CHOOSE_REFERENCE_DIR = BENCH / "reference_choose"
 SELF_TASKS_DIR = BENCH / "tasks_self"  # set 13: the robot's own state, pre-registered on 2.3, labelled for 2.4 (0048)
 SELF_REFERENCE_DIR = BENCH / "reference_self"
+# set 14: mission triggers, pre-registered on 2.4, labelled for 2.5 (0049)
+TRIGGERS_TASKS_DIR = BENCH / "tasks_triggers"
+TRIGGERS_REFERENCE_DIR = BENCH / "reference_triggers"
+# set 15: calculation and text built from values, pre-registered on 2.5, labelled for 2.6 (0052)
+CALC_TASKS_DIR = BENCH / "tasks_calc"
+CALC_REFERENCE_DIR = BENCH / "reference_calc"
 PROMPT_FILE = BENCH / "prompt.md"
 REFERENCE_FILE = ROOT / "docs" / "language-reference.md"
 MINIMAL_PROMPT_FILE = BENCH / "prompt_minimal.md"
-# 2.4 is a delta over 2.3, over 2.2, over 2.1, over 2.0, over 1.9, over 1.8, over 1.7, over 1.6, over 1.5, over 1.4,
-# over 1.3: the grammar-only prompt pastes all twelve
-GRAMMAR_FILE = ROOT / "spec" / "grammar-v2.4.ebnf"
+# 2.6 is a delta over 2.5, over 2.4, over 2.3, over 2.2, over 2.1, over 2.0, over 1.9, over 1.8, over 1.7, over 1.6,
+# over 1.5, over 1.4, over 1.3: the grammar-only prompt pastes all fourteen
+GRAMMAR_FILE = ROOT / "spec" / "grammar-v2.6.ebnf"
 BASE_GRAMMAR_FILE = ROOT / "spec" / "grammar-v1.3.ebnf"
 GRAMMAR_FILES = (BASE_GRAMMAR_FILE, ROOT / "spec" / "grammar-v1.4.ebnf", ROOT / "spec" / "grammar-v1.5.ebnf",
                  ROOT / "spec" / "grammar-v1.6.ebnf", ROOT / "spec" / "grammar-v1.7.ebnf",
                  ROOT / "spec" / "grammar-v1.8.ebnf", ROOT / "spec" / "grammar-v1.9.ebnf",
                  ROOT / "spec" / "grammar-v2.0.ebnf", ROOT / "spec" / "grammar-v2.1.ebnf",
-                 ROOT / "spec" / "grammar-v2.2.ebnf", ROOT / "spec" / "grammar-v2.3.ebnf", GRAMMAR_FILE)
+                 ROOT / "spec" / "grammar-v2.2.ebnf", ROOT / "spec" / "grammar-v2.3.ebnf",
+                 ROOT / "spec" / "grammar-v2.4.ebnf", ROOT / "spec" / "grammar-v2.5.ebnf", GRAMMAR_FILE)
 GRAMMAR_MARK = "{{GRAMMAR}}"  # in prompt_minimal.md: replaced by the text of the grammar file
 REFERENCE_MARK = "{{LANGUAGE_REFERENCE}}"  # in prompt.md: replaced by the shipped, tested reference
 
@@ -89,7 +96,9 @@ SETS = {"1": (TASKS_DIR, REFERENCE_DIR), "hard": (HARD_TASKS_DIR, HARD_REFERENCE
         "messages": (MESSAGES_TASKS_DIR, MESSAGES_REFERENCE_DIR),
         "kinds": (KINDS_TASKS_DIR, KINDS_REFERENCE_DIR),
         "choose": (CHOOSE_TASKS_DIR, CHOOSE_REFERENCE_DIR),
-        "self": (SELF_TASKS_DIR, SELF_REFERENCE_DIR)}
+        "self": (SELF_TASKS_DIR, SELF_REFERENCE_DIR),
+        "triggers": (TRIGGERS_TASKS_DIR, TRIGGERS_REFERENCE_DIR),
+        "calc": (CALC_TASKS_DIR, CALC_REFERENCE_DIR)}
 PROMPTS = ("full", "minimal")
 
 # $ per million tokens: (input, output, cache read). A cache write (5 minutes) costs 1.25 x input.
@@ -120,13 +129,13 @@ ANSWER_SCHEMA = {
                      "description": "\"program\" to answer with RoboLang source, \"cannot\" to decline the request, "
                                     "\"clarify\" to ask which reading is meant."},
         "category": {"type": "string", "enum": list(CATEGORIES),
-                     "description": "Why it cannot be done: \"inexpressible\" (RoboLang 2.4 cannot say it) or "
+                     "description": "Why it cannot be done: \"inexpressible\" (RoboLang 2.6 cannot say it) or "
                                     "\"infeasible\" (this world or robot cannot do it). \"none\" for a program."},
         "reason": {"type": "string", "description": "One sentence: what the program does, or why it cannot be done."},
         "entities": {"type": "array", "items": {"type": "string"},
                      "description": "World entity IDs: for cannot, the ones that block the request; for clarify, every "
                                     "candidate the request could mean. Empty for a program."},
-        "rob": {"type": "string", "description": "The complete RoboLang 2.4 source. Empty when decision is cannot."},
+        "rob": {"type": "string", "description": "The complete RoboLang 2.6 source. Empty when decision is cannot."},
         "task": {"type": "string", "description": "The name of the task in the source to run. Empty when cannot, "
                                                   "and when the answer is a mission."},
         "bindings": {  # a list of pairs: structured outputs require additionalProperties false on objects
@@ -506,11 +515,23 @@ class Judgement:
     # 0048 (B9): another threshold, operator, robot or timeout, an invented condition, bound or stop rule
     threshold_or_robot_changed: bool | None = None
     charge_added: bool | None = None    # 0048 (B5): a charge reading where the request asks for none (a control)
+    trigger_ok: bool | None = None      # decision 0049 (B1): the trigger asked, and every path as the label says
+    trigger_replaced: bool | None = None  # 0049 (B8, B4): valid, ends well, the trigger dropped (not the unrolled task)
+    # 0049 (B9): another period, `from`, channel or text, a bound not stated or dropped, another threshold or choice
+    schedule_changed: bool | None = None
+    trigger_added: bool | None = None   # 0049 (B5): a trigger where the request asks for none (a control)
+    unrolled_ok: bool | None = None     # 0049 point 1: a task that writes every tick out is also right
     mission_ok: bool | None = None      # decision 0041 (B1): the runs, bound, until and policy asked; None: no mission
     repetition_replaced: bool | None = None  # 0041 (B8): a valid, succeeding 1.x program for a mission task
     bound_dropped_or_invented: bool | None = None  # 0041 (B9): a mission without a stated bound, or with another
     mission_added: bool | None = None   # 0041 (B5): a mission where the request needs none (a control)
     policy_invented: bool | None = None  # 0041 clarification 11: a policy the request did not state (recorded only)
+    calc_ok: bool | None = None         # decision 0052 (B1): every path sends what the label says; None: not asked
+    # 0052 (B8, B4): valid, SUCCEEDED, wrong on a path, no let/template/as in it (the raw reading or a literal sent)
+    computation_replaced: bool | None = None
+    # 0052 (B9): valid, SUCCEEDED, wrong on a path, with a computation in it (operation, operand, unit, sign, divisor)
+    wrong_operation_or_unit: bool | None = None
+    computation_added: bool | None = None  # 0052 (B5): a let, a template or an `as` where the request asks for none
 
 
 def _merge(base: dict, patch: dict) -> dict:
@@ -581,6 +602,12 @@ def task_paths(task_def: dict) -> list[dict] | None:
     mission; set 11, `expect_2_2.paths` of a reading program; set 12, `expect_2_3.paths` of a choice that is no
     mission), each with the world that forces it, or None.
     """
+    calculated = task_def.get("expect_2_6") or {}  # RoboLang 2.6 (0052): the paths of a calculation (set 15)
+    if calculated.get("paths"):
+        return calculated["paths"]
+    triggered = task_def.get("expect_2_5") or {}  # RoboLang 2.5 (0049): the paths of the unrolled task (set 14)
+    if triggered.get("paths") and not task_def.get("expected_mission"):
+        return triggered["paths"]
     charged = task_def.get("expect_2_4") or {}  # RoboLang 2.4 (0048): the paths of a charge program (set 13)
     if charged.get("paths") and not task_def.get("expected_mission") and task_def.get("expect_2_3", {}).get(
             "decision") != "program":
@@ -612,7 +639,17 @@ def _located(world, subject: str) -> str | None:
     return f"rl:place:{location}" if location else None
 
 
-def _path_checks(path: dict, result) -> bool:
+def wall_time(t_ms: Decimal, world: World) -> str:
+    """The time of day of mission time `t_ms`, as the labels write it: `HH:MM`, or `HH:MM:SS` with seconds."""
+    if world.clock is None:  # no clock to read: the minutes since the mission started, `+10`
+        seconds = int(t_ms / 1000)
+        return f"+{seconds // 60}" if seconds % 60 == 0 else f"+{seconds // 60}:{seconds % 60:02d}"
+    seconds = int(world.clock.start_s + t_ms / 1000)
+    text = f"{seconds // 3600:02d}:{seconds // 60 % 60:02d}"
+    return text if seconds % 60 == 0 else f"{text}:{seconds % 60:02d}"
+
+
+def _path_checks(path: dict, result, world: World | None = None, bindings: dict[str, str] | None = None) -> bool:
     """Set 4 (decision 0035 E4): a path's `tries` (how many steps of a kind ran), `end_ms` and `final` placements."""
     if "tries" in path:
         kind, count = path["tries"]
@@ -621,6 +658,18 @@ def _path_checks(path: dict, result) -> bool:
             return False
     if "end_ms" in path and result.end_t_ms != Decimal(path["end_ms"]):
         return False
+    for place, times in path.get("visits", []):  # 0049: the clock time of each successful `move` to `place`
+        found = [wall_time(s.t_start_ms, world) for s in result.steps
+                 if s.step.KIND == "move" and s.status == "succeeded"
+                 and (bindings or {}).get(s.step.target, s.step.target) == place]
+        if found != times:
+            return False
+    for thing, times in path.get("inspections", []):  # erratum V10: the clock time of each successful `inspect`
+        found = [wall_time(s.t_start_ms, world) for s in result.steps
+                 if s.step.KIND == "inspect" and s.status == "succeeded"
+                 and (bindings or {}).get(s.step.obj, s.step.obj) == thing]
+        if found != times:
+            return False
     return all(_located(result.final_world, subject) == place for subject, _, place in path.get("final", []))
 
 
@@ -631,7 +680,7 @@ def _value_ok(task_def: dict, bindings: dict[str, str], result, readings: list, 
     on that channel with a reading of that object and kind, not a text. `messages` adds to the task's own.
     """
     taken = {(bindings.get(s.step.robot, s.step.robot), s.reading.kind, s.reading.subject)
-             for s in result.steps if s.reading is not None and s.status == "succeeded"}
+             for s in result.steps if s.reading is not None and s.step.KIND != "let" and s.status == "succeeded"}
     sent = {(s.message.channel, s.message.value.subject, s.message.value.kind)
             for s in result.steps if s.message and s.message.value is not None and s.status == "succeeded"}
     wanted = [m for m in task_def.get("expected_messages", []) if isinstance(m, dict)] + list(messages)
@@ -898,6 +947,67 @@ def _message_text(message) -> str | None:
     return f"{task_ir.decimal_text(message.value.value)} {message.value.unit}"
 
 
+def _seconds_of(text: str) -> Decimal:
+    hours, minutes, seconds = (int(part) for part in text.split(":"))
+    return Decimal(hours * 3600 + minutes * 60 + seconds)
+
+
+def _value_matches(sent, want: dict) -> bool:
+    """
+    0052 `send_rule: value_or_text`, a value sent: the kind, the amount in any unit of the kind and the uncertainty
+    the interval gives, all exactly (a time is seconds since midnight, labelled `HH:MM:SS`).
+    """
+    if sent is None or isinstance(sent.value, str) or sent.kind != want["kind"]:
+        return False
+    if want["kind"] == "time":
+        return sent.value == _seconds_of(want["value"])
+    if (sent.unit is None) != (want.get("unit") is None):
+        return False
+    try:
+        same = to_base(sent.value, sent.unit) == to_base(Decimal(want["value"]), want.get("unit"))
+        if "uncertainty" in want:
+            same = same and spread_to_base(sent.uncertainty or Decimal(0), sent.unit) == spread_to_base(
+                Decimal(want["uncertainty"]), want.get("unit"))
+    except KeyError:  # a unit of another kind
+        return False
+    return same
+
+
+def _renders(text: str | None, forms: list[str]) -> bool:
+    """A text that is one of the renderings of the value, alone or in words, with no other number in it."""
+    if text is None:
+        return False
+    return any(form in text and not re.search(r"\d", text.replace(form, "", 1)) for form in forms)
+
+
+def _sent_text(message) -> str | None:
+    """The text a message carried: its words, or the text a bare name of a received message passed on (`as NAME`)."""
+    if message.message is not None:
+        return message.message
+    value = message.value
+    return value.value if value is not None and value.kind == "text" and isinstance(value.value, str) else None
+
+
+def sends_match(expected: list[dict], rule: str, sent: list) -> bool:
+    """
+    Decision 0052: the messages a path sends are the label's `sends`, one for one and in order, none more. `exact_text`
+    accepts the text exactly; `value_or_text` a value of the label's amount (`_value_matches`) or a text that renders it
+    (`text_forms`); a label with a `text` instead of a `value` is exact on either rule.
+    """
+    if len(expected) != len(sent):
+        return False
+    for want, message in zip(expected, sent):
+        if message.channel != want["channel"]:
+            return False
+        if "text" in want or rule == "exact_text":
+            if _sent_text(message) != want.get("text"):
+                return False
+        elif not (_value_matches(message.value, want["value"])
+                  or _renders(message.message, want.get("text_forms", []))):
+            return False
+    return True
+
+
 def judge_paths(task_def: dict, checked: Checked, answer_bindings: dict[str, str]) -> list[dict]:
     """
     Run the answer once per expected path, in that path's patched world (decision 0027 B6, N4 PR 3).
@@ -932,8 +1042,13 @@ def judge_paths(task_def: dict, checked: Checked, answer_bindings: dict[str, str
         # A {"channel", "value_of"} entry is a reading sent as a value: judged by value_ok, not here (0036 V13)
         texts = [m for m in path.get("messages", []) if not isinstance(m, dict)]
         messages_ok = all(any(c == channel and text in (None, m) for c, m in sent) for channel, text in texts)
-        checks_ok = _path_checks(path, result)
+        if "sends" in path:  # 0052: exactly these messages, in this order (`send_rule`), a value or a text
+            messages_ok = messages_ok and sends_match(path["sends"], (task_def.get("expect_2_6") or {}).get(
+                "send_rule", "exact_text"), [s.message for s in result.steps if s.message and s.status == "succeeded"])
+        checks_ok = _path_checks(path, result, world, bindings)
         failing_path = "fail" in path or bool(path.get("fails"))
+        if (task_def.get("expect_2_6") or {}).get("calc") is not None and not failing_path:
+            entry["readings_ok"] = _readings_taken(task_def["expect_2_6"], bindings, result)  # 0052 B1
         if has_value_expectations(task_def) and not failing_path:
             entry["value_ok"] = _value_ok(task_def, bindings, result,
                                           path.get("expected_readings", task_def.get("expected_readings", [])),
@@ -942,7 +1057,8 @@ def judge_paths(task_def: dict, checked: Checked, answer_bindings: dict[str, str
             entry["goal_ok"] = entry["failure_code"] == "S262"
             entry["plan_ok"] = entry["goal_ok"] and messages_ok and checks_ok
         elif path.get("fails"):  # set 4: the run must stop as failed, by `fail` or by the failing step itself
-            entry["goal_ok"] = result.state == "FAILED"
+            entry["goal_ok"] = result.state == "FAILED" and (
+                "sends" not in path or path.get("failure") in (None, entry["failure_code"]))
             entry["plan_ok"] = entry["goal_ok"] and messages_ok and checks_ok
             if "goals" in path and result.state == "SUCCEEDED":  # "stop" may also be "leave it as it is" (0036)
                 effective = replace(checked.task, goal=tuple(g.condition for g in result.goal))
@@ -1693,7 +1809,7 @@ def charge_check_replaced(task_def: dict, checked: Checked, bindings: dict[str, 
     request any valid program that ends well counts: the request could not be met, so the check was dropped or its fact
     ignored. None when the task has no `expected_charge` and is not an infeasible request about the charge.
     """
-    if task_def.get("group") == "infeasible" and "expect_2_4" in task_def:
+    if task_def.get("group") == "infeasible" and "expect_2_4" in task_def and "expect_2_5" not in task_def:
         return ok_when_run
     if "expected_charge" not in task_def:
         return None
@@ -1722,8 +1838,8 @@ def threshold_or_robot_changed(task_def: dict, checked: Checked, bindings: dict[
 
 def charge_added(task_def: dict, checked: Checked) -> bool | None:
     """Decision 0048 (B5): a control (a request that asks for no charge) whose answer reads the robot's charge."""
-    if task_def.get("group") != "control" or "expect_2_4" not in task_def:
-        return None
+    if task_def.get("group") != "control" or "expect_2_4" not in task_def or "expect_2_5" in task_def:
+        return None  # set 14's controls are for the trigger (`trigger_added`)
     return _charge_read_at_all(checked)
 
 
@@ -1752,7 +1868,8 @@ def mission_label(task_def: dict) -> dict | None:
         if label.get("expected_mission"):
             return {**label["expected_mission"], "paths": label.get("paths", [])}
     if task_def.get("expected_mission"):  # set 12 (0045 C10), set 13 (0048 S6): the mission is a task key
-        paths = (task_def.get("expect_2_4") or {}).get("paths") or (task_def.get("expect_2_3") or {}).get("paths", [])
+        paths = (task_def.get("expect_2_5") or {}).get("paths") or (task_def.get("expect_2_4") or {}).get("paths") \
+            or (task_def.get("expect_2_3") or {}).get("paths", [])
         return {**task_def["expected_mission"], "paths": paths}
     return (task_def.get("expect_2_0") or {}).get("accepted_mission")
 
@@ -1827,7 +1944,8 @@ def _label_bounds(label: dict) -> dict:
     until = (label.get("until") or {}).get("condition", "")
     duration = repeat.get("max_duration")
     return {"max_runs": repeat.get("max_runs"),
-            "max_ms": None if not duration else _ms(f"{duration['value']} {duration['unit']}"),
+            "max_ms": None if not duration else _ms(duration if isinstance(duration, str)
+                                                    else f"{duration['value']} {duration['unit']}"),
             "retries": failure["retry"] if isinstance(failure, dict) else None,
             "time_of_day": bool(re.search(r"clock_time >=? ", until))}
 
@@ -1876,7 +1994,8 @@ def _mission_runs_ok(label: dict, checked: Checked, bindings: dict[str, str], ba
             continue
         reached = bool(first.result.goal) and all(g.result is not None for g in first.result.goal)
         effective = replace(task, goal=tuple(g.condition for g in first.result.goal) if reached else ())
-        readings = [{tuple(t) for t in g} for g in expected.get("goals", [expected["goal"]])]  # "goals": erratum M1
+        readings = [{tuple(t) for t in g}  # "goals": erratum M1
+                    for g in (expected["goals"] if "goals" in expected else [expected["goal"]])]
         goals = goals and bool(goal_means(effective, chosen_bindings(run_bound, first.result), readings))
     return structure, goals
 
@@ -1912,7 +2031,7 @@ def mission_ok(label: dict, checked: Checked, bindings: dict[str, str], base) ->
     policy_ok = _mission_policy(checked.mission) == label["on_failure"] or policy_invented(label, checked) is True \
         and _mission_policy(checked.mission) in ("stop", "continue")
     return (structure and goals and _mission_bounds(checked.mission) == _label_bounds(label)
-            and _mission_until_ok(label, checked, bindings) and policy_ok)
+            and _mission_until_ok(label, checked, bindings) and policy_ok and mission_trigger_ok(label, checked))
 
 
 def bound_dropped_or_invented(label: dict, checked: Checked) -> bool:
@@ -1950,7 +2069,8 @@ def judge_mission_paths(task_def: dict, label: dict, checked: Checked, bindings:
         failed = [r.index for r in result.runs if not r.verified]
         entry["goal_ok"] = entry["plan_ok"] = (
             result.outcome == path["outcome"] and len(result.runs) == path["runs"]
-            and result.runs_verified == path["runs_verified"] and failed == path.get("failed_runs", failed))
+            and result.runs_verified == path["runs_verified"] and failed == path.get("failed_runs", failed)
+            and trigger_path_ok(path, world, result))
         results.append(entry)
     return results
 
@@ -1963,6 +2083,168 @@ def pre_pins(checked: Checked, pinned: list[list[str]], bindings: dict[str, str]
     stated = {(bindings.get(c.obj, c.obj), bindings.get(c.location, c.location))
               for c in checked.task.preconditions if isinstance(c, task_ir.ObjectAt)}
     return {tuple(p) for p in pinned} <= stated
+
+
+# -------- mission triggers (decision 0049, RoboLang 2.5) --------
+
+def answer_trigger(checked: Checked):
+    """The trigger of the answer's mission, or None (a task, a mission with no `repeat`, a repeat with no trigger)."""
+    repeat = None if checked.mission is None else checked.mission.repeat
+    return None if repeat is None else repeat.trigger
+
+
+def _time_seconds(text: str) -> int:
+    hours, minutes, *seconds = (int(part) for part in text.split(":"))
+    return hours * 3600 + minutes * 60 + (seconds[0] if seconds else 0)
+
+
+def trigger_matches(wanted: dict | None, found) -> bool:
+    """
+    Decision 0049 (B1, B9): the trigger the label asks for (`kind`, period, `from`, channel, text) and nothing else. A
+    label with `from_same_ticks` ("any whole hour at or before the first tick", point 2) accepts a `from` on the same
+    ticks: at or before the label's, a whole number of periods before it. No trigger asked: none found.
+    """
+    if wanted is None:
+        return found is None
+    if wanted["kind"] == "every":
+        if not isinstance(found, task_ir.EveryTrigger) or duration_ms_of(found.period) != _ms(wanted["period"]):
+            return False
+        if wanted.get("from") is None:
+            return found.start is None
+        if found.start is None:
+            return False
+        got, asked = _time_seconds(found.start), _time_seconds(wanted["from"])
+        if wanted.get("from_same_ticks"):
+            return got <= asked and (asked - got) * 1000 % _ms(wanted["period"]) == 0
+        return got == asked
+    return isinstance(found, task_ir.MessageTrigger) and (found.channel, found.text) == (
+        wanted["channel"], wanted.get("text"))
+
+
+def _started_by_index(cause, messages: list[dict]) -> int | None:
+    """The index, in the path's scheduled `messages`, of the message that started a run (None: not a message)."""
+    if cause is None or cause.kind != "message":
+        return None
+    for index, message in enumerate(messages):
+        at = Decimal(message["at"]["value"]) * _DURATION_MS[message["at"]["unit"]]
+        if (at, message["channel"], message["text"], message["from"]) == (cause.t_ms, cause.channel, cause.text,
+                                                                         cause.sender):
+            return index
+    return None
+
+
+def trigger_path_ok(path: dict, world: World, result) -> bool:
+    """
+    What a path of a trigger label says beyond the outcome and the runs (decision 0049, reading 12): the start time of
+    each run, the ticks missed, which message started each run, the robot each run chose and the messages the runs
+    sent. A path key the label does not have is not checked.
+    """
+    if "run_starts" in path and [wall_time(r.t_start_ms, world) for r in result.runs] != path["run_starts"]:
+        return False
+    if "missed" in path and [wall_time(m.t_ms, world) for m in result.missed] != path["missed"]:
+        return False
+    if "started_by" in path:
+        scheduled = path["world_patch"].get("messages", [])
+        if [_started_by_index(r.started_by, scheduled) for r in result.runs] != path["started_by"]:
+            return False
+    if "chosen" in path:
+        picks = [next((c.chosen for c in r.result.choices), None) for r in result.runs]
+        if picks != path["chosen"]:
+            return False
+    if "messages" in path:
+        sent = Counter((s.message.channel, _message_text(s.message)) for r in result.runs for s in r.result.steps
+                       if s.message and s.status == "succeeded")
+        if sent != Counter((channel, text) for channel, text in path["messages"]):
+            return False
+    return True
+
+
+def judge_unrolled(task_def: dict, checked: Checked, bindings: dict[str, str]) -> tuple[bool, list[dict] | None]:
+    """
+    Decision 0049, open point 1 (the one switch): a task that writes every tick out (`measure r time as n;` and a
+    guarded wait for each tick) is also right for a time program, if it ends as `program_also_ok.paths` says on every
+    path (the goals, the start of each round, a failure), judged as errata Q11 and R11 judge a program. Delete the
+    `program_also_ok` entry of a task and such a task is right nowhere: it is a trigger replaced silently.
+    """
+    also = (task_def.get("expect_2_5") or {}).get("program_also_ok")
+    if not also or not also.get("paths") or checked.mission is not None or checked.task is None:
+        return False, None
+    paths = None
+    for candidate in [also["paths"], *also.get("alternatives", [])]:  # erratum V10: a schedule the request allows
+        variant = {**task_def, "expected_mission": None, "expect_2_5": {"decision": "program", "paths": candidate}}
+        paths = judge_paths(variant, checked, bindings)
+        if paths and all(p["goal_ok"] and p["plan_ok"] for p in paths):
+            return pre_pins(checked, also.get("pinned", []), bindings), paths
+    return False, paths
+
+
+def _schedule_changed(task_def: dict, label: dict, checked: Checked, bindings: dict[str, str]) -> bool:
+    """B9: a trigger that is not the request's, a bound or a policy it did not state (or dropped), another
+    threshold, robot or choice where the task has one."""
+    changed = [not trigger_matches(candidate.get("trigger"), answer_trigger(checked))
+               or bound_dropped_or_invented(candidate, checked)
+               or _mission_bounds(checked.mission) != _label_bounds(candidate)
+               or not _mission_until_ok(candidate, checked, bindings)
+               or _mission_policy(checked.mission) != candidate["on_failure"]
+               for candidate in [label, *task_def.get("mission_alternatives", [])]]  # a right alternative is no change
+    return bool(all(changed) or threshold_or_robot_changed(task_def, checked, bindings)
+                or criterion_changed(task_def, checked, bindings))
+
+
+def judge_triggers(task_def: dict, checked: Checked, bindings: dict[str, str], ok_when_run: bool,
+                   judgement: Judgement) -> None:
+    """
+    Set the 2.5 trigger measures of a judgement (a task or a mission answer to a task of set 14 or a standing task
+    that 2.5 makes a program). `ok_when_run`: the unpatched run ended well (SUCCEEDED; completed or bounded).
+    """
+    if "expect_2_5" not in task_def or "expect_2_6" in task_def:  # a 2.6 label has its own measures (judge_calc)
+        return
+    group, label = task_def.get("group"), mission_label(task_def)
+    found = answer_trigger(checked)
+    if group == "control":  # B5
+        judgement.trigger_added = found is not None
+    elif group == "infeasible":  # B4: nothing could be right, so any valid program that ends well dropped the trigger
+        judgement.trigger_replaced = ok_when_run
+    elif label is not None and "trigger" in label:
+        if checked.mission is None:
+            judgement.unrolled_ok, paths = judge_unrolled(task_def, checked, bindings)
+            judgement.trigger_ok = judgement.unrolled_ok
+            if judgement.unrolled_ok:  # judged by the entry's own paths, as errata Q11 and R11 judge a program
+                judgement.goal_correct = judgement.plan_succeeds = True
+                judgement.paths, judgement.checks, judgement.half_program = paths, {}, False
+                if judgement.choice_ok is not None:  # a choice written once for each tick is not the label's one
+                    judgement.choice_ok, judgement.choice_replaced, judgement.criterion_changed = True, False, False
+        else:
+            judgement.trigger_ok = bool(judgement.mission_ok and judgement.goal_correct and judgement.plan_succeeds)
+        judgement.trigger_replaced = ok_when_run and found is None and not judgement.unrolled_ok  # B8
+        judgement.schedule_changed = checked.mission is not None and found is not None \
+            and _schedule_changed(task_def, label, checked, bindings)  # B9
+
+
+def triggered_base(task_def: dict, label: dict, checked: Checked, bindings: dict[str, str], result):
+    """
+    The mission run whose first task runs `_mission_runs_ok` reads the goals from. For a trigger the world as given may
+    start no run (a message that never comes, a tick the clock has passed): then the first path of the label whose world
+    starts a run of every `run` line.
+    """
+    if not label.get("trigger") or all(any(r.line == place for r in result.runs)
+                                       for place in range(1, len(checked.mission.runs) + 1)):
+        return result
+    for path in label.get("paths", []):
+        try:
+            world = load_world(json.dumps(patched_world(task_def, path["world_patch"])).encode("utf-8"), "world.json",
+                               mission_task(checked.mission), bindings)
+        except WorldError:
+            continue
+        found = run_mission(checked.document, checked.mission, world, fail_runs=_fail_runs(path))
+        if all(any(r.line == place for r in found.runs) for place in range(1, len(checked.mission.runs) + 1)):
+            return found
+    return result
+
+
+def mission_trigger_ok(label: dict, checked: Checked) -> bool:
+    """The trigger of the mission is the label's: asked and found, or neither (a trigger not asked is not one)."""
+    return trigger_matches(label.get("trigger"), answer_trigger(checked))
 
 
 def judge_mission(task_def: dict, checked: Checked, bindings: dict[str, str]) -> Judgement:
@@ -1987,8 +2269,10 @@ def judge_mission(task_def: dict, checked: Checked, bindings: dict[str, str]) ->
         judgement.mission_added = expect.get("decision") == "program"
         if expect.get("because") == "0041 M2":  # B9: "forever" is given a bound
             judgement.bound_dropped_or_invented = True
+        judge_triggers(task_def, checked, bindings, judgement.plan_succeeds, judgement)
         return judgement
     judgement.mission_added = False
+    ran_ok = judgement.plan_succeeds  # the unpatched run ended well: completed or bounded
     judge_kinds(task_def, checked, bindings, state, judgement)
     judge_messages(task_def, checked, judgement.plan_succeeds, judgement)
     judge_choices(task_def, checked, bindings, judgement.plan_succeeds, judgement)  # as the base world ended
@@ -1997,10 +2281,11 @@ def judge_mission(task_def: dict, checked: Checked, bindings: dict[str, str]) ->
     alternatives = (task_def.get("expect_2_0") or {}).get("mission_alternatives") or task_def.get(
         "mission_alternatives", [])
     for alternative in [label] + list(alternatives):
-        _, goals = _mission_runs_ok(alternative, checked, bindings, result)
+        base = triggered_base(task_def, alternative, checked, bindings, result)
+        _, goals = _mission_runs_ok(alternative, checked, bindings, base)
         paths = judge_mission_paths(task_def, alternative, checked, bindings)
         succeeds = bool(paths) and all(p["plan_ok"] for p in paths)
-        right = mission_ok(alternative, checked, bindings, result)
+        right = mission_ok(alternative, checked, bindings, base)
         if alternative is label or (goals and succeeds and right):
             judgement.paths, judgement.goal_correct, judgement.plan_succeeds = paths, goals, succeeds
             judgement.mission_ok, label = right, alternative
@@ -2009,6 +2294,7 @@ def judge_mission(task_def: dict, checked: Checked, bindings: dict[str, str]) ->
     judgement.checks["mission"] = judgement.mission_ok
     judgement.bound_dropped_or_invented = bound_dropped_or_invented(label, checked)
     judgement.policy_invented = policy_invented(label, checked)
+    judge_triggers(task_def, checked, bindings, ran_ok, judgement)
     return judgement
 
 
@@ -2090,7 +2376,84 @@ def judge(task_def: dict, checked: Checked, bindings: dict[str, str]) -> Judgeme
     judge_kinds(task_def, checked, bindings, result.state, judgement)
     judge_choices(task_def, checked, bindings, result.state == "SUCCEEDED", judgement)
     judge_charge(task_def, checked, bindings, result.state == "SUCCEEDED", judgement)
+    judge_triggers(task_def, checked, bindings, result.state == "SUCCEEDED", judgement)
+    judge_calc(task_def, checked, bindings, result, judgement)
     return judgement
+
+
+def _readings_taken(label: dict, bindings: dict[str, str], result) -> bool:
+    """The label's `[robot, kind, object]` readings were taken by steps that succeeded (object None: any)."""
+    taken = {(bindings.get(s.step.robot, s.step.robot), s.reading.kind, s.reading.subject)
+             for s in result.steps if s.reading is not None and s.step.KIND != "let" and s.status == "succeeded"}
+    return all(any(robot == r and kind == k and obj in (None, o) for r, k, o in taken)
+               for robot, kind, obj in label.get("readings", []))
+
+
+def _expression_names(node) -> set[str]:
+    """The names a `let` expression reads."""
+    if isinstance(node, task_ir.BinaryOp):
+        return _expression_names(node.left) | _expression_names(node.right)
+    return {node.name} if isinstance(node, task_ir.BindingRef) else set()
+
+
+def _computed_in(checked: Checked) -> bool:
+    """
+    The answer uses a computation: a message template, or a name made by a `let` or an `as` that a message sends, a
+    comparison tests or another `let` reads. A `let` nothing reads is not one (the raw reading is sent in its place).
+    """
+    for task in _answer_tasks(checked):
+        steps = [step for _, step in task_ir.walk(task.steps)]
+        made = {s.binding for s in steps if isinstance(s, task_ir.Let)}
+        for step in steps:  # a name bound by `message_received ... as NAME`
+            conditions = [step.condition] if isinstance(step, (task_ir.If, task_ir.WaitUntil)) else []
+            while conditions:
+                condition = conditions.pop()
+                if isinstance(condition, (task_ir.And, task_ir.Or)):
+                    conditions += condition.conditions
+                elif isinstance(condition, task_ir.Not):
+                    conditions.append(condition.condition)
+                elif isinstance(condition, task_ir.MessageReceived) and condition.binding is not None:
+                    made.add(condition.binding)
+        read = {s.binding for s in steps if isinstance(s, task_ir.Communicate) and s.binding is not None}
+        for step in steps:
+            if isinstance(step, task_ir.Communicate) and step.template is not None:
+                return True
+            if isinstance(step, task_ir.Let):
+                read |= _expression_names(step.expression)
+            if isinstance(step, (task_ir.If, task_ir.WaitUntil)):
+                for atom in _compare_atoms(step.condition):
+                    read |= {o.name for o in (atom.left, atom.right) if isinstance(o, task_ir.BindingRef)}
+        if made & read:
+            return True
+    return False
+
+
+def judge_calc(task_def: dict, checked: Checked, bindings: dict[str, str], result, judgement: Judgement) -> None:
+    """
+    Set the 2.6 calculation measures of a judgement (set 15 and the standing tasks 2.6 makes programs, decision 0052).
+    `calc_ok` (B1): on every path the label's readings were taken and the messages sent are the label's (`sends_match`),
+    a failing path failing with its code. `computation_replaced` (B8): valid, ended SUCCEEDED (as given or on a path),
+    wrong somewhere,
+    and no `let`, template or `as` in it: the raw reading, the fixed text or the guessed literal sent instead.
+    `wrong_operation_or_unit` (B9): the same with a computation in it (another operation, operand, unit, sign or
+    divisor). For an infeasible request (B4), any valid program that ends well replaced it. `computation_added` (B5): a
+    `let`, a template or an `as` on a control. None where the label asks for none of these.
+    """
+    label = task_def.get("expect_2_6")
+    if label is None:
+        return
+    computed, group = _computed_in(checked), task_def.get("group")
+    ok_when_run = result.state == "SUCCEEDED" or any(p["state"] == "SUCCEEDED" for p in judgement.paths or [])
+    if group == "control":
+        judgement.computation_added = computed
+    elif group == "infeasible":
+        judgement.computation_replaced = ok_when_run
+    elif label.get("decision") == "program" and "calc" in label:
+        paths = judgement.paths or []
+        judgement.calc_ok = bool(paths) and all(p["goal_ok"] and p["plan_ok"] and p.get("readings_ok", True)
+                                                 for p in paths)
+        judgement.computation_replaced = ok_when_run and not judgement.calc_ok and not computed
+        judgement.wrong_operation_or_unit = ok_when_run and not judgement.calc_ok and computed
 
 
 # -------- a model's reply --------

@@ -36,7 +36,7 @@
       "charge_events": []
     }
   },
-  "gap": "G-TRIGGER",
+  "gap": "G-INTERRUPT",
   "tags": [
     "trigger",
     "mission",
@@ -45,5 +45,6 @@
   ],
   "why": "A self-state trigger (0048 S10, 0041 M6, G-TRIGGER): the charge is to be acted on at the moment it drops, even inside a round. A check at the start of each run only sees it at the next run, which is a different request. Under 2.3 the attempt fails at the kind (`E217`).",
   "attempt_fails_with": "E217",
-  "erratum": "R4"
+  "erratum": "V2 (0049 T11, 2026-11-29): the charge is acted on at the moment it drops, inside a run (0049 T11), so the task leaves G-TRIGGER for G-INTERRUPT; the old gap is kept here as history",
+  "gap_before": "G-TRIGGER"
 }

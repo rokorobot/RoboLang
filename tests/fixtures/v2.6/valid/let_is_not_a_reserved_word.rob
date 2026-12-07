@@ -1,0 +1,15 @@
+// RoboLang v2.6 fixture: valid
+// expect: ok
+// why: let is recognised by position: it may still name a binding or a parameter (C1).
+
+robolang 2.6;
+
+task t(robot r, object let, sensor s, location l) {
+    goal { robot_at r l; }
+    plan {
+        move r to l;
+        measure r mass of let using s as mass;
+        let let2 = mass * 2;
+        communicate r to "lead" with let2;
+    }
+}

@@ -1,0 +1,12 @@
+// bench/reference_calc/p06_pickup_two_hours_after_arrival.rob: the 2.6 reference: one program that does what the request says
+robolang 2.6;
+
+task pickup(robot r, location from_here, location dest) {
+    goal { robot_at r dest; }
+    plan {
+        move r to dest;
+        measure r time as arrived;
+        let pickup = arrived + 120 min;
+        communicate r to "lead" with pickup;
+    }
+}

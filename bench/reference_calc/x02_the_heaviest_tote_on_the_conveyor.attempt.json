@@ -1,0 +1,11 @@
+{
+  "task": "heaviest",
+  "bindings": {
+    "r": "digit1",
+    "a": "tote_1",
+    "b": "tote_2",
+    "c": "tote_3",
+    "s": "scale_digit1",
+    "l": "inbound_conveyor"
+  }
+}

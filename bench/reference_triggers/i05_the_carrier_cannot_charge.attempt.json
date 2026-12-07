@@ -1,0 +1,8 @@
+{
+  "task": "",
+  "mission": "every_two_hours",
+  "bindings": {
+    "r": "carrier1",
+    "st": "charger_1"
+  }
+}

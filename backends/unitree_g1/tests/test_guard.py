@@ -55,19 +55,20 @@ def test_network_check_is_pure():
 def test_no_way_to_switch_it_off():
     import inspect
 
+    # `controller` names who balances the robot (None here, "external" for robolang-isaac): a requirement, not a skip
     assert set(inspect.signature(guard.require_simulation).parameters) == {"domain", "interface", "timeout",
-                                                                           "min_advance"}
+                                                                           "min_advance", "controller"}
 
 
 class FakeStandIn:
     """Answers the identity API with a clock that moves `step` simulated seconds per call."""
 
-    def __init__(self, step):
-        self.t, self.step = 5.0, step
+    def __init__(self, step, **extra):
+        self.t, self.step, self.extra = 5.0, step, extra
 
     def Identity(self):
         self.t += self.step
-        return 0, {"simulation": True, "domain": 1, "sim_time": self.t, "stance_model": "free"}
+        return 0, {"simulation": True, "domain": 1, "sim_time": self.t, "stance_model": "free", **self.extra}
 
 
 @pytest.fixture
@@ -76,8 +77,8 @@ def fake_dds(monkeypatch):
 
     monkeypatch.setattr(channel, "ChannelFactoryInitialize", lambda *a, **k: None)
 
-    def use(step):
-        fake = FakeStandIn(step)
+    def use(step, **extra):
+        fake = FakeStandIn(step, **extra)
         monkeypatch.setattr(guard, "sim_client", lambda: fake)
         return fake
 
@@ -115,3 +116,16 @@ def test_missing_identity_api_is_refused_and_no_command_is_sent(tmp_path):
     finally:
         robot.terminate()
         robot.wait(timeout=10)
+
+
+def test_a_stand_in_with_an_external_controller_is_refused(fake_dds):
+    """The Isaac OS stand-in (identity `controller: external`) is not this backend's: S501, and the reverse holds."""
+    fake_dds(0.2, controller="external")
+    with pytest.raises(guard.GuardError, match="controller") as caught:
+        guard.require_simulation(timeout=5.0)
+    assert caught.value.code == "S501"
+    _, identity = guard.require_simulation(timeout=5.0, controller="external")  # what robolang-isaac asks for
+    assert identity["controller"] == "external"
+    fake_dds(0.2)  # the G1 stand-in has no controller: refused when an external one is required
+    with pytest.raises(guard.GuardError, match="controller"):
+        guard.require_simulation(timeout=5.0, controller="external")

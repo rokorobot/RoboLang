@@ -1,0 +1,9 @@
+{
+  "task": "",
+  "mission": "on_tote_ready",
+  "bindings": {
+    "r": "spot1",
+    "home": "stop_a",
+    "far": "stop_b"
+  }
+}

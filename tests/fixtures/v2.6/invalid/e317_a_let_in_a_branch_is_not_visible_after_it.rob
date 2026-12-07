@@ -1,0 +1,18 @@
+// RoboLang v2.6 fixture: invalid
+// expect: error E317 (static) line 16
+// why: A binding made in a branch is not visible after it (C10).
+
+robolang 2.6;
+
+task t(robot r, object a, object b, sensor s, location l) {
+    goal { robot_at r l; }
+    plan {
+        move r to l;
+        measure r mass of a using s as wa;
+        measure r mass of b using s as wb;
+        if wa > 1 kg {
+            let x = wa + wb;
+        }
+        communicate r to "lead" with x;
+    }
+}

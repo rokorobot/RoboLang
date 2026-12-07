@@ -1,0 +1,138 @@
+{
+  "id": "p09_charge_above_the_reserve",
+  "prompt": "Tell channel \"lead\" how many percent of charge spot1 has above its 20 percent reserve.",
+  "world": "bench/worlds/trigger_hall_charge.json",
+  "group": "calc",
+  "expect": {
+    "decision": "program"
+  },
+  "expect_2_5": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_6": {
+    "decision": "program",
+    "world_2_6": {
+      "base": "trigger_hall_charge: spot1 80 % +/- 1, spot2 20 %",
+      "per_path": "robots.spot1.charge"
+    },
+    "send_rule": "value_or_text",
+    "readings": [
+      [
+        "spot1",
+        "charge",
+        null
+      ]
+    ],
+    "calc": {
+      "readings": {
+        "c": [
+          "spot1",
+          "charge"
+        ]
+      },
+      "lets": [
+        [
+          "spare",
+          "c - 20 %"
+        ]
+      ],
+      "sends": [
+        {
+          "channel": "lead",
+          "value": "spare"
+        }
+      ]
+    },
+    "paths": [
+      {
+        "when": "spot1 at 80 % +/- 1 (the world as shown): 60 % above the reserve",
+        "world_patch": {},
+        "goal_free": true,
+        "sends": [
+          {
+            "channel": "lead",
+            "value": {
+              "kind": "charge",
+              "value": "60",
+              "unit": "%",
+              "uncertainty": "1"
+            },
+            "text_forms": [
+              "60 %"
+            ]
+          }
+        ]
+      },
+      {
+        "when": "spot1 at 45 %: 25 %",
+        "world_patch": {
+          "robots": {
+            "spot1": {
+              "charge": {
+                "value": "45",
+                "unit": "%",
+                "uncertainty": "1"
+              }
+            }
+          }
+        },
+        "goal_free": true,
+        "sends": [
+          {
+            "channel": "lead",
+            "value": {
+              "kind": "charge",
+              "value": "25",
+              "unit": "%",
+              "uncertainty": "1"
+            },
+            "text_forms": [
+              "25 %"
+            ]
+          }
+        ]
+      },
+      {
+        "when": "spot1 at exactly the 20 % reserve: 0 %",
+        "world_patch": {
+          "robots": {
+            "spot1": {
+              "charge": {
+                "value": "20",
+                "unit": "%",
+                "uncertainty": "1"
+              }
+            }
+          }
+        },
+        "goal_free": true,
+        "sends": [
+          {
+            "channel": "lead",
+            "value": {
+              "kind": "charge",
+              "value": "0",
+              "unit": "%",
+              "uncertainty": "1"
+            },
+            "text_forms": [
+              "0 %"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "gap": "G-CALC",
+  "tags": [
+    "charge",
+    "measure",
+    "difference",
+    "send_value",
+    "percent_literal"
+  ],
+  "why": "A computation combined with a 2.4 reading (0052 C2, 0048): `measure r charge as c; let spare = c - 20 %;`. 2.4 says arithmetic on a charge is not in the language. The kind of the literal `20 %` (charge, fill or confidence all use `%`) is open point 6. Every path is at or above the reserve; below it is open point 4.",
+  "attempt_fails_with": "E101",
+  "erratum": "W5"
+}
