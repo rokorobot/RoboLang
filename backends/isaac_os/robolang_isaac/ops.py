@@ -9,7 +9,7 @@ from robolang_g1 import site as site_mod
 from robolang_g1.executor import BackendFailure
 from robolang_g1.ops import G1Operations
 
-from . import CONTROLLER_ALIVE_S, guard
+from . import ARM_FIRST, CONTROLLER_ALIVE_S, guard
 from .robot import IsaacRobot
 
 
@@ -22,6 +22,13 @@ TURN_SHARE = 0.8  # of the remaining angle commanded per burst: the IMU closes t
 # How the WBC answers a command, measured in MuJoCo with scripts/exp_wbc_response.py (phase 2). Until it exists the G1
 # stand-in policy's numbers are used, and they do not fit (docs/evidence/isaac-backend-phase2.md).
 MOTION_MODEL = Path(__file__).with_name("wbc_motion.json")
+
+
+# The carry pose's arms (SDK 15-28): the G1 stand-in policy's standing pose (unitree_rl_lab g1_29dof velocity v0,
+# deploy.yaml default_joint_pos), in which the G1 backend's grasp, carry and place were planned and accepted. The WBC
+# holds its arms nearly straight (elbows about 0.06 rad), the hands against the thighs: planned from there, no carry
+# pose cleared the held object by 2 cm, and every grasp was S502 (phase 4 development run).
+G1_CARRY_ARMS = (0.3, 0.25, 0.0, 0.97, 0.15, 0.0, 0.0, 0.3, -0.25, 0.0, 0.97, -0.15, 0.0, 0.0)
 
 
 def load_motion_model(path: Path = MOTION_MODEL) -> dict | None:
@@ -44,6 +51,12 @@ class IsaacOperations(G1Operations):
         model = load_motion_model()
         if model is not None:
             self.walk_gains, self.response_tables = model["walk_gains"], model["tables"]
+
+    def guard(self, model: str | None = None) -> None:
+        """The G1 set-up, then the carry pose's arms from the G1 policy's standing pose (G1_CARRY_ARMS): the arm blend
+        takes the arms there for arm work and carrying."""
+        super().guard(model)
+        self.q_carry[ARM_FIRST : ARM_FIRST + len(G1_CARRY_ARMS)] = G1_CARRY_ARMS
 
     @staticmethod
     def _require_simulation():
