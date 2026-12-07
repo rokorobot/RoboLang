@@ -23,7 +23,7 @@ import time
 from robolang_g1.executor import BackendFailure
 from robolang_g1.robot import Robot
 
-from . import CMD_VEL_TOPIC, LOWCMD_TIMEOUT_S, TWIST_HZ
+from . import CMD_VEL_TOPIC, CONTROLLER_ALIVE_S, TWIST_HZ
 
 NO_ARMS = "this backend walks only: arm and hand targets are not supported (K5 was not tested)"
 ERR_PARAMETER = -2  # `set_velocity` with a duration that is not a positive number
@@ -71,6 +71,7 @@ class IsaacRobot(Robot):
     def _init_walking(self, publisher) -> None:
         """The Twist thread and the controller's freshness (no DDS here: the tests build the robot from this)."""
         self.lowcmd_wall: float | None = None  # wall clock of the last `rt/lowcmd`
+        self.lowcmd_tick: int | None = None  # the `rt/lowstate` tick (ms) when it arrived
         self._publish = publisher
         self._twist = (0.0, 0.0, 0.0)
         self._until_ms = 0  # simulation time at which `_twist` ends
@@ -84,10 +85,15 @@ class IsaacRobot(Robot):
 
     def _on_lowcmd(self, msg) -> None:
         self.lowcmd_wall = time.monotonic()
+        self.lowcmd_tick = self.low_tick
 
     def controller_alive(self) -> bool:
-        wall = self.lowcmd_wall
-        return wall is not None and time.monotonic() - wall <= LOWCMD_TIMEOUT_S
+        """`rt/lowcmd` arrived within CONTROLLER_ALIVE_S of simulation time of the latest `rt/lowstate`. Measured
+        against the robot's own clock, not the wall's: both arrive on this process's DDS threads, so a pause of this
+        process (image processing holding the interpreter) delays both alike and is not taken for a stopped controller
+        (phase 2b: a wall-clock check gave a false S503)."""
+        tick = self.lowcmd_tick
+        return tick is not None and self.low_tick - tick <= CONTROLLER_ALIVE_S * 1000
 
     def fsm_id(self) -> tuple[int, int | None]:
         """(0, 500) while the controller's `rt/lowcmd` arrives, (1, None) when it does not (the balance is gone)."""

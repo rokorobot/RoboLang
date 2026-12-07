@@ -1,6 +1,7 @@
 # Run one acceptance scene on a GPU box set up by box_setup.sh (spec/isaac-backend-v0.1.md, phases 2 and 3):
 #
 #   bash backends/isaac_os/scripts/run_scene.sh SCENE OUT_DIR
+#   EXP=backends/isaac_os/scripts/exp_wbc_response.py bash backends/isaac_os/scripts/run_scene.sh e_park_amr OUT_DIR
 #
 # The stand-in starts supported; the controller's start-up routine moves the held robot to its pose, holds it 60 s and
 # enables the WBC; the launcher then sets the stand-in free; the task runs; the stand-in stops first, then the launcher
@@ -46,14 +47,20 @@ LAUNCHER=$!
 for _ in $(seq 240); do [ -f controller.json ] && break; kill -0 $LAUNCHER 2>/dev/null || break; sleep 1; done
 if [ -f controller.json ]; then
   sleep "${SETTLE_S:-5}"  # the robot stands free a moment before the task
+  if [ -n "${EXP:-}" ]; then  # an experiment instead of the task (EXP=path/to/script.py, run with OUT_DIR)
+    timeout 2400 python3 "$REPO/$EXP" "$OUT" > exp.log 2>&1
+    echo "exp exit $?"
+  else
   # shellcheck disable=SC2086
   timeout 900 python3 -m robolang_isaac.cli "$SOURCE" --task "$TASK" --site site.json $BINDS --out record.json \
     --controller-record controller.json > cli.log 2>&1
   echo "cli exit $?"
+  fi
 else
   echo "the controller never enabled the robot (launcher.log, controller.log)"
 fi
 kill -INT $SIM; wait $SIM
+kill -TERM $LAUNCHER 2>/dev/null  # the launcher stops the controller once the stand-in is gone (and only then)
 wait $LAUNCHER
 python3 -c "
 import json; r = json.load(open('record.json'))

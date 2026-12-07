@@ -239,6 +239,10 @@ class G1Operations:
     tracker: HeadingTracker | None = None  # the belief heading (made in guard(), once there is an IMU to read)
     robot: Robot | None = None
     robot_class: type[Robot] = Robot  # a backend with another walking service (robolang-isaac) sets its own
+    # How the walking controller answers a command (measured): travel per unit commanded, and what a servo burst does.
+    # A backend with another walking controller sets its own (robolang-isaac); None is response.py's tables.
+    walk_gains: tuple[float, float, float] = (WALK_GAIN, BACK_GAIN, SIDE_GAIN)
+    response_tables: tuple[dict, dict] | None = None
 
     def __init__(self, site: dict, stop: Stop | None = None, head_dir: str | None = None):
         self.site, self.stop, self.head_dir = site, stop, head_dir
@@ -610,8 +614,9 @@ class G1Operations:
             back = SHUFFLE_BACK_M * seconds / SHUFFLE_S
             forward, left = -back, 0.0
         else:
-            forward = (WALK_GAIN if vx > 0 else BACK_GAIN) * vx * seconds
-            left = SIDE_GAIN * vy * seconds
+            walk_gain, back_gain, side_gain = self.walk_gains
+            forward = (walk_gain if vx > 0 else back_gain) * vx * seconds
+            left = side_gain * vy * seconds
         x, y = self._xy
         self._xy = [
             x + forward * math.cos(yaw) - left * math.sin(yaw),
@@ -688,7 +693,8 @@ class G1Operations:
             vx, vy = scale * math.cos(phi), scale * math.sin(phi)
             if vx < 0:
                 vx = max(vx, -0.5)
-            speed_made = math.hypot(WALK_GAIN * vx if vx > 0 else BACK_GAIN * vx, SIDE_GAIN * vy)
+            walk_gain, back_gain, side_gain = self.walk_gains
+            speed_made = math.hypot(walk_gain * vx if vx > 0 else back_gain * vx, side_gain * vy)
             seconds = float(np.clip((dist - stop_short) / max(speed_made, 0.1), 0.5, 3.4))
             err = site_mod.wrap(yaw - heading)
             wz = float(np.clip(1.5 * err, -0.2, 0.2)) if abs(err) > 0.04 else 0.0
@@ -917,7 +923,8 @@ class G1Operations:
                 self._coarse(error)
             else:
                 skip = {k for k, until in banned.items() if until > len(iterations)}
-                correction, cost = plan_correction(error, tol_m, tol_rad, creep, skip, self.held is not None, self.seen)
+                correction, cost = plan_correction(error, tol_m, tol_rad, creep, skip, self.held is not None, self.seen,
+                                                   tables=self.response_tables)
                 picks.append((correction, error))
                 pose_before = list(self.pose)
                 for vx, vy, wz, seconds in correction:
@@ -952,7 +959,8 @@ class G1Operations:
     def _expect(self, pose_before: list, correction) -> None:
         """The belief after a correction, from what the table says it does (the commands' own dead reckoning uses gains
         that are right on average for a walk, and far off for a step to the side with a turn)."""
-        forward, left, _ = expected(correction, self.held is not None, self.seen)  # (the heading is the IMU's)
+        # (the heading is the IMU's)
+        forward, left, _ = expected(correction, self.held is not None, self.seen, self.response_tables)
         x, y, yaw = pose_before
         self._xy = [
             x + forward * math.cos(yaw) - left * math.sin(yaw),
@@ -988,7 +996,7 @@ class G1Operations:
             site_mod.wrap(self.pose[2] - yaw0) - self.creep * waited,
         )
         carrying = self.held is not None
-        row = expected(correction, carrying)
+        row = expected(correction, carrying, tables=self.response_tables)
         if all(abs(saw[i] - row[i]) <= limit for i, limit in enumerate((0.15, 0.15, 0.2))):
             record = self.seen.setdefault((carrying, correction), [0, 0.0, 0.0, 0.0])
             record[0] += 1

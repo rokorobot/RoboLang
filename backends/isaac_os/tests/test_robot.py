@@ -8,7 +8,7 @@ import time
 import pytest
 
 from robolang_g1.executor import BackendFailure
-from robolang_isaac import LOWCMD_TIMEOUT_S
+from robolang_isaac import CONTROLLER_ALIVE_S
 from robolang_isaac.robot import IsaacRobot
 
 
@@ -110,9 +110,13 @@ def test_fsm_id_follows_the_freshness_of_rt_lowcmd(robot):
     assert r.fsm_id() == (1, None)  # no rt/lowcmd yet: no controller
     r._on_lowcmd(object())
     assert r.fsm_id() == (0, 500)
-    time.sleep(LOWCMD_TIMEOUT_S + 0.05)
+    r.low_tick += int(CONTROLLER_ALIVE_S * 1000)  # the robot's clock moves on (rt/lowstate), no rt/lowcmd
+    assert r.fsm_id() == (0, 500)
+    r.low_tick += 20
     assert r.fsm_id() == (1, None) and not r.controller_alive()  # it stopped
     r._on_lowcmd(object())
+    assert r.fsm_id() == (0, 500)
+    time.sleep(CONTROLLER_ALIVE_S + 0.05)  # a pause of this process alone (no rt/lowstate either) is not a stop
     assert r.fsm_id() == (0, 500)
 
 
