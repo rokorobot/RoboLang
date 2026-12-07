@@ -133,7 +133,7 @@ open, approved with 0054 P11) gets `f_conc_two_hand_lift`, `x01_two_cranes_lift_
 | `p08` | `fulfilment`: stretch1 at trailer_4, scale_stretch1, case_1 22 kg | the mass of case_1, digit1's start place |
 | `p10` | `fulfilment_1_5_2105`: clock Tuesday 2026-11-17 21:05 | the clock start |
 
-## Acceptance bounds (placeholders, to be fixed with the baseline in hand, rule 6)
+## Acceptance bounds (APPROVED by the owner 2026-12-07, with the baseline in hand, rule 6; B8's baseline is fixed by the L4 rescore)
 
 Placeholders in the style of set 16's B1-B9; the baseline column is a placeholder until a baseline is run on demand (`set_only: together`).
 

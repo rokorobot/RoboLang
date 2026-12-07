@@ -40,7 +40,7 @@ tasks therefore do not test concurrency as built. The model of the plan's tests 
 The 2.8 path format is not readable by today's scorer (L4 writes it), so these answers cannot be scored on the 2.8 paths
 yet. The exact count of right interleavings is for L4.
 
-## Recommended (owner)
+## Plan (APPROVED by the owner 2026-12-07)
 
 1. **At L4,** rescore every 2.7 program of this baseline on the 2.8 paths with the new scorer. Each program then counts
    as a right interleaving (a label problem) or a silent replacement (B8). Both counts go into this evidence before
