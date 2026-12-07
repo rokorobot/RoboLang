@@ -39,26 +39,33 @@ timeout, an `inspect` used where a reading was asked for) for every language cha
 
 ### What exists today (open source, Apache 2.0)
 
-- **The language**, versions 1.1 to 2.4, on PyPI (`pip install robolang`, release 0.11.0): formal
-  grammars, versioned Task IR, a validator, a deterministic simulator, 48 decision records and
-  about 4,900 tests.
-- **An AI authoring benchmark** (`bench/`): 15 task sets, each pre-registered with its expected
-  answers and a baseline before the language changes, then an acceptance run after it.
-- **The same `.rob` file in three simulators**: symbolic; Gazebo with a UR5e arm through ROS 2 and
-  MoveIt 2; MuJoCo with a Unitree G1 humanoid. Verdicts come from camera and sensor observations,
-  never from simulator ground truth.
+- **The language**, versions 1.1 to 2.7, on PyPI (`pip install robolang`, release 0.14.0): formal
+  grammars, versioned Task IR (1.0–1.14) and Mission IR (1.0–1.7), a validator, a deterministic
+  simulator, 53 decision records and about 5,600 tests.
+- **An AI authoring benchmark** (`bench/`): 18 task sets (sets 1–16 plus `ask` and `future`), each
+  pre-registered with its expected answers and a baseline before the language changes, then an
+  acceptance run after it.
+- **The same `.rob` file in four simulation stacks**: symbolic; Gazebo with a UR5e arm through
+  ROS 2 and MoveIt 2; MuJoCo with a Unitree G1 humanoid; and NVIDIA Isaac OS whole-body control
+  over MuJoCo (phase 3 walking acceptance passed). Verdicts come from camera and sensor
+  observations, never from simulator ground truth.
 - **RoboLang Core 0.2**, an open specification for AI-to-robot and robot-to-robot messages. An
   independent implementation, written from the frozen documents alone, passed all 25
   interoperability cases (gate 2).
 
 ### Where it goes next
 
-- **Open models.** The benchmark so far measures Claude models only. Running it on open-weight
-  models, and publishing the results, would show which open models can write robot tasks safely.
-- **Physics at scale.** More scenes and repeated runs in MuJoCo and Gazebo; an NVIDIA Isaac backend
-  is proposed.
-- **First hardware.** A low-energy bench pilot (an OpenManipulator-X arm) is approved. It runs
-  only behind a signed safety case, with a person granting every run.
+- **Concurrency (I12 `G-CONC`).** Multi-robot concurrency is the final near-term gap on the
+  [language roadmap](https://github.com/rokorobot/RoboLang/blob/main/docs/LANGUAGE_ROADMAP.md).
+- **Open models.** The OpenAI-compatible provider is built and nine open-weight models (M1–M9,
+  4B to 2.8T) are pre-registered and approved ([0050](https://github.com/rokorobot/RoboLang/blob/main/spec/decisions/0050-open-model-evaluation.md));
+  a small-model pilot and full 3-repeat sweep follow once compute funding is approved.
+- **Physics at scale.** More scenes, repeated runs and manipulation across Gazebo, MuJoCo and
+  NVIDIA Isaac OS ([0051](https://github.com/rokorobot/RoboLang/blob/main/spec/decisions/0051-isaac-os-execution-backend.md)).
+- **First hardware.** A low-energy bench pilot (an OpenManipulator-X arm,
+  [0047](https://github.com/rokorobot/RoboLang/blob/main/spec/decisions/0047-low-energy-bench-pilot.md))
+  is approved (steps 1–2 done). It runs only behind a signed safety case, after owner standards
+  checks, commissioning and with a person granting every run.
 
 > ⚠️ **Simulation only.** Physical robot execution is not implemented or authorized. RoboLang
 > does not replace ROS 2, MoveIt 2, Nav2 or hardware safety controllers. Do not run it against
@@ -229,7 +236,9 @@ Specifications: [1.1](https://github.com/rokorobot/RoboLang/blob/main/spec/robol
 [2.3](https://github.com/rokorobot/RoboLang/blob/main/spec/robolang-v2.3.md) ([grammar](https://github.com/rokorobot/RoboLang/blob/main/spec/grammar-v2.3.ebnf)),
 [2.4](https://github.com/rokorobot/RoboLang/blob/main/spec/robolang-v2.4.md) ([grammar](https://github.com/rokorobot/RoboLang/blob/main/spec/grammar-v2.4.ebnf)),
 [2.5](https://github.com/rokorobot/RoboLang/blob/main/spec/robolang-v2.5.md) ([grammar](https://github.com/rokorobot/RoboLang/blob/main/spec/grammar-v2.5.ebnf)),
-[Task IR](https://github.com/rokorobot/RoboLang/blob/main/spec/ir-schema-v1.12.md), [Mission IR](https://github.com/rokorobot/RoboLang/blob/main/spec/mission-ir-v1.0.md), [simulation, world file and run record](https://github.com/rokorobot/RoboLang/blob/main/spec/simulation-v1.0.md).
+[2.6](https://github.com/rokorobot/RoboLang/blob/main/spec/robolang-v2.6.md) ([grammar](https://github.com/rokorobot/RoboLang/blob/main/spec/grammar-v2.6.ebnf)),
+[2.7](https://github.com/rokorobot/RoboLang/blob/main/spec/robolang-v2.7.md) ([grammar](https://github.com/rokorobot/RoboLang/blob/main/spec/grammar-v2.7.ebnf)),
+[Task IR](https://github.com/rokorobot/RoboLang/blob/main/spec/ir-schema-v1.14.md), [Mission IR](https://github.com/rokorobot/RoboLang/blob/main/spec/mission-ir-v1.0.md), [simulation, world file and run record](https://github.com/rokorobot/RoboLang/blob/main/spec/simulation-v1.0.md).
 
 ## How it fits together
 

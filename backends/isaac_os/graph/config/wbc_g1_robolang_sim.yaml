@@ -250,4 +250,5 @@ gr00t_wbc:
 start_up:
   sdk_joint_order: *g1_sdk_joint_order # 43-joint publisher command order
   config_file: applications/wbc_g1_ros2/config/g1_start_up_nohands.yaml
-  auto_enable_delay: 60.0 # s holding the final pose before automatic enable (0 = immediate)
+  auto_enable_delay: 15.0 # s holding the final pose before automatic enable (0 = immediate). RoboLang: 15 s, not
+  # 60: in simulation the pelvis is welded until the launcher frees it, and every acceptance run starts here
