@@ -60,6 +60,7 @@ else
   echo "the controller never enabled the robot (launcher.log, controller.log)"
 fi
 kill -INT $SIM; wait $SIM
+kill -TERM $LAUNCHER 2>/dev/null  # the launcher stops the controller once the stand-in is gone (and only then)
 wait $LAUNCHER
 python3 -c "
 import json; r = json.load(open('record.json'))
