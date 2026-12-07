@@ -1201,3 +1201,17 @@ def test_the_readme_the_errata_and_the_plan_name_the_set():
         assert gap in errata, gap
     roadmap = read(REPO / "docs" / "LANGUAGE_ROADMAP.md")
     assert "bench-16-dates.md" in roadmap
+
+
+def test_a_move_to_where_the_robot_already_is_is_not_an_act_erratum_y5():
+    """"On Friday at 08:30, send amr1 from dock to handoff": a move to the dock first (amr1 is already there) changes
+    nothing, so the answer is right on every path, as the reference is. A move that does take time still counts."""
+    task = SET["p02_on_friday_at_half_past_eight"]
+    answer = reference("p02_on_friday_at_half_past_eight")
+    assert "move r to dst;" in answer["rob"]
+    first = "        move r to from_here;\n"  # amr1 is already at the dock
+    answer["rob"] = answer["rob"].replace("        move r to dst;\n", first + "        move r to dst;\n")
+    checked = lib.check_answer(task, answer, lib.world_bytes(task))
+    assert checked.valid, checked.report
+    judgement = lib.judge(task, checked, answer["bindings"])
+    assert judgement.goal_correct and judgement.plan_succeeds

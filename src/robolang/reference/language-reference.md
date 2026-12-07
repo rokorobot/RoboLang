@@ -22,7 +22,7 @@ waits for it, see "The robot's own charge") and **mission triggers** (`repeat ev
 **calculation and text built from values** (`let total = wa + wb;` computes from readings, `"case_2 weighs {w}"` builds a message
 from a value, `message_received "ops" as note` keeps what a message said, see "Calculation and text") and **dates and days**
 (`wait until clock_time >= tomorrow 06:00 ...` names a day, `measure r date as d;` reads the calendar date, `d + 3 d` is three days on,
-`repeat every 1 d from tomorrow 06:00 ...` starts a run each morning, see "Dates and days").
+`repeat every 1 d from 06:00 ...` starts a run each morning, see "Dates and days").
 A task itself never loops: it runs once. **A fixed count is not a mission:** "three round
 trips" is one task with the steps written out three times (a mission with `at most 3 runs` is also accepted), and
 "try the grasp once more" or "retry the step up to 3 times" is a failure handler, a program, not a decline. It has no
@@ -1142,7 +1142,8 @@ count of runs.
   that occurs **twice** (the clocks go back) is its first occurrence. The record shows each timed wait with its date and its UTC instant. The world
   list says when the clocks change if that is within a week of the start; a request that names a time in that hour is the one this is for.
 - **Daily triggers.** `every 1 d from 06:00` starts a run at 06:00 local time each day, **also across a clock change**; `from tomorrow 06:00` starts
-  the first one tomorrow. The bound is still required: `for at most 7 d` ("for a week"), `at most 5 runs`, or an `until` that names a day
+  the first one tomorrow: write it **only when the request says "starting tomorrow"**. "Every day at 06:00" is `from 06:00` (today's
+  06:00 if it is still ahead). The bound is still required: `for at most 7 d` ("for a week"), `at most 5 runs`, or an `until` that names a day
   (`until clock_time >= friday 12:00`, `until clock_time >= +7d 00:00`; a weekday here counts from the start of the mission). A first tick that is
   not before the `until` is `infeasible` (`S403`). "Every morning" with **no last day** is a repeat with no bound: decline it as `inexpressible`;
   with an end ("every morning at 6 for the next week") it is a program.

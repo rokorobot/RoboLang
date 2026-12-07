@@ -470,7 +470,7 @@ def test_an_interrupted_run_resumes_without_asking_again(tmp_path):
 def test_the_sdk_is_not_imported_and_not_a_package_dependency():
     assert "anthropic" not in sys.modules
     pyproject = tomllib.loads((REPO / "pyproject.toml").read_text(encoding="utf-8"))
-    assert pyproject["project"]["dependencies"] == []
+    assert "anthropic" not in json.dumps(pyproject["project"]["dependencies"])  # only tzdata on Windows (0053)
     assert "anthropic" not in json.dumps(pyproject["project"].get("optional-dependencies", {}))
     assert "anthropic" not in (REPO / "requirements.txt").read_text(encoding="utf-8")
     assert "anthropic" not in (REPO / "requirements-dev.txt").read_text(encoding="utf-8")

@@ -704,16 +704,22 @@ def _acts_ok(path: dict, result, world: World | None, bindings: dict[str, str]) 
     """
     Decision 0053 (B1), the acts of a path: the `move` and plain `communicate` steps that ran, in order, each as the
     label says (`move tug1 to workshop`, `tell lead spot1 is low`) and at the local time and the UTC instant it names
-    (a daylight-saving path is judged by its instant, D6 and D8). None more and none fewer.
+    (a daylight-saving path is judged by its instant, D6 and D8). None more and none fewer. Erratum Y5: a `move` to the
+    place where the robot already is changes nothing and is not an act ("send amr1 from dock …" written as a move to the
+    dock first).
     """
     if world is None or world.clock is None:
         return False
+    at = {name: robot.location for name, robot in world.robots.items()}
     found = []
     for step in result.steps:
         if step.status != "succeeded":
             continue
         if step.step.KIND == "move":
             who, where = (bindings.get(n, n) for n in (step.step.robot, step.step.target))
+            if at.get(who) == where:  # Y5: already there
+                continue
+            at[who] = where
             text = f"move {who} to {where}"
         elif step.step.KIND == "inspect":
             who, what = (bindings.get(n, n) for n in (step.step.robot, step.step.obj))

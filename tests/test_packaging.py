@@ -26,7 +26,8 @@ def test_distribution_version_is_not_the_language_or_schema_version():
 
 
 def test_default_installation_has_no_dependencies():
-    assert PROJECT["dependencies"] == []
+    # the one runtime dependency is the zone database on Windows only (0053, owner 2026-12-07)
+    assert PROJECT["dependencies"] == ["tzdata; sys_platform == 'win32'"]
     for extra, requirements in PROJECT.get("optional-dependencies", {}).items():
         for requirement in requirements:
             assert not requirement.startswith(("rclpy", "control_msgs", "trajectory_msgs", "std_msgs")), extra

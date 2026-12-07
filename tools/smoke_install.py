@@ -72,7 +72,8 @@ def build(dist: Path) -> tuple[Path, Path]:
     headers = metadata.split("\n\n", 1)[0].splitlines()  # the README follows the header block
     requires = [line for line in headers if line.startswith("Requires-Dist:")]
     runtime = [line for line in requires if "extra ==" not in line]
-    expect(runtime == [], "wheel declares no runtime dependencies")
+    expect(all("tzdata" in line and "win32" in line for line in runtime),
+           "the only runtime dependency is tzdata, on Windows only (0053)")
     expect(
         not any(name in line for line in requires for name in FORBIDDEN),
         "no dependency, required or optional, names a ROS 2 package",

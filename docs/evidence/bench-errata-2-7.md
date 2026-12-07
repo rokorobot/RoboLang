@@ -87,3 +87,28 @@ form (`S237`), so two worlds are repointed (the old one is kept as `world_before
 
 `u18_every_morning`, `x01_every_night_round` and `x01_every_morning_at_six` stay `cannot / inexpressible` in G-UNBOUNDED (erratum Y2). Every file of the freeze changed by Y3 and Y4 is in the new
 `docs/evidence/bench-freeze-v2.json` (regenerated: `tools/bench_freeze.py`).
+
+## Erratum Y5 (2026-12-07, L5, approved by the owner): a move to where the robot already is, is not an act
+
+Each path's `acts` lists the timed actions, "none more and none fewer". "On Friday at 08:30, send amr1 from dock to
+handoff" written as a move to the dock first (amr1 is already there), then a move to the handoff at 08:30, failed the
+path, although the robot did exactly what was asked. `bench/lib.py` `_acts_ok` now skips a `move` to the robot's current
+place. The saved answers were rescored with no new paid run: B1 is 29/30 (Sonnet) and 27/30 (Haiku). A test checks this.
+
+## Teaching fix Z2 (2026-12-07, L5, approved by the owner): "every day" is `from 06:00`
+
+The reference's summary example read "`repeat every 1 d from tomorrow 06:00 ...` starts a run each morning", and Haiku
+copied it for "every day at 06:00 … until Friday" (`p06`, 3/3). That is lesson Z1 again.
+
+- The summary example is now `every 1 d from 06:00`.
+- "Daily triggers" says to write `from tomorrow` only when the request says "starting tomorrow".
+- The grammar file shows both cases.
+
+A confirming run of `p05` and `p06` follows.
+
+## Windows: `tzdata` (2026-12-07, approved by the owner)
+
+Python on Windows has no system zone database, so `Europe/Prague` could not be found and the Windows test jobs failed.
+The package declares its first runtime dependency, `tzdata; sys_platform == 'win32'`, which installs on Windows only.
+`tests/test_packaging.py` and `tools/smoke_install.py` check that it is the only runtime dependency.
+

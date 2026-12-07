@@ -28,7 +28,8 @@ trigger       = "every" , NUMBER , ( "s" | "min" | "d" ) , [ "from" , time_lit ]
        wait until clock_time >= +2d 01:00 timeout 4000 min else { fail "late"; }                (* "two days from now at 01:00" *)
        wait until clock_time >= friday 08:30 timeout 9000 min else { fail "late"; }             (* "on Friday at 08:30" *)
        measure r date as d;  let due = d + 3 d;  communicate r to "ops" with "due {due}";       (* "the date in three days" *)
-       every 1 d from tomorrow 06:00 until clock_time >= +7d 00:00 { run scan; }                (* "every morning at 6 for a week" *)
+       every 1 d from 06:00 until clock_time >= +7d 00:00 { run scan; }                          (* "every morning at 6 for a week" *)
+       every 1 d from tomorrow 06:00 until clock_time >= +8d 00:00 { run scan; }                (* "starting tomorrow, every morning at 6" *)
    [2.7] A bare HH:MM is today (the start day). "Tonight at 00:30" after an evening start is tomorrow 00:30. A weekday is the first
    one on or after the start day; when that is the start day and the time has passed, the request is ambiguous ("today" or "next
    week"): ask (clarify), never guess. A time equal to the start has not passed. "d" is 24 h elapsed in a duration, "+Nd" N calendar
