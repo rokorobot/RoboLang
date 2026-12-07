@@ -10,51 +10,63 @@ RoboLang never writes `rt/lowcmd` (V8): the controller is the balance.
   velocity. After `silence()` (a fall) no command is accepted and the thread publishes only zero: under Isaac OS zero
   velocity is the stop (V8), and what the WBC does when its velocity input simply stops is not measured.
 * `fsm_id` stands in for the walking service's state, from `rt/lowcmd`'s freshness.
-* Arm and hand calls raise S508: arm targets need the joint-command combiner (K5), not tested.
+* Arm targets (K5) go to ROS 2, not to `rt/arm_sdk`: the G1 robot's arm thread and its `set_arm`/`ramp_arm`/`hold_arm`
+  are kept, and each 50 Hz message is a `sensor_msgs/JointState` on `/arm_targets` with the 14 arm joints (SDK 15-28)
+  and the weight. The graph's `ArmBlendOp` blends them into the WBC's command as `rt/arm_sdk` does on the real robot,
+  with the G1 backend's arm gains (the `kp`/`kd` given here are not sent); the waist stays the WBC's. The last
+  targets are held when publishing stops. The hands are Dex3 commands on `rt/dex3/*/cmd`, as in the G1 backend.
 
-The publisher is injected (a function `publish(vx, vy, wz)`), so tests need no ROS 2; `ros2_twist_publisher()` makes
-the real one and imports `rclpy` only then.
+The publishers are injected (functions `publish(vx, vy, wz)` and `publish_arm(names, positions)`), so tests need no
+ROS 2; `ros2_publishers()` makes the real ones and imports `rclpy` only then.
 """
 from __future__ import annotations
 
 import threading
 import time
 
-from robolang_g1.executor import BackendFailure
 from robolang_g1.robot import Robot
 
-from . import CMD_VEL_TOPIC, CONTROLLER_ALIVE_S, TWIST_HZ
+from . import ARM_FIRST, ARM_JOINTS, ARM_TOPIC, ARM_WEIGHT, CMD_VEL_TOPIC, CONTROLLER_ALIVE_S, TWIST_HZ
 
-NO_ARMS = "this backend walks only: arm and hand targets are not supported (K5 was not tested)"
 ERR_PARAMETER = -2  # `set_velocity` with a duration that is not a positive number
 
 
-def ros2_twist_publisher():
-    """The real publisher: a node `robolang_isaac` publishing `geometry_msgs/Twist` on `/cmd_vel`. `rclpy` comes from
-    the ROS 2 installation (Fast DDS, `rmw_fastrtps_cpp`), and is imported here and nowhere else."""
+def ros2_publishers():
+    """The real publishers, on one node `robolang_isaac`: `geometry_msgs/Twist` on `/cmd_vel` and
+    `sensor_msgs/JointState` on `/arm_targets`. `rclpy` comes from the ROS 2 installation (Fast DDS,
+    `rmw_fastrtps_cpp`), and is imported here and nowhere else."""
     from .guard import check_ros_env
 
     check_ros_env()  # no node before the ROS 2 network is confined (the guard has already run; this cannot be skipped)
     import rclpy
     from geometry_msgs.msg import Twist
+    from sensor_msgs.msg import JointState
 
     if not rclpy.ok():
         rclpy.init(args=None)
     node = rclpy.create_node("robolang_isaac")
-    pub = node.create_publisher(Twist, CMD_VEL_TOPIC, 10)
+    twist_pub = node.create_publisher(Twist, CMD_VEL_TOPIC, 10)
+    arm_pub = node.create_publisher(JointState, ARM_TOPIC, 10)
 
     def publish(vx: float, vy: float, wz: float) -> None:
         msg = Twist()
         msg.linear.x, msg.linear.y, msg.angular.z = float(vx), float(vy), float(wz)
-        pub.publish(msg)
+        twist_pub.publish(msg)
 
-    return publish
+    def publish_arm(names, positions) -> None:
+        msg = JointState()
+        msg.header.stamp = node.get_clock().now().to_msg()  # ROS time since the epoch, as the graph's clock counts
+        msg.name = list(names)
+        msg.position = [float(v) for v in positions]
+        arm_pub.publish(msg)
+
+    return publish, publish_arm
 
 
 class IsaacRobot(Robot):
     """Create it after the guard has run (the DDS channel factory must exist, and so must the ROS 2 checks)."""
 
-    def __init__(self, publisher=None):
+    def __init__(self, publisher=None, arm_publisher=None):
         from unitree_sdk2py.core.channel import ChannelSubscriber
         from unitree_sdk2py.idl.unitree_hg.msg.dds_ import LowCmd_
 
@@ -62,7 +74,10 @@ class IsaacRobot(Robot):
         sub = ChannelSubscriber("rt/lowcmd", LowCmd_)  # read-only: the controller's own command
         sub.Init(self._on_lowcmd, 10)
         self._subs.append(sub)
-        self._init_walking(publisher or ros2_twist_publisher())
+        if publisher is None:
+            publisher, arm_publisher = ros2_publishers()
+        self._publish_arm = arm_publisher
+        self._init_walking(publisher)
 
     @staticmethod
     def _make_loco():
@@ -138,16 +153,18 @@ class IsaacRobot(Robot):
         with self._twist_lock:
             self._twist = (0.0, 0.0, 0.0)
 
-    # ------------------------------------------------------------------------------------------ no arms, no hands
+    # ------------------------------------------------------------------------------------------ arms (K5)
 
-    def start_arm_sdk(self):
-        raise BackendFailure("S508", NO_ARMS)
-
-    def set_arm(self, q, kp, kd, weight):
-        raise BackendFailure("S508", NO_ARMS)
-
-    def ramp_arm(self, *args, **kwargs):
-        raise BackendFailure("S508", NO_ARMS)
-
-    def hand_command(self, *args, **kwargs):
-        raise BackendFailure("S508", NO_ARMS)
+    def _arm_loop(self):
+        """The G1 robot's arm_sdk thread, publishing to `/arm_targets` instead: the arm joints of the target and the
+        weight, at 50 Hz, once a target is set and until silenced."""
+        names = (*ARM_JOINTS, ARM_WEIGHT)
+        while not self._arm_stop.is_set():
+            with self._lock:
+                target, weight = self.arm_target, self.arm_weight
+            if target is not None and not self.silenced:
+                q = target[0]
+                self._publish_arm(names, [*(float(v) for v in q[ARM_FIRST : ARM_FIRST + len(ARM_JOINTS)]),
+                                          float(weight)])
+                self.commands_sent["arm_sdk"] += 1
+            time.sleep(0.02)
