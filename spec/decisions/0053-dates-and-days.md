@@ -1,7 +1,9 @@
 # Decision record 0053: Dates and days (I11, G-DATE, RoboLang 2.7)
 
 **Date:** 2026-12-07
-**Status:** **PROPOSED, for the owner.** This is step L2 of iteration I11 in the
+**Status:** **APPROVED by the owner, 2026-12-07**: D1–D12 as recommended. A day is written in three forms (D1); "on
+Monday" after the time has passed is a question (D2); `d` is added but not `h` (D4); and G-CALENDAR is split off (D11).
+This is step L2 of iteration I11 in the
 [language roadmap](../../docs/LANGUAGE_ROADMAP.md). L1 is done: G-DATE is first in the generated
 [suggested order](../../docs/plans/humanoid-activities.md#suggested-order-of-language-work).
 **Applies to (when decided):**
@@ -97,7 +99,7 @@ task night_run(robot r, location dock, location lobby, location hall) {
 - `u18_every_morning`, `x01_every_night_round` and `x01_every_morning_at_six` give no end, so they move to G-UNBOUNDED
   by erratum at L3. With an end ("every morning at 6 for the next week"), the same request becomes a 2.7 program.
 
-## Open points for the owner
+## Open points (answered 2026-12-07)
 
 1. **How a day is written (D1):** `tomorrow HH:MM`, `+Nd HH:MM` and weekday `HH:MM`, rather than calendar dates in
    tasks? I recommend these three forms, so that a task is reusable on any day.
@@ -107,6 +109,10 @@ task night_run(robot r, location dock, location lobby, location hall) {
    it, and the earlier decision on `h` stands.
 4. **New far gap G-CALENDAR (D11):** split off working days, holidays and month rules now, so that G-DATE can close at
    L6? I recommend yes.
+
+## Owner's answers (2026-12-07)
+
+The owner approved D1–D12 as recommended ("go ahead"). This answers open points 1–4.
 
 ## Pre-registration (L3), before any code
 
