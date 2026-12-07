@@ -32,7 +32,7 @@ from pathlib import Path
 import pytest
 from test_bench import FakeClient, message
 
-from bench import lib, run, score
+from bench import atlas_report, lib, run, score
 
 REPO = Path(__file__).resolve().parent.parent
 SET = lib.load_set("triggers")
@@ -777,7 +777,7 @@ def test_only_what_2_5_still_declines_is_in_an_atlas_gap_g_trigger_is_closed_and
     interrupt = GAPS["G-INTERRUPT"]
     assert interrupt["direction"] == "autonomy" and interrupt["scope"] == "open"
     assert "Far" in interrupt["scope_note"] and "0049" in interrupt["scope_note"]
-    assert not [a for a in ATLAS["activities"] if "G-INTERRUPT" in a["needs"]]  # far: no sub-activity claims it yet
+    assert not [a for a in ATLAS["activities"] if "G-INTERRUPT" in a["needs"] and atlas_report.is_near(a)]  # far
     assert GAPS["G-UNBOUNDED"]["scope"] == "out"
     notes = [h["note"] for h in ATLAS["history"]]
     assert "I9 L3: set 14 triggers pre-registered (24 tasks)" in notes  # membership: never the last note
