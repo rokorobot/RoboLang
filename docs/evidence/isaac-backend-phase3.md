@@ -37,12 +37,13 @@ The first measurement is kept in the logs (`refuse_pick_place_session_measure/`,
 
 ## Open items from phase 2b, closed
 
-- **Real time:** every session with a record was valid (15 of 15, ratio ≥ 0.995, no stalls; the controller-kill session has none). Phase 2b's slow runs did not recur; `phase3.sh`
-  kills leftover processes before it starts and every session kills its controller.
+- **Real time:** every session with a record was valid (15 of 15, ratio ≥ 0.995, no stalls; the controller-kill
+  session records none). Phase 2b's slow runs did not recur; `phase3.sh` kills leftover processes before it starts and
+  every session kills its controller.
 - **The watchdog inside a task:** it fired once in each run, after the task, when the CLI stopped publishing (the log
   shows "/cmd_vel is back" once at the start and "the watchdog sends zero" once at the end). Never mid-walk.
-- **The joint-state subscriber's skipped ticks:** about 120 per run (phase 2: 9,259 in one run). The phase 2 count
-  came from the slow run, not from the subscriber.
+- **The joint-state subscriber's skipped ticks:** about 120 per run, against 9,259 in the one phase 2 run (which was
+  real-time valid). Down to a harmless level; why phase 2 had so many is not established.
 
 ## Still open (follow-ups, not blocking)
 
