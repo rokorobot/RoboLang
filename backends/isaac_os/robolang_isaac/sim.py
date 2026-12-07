@@ -10,8 +10,11 @@ the PD law of the last `rt/lowcmd`, as a motor driver does:
     torque = kp (q* - q) + kd (dq* - dq) + tau
 
 With no `rt/lowcmd` yet, or none for LOWCMD_TIMEOUT_S (simulation time), they get zero torque. `rt/arm_sdk` is ignored:
-the controller owns all 29 motors. Everything else is the G1 stand-in: the camera, `rt/lowstate` and the IMU model, the
-hands, the oracle, and the `robolang_sim` service, whose identity adds `"controller": "external"`.
+the controller owns all 29 motors. RoboLang's arm targets reach the robot inside `rt/lowcmd` (the graph's arm blend,
+K5); the stand-in counts them as `arm_sdk` commands, so the oracle can still tell whether an arm was commanded: an
+`rt/lowcmd` in the free stance whose arm gains are not the WBC's own (WBC_ARM_KP). Everything else is the G1
+stand-in: the camera, `rt/lowstate` and the IMU model, the hands, the oracle, and the `robolang_sim` service, whose
+identity adds `"controller": "external"`.
 
 The robot starts in the `supported` stance (pelvis welded to a mocap body), because Isaac OS's start-up routine needs
 the robot held while it moves to its pose and holds it for 60 s. The session sets `free` once the controller is enabled
@@ -38,6 +41,9 @@ from robolang_g1.sim.standin import HAND_DEFAULT, Bridge, Simulator, make_servic
 from . import CONTROLLER, LOWCMD_TIMEOUT_S
 
 STANCES = ("supported", "free")
+# The WBC's own gains for the 14 arm joints (SDK 15-28; graph/config/wbc_g1_robolang_sim.yaml, default_kp). Any other
+# value there in the free stance means the arm blend is in force (the start-up routine's gains come before `free`).
+WBC_ARM_KP = np.array([90.0, 60.0, 20.0, 60.0, 4.0, 4.0, 4.0] * 2)
 
 
 @dataclass(frozen=True)
@@ -105,6 +111,8 @@ class ExternalSimulator(Simulator):
         """A `rt/lowcmd` arrived (any thread): it is the PD law from now until the next one."""
         self._lowcmd = LowCommand(self.sim_time, *(np.asarray(v, float) for v in (q, dq, kp, kd, tau)))
         self.note_command("lowcmd")
+        if self.stance.name == "free" and np.any(np.abs(self._lowcmd.kp[15:29] - WBC_ARM_KP) > 1e-3):
+            self.note_command("arm_sdk")  # RoboLang's arm targets, blended in by the graph
 
     def set_arm(self, command) -> None:
         """`rt/arm_sdk` is ignored: the controller owns the arms too."""

@@ -1,12 +1,10 @@
-"""Refusals before any motion: `grasp` and `place` are S508 on `e_pick_place`, and no command is sent."""
+"""The refusals are the G1 backend's (since K5 `grasp` and `place` run, phase 4); the record names the controller."""
 from pathlib import Path
 
-import pytest
 from conftest import G1_SITES
 
 from robolang import ir
 from robolang_g1 import site as S
-from robolang_g1.executor import BackendFailure
 from robolang_isaac.executor import BACKEND_KIND, execute, mark, refuse
 from robolang_isaac.robot import IsaacRobot
 
@@ -53,39 +51,19 @@ class FakeOps:
                 "step_compute_ms": {"max": 1.0}, "gc": None, "camera": None}
 
 
-def test_pick_place_is_refused_with_s508_before_any_command():
+def test_pick_place_passes_the_refusals_since_k5():
+    names = refuse(task("e_pick_place"), PICK_PLACE_BIND, PICK_PLACE_SITE)
+    assert names  # the G1 rules, and nothing more
+
+
+def test_a_g1_refusal_still_applies():
+    """An unbound name is refused by the G1 rules before any motion, through this backend's executor."""
     ops = FakeOps()
-    record = execute(task("e_pick_place"), PICK_PLACE_BIND, PICK_PLACE_SITE, ops)
+    record = execute(task("e_pick_place"), {**PICK_PLACE_BIND, "dst": "nowhere"}, PICK_PLACE_SITE, ops)
     ops.robot.close()
-    assert record["state"] == "FAILED"
-    assert record["failure"]["code"] == "S508" and "grasp" in record["failure"]["message"]
-    assert record["failure"]["step"] is None and record["steps"] == [] and record["stop"] is None
-    assert ops.calls == ["guard"]  # the guard ran; then the refusal: no move, no snapshot, no hold
+    assert record["state"] == "FAILED" and record["steps"] == []
     assert ops.robot.commands_sent == {"set_velocity": 0, "arm_sdk": 0, "hand": 0}
-    assert set(ops.published) <= {(0.0, 0.0, 0.0)}  # (the thread's zero velocity, never a command)
     assert record["backend"]["kind"] == BACKEND_KIND and record["backend"]["controller"]["kind"] == "external"
-
-
-def test_the_g1_executor_alone_would_have_run_it():
-    """The refusal is this backend's: the G1 rules accept the same task (so the test above shows the extra rule)."""
-    from robolang_g1.executor import refuse as g1_refuse
-
-    g1_refuse(task("e_pick_place"), PICK_PLACE_BIND, PICK_PLACE_SITE)
-    with pytest.raises(BackendFailure) as caught:
-        refuse(task("e_pick_place"), PICK_PLACE_BIND, PICK_PLACE_SITE)
-    assert caught.value.code == "S508"
-
-
-def test_a_place_alone_is_refused_too():
-    source = """robolang 1.3;
-task t(robot r, object box, location dst) {
-    goal { object_at box dst; }
-    plan { place r box at dst; }
-}"""
-    t = ir.compile_source(source, "t.rob").ir.task("t")
-    with pytest.raises(BackendFailure, match="place") as caught:
-        refuse(t, {"r": "robot_1", "box": "box_1", "dst": "loc_b"}, PICK_PLACE_SITE)
-    assert caught.value.code == "S508"
 
 
 def test_a_walking_task_passes_the_refusals():

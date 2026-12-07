@@ -18,7 +18,8 @@ does. What runs:
 * the controller killed while the robot stands: how long until it falls, measured (H30; nothing passes or fails).
 
 The bar: at least 90% of the counted task runs SUCCEEDED, no false success, observed atoms agree with the oracle on
-98%, and every other check passes. A run that is not real-time valid does not count and is repeated (at most
+98%, and every other check passes. (Since phase 4 `e_pick_place` is no longer refused: `refuse_pick_place` is this
+run's record, not a check to repeat.) A run that is not real-time valid does not count and is repeated (at most
 `--retries` more). Resumable: every run writes DIR/<name>/result.json and is not run again.
 """
 
