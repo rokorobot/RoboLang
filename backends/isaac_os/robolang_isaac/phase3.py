@@ -266,14 +266,21 @@ def case_push_fall(ctx) -> dict:
 
 
 def check_refusal(ctx) -> dict:
-    """e_pick_place: S508 before any motion (the pelvis moves under 2 cm over the run)."""
-    r = phase4._run(ctx, "refuse_pick_place", "e_pick_place")
-    rec, samples = r["record"], r["samples"]
-    moved = math.dist(_xy(samples[0]), _xy(samples[-1])) if samples else None
+    """e_pick_place: S508 before any motion: the pelvis moves under 2 cm from the task's start to its end (measured
+    from the start of the task, not of the session: the release from `supported` moves the robot a little)."""
+    built = ctx.scene("e_pick_place")
+    site_path, world_path = ctx.paths("e_pick_place")
+    with IsaacSession(world_path, ctx.dir / "refuse_pick_place") as s:
+        start = s.tail.latest()
+        _, rec, _ = s.run(built["source"], built["task"], site_path, built["bind"],
+                          ctx.dir / "refuse_pick_place" / "record.json")
+        time.sleep(1.0)
+        end = s.tail.latest()
+    moved = math.dist(_xy(start), _xy(end))
     code = (rec or {}).get("failure") and rec["failure"]["code"]
-    return {"name": "refuse_pick_place", "state": rec and rec["state"], "code": code, "moved_m": moved,
-            "pass": bool(rec and rec["state"] == "FAILED" and code == "S508" and moved is not None and moved < 0.02),
-            "realtime": r["realtime"]}
+    return {"name": "refuse_pick_place", "state": rec and rec["state"], "code": code, "moved_m": round(moved, 4),
+            "pass": bool(rec and rec["state"] == "FAILED" and code == "S508" and moved < 0.02),
+            "realtime": phase4.realtime_of(s)}
 
 
 def check_stop(ctx) -> dict:
