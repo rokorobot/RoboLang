@@ -110,7 +110,11 @@ only); then back to the WBC's arms. **Passes** when every move tracks within 0.1
 15-28), the robot never falls, the pelvis stays within 0.10 m while standing, the arm holds through the silence, and it
 returns to within 0.15 rad of the WBC's pose. One RTX 4090, about an hour with set-up (about 2,100 Cloud Credits).
 
-**After K5.** If it passes, `grasp` and `place` need their own phase: arm work in the free stance (the G1 stand-in welds
+**Result, 2026-12-07: K5 passes** ([evidence](../docs/evidence/isaac-backend-k5.md)): both runs within every bar
+(tracking 0.04 rad at worst, 0.8 cm of drift, the arm held through the silence and returned to the WBC's pose), but
+neither run was real-time valid (a few slow seconds).
+
+**After K5.** Now that it passes, `grasp` and `place` need their own phase: arm work in the free stance (the G1 stand-in welds
 the pelvis for it; here the WBC must balance), the waist lean the G1 grasp may use, and `e_pick_place` acceptance runs.
 
 ## Follow-ups (not blocking)
