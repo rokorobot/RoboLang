@@ -66,27 +66,28 @@ simulation result is not evidence that a task is safe on hardware.
 
 | Area | State |
 |---|---|
-| Language 1.1 to 1.9, validator, Task IR 1.0 to 1.8 | Delivered; 1.4 to 1.8 accepted on benchmark sets 3 to 7 (1.8, declared actions, on set 7); 1.9 (clock readings) is built and taught in the repository, its acceptance run on set 8 is next |
+| Language 1.1 to 2.7, validator, Task IR 1.0 to 1.14, Mission IR 1.0 to 1.7 | Delivered (release 0.14.0); 1.4 to 2.7 accepted on pre-registered benchmark sets 3 to 16 (11 of 12 near-term gaps closed; I12 `G-CONC` next) |
 | Symbolic simulation (`simulate`, `validate --world`) | Delivered |
 | Core 0.1 reference simulation | Implemented, gate 1 signed off 2026-10-27 |
 | Core 0.2 | Frozen 2026-10-30, opt-in with `--core 0.2` |
 | Gate 2 independent interoperability | Passed 2026-11-10: an independent Core 0.2 implementation passes 25/25 cases |
 | `.rob` → Core bridge (`export-goal`, `delegate`) | Delivered in simulation |
-| ROS 2 / Gazebo backend | Optional, repository only, simulation only; not part of the installed package |
-| Physical execution | Not implemented or authorized. Safety case in draft; authorization documents and chain check on `main`, unreleased, always refusing |
+| Physics simulation backends (ROS 2 Gazebo UR5e, Unitree G1 MuJoCo, NVIDIA Isaac OS WBC) | Optional, repository only, simulation only; Gazebo, G1 and Isaac OS phase 3 (walking) accepted |
+| Open-weight model benchmark (`0050`) | OpenAI-compatible provider merged; M1–M9 pre-registration approved 2026-12-07 |
+| Physical execution & bench pilot (`0038`, `0047`) | Not authorized (`A731`). Safety case draft (32 hazards) and authorization 0.2 built; OpenManipulator-X bench pilot approved (steps 1–2 done) |
 
 ## Where to go next
 
-- [Language reference (1.6)](language-reference.md): what `robolang reference` prints
-- [RoboLang 1.6 language specification](https://github.com/rokorobot/RoboLang/blob/main/spec/robolang-v1.6.md)
+- [Language reference (2.7)](language-reference.md): what `robolang reference` prints
+- [RoboLang 2.7 language specification](https://github.com/rokorobot/RoboLang/blob/main/spec/robolang-v2.7.md)
 - [Simulation semantics, world file and run record](https://github.com/rokorobot/RoboLang/blob/main/spec/simulation-v1.0.md)
 - [Core 0.2](https://github.com/rokorobot/RoboLang/blob/main/spec/core-v0.2.md) and
   [`delegate`](https://github.com/rokorobot/RoboLang/blob/main/spec/delegate-v0.2.md)
-- [Strategy](STRATEGY.md) and [development plan](DEVELOPMENT_PLAN.md)
+- [Strategy](STRATEGY.md), [development plan](DEVELOPMENT_PLAN.md) and [development steps](development-steps.md)
 - [Language evolution strategy](LANGUAGE_EVOLUTION.md), its [rules](LANGUAGE_EVOLUTION_RULES.md) and the
   [humanoid activity plan](plans/humanoid-activities.md) by direction, which ranks what the language needs next, and the
   [language roadmap](LANGUAGE_ROADMAP.md)
 - [Safety case draft](safety-case-draft.md) and
-  [physical-run authorization](https://github.com/rokorobot/RoboLang/blob/main/spec/authorization-v0.1.md)
+  [physical-run authorization 0.2](https://github.com/rokorobot/RoboLang/blob/main/spec/authorization-v0.2.md)
 - [Legacy RoboLang v1](legacy-v1.md): the original interpreter, the experimental ROS 2 adapter
   and the v1 PDF guides, kept as history
