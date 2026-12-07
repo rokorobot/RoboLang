@@ -46,7 +46,7 @@
 <div class="page">
   <h1>RoboLang — development steps</h1>
   <p class="sub">From legacy v1 to RoboLang 2.7, iteration I11, the G1 and Isaac OS humanoid backends, open-model pre-registration and the bench pilot. Source: docs/DEVELOPMENT_PLAN.md,
-    docs/STRATEGY.md, docs/LANGUAGE_ROADMAP.md, spec/decisions 0001–0053, git history (771 commits, last 2026-12-07).
+    docs/STRATEGY.md, docs/LANGUAGE_ROADMAP.md, spec/decisions 0001–0053, git history (776 commits, last 2026-12-07).
     <b>Everything is simulation only. Physical execution is not authorized.</b></p>
   <div class="legend">
     <span style="--c:var(--lang)">Language</span><span style="--c:var(--exec)">Execution / simulation</span>
@@ -100,18 +100,18 @@ const steps = [
                   [37, 'NVIDIA Isaac OS spike: go', '0051', 'ok', 'Holoscan wbc_g1 built on rented RTX 4090; G1 stood 89 s and walked 2.02 m via ROS 2 Twist (K1–K3, K6, K4 walk).', 'ros']]],
   ['2026-12-07', [[38, 'I10 → RoboLang 2.6', '0.13.0', 'ok', 'Calculation and text built from values (G-CALC, 0052); set 15 accepted.', 'lang'],
                   [39, 'I11 → RoboLang 2.7', '0.14.0', 'ok', 'Dates and days with zoneinfo (G-DATE, 0053); set 16 accepted. 11/12 near gaps closed.', 'lang'],
-                  [40, 'Isaac OS phase 3 passed', '0051', 'ok', 'robolang-isaac, WBC model, 240 ms /cmd_vel watchdog. 10/10 RT-valid walking runs, failure/refusal/V8/H30 checks passed.', 'ros'],
+                  [40, 'Isaac OS phase 3 + K5 passed', '0051', 'ok', '10/10 RT-valid walking runs (V8/H30), plus K5 arm targets via ArmBlendOp (≤ 0.04 rad, held on silence).', 'ros'],
                   [41, 'Open-model benchmark steps 1–2', '0050', 'ok', 'OpenAI-compatible stdlib provider merged; M1–M9 pre-registration (4B → 2.8T) approved by owner.', 'bench']]],
   ['next', [[42, 'I12: G-CONC (2.8)', 'last near gap', 'warn', 'Multi-robot concurrency: Core sequencing design and L1–L6 cycle.', 'lang'],
             [43, 'Open-model pilot & M1–M9 sweep', '0050 steps 3–4', '', 'Owner O9 budget → 1-model pilot (sets 1–2) → 3-repeat sweep & published results.', 'bench'],
-            [44, 'Owner ISO check & bench pilot', '0047 steps 3–5', '', 'Check E1–E10, buy OpenManipulator-X, extend ROS 2 backend, commission & run.', 'ros'],
+            [44, 'Isaac grasp/place & bench pilot', '0051 / 0047', '', 'G1 free-stance grasp/place on Isaac OS; owner ISO check & OpenManipulator-X bench runs.', 'ros'],
             [45, 'Partner pilot (G7)', 'not authorized', 'no', 'Industrial cell behind a written safety case: H4’s exit.', 'ros']], true],
 ];
 const horizons = [
   ['H1 Trust the basics', '~Nov 2026', 'exec', 'Reference shipped, PyPI live; the 11-16 weekly run passed but is not recorded; the 11-23 run failed on an API error.', 'Nearly met'],
   ['H2 Express real requests', '~Q1 2027', 'exec', '1.4 branching, validate --world, Core 0.2 frozen; extended through 2.7 (11/12 near gaps closed).', 'Met 2026-10-30'],
   ['H3 Leave the symbolic world', '~Q2 2027', 'exec', 'Gazebo family passes; gate 2 passed.', 'Met 2026-11-10'],
-  ['H4 Earn hardware', '~H2 2027', 'bench', 'Safety case draft (32 hazards), 0038 steps 1–3, G1 accepted in MuJoCo, bench pilot approved (0047), Isaac OS phase 3 passed (0051), M1–M9 approved (0050).', 'Current · not authorized'],
+  ['H4 Earn hardware', '~H2 2027', 'bench', 'Safety case draft (32 hazards), 0038 steps 1–3, G1 accepted in MuJoCo, bench pilot approved (0047), Isaac OS phase 3 + K5 passed (0051), M1–M9 approved (0050).', 'Current · not authorized'],
 ];
 const esc = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 document.getElementById('timeline').innerHTML = steps.map(([date, cards, next]) =>
