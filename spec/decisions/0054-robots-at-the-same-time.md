@@ -169,3 +169,20 @@ G-CONC is for. The rule is narrowed to its safety intent, **no two robots ever h
 
 So `p04` stays a program, `i02` stays infeasible (its wait is never met), and `i04` stays infeasible (it has no wait).
 
+## Implementation readings (L4, APPROVED by the owner 2026-12-07)
+
+Built in PR #222. The owner accepted the build's readings in `spec/robolang-v2.8.md` §12, among them:
+
+- a handoff's wait is a top-level statement of the branch, before the object is first touched;
+- a wait that times out in a branch that is already stopping is a stop, and its handler does not run;
+- two branches cannot bind the same name;
+- the interleaving search is complete, but it does not cover a 2.7 program with `if` on the event order.
+
+New codes: `E337`, `E338`, `S263`, `X610`, `S518`, the reader forms `I237` and `I238`, and the `delegate` reason
+`together_unsupported`. The hazard is H33.
+
+**A known limit, accepted by the owner:** only waits take simulated time (clarification 1). In 7 of set 17's 10 programs,
+a correct interleaving of the branches written in 2.7 is therefore also right (`program_also_ok`, errata T4–T6). Only
+`p02`, `p04` and `p09` strictly need `together`. A travel-time model in the simulator would change this; it is out of
+2.8.
+
