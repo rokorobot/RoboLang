@@ -136,3 +136,21 @@ The owner approved D1–D12 as recommended ("go ahead"). This answers open point
   `HH:MM` on the start day, or a `wait for` of a guessed duration. A B9-like measure covers **the wrong day or time**.
 - **Economy:** 0 statements, 1 kind (`date`), 1 unit (`d`), 3 day forms for time literals, 1 date literal, about 3 codes
   and no reserved words.
+
+## Clarifications (APPROVED by the owner 2026-12-07, from writing the L3 set)
+
+The 15 open points in [bench-16-dates.md](../../docs/plans/bench-16-dates.md) are approved as recommended:
+
+- **What the model sees:** the world list shows the weekday, and a daylight-saving change within a week of the start.
+- **Times in messages:** a `time` is sent as `HH:MM:SS`. A request for the date as well reads `date`.
+- **Codes:** a local time that does not exist is `S240`. A daily trigger whose first tick is after its `until` is `S403`.
+- **Timeouts:** a timeout is the program's own choice.
+- **Daily triggers:** a daily trigger keeps its local time across a daylight-saving change. `d` in a bound stays 24 h,
+  and `+Nd` is N calendar days.
+- **Bounds:** "for a week" is a duration from the mission start.
+- **Day forms:** every day form is allowed in `from` and `until`. "Tonight at 00:30" after an evening start is
+  tomorrow's 00:30. A time equal to the start has not passed.
+- **Gaps:** a zone per task goes to G-CALENDAR.
+- **Standing tasks:** those whose worlds cannot decide them are repointed at L4.
+- **"On Monday" after the time has passed:** this is `clarify`.
+

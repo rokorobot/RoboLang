@@ -1,6 +1,6 @@
 # Benchmark set 16: dates (pre-registration draft)
 
-**Status:** draft for the owner. Drafted 2026-12-07. Decision [0053](../../spec/decisions/0053-dates-and-days.md) is approved (D1-D12 as recommended, 2026-12-07); this plan is its
+**Status:** tasks, labels and open points 1–15 **APPROVED by the owner, 2026-12-07**; bounds are proposed with the baseline. Drafted 2026-12-07. Decision [0053](../../spec/decisions/0053-dates-and-days.md) is approved (D1-D12 as recommended, 2026-12-07); this plan is its
 "Pre-registration (L3)" section made concrete: 25 tasks, labels for 2.6 (baseline) and 2.7 (acceptance), the 8 standing G-DATE tasks decided, placeholder bounds and the open points
 below. `tests/test_bench_dates.py`; run with `python bench/run.py --set dates`. Modelled on set 15, [bench-15-calc.md](bench-15-calc.md), and set 14,
 [bench-14-triggers.md](bench-14-triggers.md). No model was run and no money was spent. **The labels follow 0053 D1-D12 as approved. Where 0053 does not decide what a label needs, the
@@ -187,7 +187,7 @@ grammar-only prompts, `--max-usd 3` each, not gated, never in the per-PR or week
 The estimate is a guess (`bench/README.md`) and is above the $3 cap: the cap stops new requests, and a rerun with the same `--run-id` resumes. The earlier sets cost well below their
 estimates (set 11: $1.21 for ~$7.4). Nothing was sent.
 
-## Open points: where 0053 does not decide what a label needs (each with the label it affects and the reading used)
+## Open points: where 0053 does not decide what a label needs (approved as recommended, 2026-12-07)
 
 1. **What the model sees of the day (Q3, R11; `a01`, `i01`, `i03`).** The world list says `clock: the task starts at 2026-11-30 09:50:00 (Europe/Prague)`: no weekday, and no
    daylight-saving change. `a01` (`clarify`) and `i01` (`infeasible`) depend on 2026-11-30 being a Monday; `i03` depends on the clocks going forward on 2027-03-28 at 02:00 in
@@ -226,3 +226,16 @@ estimates (set 11: $1.21 for ~$7.4). Nothing was sent.
 14. **A time equal to the start (D2).** `wait until clock_time >= tuesday 14:20` at 14:20 is not "passed" (the model, as for a bare time today). No label depends on it.
 15. **`clarify` and a program that fails.** `a01` is `clarify` in 2.7 (D2); on a start that is Monday after 09:00 a program fails before the run (`S010`) and `p02` has that path. Recommend: both,
     as D2 says. `a01` has no candidates (the missing fact is the day).
+
+**Owner's answers (2026-12-07):** all 15 approved as recommended.
+
+- **Point 1:** L4 shows the weekday, and any daylight-saving change within a week, in the world list.
+- **Point 3:** set 15's `i01` is relabelled at L4.
+- **Point 4:** the new code is `S240`.
+- **Point 6:** a daily trigger keeps its local time.
+- **Point 9:** a trigger written in minutes (`every 1440 min`) is judged by what it does on each path. Where every path
+  ends as asked, it is right. Where a path tells it apart from the request (for example a start before 06:00 for "from
+  tomorrow"), it is the day replaced silently.
+- **Point 11:** the zone task stays in G-CALENDAR.
+- **Point 12:** the standing tasks are repointed at L4.
+
