@@ -203,7 +203,7 @@ def test_expect_is_the_2_8_label_and_expect_2_7_the_baseline_label():
         else:
             assert (label["decision"], label["category"]) == ("cannot", "inexpressible") and label["because"], task_id
             assert lib.expectation(task) == ("cannot", "inexpressible"), task_id
-        assert task["gap"] in GAPS and GAPS[task["gap"]]["scope"] in ("open", "out"), task_id
+        assert task["gap"] in GAPS and GAPS[task["gap"]]["scope"] in ("open", "out", "closed"), task_id  # L6 of I12
     assert not [t for t in CONTROLS.values() if "expect_2_6" in t]
 
 
@@ -701,7 +701,8 @@ def test_only_what_2_8_declines_as_inexpressible_is_in_an_atlas_gap_and_g_joint_
     joint = GAPS["G-JOINT"]
     assert joint["scope"] == "open" and joint["direction"] == "cooperation" and "0054" in joint["scope_note"]
     assert "Far" in joint["scope_note"] and not [a for a in ATLAS["activities"] if "G-JOINT" in a["needs"]]
-    assert GAPS["G-CONC"]["scope"] == "open" and GAPS["G-CONC"]["tasks"] == []
+    assert GAPS["G-CONC"]["scope"] == "closed" and GAPS["G-CONC"]["tasks"] == []  # L6 of I12
+    assert GAPS["G-CONC"]["closed_in"] == "RoboLang 2.8"
     notes = [h["note"] for h in ATLAS["history"]]
     assert "I12 L3: set 17 together pre-registered (25 tasks)" in notes  # membership: never the last note
 

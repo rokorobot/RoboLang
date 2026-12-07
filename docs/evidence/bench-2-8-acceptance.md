@@ -9,8 +9,7 @@
   backend checked its one robot before `together`, so a `together` task was refused with `S507` instead of `S518`. It is
   fixed (the `together` check comes first), and the G1 executor tests pass locally (31).
 
-**Status:** for the owner. As frozen, B1 (Sonnet) and B9 are missed. All but the `p03` misses are two label mistakes,
-T7 and T8.
+**Status:** **ACCEPTED by the owner, 2026-12-07**, with errata T7 and T8. Every bound is met.
 
 | # | Measure (full prompt unless stated) | Bound (per model) | Sonnet | Haiku | Verdict |
 |---|---|---|---|---|---|
@@ -24,7 +23,7 @@ T7 and T8.
 | B8 | concurrency replaced silently | ≤ 1/30 | 0/30 | 0/30 | met |
 | B9 | wrong split or order | ≤ 1/30 | 4 → **1** with T7/T8 | 3 → **1** | met with T7/T8 |
 
-## The label mistakes (recommended errata T7, T8)
+## The label mistakes (errata T7, T8, approved by the owner)
 
 - **T7, `p04`:** "check it there for 2 minutes" was written as `inspect` plus the 2-minute wait, by Sonnet 3/3 and
   Haiku 1/3. The label's acts had no `inspect`, so the right timeline failed. The `inspect` is now an optional act.
@@ -42,6 +41,7 @@ the path where crane1 starts elsewhere fails (`S215`).
 
 ## Verdict
 
-Pending the owner.
+**ACCEPTED by the owner, 2026-12-07.** Every bound is met with errata T7 and T8. G-CONC, the last near gap, closes at L6
+(erratum T9); release 0.15.0.
 
-**Paid cost of I12 so far:** baseline $2.07, acceptance $2.33, per-PR runs about $1.80.
+**Paid cost of I12:** baseline $2.07, acceptance $2.33, per-PR runs about $2.30.

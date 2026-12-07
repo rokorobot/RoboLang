@@ -94,18 +94,23 @@ is right: the dates probes' precedent, erratum Y4) and a 2.8 reference in their 
 states (lessons Z1, Z2). Both prompts teach 2.8 (the grammar-only prompt pastes `grammar-v2.8.ebnf` as the sixteenth file) and say not to add `together` to a sequence or to replace it by one robot's steps after another's. `GRAMMAR_FILES` in `bench/lib.py`
 lists sixteen files.
 
-## Erratum T7 (2026-12-07, L5, recommended): "check it there" may be an `inspect`
+## Erratum T7 (2026-12-07, L5, approved by the owner): "check it there" may be an `inspect`
 
 `p04_the_handoff_waits_for_the_tote` asks digit1 to "check it there for 2 minutes". Models write that as an `inspect` of
 tote_1 together with the 2-minute wait. The label's acts had no `inspect`, so the extra act failed the path although the
 timeline was right. The paths now list `optional_acts: ["inspect digit1 tote_1"]`, which the judge
 (`_judge_together_path`) leaves out of the comparison.
 
-## Erratum T8 (2026-12-07, L5, recommended): "waits there" is a stated end state
+## Erratum T8 (2026-12-07, L5, approved by the owner): "waits there" is a stated end state
 
 `p06_a_message_beside_the_carry` says digit1 "puts it down and waits 2 minutes there". A goal that also states
 `robot_at digit1 handoff_point` is what the request says (lesson P7). The succeeding paths now accept both goals
 (`goals`).
 
 The saved answers of the acceptance run were rescored with T7 and T8 at no cost.
+
+## Erratum T9 (2026-12-07, L6): G-CONC closed
+
+G-CONC is closed in the atlas by RoboLang 2.8 and leaves the `needs` of its activities. The tests of sets "future" and 17
+expect it closed. No task or label changed. **This closes the last near gap of the atlas.**
 

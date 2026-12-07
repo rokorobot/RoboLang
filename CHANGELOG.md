@@ -3,10 +3,10 @@
 The distribution version (this file) is independent of the language versions (1.1 to 2.8), the Task IR schema
 versions (1.0 to 1.15) and the Mission IR schema (1.0 to 1.8). Decision records are in [`spec/decisions/`](https://github.com/rokorobot/RoboLang/tree/main/spec/decisions).
 
-## Unreleased
+## 0.15.0 (2026-12-07)
 
-RoboLang 2.8, robots acting at the same time: iteration I12 (step L4) of the [roadmap](docs/LANGUAGE_ROADMAP.md) (decision 0054 P1 to P12, its clarification of P3 and the 11
-clarifications of the L3 set). Built, taught, rescored and redesigned (L4); not yet accepted (the acceptance run, L5, is next).
+RoboLang 2.8, robots acting at the same time: iteration I12 of the [roadmap](docs/LANGUAGE_ROADMAP.md) (decision 0054 P1 to P12, its clarification of P3 and the 11
+clarifications of the L3 set). Accepted on benchmark set 17 with errata T7 and T8, every bound met ([acceptance](docs/evidence/bench-2-8-acceptance.md)).
 
 - **RoboLang 2.8: `together { ... } and { ... }`.** A `.rob` file `robolang 2.8;` can run 2 to 8 branches on one clock wherever a step stands, with an optional `else { ... }` handler on
   the block. One robot per branch and no robot in two branches (`E337`); no goal in a branch, no nested block, at most 8 branches, and an object shared between branches only as a handoff

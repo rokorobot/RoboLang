@@ -80,9 +80,10 @@
       "id": "G-CONC",
       "name": "Several robots acting at the same time",
       "direction": "cooperation",
-      "scope": "open",
-      "scope_note": "Set 17 (I12 L3, 2026-12-07) pre-registers 'together' (decision 0054): 10 programs and 5 infeasible tasks that 2.7 declines, and `x02_start_within_fifty_milliseconds`, which sits here for want of a gap of its own (plan, open point 6: a start tolerance is a backend matter, 0054 P4/P11). Erratum T2 moves `f_conc_two_hand_lift` to G-JOINT. I12 L4 (2026-12-07): RoboLang 2.8 is built and taught (`together`, decision 0054): the three standing tasks `u13_simultaneous_lift`, `u14_while_carrying` and `f_conc_carry_and_drive` and set 17's ten programs are programs, its five infeasible tasks are `infeasible` (erratum T5), so the gap holds no task until the acceptance run and L6 close it",
-      "tasks": []
+      "scope": "closed",
+      "scope_note": "Closed 2026-12-07 at L6 of iteration I12: RoboLang 2.8 robots acting at the same time (`together { … } and { … }`, one robot per branch, a handoff by waiting on the world, decision 0054), accepted on set 17 with errata T7 and T8 (docs/evidence/bench-2-8-acceptance.md). What stays out: two robots holding one object (G-JOINT), a start tolerance and a Core barrier (G-SYNC), interrupts (G-INTERRUPT). A known limit: in simulation only waits take time.",
+      "tasks": [],
+      "closed_in": "RoboLang 2.8"
     },
     {
       "id": "G-JOINT",
@@ -459,15 +460,13 @@
       ],
       "maturity": "pilot",
       "horizon": "1-3y",
-      "basis": "Agility's press release (2026-02-19): Toyota Motor Manufacturing Canada signed a robots-as-a-service agreement for Digit after a successful pilot, for manufacturing, supply-chain and logistics work (robot count and metrics not disclosed). The BMW Figure 03 task ends with an automated tugger train or transport robot carrying the parts to assembly. L6 (2026-11-18): G-MSG closed by RoboLang 2.1 messages. L6 (2026-11-24): G-CHOOSE closed by RoboLang 2.3 choices.",
+      "basis": "Agility's press release (2026-02-19): Toyota Motor Manufacturing Canada signed a robots-as-a-service agreement for Digit after a successful pilot, for manufacturing, supply-chain and logistics work (robot count and metrics not disclosed). The BMW Figure 03 task ends with an automated tugger train or transport robot carrying the parts to assembly. L6 (2026-11-18): G-MSG closed by RoboLang 2.1 messages. L6 (2026-11-24): G-CHOOSE closed by RoboLang 2.3 choices. L6 (2026-12-07): G-CONC closed by RoboLang 2.8 robots acting at the same time.",
       "requests": [
         "Put the tote on the tugger cart when it reaches the handoff point; if a worker is in the lane, wait.",
         "Hold the tote at the handoff point and place it as soon as the tugger reports it has docked.",
         "Use whichever tugger is nearest the handoff point."
       ],
-      "needs": [
-        "G-CONC"
-      ],
+      "needs": [],
       "forecast": {
         "claim": "At least one automaker other than Toyota and BMW publicly reports humanoid tote or parts handling in a plant under a commercial agreement by 2027-12-31.",
         "due": "2027-12-31",
@@ -920,15 +919,13 @@
       ],
       "maturity": "demo",
       "horizon": "3-7y",
-      "basis": "Google DeepMind (2026-07-30): Gemini Robotics ER 2 adds the ability for different types of robots to communicate and work together on workflows one robot could not do alone. ER 2 is in Google AI Studio and private preview; the action models are for early-access partners. No customer deployment is described. L6 (2026-11-18): G-MSG closed by RoboLang 2.1 messages. L6 (2026-11-24): G-CHOOSE closed by RoboLang 2.3 choices.",
+      "basis": "Google DeepMind (2026-07-30): Gemini Robotics ER 2 adds the ability for different types of robots to communicate and work together on workflows one robot could not do alone. ER 2 is in Google AI Studio and private preview; the action models are for early-access partners. No customer deployment is described. L6 (2026-11-18): G-MSG closed by RoboLang 2.1 messages. L6 (2026-11-24): G-CHOOSE closed by RoboLang 2.3 choices. L6 (2026-12-07): G-CONC closed by RoboLang 2.8 robots acting at the same time.",
       "requests": [
         "Have the humanoid carry the shelf to the dock while the AMR clears the path.",
         "Send whichever robot is closest to the spill.",
         "Tell me when both robots have finished."
       ],
-      "needs": [
-        "G-CONC"
-      ],
+      "needs": [],
       "forecast": {
         "claim": "A named customer publicly reports a multi-robot workflow orchestrated by Gemini Robotics ER by 2028-12-31.",
         "due": "2028-12-31",
@@ -960,15 +957,13 @@
       ],
       "maturity": "demo",
       "horizon": "1-3y",
-      "basis": "The Robot Report (2026-11-03): A3 published ISO 21423:2026 for communication among industrial mobile robots from different suppliers (location, speed, direction, condition, tasking, availability), including machines, ERP tools, lifts and doors. I opened no source on live multi-vendor sites. L6 (2026-11-18): G-MSG closed by RoboLang 2.1 messages. L6 (2026-11-24): G-CHOOSE closed by RoboLang 2.3 choices.",
+      "basis": "The Robot Report (2026-11-03): A3 published ISO 21423:2026 for communication among industrial mobile robots from different suppliers (location, speed, direction, condition, tasking, availability), including machines, ERP tools, lifts and doors. I opened no source on live multi-vendor sites. L6 (2026-11-18): G-MSG closed by RoboLang 2.1 messages. L6 (2026-11-24): G-CHOOSE closed by RoboLang 2.3 choices. L6 (2026-12-07): G-CONC closed by RoboLang 2.8 robots acting at the same time.",
       "requests": [
         "Send the AMR to the pickup point, and place the tote only after it reports it has arrived.",
         "Use the nearest free robot, whichever vendor made it.",
         "Let only one robot into the aisle at a time."
       ],
-      "needs": [
-        "G-CONC"
-      ],
+      "needs": [],
       "forecast": {
         "claim": "At least three robot vendors publicly claim ISO 21423 conformance by 2028-06-30.",
         "due": "2028-06-30",
@@ -1054,15 +1049,13 @@
       ],
       "maturity": "research",
       "horizon": "7y+",
-      "basis": "arXiv 2601.00978 (Chen and Deng, 2026-01-02): VLM agents check RGB-D views against design specs to build a symbolic state (97% state synthesis accuracy), and a planner assigns tasks across multiple robots and replans only when the observed state diverges, for a 27-component timber frame under human interventions. L6 (2026-11-18): G-LOOP closed by RoboLang 2.0 missions. L6 (2026-11-18): G-PERCEIVE closed by RoboLang 2.2 measured kinds.",
+      "basis": "arXiv 2601.00978 (Chen and Deng, 2026-01-02): VLM agents check RGB-D views against design specs to build a symbolic state (97% state synthesis accuracy), and a planner assigns tasks across multiple robots and replans only when the observed state diverges, for a 27-component timber frame under human interventions. L6 (2026-11-18): G-LOOP closed by RoboLang 2.0 missions. L6 (2026-11-18): G-PERCEIVE closed by RoboLang 2.2 measured kinds. L6 (2026-12-07): G-CONC closed by RoboLang 2.8 robots acting at the same time.",
       "requests": [
         "Assemble the timber wall frame: fix each stud only after the previous one is checked.",
         "If a stud is missing, replan with the ones you have and tell me.",
         "Check every installed component against the drawing and report any that is wrong."
       ],
-      "needs": [
-        "G-CONC"
-      ],
+      "needs": [],
       "forecast": {
         "claim": "A construction firm announces a paid pilot of multi-robot structural assembly with VLM planning by 2029-06-30.",
         "due": "2029-06-30",
@@ -4575,6 +4568,63 @@
     {
       "date": "2026-12-07",
       "note": "I12 L4: RoboLang 2.8 built and taught",
+      "activities": {
+        "ACT-LOG-001": "deployment now",
+        "ACT-LOG-002": "deployment now",
+        "ACT-MFG-001": "pilot 1-3y",
+        "ACT-MFG-002": "pilot 1-3y",
+        "ACT-RET-001": "deployment now",
+        "ACT-HOS-001": "deployment now",
+        "ACT-HLTH-001": "deployment now",
+        "ACT-ELD-001": "pilot 3-7y",
+        "ACT-HOME-001": "research 3-7y",
+        "ACT-HOME-002": "demo 3-7y",
+        "ACT-INSP-001": "demo now",
+        "ACT-INSP-002": "demo 1-3y",
+        "ACT-SEC-001": "demo 1-3y",
+        "ACT-SAFE-001": "demo 3-7y",
+        "ACT-CON-001": "deployment now",
+        "ACT-AGR-001": "pilot 3-7y",
+        "ACT-EV-001": "pilot 1-3y",
+        "ACT-CLN-001": "deployment now",
+        "ACT-MRC-001": "demo 3-7y",
+        "ACT-MRC-002": "demo 1-3y",
+        "ACT-HRC-001": "research 3-7y",
+        "ACT-HRC-002": "research 3-7y",
+        "ACT-ASM-001": "research 7y+",
+        "ACT-PRED-001": "research 3-7y",
+        "ACT-PRED-002": "research 3-7y",
+        "ACT-AUTO-001": "deployment now",
+        "ACT-AUTO-002": "demo 1-3y",
+        "ACT-AUTO-003": "research 3-7y",
+        "ACT-MFG-003": "demo 1-3y",
+        "ACT-AGR-002": "deployment now",
+        "ACT-SOL-001": "deployment now",
+        "ACT-PRED-003": "concept 3-7y",
+        "ACT-PRED-004": "concept 7y+",
+        "ACT-LRN-001": "concept 3-7y",
+        "ACT-LRN-002": "concept 3-7y",
+        "ACT-AUTO-004": "concept 3-7y",
+        "ACT-SAFE-002": "concept 3-7y",
+        "ACT-CARE-001": "concept 7y+",
+        "ACT-MFG-004": "demo 1-3y",
+        "ACT-HRC-003": "concept 3-7y"
+      },
+      "directions": {
+        "perception": 2.78,
+        "reasoning": 0.68,
+        "prediction": 0.25,
+        "action": 4.52,
+        "learning": 0.75,
+        "cooperation": 1.07,
+        "safety": 0.49,
+        "communication": 0.95,
+        "autonomy": 0.67
+      }
+    },
+    {
+      "date": "2026-12-07",
+      "note": "L6 of I12: G-CONC closed by RoboLang 2.8; the last near gap",
       "activities": {
         "ACT-LOG-001": "deployment now",
         "ACT-LOG-002": "deployment now",
