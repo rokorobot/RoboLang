@@ -701,7 +701,7 @@ def test_the_set_is_in_the_run_script_and_only_runs_on_demand_in_the_workflow():
     workflow = read(REPO / ".github" / "workflows" / "benchmark.yml")
     assert workflow.count("--set missions") == 2
     lines = [ln for ln in workflow.splitlines() if "--set missions" in ln]
-    for part in ("--repeats 3", "--models claude-sonnet-5-5,claude-haiku-5-5", "--max-usd 3"):
+    for part in ("--repeats 3", "--models claude-sonnet-5-5,claude-haiku-5-5", "--max-usd 5"):
         assert all(part in ln for ln in lines), part
     assert any("--prompt full" in ln and "--run-id missions" in ln for ln in lines)
     assert any("--prompt minimal" in ln and "--run-id missions-minimal" in ln for ln in lines)
@@ -727,12 +727,12 @@ def test_one_set_only_input_replaces_the_per_set_booleans_and_keeps_every_run_co
         assert sum(f"inputs.set_only == '{value}'" in s for s in steps) == 1, value
     # the run commands of the earlier sets are as they were
     for command in ("--set branch --repeats 3 --run-id set3", "--set failure --repeats 3 --max-usd 10 --run-id set4",
-                    "--set future --prompt full --repeats 1 --models claude-sonnet-5-5,claude-haiku-5-5 --max-usd 3 "
+                    "--set future --prompt full --repeats 1 --models claude-sonnet-5-5,claude-haiku-5-5 --max-usd 5 "
                     "--run-id future",
-                    "--set regions --prompt full --repeats 3 --models claude-sonnet-5-5,claude-haiku-5-5 --max-usd 3 "
+                    "--set regions --prompt full --repeats 3 --models claude-sonnet-5-5,claude-haiku-5-5 --max-usd 5 "
                     "--run-id regions",
                     "--set actions --prompt minimal --repeats 3 --models claude-sonnet-5-5,claude-haiku-5-5 "
-                    "--max-usd 3 --run-id actions-minimal",
-                    "--set clock --prompt full --repeats 3 --models claude-sonnet-5-5,claude-haiku-5-5 --max-usd 3 "
+                    "--max-usd 5 --run-id actions-minimal",
+                    "--set clock --prompt full --repeats 3 --models claude-sonnet-5-5,claude-haiku-5-5 --max-usd 5 "
                     "--run-id clock"):
         assert command in workflow, command

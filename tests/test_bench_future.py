@@ -440,7 +440,7 @@ def test_the_set_is_in_the_run_script_and_only_runs_on_demand_in_the_workflow():
     workflow = (REPO / ".github" / "workflows" / "benchmark.yml").read_text(encoding="utf-8")
     assert workflow.count("--set future") == 1
     line = next(ln for ln in workflow.splitlines() if "--set future" in ln)
-    for part in ("--prompt full", "--repeats 1", "--models claude-sonnet-5-5,claude-haiku-5-5", "--max-usd 3"):
+    for part in ("--prompt full", "--repeats 1", "--models claude-sonnet-5-5,claude-haiku-5-5", "--max-usd 5"):
         assert part in line, part
     assert "claude-opus" not in line and "--run-id future" in line
     steps = re.split(r"\n      - ", workflow)

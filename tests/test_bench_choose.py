@@ -905,7 +905,7 @@ def test_the_set_is_in_the_run_script_and_only_runs_on_demand_in_the_workflow():
     workflow = read(REPO / ".github" / "workflows" / "benchmark.yml")
     assert workflow.count("--set choose") == 2
     lines = [ln for ln in workflow.splitlines() if "--set choose" in ln]
-    for part in ("--repeats 3", "--models claude-sonnet-5-5,claude-haiku-5-5", "--max-usd 3"):
+    for part in ("--repeats 3", "--models claude-sonnet-5-5,claude-haiku-5-5", "--max-usd 5"):
         assert all(part in ln for ln in lines), part
     assert any("--prompt full" in ln and "--run-id choose" in ln for ln in lines)
     assert any("--prompt minimal" in ln and "--run-id choose-minimal" in ln for ln in lines)
