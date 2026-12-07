@@ -7,8 +7,7 @@ import time
 
 import pytest
 
-from robolang_g1.executor import BackendFailure
-from robolang_isaac import CONTROLLER_ALIVE_S
+from robolang_isaac import ARM_JOINTS, ARM_WEIGHT, CONTROLLER_ALIVE_S
 from robolang_isaac.robot import IsaacRobot
 
 
@@ -120,18 +119,34 @@ def test_fsm_id_follows_the_freshness_of_rt_lowcmd(robot):
     assert r.fsm_id() == (0, 500)
 
 
-@pytest.mark.parametrize("call", [
-    lambda r: r.start_arm_sdk(),
-    lambda r: r.set_arm([0] * 29, [0] * 29, [0] * 29, 1.0),
-    lambda r: r.ramp_arm([0] * 29, [0] * 29, [0] * 29, 1.0, 1.0),
-    lambda r: r.hand_command("left", [0] * 7),
-])
-def test_arm_and_hand_calls_are_refused_with_s508(robot, call):
+def test_arm_targets_go_to_ros2_with_the_arm_joints_and_the_weight(robot):
     r, _ = robot()
-    with pytest.raises(BackendFailure) as caught:
-        call(r)
-    assert caught.value.code == "S508"
-    assert r.commands_sent == {"set_velocity": 0, "arm_sdk": 0, "hand": 0}
+    r.arm_weight, r._arm_msg = 0.0, None
+    arm = []
+    r._publish_arm = lambda names, positions: arm.append((tuple(names), list(positions)))
+    q = [0.01 * i for i in range(29)]
+    r.set_arm(q, [0.0] * 29, [0.0] * 29, 0.25)
+    r.start_arm_sdk()
+    time.sleep(0.2)
+    r.stop_arm_sdk()
+    assert arm and r.commands_sent["arm_sdk"] == len(arm)
+    names, positions = arm[-1]
+    assert names == (*ARM_JOINTS, ARM_WEIGHT) and names[0] == "left_shoulder_pitch_joint"
+    assert positions == pytest.approx([*q[15:29], 0.25])  # SDK 15-28: no waist, no legs
+    assert r.commands_sent["set_velocity"] == 0
+
+
+def test_arm_targets_are_not_sent_after_silence(robot):
+    r, _ = robot()
+    r.arm_weight, r._arm_msg = 0.0, None
+    arm = []
+    r._publish_arm = lambda names, positions: arm.append(positions)
+    r.set_arm([0.0] * 29, [0.0] * 29, [0.0] * 29, 1.0)
+    r.silenced = True
+    r.start_arm_sdk()
+    time.sleep(0.1)
+    r.stop_arm_sdk()
+    assert arm == []
 
 
 def test_the_hold_of_the_executor_needs_no_arm(robot):

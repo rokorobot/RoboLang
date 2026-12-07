@@ -43,6 +43,8 @@
 #include <holoscan/core/temporal_contract.hpp>
 
 #include "common/ros2_bridge/ros2_bridge.h"
+#include "joint_command_cpu_schema_traits.h"
+#include "joint_state_cpu_schema_traits.h"
 #include "operators/agile_wbc/agile_wbc_op.h"
 // Supplies ConfigCodec<HistoryTerm> for WbcParams::history_terms.
 #include "operators/agile_wbc/history_term_config_codec.h"
@@ -125,6 +127,119 @@ class CmdVelWatchdogOp final : public holoscan::Operator<> {
   holoscan::schema::Vector3d last_angular_{0.0F, 0.0F, 0.0F};
   int quiet_ticks_{kQuietTicks};  // zero until the first command
   bool zeroed_{true};
+};
+
+/// RoboLang's arm targets (spec/isaac-backend-v0.1.md, K5), the way Unitree's `rt/arm_sdk` works on the real robot:
+/// between the WBC and the start-up routine, the 14 arm joints are blended from the WBC's command toward RoboLang's
+/// targets by a weight from 0 (the WBC's arms) to 1 (RoboLang's). The waist and the legs stay the WBC's. Targets come
+/// from ROS 2 as a `sensor_msgs/JointState` on /arm_targets: the arm joints by name and one more entry, "arm_weight".
+/// The last targets are kept at any age: when RoboLang stops publishing, the arms hold (V8). The gains are the G1
+/// backend's arm_sdk gains (robolang_g1/robot.py ARM_GAINS), for the same stand-in.
+class ArmBlendOp final : public holoscan::Operator<> {
+ public:
+  static constexpr std::size_t kFirst = 15;  // left_shoulder_pitch_joint in the SDK joint order
+  static constexpr std::array<const char*, 14> kNames{
+      "left_shoulder_pitch_joint",  "left_shoulder_roll_joint",  "left_shoulder_yaw_joint",
+      "left_elbow_joint",           "left_wrist_roll_joint",     "left_wrist_pitch_joint",
+      "left_wrist_yaw_joint",       "right_shoulder_pitch_joint", "right_shoulder_roll_joint",
+      "right_shoulder_yaw_joint",   "right_elbow_joint",         "right_wrist_roll_joint",
+      "right_wrist_pitch_joint",    "right_wrist_yaw_joint"};
+  static constexpr const char* kWeight = "arm_weight";
+
+  void setup(holoscan::OperatorSpec& spec) override {
+    spec.input(wbc_command, "in_wbc_command").queue_depth(1U);
+    spec.input(arm_target, "in_arm_target").queue_depth(1U);
+    spec.output(command, "out_joint_command");
+  }
+
+  [[nodiscard]] holoscan::Contract contract() const override {
+    holoscan::Contract contract;
+    contract.trigger(holoscan::OnEach{wbc_command});
+    contract.input(arm_target, holoscan::LatestWithin{.max_age = std::chrono::nanoseconds::max()});
+    contract.on_missing(arm_target, holoscan::SafeDefault{});
+    return contract;
+  }
+
+  holoscan::expected<void, holoscan::Error> compute(holoscan::ExecutionContext&) override {
+    if (!arm_target.is_missing()) {
+      auto selected = arm_target.receive();
+      if (!selected) {
+        return holoscan::make_unexpected(std::move(selected).error());
+      }
+      take(selected->data);
+    }
+    auto received = wbc_command.receive();
+    if (!received) {
+      return holoscan::make_unexpected(std::move(received).error());
+    }
+    isaac::JointCommandCpuT out = std::move(received->data);
+    const std::size_t end = kFirst + kNames.size();
+    if (weight_ > 0.0F && out.position.size() >= end && out.velocity.size() >= end && out.effort.size() >= end &&
+        out.kp.size() >= end && out.kd.size() >= end) {
+      const float w = weight_;
+      for (std::size_t i = 0; i < kNames.size(); ++i) {
+        const std::size_t j = kFirst + i;
+        const bool wrist = i % 7 >= 4;
+        out.position[j] = (1.0F - w) * out.position[j] + w * target_[i];
+        out.velocity[j] = (1.0F - w) * out.velocity[j];
+        out.effort[j] = (1.0F - w) * out.effort[j];
+        out.kp[j] = (1.0F - w) * out.kp[j] + w * (wrist ? 60.0F : 200.0F);
+        out.kd[j] = (1.0F - w) * out.kd[j] + w * (wrist ? 2.0F : 5.0F);
+      }
+    }
+    const holoscan::SampleMetadata& metadata = received->metadata;
+    holoscan::EmitOptions options{.flags = metadata.flags};
+    if (metadata.capture_time().valid()) {
+      options.capture_time = metadata.capture_time();
+    }
+    if (metadata.frame_id != 0U) {
+      options.frame_id = metadata.frame_id;
+    }
+    return command.emit(std::move(out), options);
+  }
+
+  holoscan::Input<isaac::JointCommandCpuT> wbc_command;
+  holoscan::Input<isaac::JointStateCpuT> arm_target;
+  holoscan::Output<isaac::JointCommandCpuT> command;
+
+ private:
+  /// Takes a message only if it names every arm joint and the weight, the weight in [0, 1]; otherwise keeps the last.
+  void take(const isaac::JointStateCpuT& msg) {
+    std::array<float, 14> target{};
+    std::array<bool, 14> seen{};
+    float weight = -1.0F;
+    for (std::size_t k = 0; k < msg.name.size() && k < msg.position.size(); ++k) {
+      if (msg.name[k] == kWeight) {
+        weight = msg.position[k];
+        continue;
+      }
+      for (std::size_t i = 0; i < kNames.size(); ++i) {
+        if (msg.name[k] == kNames[i]) {
+          target[i] = msg.position[k];
+          seen[i] = true;
+        }
+      }
+    }
+    bool complete = weight >= 0.0F && weight <= 1.0F;
+    for (bool s : seen) {
+      complete = complete && s;
+    }
+    if (!complete) {
+      HOLOSCAN_LOG_ERROR("RoboLang: an /arm_targets message without every arm joint and a weight in [0, 1]; the "
+                         "last targets are kept.");
+      return;
+    }
+    if (!active_ && weight > 0.0F) {
+      HOLOSCAN_LOG_INFO("RoboLang: arm targets from /arm_targets are blended in (weight {:.2f}).", weight);
+      active_ = true;
+    }
+    target_ = target;
+    weight_ = weight;
+  }
+
+  std::array<float, 14> target_{};
+  float weight_{0.0F};
+  bool active_{false};
 };
 
 /// Applies the command-line DDS domain to the loaded document, so every consumer of the
@@ -215,7 +330,10 @@ int run(const Options& options) {
   // The startup ramp sits between the policy and the robot: it slews from the measured pose to
   // the routine's final pose before handing the joints over to the policy.
   graph.add_flow(subscriber->joint_state, start_up->joint_state, latest_sample);
-  graph.add_flow(wbc->command, start_up->joint_command);
+  // RoboLang's arm targets are blended into the WBC's command before the start-up routine (see ArmBlendOp).
+  auto arm_blend = graph.op<ArmBlendOp>("arm_blend");
+  graph.add_flow(wbc->command, arm_blend->wbc_command);
+  graph.add_flow(arm_blend->command, start_up->joint_command);
   graph.add_flow(start_up->command, publisher->command, latest_sample);
 
   // RoboLang (decision 0051, spec/isaac-backend-v0.1.md): the walking velocity comes from ROS 2. Joint states are read
@@ -233,6 +351,9 @@ int run(const Options& options) {
   bridge.from_ros2<geometry_msgs::msg::Twist, isaac::TwistCpuT>(
       graph, watchdog->in_twist,
       {.port_name = "cmd_vel", .ros2_topic = "/cmd_vel", .capture_time_clock = clock});
+  bridge.from_ros2<sensor_msgs::msg::JointState, isaac::JointStateCpuT>(
+      graph, arm_blend->arm_target,
+      {.port_name = "arm_targets", .ros2_topic = "/arm_targets", .capture_time_clock = clock});
 
   const holoscan::ExecutionPlan plan = holoscan::compile(graph);
   if (!plan.ok()) {

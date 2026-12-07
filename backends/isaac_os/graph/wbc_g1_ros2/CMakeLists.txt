@@ -12,6 +12,7 @@ target_link_libraries(wbc_g1_ros2
     holoscan::config_io
     holoscan::core
     holoscan::params
+    isaac::common::joint_cpu_messages
     isaac::common::ros2_bridge
     isaac::operators::agile_wbc
     isaac::operators::g1_low_level::joint_command_publisher
