@@ -24,6 +24,19 @@ print(i['source'], i['task'], ' '.join(f'--bind {k}={v}' for k, v in i['bind'].i
 
 python3 -m robolang_isaac.sim --site scene.json --run-dir "$OUT/run" --oracle "$OUT/oracle.jsonl" > sim.log 2>&1 &
 SIM=$!
+# The oracle holds only the latest state: keep the pelvis track (5 Hz) for the evidence. Ground truth, never read by the
+# executor.
+python3 -c "
+import json, os, sys, time
+while os.path.exists('/proc/$SIM'):
+    try:
+        o = json.load(open('oracle.jsonl'))
+        print(json.dumps({'t': o['sim_time'], 'pelvis': o['pelvis'],
+                          'stance': o['stance']['model'], 'fallen': o.get('fallen')}), flush=True)
+    except (OSError, ValueError, KeyError):
+        pass
+    time.sleep(0.2)
+" > trajectory.jsonl 2>/dev/null &
 sleep 5
 (cd "$ISAAC_ROOT" && exec python3 -m robolang_isaac.controller \
   --exe build/wbc_g1_ros2/applications/wbc_g1_ros2/wbc_g1_ros2 \
