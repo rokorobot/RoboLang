@@ -108,9 +108,11 @@ PRIOR_WEIGHT = 4  # the table counts as this many observations of a correction w
 Seen = dict
 
 
-def expected(correction, carrying: bool = False, seen: Seen | None = None) -> tuple[float, float, float]:
-    """What `correction` does: the table's row, moved toward what the robot has seen it do (`seen`)."""
-    row = (RESPONSE_CARRY if carrying else RESPONSE)[correction]
+def expected(correction, carrying: bool = False, seen: Seen | None = None, tables=None) -> tuple[float, float, float]:
+    """What `correction` does: the table's row, moved toward what the robot has seen it do (`seen`). `tables` is
+    (empty, carry) for another walking controller (robolang-isaac); None is this module's."""
+    empty, carry = tables or (RESPONSE, RESPONSE_CARRY)
+    row = (carry if carrying else empty)[correction]
     record = (seen or {}).get((carrying, correction))
     if not record:
         return row
@@ -119,7 +121,7 @@ def expected(correction, carrying: bool = False, seen: Seen | None = None) -> tu
 
 
 def plan_correction(error, tol_m: float, tol_rad: float, creep: float, banned=(), carrying: bool = False,
-                    seen: Seen | None = None):
+                    seen: Seen | None = None, tables=None):
     """The correction, from the measured table, to send now: the first of the two corrections (looking after each) that
     leave the smallest error where the pose will be confirmed. A single best step is not enough: the burst that cancels
     a sideways error also moves the robot forward, and the one that would cancel that moves it sideways again.
@@ -130,7 +132,8 @@ def plan_correction(error, tol_m: float, tol_rad: float, creep: float, banned=()
     command breaks ties. `seen` is what the robot has watched the corrections do (see `expected`). Returns (correction,
     predicted cost if the pose were confirmed after it).
     """
-    table = {key: expected(key, carrying, seen) for key in (RESPONSE_CARRY if carrying else RESPONSE)}
+    empty, carry = tables or (RESPONSE, RESPONSE_CARRY)
+    table = {key: expected(key, carrying, seen, tables) for key in (carry if carrying else empty)}
     ex, ey, eyaw = error
 
     def cost(x, y, w, key):

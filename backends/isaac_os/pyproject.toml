@@ -19,3 +19,6 @@ test = ["pytest>=8"]
 
 [tool.setuptools.packages.find]
 include = ["robolang_isaac*"]
+
+[tool.setuptools.package-data]
+robolang_isaac = ["wbc_motion.json"]

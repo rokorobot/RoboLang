@@ -3,7 +3,8 @@
  * SPDX-License-Identifier: Apache-2.0
  *
  * Modified by RoboLang from Isaac OS applications/wbc_g1/real/main.cc at a4ab23f (v0.11.0): the teleop input is
- * replaced by a ROS 2 bridge on /cmd_vel, the start-up enables itself after its hold, and SIGINT/SIGTERM stop it.
+ * replaced by a ROS 2 bridge on /cmd_vel behind a watchdog, the start-up enables itself after its hold, and
+ * SIGINT/SIGTERM stop it.
  */
 
 #include <CLI/CLI.hpp>
@@ -35,6 +36,12 @@
 #include <chrono>
 #include <thread>
 
+#include <holoscan/core/execution_context.hpp>
+#include <holoscan/core/operator.hpp>
+#include <holoscan/core/operator_spec.hpp>
+#include <holoscan/core/sample.hpp>
+#include <holoscan/core/temporal_contract.hpp>
+
 #include "common/ros2_bridge/ros2_bridge.h"
 #include "operators/agile_wbc/agile_wbc_op.h"
 // Supplies ConfigCodec<HistoryTerm> for WbcParams::history_terms.
@@ -53,6 +60,72 @@ namespace {
 
 std::atomic<bool> g_stop{false};
 extern "C" void on_signal(int) { g_stop = true; }
+
+/// RoboLang's /cmd_vel watchdog (docs/evidence/isaac-backend-phase2.md, H30). The WBC takes the latest velocity at any
+/// age (LatestWithin with an unlimited max_age), so if the program commanding it stops, the robot would keep walking.
+/// This sits between the ROS 2 bridge and the WBC: at 50 Hz it passes on the latest command, and once none has arrived
+/// for kQuietTicks periods it sends zero until one arrives again.
+class CmdVelWatchdogOp final : public holoscan::Operator<> {
+ public:
+  static constexpr int kQuietTicks = 12;  // 12 x 20 ms: RoboLang publishes at 50 Hz, so 11 messages in a row lost
+  static constexpr std::chrono::nanoseconds kPeriod{20'000'000};
+
+  void setup(holoscan::OperatorSpec& spec) override {
+    spec.input(in_twist, "in_twist").queue_depth(1U);
+    spec.output(out_twist, "out_twist");
+  }
+
+  [[nodiscard]] holoscan::Contract contract() const override {
+    holoscan::Contract contract;
+    contract.trigger(holoscan::OnClock{.period = kPeriod});
+    contract.input(in_twist, holoscan::LatestWithin{.max_age = std::chrono::nanoseconds::max()});
+    contract.on_missing(in_twist, holoscan::SafeDefault{});
+    return contract;
+  }
+
+  holoscan::expected<void, holoscan::Error> compute(holoscan::ExecutionContext& context) override {
+    if (!in_twist.is_missing()) {
+      auto selected = in_twist.receive();
+      if (!selected) {
+        return holoscan::make_unexpected(std::move(selected).error());
+      }
+      last_linear_ = selected->data.linear;
+      last_angular_ = selected->data.angular;
+      quiet_ticks_ = 0;
+      if (zeroed_) {
+        HOLOSCAN_LOG_INFO("RoboLang: /cmd_vel is back; the watchdog passes it on again.");
+        zeroed_ = false;
+      }
+    } else if (quiet_ticks_ < kQuietTicks) {
+      ++quiet_ticks_;
+    }
+    auto now = context.clock().now();
+    if (!now) {
+      return holoscan::make_unexpected(std::move(now).error());
+    }
+    isaac::TwistCpuT twist;
+    twist.linear = holoscan::schema::Vector3d{0.0F, 0.0F, 0.0F};
+    twist.angular = holoscan::schema::Vector3d{0.0F, 0.0F, 0.0F};
+    if (quiet_ticks_ < kQuietTicks) {
+      twist.linear = last_linear_;
+      twist.angular = last_angular_;
+    } else if (!zeroed_) {
+      HOLOSCAN_LOG_WARN("RoboLang: no /cmd_vel for {} ms; the watchdog sends zero velocity.",
+                        kQuietTicks * 20);
+      zeroed_ = true;
+    }
+    return out_twist.emit(std::move(twist), holoscan::EmitOptions{.capture_time = *now});
+  }
+
+  holoscan::Input<isaac::TwistCpuT> in_twist;
+  holoscan::Output<isaac::TwistCpuT> out_twist;
+
+ private:
+  holoscan::schema::Vector3d last_linear_{0.0F, 0.0F, 0.0F};
+  holoscan::schema::Vector3d last_angular_{0.0F, 0.0F, 0.0F};
+  int quiet_ticks_{kQuietTicks};  // zero until the first command
+  bool zeroed_{true};
+};
 
 /// Applies the command-line DDS domain to the loaded document, so every consumer of the
 /// `unitree_g1_robot` section sees one value rather than a struct patched after binding.
@@ -153,9 +226,12 @@ int run(const Options& options) {
   const holoscan::ClockKey clock = graph.add_clock<holoscan::RealtimeClock>(
       "clock", holoscan::RealtimeClock::Config{.use_time_since_epoch = true});
   graph.set_default_clock(clock);
+  // The watchdog between the bridge and the WBC: zero velocity when /cmd_vel goes quiet (see CmdVelWatchdogOp).
+  auto watchdog = graph.op<CmdVelWatchdogOp>("cmd_vel_watchdog");
+  graph.add_flow(watchdog->out_twist, wbc->velocity_commands, latest_sample);
   isaac::os::ros2_bridge::Ros2Bridge<> bridge("wbc_g1_ros2_bridge");
   bridge.from_ros2<geometry_msgs::msg::Twist, isaac::TwistCpuT>(
-      graph, wbc->velocity_commands,
+      graph, watchdog->in_twist,
       {.port_name = "cmd_vel", .ros2_topic = "/cmd_vel", .capture_time_clock = clock});
 
   const holoscan::ExecutionPlan plan = holoscan::compile(graph);
