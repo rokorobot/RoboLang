@@ -1,7 +1,9 @@
 # Decision record 0054: Robots acting at the same time (I12, G-CONC, RoboLang 2.8)
 
 **Date:** 2026-12-07
-**Status:** **PROPOSED, for the owner.** This is step L2 of iteration I12 in the
+**Status:** **APPROVED by the owner, 2026-12-07**: P1–P12 as recommended. The block is `together { … } and { … }`
+(P1). When one branch fails, the others stop at their next step boundary (P5). `delegate` refuses `together` in 2.8
+(P9). G-JOINT is split off (P11). This is step L2 of iteration I12 in the
 [language roadmap](../../docs/LANGUAGE_ROADMAP.md). L1 is done: G-CONC is the only near gap left in the generated
 [suggested order](../../docs/plans/humanoid-activities.md#suggested-order-of-language-work).
 **Applies to (when decided):**
@@ -94,7 +96,7 @@ task feed_line(robot d, robot t, object tote, location src, location handoff, lo
 
 **Stays out:** `f_conc_two_hand_lift`, which moves to G-JOINT (P11).
 
-## Open points for the owner
+## Open points (answered 2026-12-07)
 
 1. **Syntax (P1):** `together { … } and { … }`? I recommend it, because it reads like the requests ("while", "at the same
    time").
@@ -104,6 +106,10 @@ task feed_line(robot d, robot t, object tote, location src, location handoff, lo
    refusing. Two separate delegations would not really start together.
 4. **New far gap G-JOINT (P11):** split two robots holding one object off now, so that G-CONC can close at L6? I recommend
    yes.
+
+## Owner's answers (2026-12-07)
+
+The owner approved P1–P12 as recommended. This answers open points 1–4.
 
 ## Pre-registration (L3), before any code
 
