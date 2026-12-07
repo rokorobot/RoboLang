@@ -112,3 +112,8 @@ Python on Windows has no system zone database, so `Europe/Prague` could not be f
 The package declares its first runtime dependency, `tzdata; sys_platform == 'win32'`, which installs on Windows only.
 `tests/test_packaging.py` and `tools/smoke_install.py` check that it is the only runtime dependency.
 
+## Erratum Y6 (2026-12-07, L6): G-DATE closed
+
+G-DATE is closed in the atlas by RoboLang 2.7 and leaves the `needs` of its activities. The tests of sets "future" and 16
+expect it closed. No task or label changed.
+

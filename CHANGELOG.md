@@ -3,9 +3,11 @@
 The distribution version (this file) is independent of the language versions (1.1 to 2.7), the Task IR schema
 versions (1.0 to 1.14) and the Mission IR schema (1.0 to 1.7). Decision records are in [`spec/decisions/`](https://github.com/rokorobot/RoboLang/tree/main/spec/decisions).
 
-## Unreleased
+## 0.14.0 (2026-12-07)
 
-RoboLang 2.7, dates and days: iteration I11 of the [roadmap](docs/LANGUAGE_ROADMAP.md) (decision 0053). Built and taught (L4); the acceptance run on set 16 (L5) is next.
+RoboLang 2.7, dates and days: iteration I11 of the [roadmap](docs/LANGUAGE_ROADMAP.md) (decision 0053). Accepted on benchmark set 16 with
+erratum Y5, teaching fix Z2 and a confirming run, every bound met ([acceptance](docs/evidence/bench-2-7-acceptance.md)). The package now has one
+runtime dependency, `tzdata`, on Windows only.
 
 - **RoboLang 2.7: dates and days** (decision 0053 D1 to D12 and the 15 clarifications). A `.rob` file `robolang 2.7;` has the day forms `tomorrow 06:00`, `+4d 08:00` and a weekday
   (`friday 08:30`) wherever a time literal stands, `today`/`tonight` as plain words for the start day, the `date` kind (`measure r date as d;`, `YYYY-MM-DD` literals, `+ N d` and

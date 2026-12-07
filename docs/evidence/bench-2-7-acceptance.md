@@ -10,8 +10,7 @@
 **The Windows test jobs failed:** Python on Windows has no time-zone database. `ZoneInfo("Europe/Prague")` is not found,
 so every task with a zone fails with `S240` there (see below).
 
-**Status:** for the owner. As frozen, B1 and B9 are missed. Most of B1 is one label problem; the rest of B9 comes from
-our own teaching.
+**Status:** **ACCEPTED by the owner, 2026-12-07**, with erratum Y5, teaching fix Z2 and the confirming run below. Every bound is met.
 
 | # | Measure | Bound (per model) | Sonnet | Haiku | Verdict |
 |---|---|---|---|---|---|
@@ -80,6 +79,6 @@ thread's MuJoCo test. It passed on this branch an hour earlier, and nothing in 2
 
 ## Verdict
 
-Pending the owner.
+**ACCEPTED by the owner, 2026-12-07.** Every bound is met. G-DATE closes at L6 (erratum Y6); release 0.14.0.
 
-**Paid cost of I11 so far:** baseline $1.47, acceptance $1.94, confirming $0.19, per-PR runs about $1.80.
+**Paid cost of I11:** baseline $1.47, acceptance $1.94, confirming $0.19, per-PR runs about $2.70.

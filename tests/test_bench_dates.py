@@ -1004,7 +1004,8 @@ def test_only_what_2_6_still_declines_as_inexpressible_is_in_an_atlas_gap_and_g_
     assert calendar["scope"] == "open" and calendar["direction"] == "reasoning" and "0053" in calendar["scope_note"]
     assert "Far" in calendar["scope_note"] and not [a for a in ATLAS["activities"] if "G-CALENDAR" in a["needs"]]
     assert GAPS["G-UNBOUNDED"]["scope"] == "out" and "Y2" in GAPS["G-UNBOUNDED"]["scope_note"]
-    assert GAPS["G-DATE"]["scope"] == "open" and "Y2" in GAPS["G-DATE"]["scope_note"]
+    assert GAPS["G-DATE"]["scope"] == "closed" and "Y2" in GAPS["G-DATE"]["scope_note"]  # L6 of I11
+    assert GAPS["G-DATE"]["closed_in"] == "RoboLang 2.7"
     assert not [t for t in GAPS["G-DATE"]["tasks"] if t in SET or t in STANDING]  # 2.7: holds none (0053)
     notes = [h["note"] for h in ATLAS["history"]]
     assert "I11 L3: set 16 dates pre-registered (25 tasks)" in notes  # membership: never the last note
