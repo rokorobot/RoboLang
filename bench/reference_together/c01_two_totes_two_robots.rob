@@ -1,5 +1,5 @@
-// bench/reference_together/c01_two_totes_two_robots.rob: hand-written reference (RoboLang 2.7)
-robolang 2.7;
+// bench/reference_together/c01_two_totes_two_robots.rob: hand-written reference (RoboLang 2.8)
+robolang 2.8;
 
 task two_totes(robot a, robot b, object ta, object tb, location src, location ha, location hb) {
     goal { object_at ta ha; object_at tb hb; }

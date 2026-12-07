@@ -1,0 +1,12 @@
+{
+  "task": "carry_and_look",
+  "bindings": {
+    "helper": "helper_arm",
+    "chef": "chef_arm",
+    "tray": "tray_b",
+    "pan": "pan_1",
+    "source": "prep_2",
+    "dest": "pass",
+    "cam": "cam_chef"
+  }
+}

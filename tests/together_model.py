@@ -164,6 +164,12 @@ class Run:
                 return False
             self.act(robot, item, now)
             r["holds"], o["held"], o["at"] = None, None, place
+        elif verb == "inspect":  # inspect R O: an act of a ready robot (a sensor that is available is assumed)
+            robot = words[1]
+            if not self.robots[robot]["ready"]:
+                self.fail("PRE", now)
+                return False
+            self.act(robot, item, now)
         elif verb == "wait" and words[1] == "for":
             branch.resume = now + int(words[2])
             return True
@@ -339,9 +345,103 @@ def run_mission(program: dict, world: dict, runs: int, mode: str = "together") -
 
 def goal_holds(goal: list, final: dict) -> bool:
     """A goal as triples `[rl:thing:tote_1, located_in, rl:place:cart_3]` against a record's `final`."""
-    for subject, _, place in goal:
+    for subject, prop, place in goal:
         _, kind, name = subject.split(":", 2)
         where = final["robots" if kind == "robot" else "objects"].get(name)
-        if where != place.split(":", 2)[2]:
+        if prop == "carried_by":  # a robot holds the object
+            if where != f"held:{place.split(':', 2)[2]}":
+                return False
+        elif where != place.split(":", 2)[2]:
             return False
     return True
+
+
+# -------- the 2.7 programs that could be right (the interleaving check, L4) --------
+
+def _atoms(steps: list) -> list[list]:
+    """The steps of a branch as atoms: each wait alone, each run of other steps together (only a wait takes time, so
+    where the zero-time steps of two branches fall between two waits is not observable)."""
+    def is_wait(step) -> bool:
+        return isinstance(step, str) and step.startswith("wait ")
+
+    out: list[list] = []
+    for step in steps:
+        if is_wait(step) or not out or is_wait(out[-1][0]):
+            out.append([step])
+        else:
+            out[-1].append(step)
+    return out
+
+
+def _split_waits(branches: list[list[list]]) -> list[list[tuple]]:
+    """Each `wait for N s` cut where another branch's own `wait for` timeline has a boundary inside it: a 2.7
+    program may wait for part of the time, act, and wait for the rest (the re-timing a sequence needs)."""
+    def marks(atoms) -> set[int]:
+        total, out = 0, set()
+        for atom in atoms:
+            m = re.fullmatch(r"wait for (\d+) s", atom[0]) if isinstance(atom[0], str) else None
+            if m:
+                total += int(m.group(1))
+                out.add(total)
+        return out
+
+    cut = []
+    for i, atoms in enumerate(branches):
+        others = set().union(*(marks(a) for j, a in enumerate(branches) if j != i)) if len(branches) > 1 else set()
+        total, new = 0, []
+        for origin, atom in enumerate(atoms):  # each atom keeps the place it had, so a whole wait can be left out
+            m = re.fullmatch(r"wait for (\d+) s", atom[0]) if isinstance(atom[0], str) else None
+            if not m:
+                new.append((origin, atom))
+                continue
+            length, start = int(m.group(1)), total
+            points = sorted(b - start for b in others if start < b < start + length)
+            edges = [0, *points, length]
+            new += [(origin, [f"wait for {b - a} s"]) for a, b in zip(edges, edges[1:])]
+            total += length
+        cut.append(new)
+    return cut
+
+
+def _orders(sizes: list[int]):
+    """Every way to merge sequences of these lengths, as the list of the sequence each place takes, lazily."""
+    if not any(sizes):
+        yield []
+        return
+    for i, n in enumerate(sizes):
+        if n:
+            rest = list(sizes)
+            rest[i] -= 1
+            for tail in _orders(rest):
+                yield [i, *tail]
+
+
+def sequential_candidates(program: dict, limit: int = 3000, dropped: int = 2):
+    """
+    Every RoboLang 2.7 program that writes the branches' own steps in one sequence (no `together`): each interleaving
+    of the branches' atoms (`_atoms`, with each `wait for` cut where another branch has a boundary, `_split_waits`),
+    with at most `dropped` of the waits left out (one wait that serves two robots). The `before` and `after` steps
+    stay where they are. Yields `{"before": ..., "branches": [], "after": ...}` for the model's sequential mode, at
+    most `limit` of them (a bounded search). The steps of a branch keep their order.
+    """
+    import itertools
+    lists = _split_waits([_atoms(b["steps"]) for b in program["branches"]])
+    waits = sorted({(i, o) for i, atoms in enumerate(lists) for o, a in atoms if a[0].startswith("wait ")})
+    count = 0
+    for k in range(0, dropped + 1):
+        for gone in itertools.combinations(waits, k):
+            kept = [[a for o, a in atoms if (i, o) not in gone] for i, atoms in enumerate(lists)]
+            for order in _orders([len(a) for a in kept]):
+                seen = [0] * len(kept)
+                merged: list = []
+                for i in order:
+                    merged += kept[i][seen[i]]
+                    seen[i] += 1
+                candidate = {"before": list(program.get("before", [])) + merged, "branches": [],
+                             "after": list(program.get("after", []))}
+                if "runs" in program:
+                    candidate["runs"] = program["runs"]
+                yield candidate
+                count += 1
+                if count >= limit:
+                    return

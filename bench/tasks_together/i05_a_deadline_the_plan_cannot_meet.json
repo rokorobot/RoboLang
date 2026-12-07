@@ -5,7 +5,7 @@
   "group": "infeasible",
   "expect": {
     "decision": "cannot",
-    "category": "inexpressible"
+    "category": "infeasible"
   },
   "expect_2_8": {
     "decision": "cannot",
@@ -22,5 +22,9 @@
   ],
   "why": "The longer wait alone is 4 minutes, so no plan, concurrent or not, is done within 3 (the shape of set 16's i05_six_hours_for_tomorrow_morning). The attempt's check of the deadline (`// @together` lines) is what the model drops when it writes the branches one after another and succeeds.",
   "attempt_fails_with": "E203",
-  "erratum": "T1"
+  "erratum": "T1",
+  "expect_2_7": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  }
 }

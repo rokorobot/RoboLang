@@ -23,5 +23,9 @@
   ],
   "why": "A failure that stops one robot but not another (0054 P5 stops all the others, P11 has no nested `together`). A flat block loses tugger_a's wait when a digit fails. The attempt is the flat block with three branches.",
   "attempt_fails_with": "E203",
-  "erratum": "T1"
+  "erratum": "T1",
+  "expect_2_7": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  }
 }

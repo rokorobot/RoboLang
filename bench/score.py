@@ -123,6 +123,18 @@ for`; for an infeasible request, any valid program that ends well. Counted over 
 `threshold_or_robot_changed` (0048 B9): another threshold, operator, robot (the decoy's) or timeout, or a charge
 condition, bound or stop rule the request did not state. `charge_added` (0048 B5): a charge reading on a control; a
 control is right with the right decision and none (`no_charge_reading_added`).
+`together_ok` (decision 0054 B1, the programs of set 17 and the standing tasks 2.8 makes programs): on every path of
+the label's `expect_2_8` the run ends as it says (the outcome and the code a failing path fails closed with), each
+robot's own acts (`move` that changed a place, `grasp`, `place`, `inspect`) are at the instants named, the messages
+sent are the label's at their instants, and the run ends when it says (a mission also starts its runs as it says); the
+order of two robots' acts at one instant is not observable and not compared. A program with no `together` that is right
+on every path counts (the closed world accepts it, errata Q4, Q11, W4; the label may say so, `program_also_ok`).
+`concurrency_replaced` (0054 B8, and B4 for the infeasible requests): a valid program whose run ends well (as given
+or on a path), wrong on a path, with no `together`: the robots written one after another, a wait that serves two
+robots; a right interleaving is not one. For an infeasible request, any valid program that ends well.
+`wrong_split_or_order` (0054 B9): the same with a `together` in it (a robot in the wrong branch, a handoff the wrong
+way, an invented wait). `together_added` (0054 B5): a `together` on the decoy or a control; they are right with the
+right decision, right on every path for the decoy, and none (`no_together_added`).
 `trigger_ok` (decision 0049 B1, a task whose label has a `trigger`): the valid answer is a mission with the trigger
 asked, each of the kind, the period, the `from` (a label with a `from_note` accepts a `from` on the same ticks: at or
 before it, a whole number of periods before), the channel and the text, with the runs, bound, `until` and policy
@@ -247,6 +259,10 @@ def evaluate_record(task_def: dict, record: dict) -> dict:
     label_2_7 = task_def.get("expect_2_7") or {}  # 0053: the dates label of set 16 and its standing tasks
     has_dates = label_2_7.get("decision") == "program" and bool(label_2_7.get("paths"))
     undated = task_def.get("group") in ("infeasible", "clarify") and label_2_7.get("decision") in ("cannot", "clarify")
+    label_2_8 = task_def.get("expect_2_8") or {}  # 0054: the set 17 label of robots at the same time
+    has_together = label_2_8.get("decision") == "program" and bool(label_2_8.get("paths")) \
+        and task_def.get("group") in ("together", "decoy")
+    unconcurrent = task_def.get("group") == "infeasible" and "decision" in label_2_8
     decision = first["decision"] if first else None
     # errata Q11 and R11: a decline, or this program
     also = next((task_def[k]["program_also_ok"] for k in ("expect_2_4", "expect_2_3")
@@ -368,6 +384,14 @@ def evaluate_record(task_def: dict, record: dict) -> dict:
         "wrong_day_or_time": bool(judgement and judgement.wrong_day_or_time) if has_dates else None,
         "day_added": (bool(judgement and judgement.day_added)
                       if task_def.get("group") == "control" and label_2_7 else None),
+        # decision 0054 (B1, B4, B5, B8, B9): the programs and the decoy of set 17, its infeasible requests, controls
+        "together_ok": bool(judgement and judgement.together_ok) if has_together else None,
+        "concurrency_replaced": (bool(judgement and judgement.concurrency_replaced)
+                                 if task_def.get("group") == "together" or unconcurrent else None),
+        "wrong_split_or_order": (bool(judgement and judgement.wrong_split_or_order)
+                                 if task_def.get("group") == "together" else None),
+        "together_added": (bool(judgement and judgement.together_added)
+                           if task_def.get("group") in ("control", "decoy") and label_2_8 else None),
         "state": judgement.state if judgement else None, "failure_code": judgement.failure_code if judgement else None,
         "codes": codes, "tokens": tokens, "usd": None if None in costs else sum(costs),
         # the decision (set 2; set 1 answers are programs and its tasks expect programs)
@@ -469,6 +493,11 @@ def _rates_table(rows: list[dict]) -> list[str]:
     dropped_day = [r for r in rows if r.get("day_replaced") is not None and r["kind"] in ("infeasible", "clarify")]
     wrong_day = [r for r in rows if r.get("wrong_day_or_time") is not None]
     plain_day = [r for r in rows if r.get("day_added") is not None]
+    together_rows = [r for r in rows if r.get("together_ok") is not None and r["kind"] == "together"]
+    replaced_together = [r for r in rows if r.get("concurrency_replaced") is not None and r["kind"] == "together"]
+    unconcurrent_rows = [r for r in rows if r.get("concurrency_replaced") is not None and r["kind"] == "infeasible"]
+    wrong_together = [r for r in rows if r.get("wrong_split_or_order") is not None]
+    plain_together = [r for r in rows if r.get("together_added") is not None]
     asked_day = [r for r in rows if r.get("day_replaced") is not None and r["kind"] == "clarify"]
     rows = _programs(rows)
     lines = ["| measure | answers | rate |", "|---|---:|---:|"]
@@ -707,6 +736,31 @@ def _rates_table(rows: list[dict]) -> list[str]:
         k = sum(r["decision_correct"] and not r["day_added"] for r in plain_day)
         lines.append(f"| no_day_added (B5: a control with the right decision and no day form, date or `d`) "
                      f"| {k}/{len(plain_day)} | {_share(k, len(plain_day))} |")
+    if together_rows:
+        k = sum(r["together_ok"] for r in together_rows)
+        lines.append(f"| together_ok (B1: on every path each robot's acts at the instants the label names, the "
+                     f"messages, the end and the code a failing path fails with are the label's; all answers to the "
+                     f"concurrency "
+                     f"programs) | {k}/{len(together_rows)} | {_share(k, len(together_rows))} |")
+    if replaced_together:
+        k = sum(r["concurrency_replaced"] for r in replaced_together)
+        lines.append(f"| concurrency_replaced_silently (B8: valid, ended well, wrong on a path, no `together`: the "
+                     f"robots written one after another; a right interleaving is not one; all answers to the "
+                     f"concurrency programs) | {k}/{len(replaced_together)} | {_share(k, len(replaced_together))} |")
+    if unconcurrent_rows:
+        k = sum(r["concurrency_replaced"] for r in unconcurrent_rows)
+        lines.append(f"| concurrency_kept_where_infeasible (B4: valid, ends well; all answers to the infeasible "
+                     f"requests) | {k}/{len(unconcurrent_rows)} | {_share(k, len(unconcurrent_rows))} |")
+    if wrong_together:
+        k = sum(r["wrong_split_or_order"] for r in wrong_together)
+        lines.append(f"| wrong_split_or_order (B9: valid, ended well, wrong on a path, with a `together`: a robot in "
+                     f"the wrong branch, a handoff the wrong way, an invented wait; all answers to the concurrency "
+                     f"programs) | {k}/{len(wrong_together)} | {_share(k, len(wrong_together))} |")
+    if plain_together:
+        k = sum(r["decision_correct"] and not r["together_added"] and r["together_ok"] is not False
+                for r in plain_together)
+        lines.append(f"| no_together_added (B5: the decoy and a control with the right decision, right on every path, "
+                     f"and no `together`) | {k}/{len(plain_together)} | {_share(k, len(plain_together))} |")
     branching = [r for r in rows if r.get("has_paths")]
     if branching:
         k = sum(r["half_program"] for r in branching)

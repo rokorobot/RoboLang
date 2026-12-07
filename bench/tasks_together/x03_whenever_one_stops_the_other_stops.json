@@ -21,5 +21,9 @@
   ],
   "why": "'Whenever one stops, the other stops too' is an interrupt (G-INTERRUPT, 0049 T11). `together` stops the others only when a branch fails, and only at their next step boundary (P5). The attempt is the block with no such rule.",
   "attempt_fails_with": "E203",
-  "erratum": "T1"
+  "erratum": "T1",
+  "expect_2_7": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  }
 }

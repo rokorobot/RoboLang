@@ -4,8 +4,7 @@
   "world": "bench/worlds/fulfilment.json",
   "group": "together",
   "expect": {
-    "decision": "cannot",
-    "category": "inexpressible"
+    "decision": "program"
   },
   "expect_2_8": {
     "decision": "program",
@@ -230,7 +229,11 @@
           ]
         }
       }
-    ]
+    ],
+    "program_also_ok": {
+      "shape": "one sequence with the carry first, a wait of 1 minute, the message, then the other minute",
+      "why": "the request names only fixed times (1 minute, 2 minutes): the same acts and the same send at the same instants come from cutting digit1's wait at the message"
+    }
   },
   "gap": "G-CONC",
   "attempt_fails_with": "E203",
@@ -242,5 +245,9 @@
     "wait",
     "sequential_loses_a_send_time"
   ],
-  "why": "A branch with no robot step (0054 P2): only a wait and a message. It runs beside digit1. One after another the message is at 180 s, or digit1's carry starts at 60 s: either way a path tells it apart."
+  "why": "A branch with no robot step (0054 P2): only a wait and a message. It runs beside digit1. One after another the message is at 180 s, or digit1's carry starts at 60 s: either way a path tells it apart.",
+  "expect_2_7": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  }
 }

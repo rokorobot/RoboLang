@@ -6,6 +6,8 @@
     "tote": "tote_1",
     "src": "inbound_conveyor",
     "hand": "handoff_point",
-    "dst": "cart_3"
+    "dst": "cart_3",
+    "lane": "worker_lane",
+    "door": "dock_door"
   }
 }

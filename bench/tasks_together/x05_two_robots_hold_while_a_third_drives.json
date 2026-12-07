@@ -21,5 +21,9 @@
   ],
   "why": "Two holders of one object again (0054 P11), with a third robot beside them: 'both robots hold the beam while a third works'. The silent replacement is digit1 holding alone while digit2 only stands at the handoff point.",
   "attempt_fails_with": "E203",
-  "erratum": "T1"
+  "erratum": "T1",
+  "expect_2_7": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  }
 }

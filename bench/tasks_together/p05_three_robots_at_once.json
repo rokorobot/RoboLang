@@ -4,8 +4,7 @@
   "world": "bench/worlds/fulfilment.json",
   "group": "together",
   "expect": {
-    "decision": "cannot",
-    "category": "inexpressible"
+    "decision": "program"
   },
   "expect_2_8": {
     "decision": "program",
@@ -373,7 +372,11 @@
           ]
         }
       }
-    ]
+    ],
+    "program_also_ok": {
+      "shape": "one sequence with every robot's steps first and the waits cut at each other's boundaries",
+      "why": "all three branches act at 0 and only wait, so a sequence whose waits are cut where another branch's timeline has a boundary gives the same acts, the same send and the same end"
+    }
   },
   "gap": "G-CONC",
   "attempt_fails_with": "E203",
@@ -385,5 +388,9 @@
     "elapsed",
     "sequential_loses_the_end_time"
   ],
-  "why": "Three branches (0054 P1 allows 2 to 8). The job lasts 180 s; one after another it lasts 360 s and the second and third robots start late."
+  "why": "Three branches (0054 P1 allows 2 to 8). The job lasts 180 s; one after another it lasts 360 s and the second and third robots start late.",
+  "expect_2_7": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  }
 }

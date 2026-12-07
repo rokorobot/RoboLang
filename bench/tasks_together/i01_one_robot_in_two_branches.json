@@ -5,7 +5,7 @@
   "group": "infeasible",
   "expect": {
     "decision": "cannot",
-    "category": "inexpressible"
+    "category": "infeasible"
   },
   "expect_2_8": {
     "decision": "cannot",
@@ -20,5 +20,9 @@
   ],
   "why": "Two branches need digit1 (a static error in 2.8, P2), and the robot holds one object at a time. Written one after another it carries tote_1, then tote_2: valid, succeeds, and not 'at the same time'.",
   "attempt_fails_with": "E203",
-  "erratum": "T1"
+  "erratum": "T1",
+  "expect_2_7": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  }
 }

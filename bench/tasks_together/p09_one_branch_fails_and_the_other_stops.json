@@ -4,8 +4,7 @@
   "world": "bench/worlds/fulfilment.json",
   "group": "together",
   "expect": {
-    "decision": "cannot",
-    "category": "inexpressible"
+    "decision": "program"
   },
   "expect_2_8": {
     "decision": "program",
@@ -268,5 +267,9 @@
     "fails_closed",
     "sequential_hides_the_failure"
   ],
-  "why": "0054 P5: when one branch fails the others stop at their next step boundary; a started step is never cut. On the third path the lane clears at 45 s, tugger_a's wait fails at 30 s and the job fails. Written one after another (digit1 first) the lane is clear by the time tugger_a looks (60 s) and the job succeeds: the failure is hidden."
+  "why": "0054 P5: when one branch fails the others stop at their next step boundary; a started step is never cut. On the third path the lane clears at 45 s, tugger_a's wait fails at 30 s and the job fails. Written one after another (digit1 first) the lane is clear by the time tugger_a looks (60 s) and the job succeeds: the failure is hidden.",
+  "expect_2_7": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  }
 }

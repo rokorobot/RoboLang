@@ -4,8 +4,7 @@
   "world": "bench/worlds/fulfilment_1_5_2105.json",
   "group": "together",
   "expect": {
-    "decision": "cannot",
-    "category": "inexpressible"
+    "decision": "program"
   },
   "expect_2_8": {
     "decision": "program",
@@ -299,7 +298,11 @@
           ]
         }
       }
-    ]
+    ],
+    "program_also_ok": {
+      "shape": "one sequence with both robots' steps after the 21:30 wait and one wait of the longer time",
+      "why": "after the common 21:30 start the two robots only wait fixed times, so cutting the waits at the other robot's boundary gives the same acts, the same end and the same pick-up time"
+    }
   },
   "gap": "G-CONC",
   "attempt_fails_with": "E203",
@@ -312,5 +315,9 @@
     "let",
     "sequential_loses_a_computed_value"
   ],
-  "why": "A time (2.1) and a computed value (2.6) with `together`: the pick-up time is the end of the job plus 10 minutes. Concurrent: 21:33:00 + 10 min = 21:43:00; one after another: 21:35:00 + 10 min = 21:45:00."
+  "why": "A time (2.1) and a computed value (2.6) with `together`: the pick-up time is the end of the job plus 10 minutes. Concurrent: 21:33:00 + 10 min = 21:43:00; one after another: 21:35:00 + 10 min = 21:45:00.",
+  "expect_2_7": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  }
 }

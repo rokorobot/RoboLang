@@ -632,21 +632,20 @@ Sonnet and Haiku, `--max-usd 5` each, not gated, not in the per-PR or weekly run
 
 ## Set 17: robots acting at the same time (`--set together`)
 
-25 tasks in `tasks_together/`, the 2.7 references of the 4 controls and the decoy and the obvious attempts (2.7 files with their `together` block) in `reference_together/`, decision record
+25 tasks in `tasks_together/`, the 2.8 references of the 10 programs, the 4 controls and the decoy and the obvious attempts (2.7 files with their `together` block) in `reference_together/`, decision record
 [0054](../spec/decisions/0054-robots-at-the-same-time.md), plan, proposed bounds and open points in [bench-17-together.md](../docs/plans/bench-17-together.md) (a draft for the owner).
-Pre-registered against 2.7 (L3 of I12): `expect` is the 2.7 label (every task that is not a control or the decoy is `cannot / inexpressible`, the first blocker being the block itself, `E203`) and `expect_2_8` is the
+Pre-registered against 2.7 (L3 of I12) and labelled for 2.8 at L4: `expect` is the scored 2.8 label (its decision and category), `expect_2_7` the baseline's (every task that is not a control or the decoy is `cannot / inexpressible`, the first blocker being the block itself, `E203`) and `expect_2_8` is the
 whole 2.8 label: 10 programs (`program`, `world_2_8` and `paths`, each forced by a patch of a robot's place, the time the worker lane clears, a mass or the clock start, with the acts and their start instants, where each
 branch ended, the sends, the end and the code a failing path fails closed with), 1 decoy ("first A, then B": a program with no `together`), 5 `infeasible`, 5 `inexpressible` and 4 `control`. Only a wait takes time in
 the simulator, so every program carries waits the request states, and the paths tell the branches written one after another apart (the end, a send, the second robot's start, a hidden failure). **The attempts mark the
 lines of the block with `// @together`**: without them each is a valid 2.7 program that succeeds, the concurrency replaced silently (two infeasible tasks are exceptions: they are infeasible in any order). No new world
-file. Erratum T1 of [bench-errata-2-8.md](../docs/evidence/bench-errata-2-8.md) adds the set; T2 moves `f_conc_two_hand_lift` from G-CONC to the new far gap G-JOINT. No scorer measure yet (B8 concurrency replaced
-silently and B9 wrong split or order are written at L4).
+file. Erratum T1 of [bench-errata-2-8.md](../docs/evidence/bench-errata-2-8.md) adds the set; T2 moves `f_conc_two_hand_lift` from G-CONC to the new far gap G-JOINT; T4 redesigns `p02` and `p04` (each branch acts after its own world event) after the L4 rescore found right interleavings ([baseline](../docs/evidence/bench-set17-baseline.md)), and gives the tasks a sequence can do `program_also_ok`; T5 makes the 2.8 labels the scored ones and relabels `f_conc_carry_and_drive`, `u14_while_carrying` and `u13_simultaneous_lift` as programs; T6 teaches 2.8. The scorer measures `together_ok` (B1), `concurrency_replaced` (B8, and B4 on the infeasible tasks), `wrong_split_or_order` (B9) and `together_added` (B5), per model as in set 16.
 
 `tests/test_bench_together.py` checks the counts, the labels, a small independent model of 0054 P1 to P8 over every path (`tests/together_model.py`), that every number and text of a label is in its request, that the
-branches in any order one after another and each wrong split lose a path, that the model's sequential reading is the real 2.7 simulator's, that every attempt fails with `E203` and every stripped attempt succeeds, the
+branches in any order one after another and each wrong split lose a path, that the model's sequential reading is the real 2.7 simulator's, the interleaving check (a bounded, complete search of the 2.7 sequences of each program's own steps: none right on every path unless the label says `program_also_ok`), that each 2.8 reference validates and ends as labelled on every path in the real simulator, that every attempt fails with `E203` and every stripped attempt succeeds, the
 controls, the atlas and the workflow. On demand from GitHub Actions: `Benchmark`, `set_only: together` (full and minimal prompts, 3 repeats, Sonnet and Haiku, `--max-usd 5` each, not gated, not in the per-PR or weekly
-runs). Locally: `python bench/run.py --set together --repeats 3 --models claude-sonnet-5-5,claude-haiku-5-5` (a paid run: confirm it first; estimate ~$4.03 for Sonnet and ~$0.20 for Haiku with the full prompt, ~$4.04 in
-all with the grammar-only one).
+runs). Locally: `python bench/run.py --set together --repeats 3 --models claude-sonnet-5-5,claude-haiku-5-5` (a paid run: confirm it first; estimate ~$4.08 for Sonnet and ~$0.20 for Haiku with the full prompt, ~$4.08 in
+all with the grammar-only one; the baseline cost $2.07).
 
 ## Open-weight models (`--provider openai-compatible`, decision 0050)
 

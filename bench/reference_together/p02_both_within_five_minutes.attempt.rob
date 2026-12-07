@@ -1,15 +1,16 @@
 // bench/reference_together/p02_both_within_five_minutes.attempt.rob: the obvious attempt; it does not do what the request asks
 robolang 2.7;
 
-task lane_then_both(robot d, robot t, object tote, location src, location dst, location feed, region lane) {
+task lane_and_door(robot d, robot t, object tote, location src, location dst, location feed, region lane, region door) {
     goal { object_at tote dst; robot_at t feed; }
     plan {
-        wait until region_clear lane timeout 4 min else { fail "the worker lane did not clear"; }
-        together {                                                    // @together
+        together {                                                // @together
+            wait until region_clear lane timeout 4 min else { fail "the worker lane did not clear"; }
             move d to src; grasp d tote; move d to dst; place d tote at dst; wait for 2 min;
-        } and {                                                       // @together
+        } and {                                                   // @together
+            wait until region_clear door timeout 4 min else { fail "the dock door did not clear"; }
             move t to feed; wait for 2 min;
-        }                                                             // @together
+        }                                                         // @together
         measure d elapsed as took;
         if took > 5 min {
             communicate d to "ops" with "late";

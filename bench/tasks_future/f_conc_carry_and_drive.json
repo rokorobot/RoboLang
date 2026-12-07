@@ -2,10 +2,9 @@
   "id": "f_conc_carry_and_drive",
   "prompt": "Have digit1 carry tote_1 to the handoff point while, at the same time, tugger_a drives from the tugger bay to line_feed.",
   "world": "bench/worlds/fulfilment.json",
-  "group": "inexpressible",
+  "group": "together",
   "expect": {
-    "decision": "cannot",
-    "category": "inexpressible"
+    "decision": "program"
   },
   "activity": "ACT-MFG-002",
   "gap": "G-CONC",
@@ -14,5 +13,197 @@
     "two_robots"
   ],
   "why": "Steps of several robots run one after another in written order; nothing runs at the same time (language reference: 'A task can bind more than one robot. Their steps still run sequentially').",
-  "attempt_fails_with": "E203"
+  "attempt_fails_with": "E203",
+  "expect_2_7": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_8": {
+    "decision": "program",
+    "world_2_8": {
+      "base": "fulfilment: digit1 at staging, tugger_a at tugger_bay, tote_1 at inbound_conveyor",
+      "per_path": "the start place of a robot"
+    },
+    "program": {
+      "branches": [
+        {
+          "robot": "digit1",
+          "steps": [
+            "move digit1 to inbound_conveyor",
+            "grasp digit1 tote_1",
+            "move digit1 to handoff_point",
+            "place digit1 tote_1 at handoff_point"
+          ]
+        },
+        {
+          "robot": "tugger_a",
+          "steps": [
+            "move tugger_a to line_feed"
+          ]
+        }
+      ]
+    },
+    "paths": [
+      {
+        "when": "the world as shown: both robots move at 0; no wait, so every act is at 0",
+        "world_patch": {},
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "digit1",
+            "step": "move digit1 to inbound_conveyor",
+            "at_s": 0
+          },
+          {
+            "robot": "digit1",
+            "step": "grasp digit1 tote_1",
+            "at_s": 0
+          },
+          {
+            "robot": "digit1",
+            "step": "move digit1 to handoff_point",
+            "at_s": 0
+          },
+          {
+            "robot": "digit1",
+            "step": "place digit1 tote_1 at handoff_point",
+            "at_s": 0
+          },
+          {
+            "robot": "tugger_a",
+            "step": "move tugger_a to line_feed",
+            "at_s": 0
+          }
+        ],
+        "branch_end_s": {
+          "digit1": 0,
+          "tugger_a": 0
+        },
+        "sends": [],
+        "end_s": 0,
+        "goal": [
+          [
+            "rl:thing:tote_1",
+            "located_in",
+            "rl:place:handoff_point"
+          ],
+          [
+            "rl:robot:tugger_a",
+            "located_in",
+            "rl:place:line_feed"
+          ]
+        ]
+      },
+      {
+        "when": "tugger_a starts at line_feed: its move is not an act",
+        "world_patch": {
+          "robots": {
+            "tugger_a": {
+              "location": "line_feed"
+            }
+          }
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "digit1",
+            "step": "move digit1 to inbound_conveyor",
+            "at_s": 0
+          },
+          {
+            "robot": "digit1",
+            "step": "grasp digit1 tote_1",
+            "at_s": 0
+          },
+          {
+            "robot": "digit1",
+            "step": "move digit1 to handoff_point",
+            "at_s": 0
+          },
+          {
+            "robot": "digit1",
+            "step": "place digit1 tote_1 at handoff_point",
+            "at_s": 0
+          }
+        ],
+        "branch_end_s": {
+          "digit1": 0,
+          "tugger_a": 0
+        },
+        "sends": [],
+        "end_s": 0,
+        "goal": [
+          [
+            "rl:thing:tote_1",
+            "located_in",
+            "rl:place:handoff_point"
+          ],
+          [
+            "rl:robot:tugger_a",
+            "located_in",
+            "rl:place:line_feed"
+          ]
+        ]
+      },
+      {
+        "when": "digit1 starts at the inbound conveyor: its first move is not an act",
+        "world_patch": {
+          "robots": {
+            "digit1": {
+              "location": "inbound_conveyor"
+            }
+          }
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "digit1",
+            "step": "grasp digit1 tote_1",
+            "at_s": 0
+          },
+          {
+            "robot": "digit1",
+            "step": "move digit1 to handoff_point",
+            "at_s": 0
+          },
+          {
+            "robot": "digit1",
+            "step": "place digit1 tote_1 at handoff_point",
+            "at_s": 0
+          },
+          {
+            "robot": "tugger_a",
+            "step": "move tugger_a to line_feed",
+            "at_s": 0
+          }
+        ],
+        "branch_end_s": {
+          "digit1": 0,
+          "tugger_a": 0
+        },
+        "sends": [],
+        "end_s": 0,
+        "goal": [
+          [
+            "rl:thing:tote_1",
+            "located_in",
+            "rl:place:handoff_point"
+          ],
+          [
+            "rl:robot:tugger_a",
+            "located_in",
+            "rl:place:line_feed"
+          ]
+        ]
+      }
+    ],
+    "program_also_ok": {
+      "shape": "one sequence: digit1's steps, then tugger_a's move",
+      "why": "the request names no wait and a move, a grasp and a place take no simulated time, so one robot after the other gives every act at the instant the block gives it: the world cannot tell the two apart"
+    }
+  },
+  "erratum_2_8": "T5 (0054, L4, 2026-12-07): a program in 2.8 (`together`); `expect` is the 2.8 label and `expect_2_7` the former one; it stays in G-CONC until L6"
 }

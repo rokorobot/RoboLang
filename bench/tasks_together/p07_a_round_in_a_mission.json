@@ -4,8 +4,7 @@
   "world": "bench/worlds/fulfilment.json",
   "group": "together",
   "expect": {
-    "decision": "cannot",
-    "category": "inexpressible"
+    "decision": "program"
   },
   "expect_2_8": {
     "decision": "program",
@@ -346,5 +345,9 @@
     },
     "until": null,
     "on_failure": "stop"
+  },
+  "expect_2_7": {
+    "decision": "cannot",
+    "category": "inexpressible"
   }
 }

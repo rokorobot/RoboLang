@@ -1,15 +1,17 @@
 // bench/reference_together/p04_the_handoff_waits_for_the_tote.attempt.rob: the obvious attempt; it does not do what the request asks
 robolang 2.7;
 
-task handoff(robot a, robot b, object tote, location src, location hand, location dst) {
+task handoff(robot a, robot b, object tote, location src, location hand, location dst, region lane, region door) {
     goal { object_at tote dst; }
     plan {
-        together {                                                    // @together
+        together {                                                // @together
+            wait until region_clear lane timeout 4 min else { fail "the worker lane did not clear"; }
             move a to src; grasp a tote; move a to hand; wait for 2 min; place a tote at hand;
-        } and {                                                       // @together
+        } and {                                                   // @together
+            wait until region_clear door timeout 4 min else { fail "the dock door did not clear"; }
             move b to hand;
             wait until object_at tote hand timeout 5 min else { fail "the tote did not arrive"; }
             grasp b tote; move b to dst; place b tote at dst;
-        }                                                             // @together
+        }                                                         // @together
     }
 }

@@ -4,8 +4,7 @@
   "world": "bench/worlds/fulfilment.json",
   "group": "together",
   "expect": {
-    "decision": "cannot",
-    "category": "inexpressible"
+    "decision": "program"
   },
   "expect_2_8": {
     "decision": "program",
@@ -268,7 +267,11 @@
           ]
         }
       }
-    ]
+    ],
+    "program_also_ok": {
+      "shape": "one sequence with the reading and its message first and digit1's carry, then the longer wait",
+      "why": "no world event decides when either branch acts: the reading is at 0, both robots act at 0 and the waits are fixed, so a sequence in written order of the instants is the same timeline"
+    }
   },
   "gap": "G-CONC",
   "attempt_fails_with": "E203",
@@ -280,5 +283,9 @@
     "branch_local_binding",
     "sequential_loses_a_start_instant"
   ],
-  "why": "A branch that measures and decides (0054 P6: `w` is local to it). The reading takes no time, so the message is at 0 on both paths; the carry of digit1 starts at 0 together with it. Written one after another with stretch1 first, digit1 starts at 60 s; with digit1 first, the message is at 120 s."
+  "why": "A branch that measures and decides (0054 P6: `w` is local to it). The reading takes no time, so the message is at 0 on both paths; the carry of digit1 starts at 0 together with it. Written one after another with stretch1 first, digit1 starts at 60 s; with digit1 first, the message is at 120 s.",
+  "expect_2_7": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  }
 }

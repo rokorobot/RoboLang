@@ -1,0 +1,11 @@
+{
+  "task": "carry_while_driving",
+  "bindings": {
+    "d": "digit1",
+    "t": "tugger_a",
+    "tote": "tote_1",
+    "src": "inbound_conveyor",
+    "hand": "handoff_point",
+    "feed": "line_feed"
+  }
+}

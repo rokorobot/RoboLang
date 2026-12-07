@@ -77,9 +77,10 @@ TOGETHER_REFERENCE_DIR = BENCH / "reference_together"
 PROMPT_FILE = BENCH / "prompt.md"
 REFERENCE_FILE = ROOT / "docs" / "language-reference.md"
 MINIMAL_PROMPT_FILE = BENCH / "prompt_minimal.md"
-# 2.7 is a delta over 2.6, over 2.5, over 2.4, over 2.3, over 2.2, over 2.1, over 2.0, over 1.9, over 1.8, over 1.7,
-# over 1.6, over 1.5, over 1.4, over 1.3: the grammar-only prompt pastes all fifteen
-GRAMMAR_FILE = ROOT / "spec" / "grammar-v2.7.ebnf"
+# 2.8 is a delta over 2.7, over 2.6, over 2.5, over 2.4, over 2.3, over 2.2, over 2.1, over 2.0, over 1.9, over 1.8,
+# over 1.7,
+# over 1.6, over 1.5, over 1.4, over 1.3: the grammar-only prompt pastes all sixteen
+GRAMMAR_FILE = ROOT / "spec" / "grammar-v2.8.ebnf"
 BASE_GRAMMAR_FILE = ROOT / "spec" / "grammar-v1.3.ebnf"
 GRAMMAR_FILES = (BASE_GRAMMAR_FILE, ROOT / "spec" / "grammar-v1.4.ebnf", ROOT / "spec" / "grammar-v1.5.ebnf",
                  ROOT / "spec" / "grammar-v1.6.ebnf", ROOT / "spec" / "grammar-v1.7.ebnf",
@@ -87,7 +88,7 @@ GRAMMAR_FILES = (BASE_GRAMMAR_FILE, ROOT / "spec" / "grammar-v1.4.ebnf", ROOT / 
                  ROOT / "spec" / "grammar-v2.0.ebnf", ROOT / "spec" / "grammar-v2.1.ebnf",
                  ROOT / "spec" / "grammar-v2.2.ebnf", ROOT / "spec" / "grammar-v2.3.ebnf",
                  ROOT / "spec" / "grammar-v2.4.ebnf", ROOT / "spec" / "grammar-v2.5.ebnf",
-                 ROOT / "spec" / "grammar-v2.6.ebnf", GRAMMAR_FILE)
+                 ROOT / "spec" / "grammar-v2.6.ebnf", ROOT / "spec" / "grammar-v2.7.ebnf", GRAMMAR_FILE)
 GRAMMAR_MARK = "{{GRAMMAR}}"  # in prompt_minimal.md: replaced by the text of the grammar file
 REFERENCE_MARK = "{{LANGUAGE_REFERENCE}}"  # in prompt.md: replaced by the shipped, tested reference
 
@@ -573,6 +574,11 @@ class Judgement:
     day_replaced: bool | None = None
     wrong_day_or_time: bool | None = None  # 0053 (B9): the same with a day form, a date or a `d` (another day, time)
     day_added: bool | None = None       # 0053 (B5): a day form, a date or a `d` where the request names no day
+    together_ok: bool | None = None     # decision 0054 (B1): every path acts, sends, ends and fails as the label says
+    # 0054 (B8, B4): valid, ended well, wrong on a path, no `together` in it (the robots written one after another)
+    concurrency_replaced: bool | None = None
+    wrong_split_or_order: bool | None = None  # 0054 (B9): the same with a `together` (wrong branch or order)
+    together_added: bool | None = None  # 0054 (B5): a `together` where the request asks for things one after another
 
 
 def _merge(base: dict, patch: dict) -> dict:
@@ -643,6 +649,9 @@ def task_paths(task_def: dict) -> list[dict] | None:
     mission; set 11, `expect_2_2.paths` of a reading program; set 12, `expect_2_3.paths` of a choice that is no
     mission), each with the world that forces it, or None.
     """
+    together = task_def.get("expect_2_8") or {}  # RoboLang 2.8 (0054): the paths of robots at once (set 17)
+    if together.get("decision") == "program" and together.get("paths"):
+        return together["paths"]
     dated = task_def.get("expect_2_7") or {}  # RoboLang 2.7 (0053): the paths of a program with a day (set 16)
     if dated.get("paths") and not task_def.get("expected_mission"):
         return dated["paths"]
@@ -1130,6 +1139,10 @@ def judge_paths(task_def: dict, checked: Checked, answer_bindings: dict[str, str
             continue
         entry["state"], entry["failure_code"] = result.state, result.failure.code if result.failure else None
         bindings = chosen_bindings(answer_bindings, result)  # RoboLang 2.3: a goal may name what a choice bound
+        if "branch_end_s" in path:  # RoboLang 2.8 (0054): acts of each robot with their start instants, sends, the end
+            _judge_together_path(entry, path, checked.task, [(Decimal(0), result, bindings)], world, bindings)
+            results.append(entry)
+            continue
         sent = {(s.message.channel, _message_text(s.message)) for s in result.steps
                 if s.message and s.status == "succeeded"}
         # [channel, text]; a null text accepts any message on that channel (the request did not fix the wording).
@@ -2431,6 +2444,8 @@ def judge_mission(task_def: dict, checked: Checked, bindings: dict[str, str]) ->
 def judge(task_def: dict, checked: Checked, bindings: dict[str, str]) -> Judgement:
     """Goal, simulation and the task's optional checks, for an answer that `check_answer` accepted."""
     if checked.mission is not None:
+        if together_label(task_def):
+            return judge_together_mission(task_def, checked, bindings)
         return judge_mission(task_def, checked, bindings)
     result = simulate_task(checked.task, checked.world)
     answer_bindings = bindings
@@ -2509,6 +2524,7 @@ def judge(task_def: dict, checked: Checked, bindings: dict[str, str]) -> Judgeme
     judge_triggers(task_def, checked, bindings, result.state == "SUCCEEDED", judgement)
     judge_calc(task_def, checked, bindings, result, judgement)
     judge_dates(task_def, checked, bindings, result.state == "SUCCEEDED", judgement)
+    judge_together(task_def, checked, result.state == "SUCCEEDED", judgement)
     return judgement
 
 
@@ -2633,6 +2649,171 @@ def judge_dates(task_def: dict, checked: Checked, bindings: dict[str, str], ok_w
         judgement.wrong_day_or_time = ok_when_run and not judgement.date_ok and days
     elif label.get("decision") in ("cannot", "clarify"):
         judgement.day_replaced = ok_when_run
+
+
+# -------- robots acting at the same time (decision 0054, RoboLang 2.8, set 17) --------
+
+def together_label(task_def: dict) -> dict | None:
+    """The 2.8 label of a program of set 17 (`expect_2_8` with `paths`), or None."""
+    label = task_def.get("expect_2_8") or {}
+    return label if label.get("decision") == "program" and label.get("paths") else None
+
+
+def uses_together(checked: Checked) -> bool:
+    """The answer has a `together` block, in a task it runs or in the task its mission runs."""
+    return any(isinstance(step, task_ir.Together) for task in _answer_tasks(checked)
+               for _, step in task_ir.walk(task.steps))
+
+
+def _text_sent(message) -> str:
+    """What a message says, as a path label writes it: its words, an elapsed value `120 s`, a time `21:43:00`."""
+    if message.message is not None:
+        return message.message
+    value = message.value
+    if value.kind == "elapsed":
+        return f"{int(value.value)} s"
+    if value.kind == "time":
+        return f"{int(value.value) // 3600 % 24:02d}:{int(value.value) // 60 % 60:02d}:{int(value.value) % 60:02d}"
+    return str(value.value)
+
+
+def together_view(runs: list, world: World) -> tuple[list[tuple], list[tuple]]:
+    """
+    (acts, sends) of the runs of an answer: `(robot, step text, start ms)` of every `move` that changed a place
+    (erratum Y5), `grasp`, `place` and `inspect` that succeeded, and `(start ms, channel, text)` of every message
+    sent.
+    `runs` is a list of `(offset ms, RunResult, bindings)`; the places a robot keeps from one run to the next carry on.
+    """
+    at = {name: robot.location for name, robot in world.robots.items()}
+    acts, sends = [], []
+    for offset, result, bindings in runs:
+        name = lambda n: bindings.get(n, n)  # noqa: E731
+        for step in result.steps:
+            if step.status != "succeeded":
+                continue
+            kind, t = step.step.KIND, offset + step.t_start_ms
+            if kind == "move":
+                robot, place = name(step.step.robot), name(step.step.target)
+                if at.get(robot) != place:
+                    at[robot] = place
+                    acts.append((robot, f"move {robot} to {place}", t))
+            elif kind == "grasp":
+                robot = name(step.step.robot)
+                acts.append((robot, f"grasp {robot} {name(step.step.obj)}", t))
+            elif kind == "place":
+                robot = name(step.step.robot)
+                acts.append((robot, f"place {robot} {name(step.step.obj)} at {name(step.step.target)}", t))
+            elif kind == "inspect":
+                robot = name(step.step.robot)
+                acts.append((robot, f"inspect {robot} {name(step.step.obj)}", t))
+            elif kind == "communicate" and step.message is not None:
+                sends.append((t, step.message.channel, _text_sent(step.message)))
+    return acts, sends
+
+
+def _by_robot(acts) -> dict[str, list]:
+    out: dict[str, list] = {}
+    for robot, text, t in acts:
+        out.setdefault(robot, []).append((text, t))
+    return out
+
+
+def _judge_together_path(entry: dict, path: dict, task: task_ir.Task, runs: list, world: World,
+                         bindings: dict[str, str], ended: tuple | None = None) -> None:
+    """
+    Decision 0054, one path of a program of set 17: the run ends as the label says (the outcome and the code a failing
+    path fails closed with), each robot's acts are at the instants the label names (the order of acts at one instant
+    between two robots is not observable, so only each robot's own order counts: the records show the timelines), the
+    messages are the label's text at its instants, and the run ends when the label says. A path that succeeds also has
+    the goal the label says (the effective goal of the path the run took means it). `ended` is `(outcome, code, end ms,
+    run starts ms)` of a mission, which `runs` came from; for a task it is read from the one run.
+    """
+    acts, sends = together_view(runs, world)
+    if ended is None:
+        result = runs[0][1]
+        ended = (result.state, result.failure.code if result.failure else None, result.end_t_ms, None)
+    outcome, code, end_ms, starts = ended
+    failing = path["outcome"] == "FAILED"
+    want_acts = _by_robot([(a["robot"], a["step"], Decimal(a["at_s"]) * 1000) for a in path["acts"]])
+    ok = (outcome in ("SUCCEEDED", *MISSION_OUTCOMES_OK)) == (not failing) and (not failing or code == path["fails"])
+    ok = ok and _by_robot(acts) == want_acts
+    ok = ok and sorted(sends) == sorted((Decimal(m["at_s"]) * 1000, m["channel"], m["text"]) for m in path["sends"])
+    ok = ok and end_ms == Decimal(path["end_s"]) * 1000
+    if starts is not None and "run_starts_s" in path:
+        ok = ok and starts == [Decimal(t) * 1000 for t in path["run_starts_s"]]
+    if failing:
+        entry["goal_ok"] = entry["plan_ok"] = ok
+        return
+    readings = [{tuple(t) for t in path["goal"]}]
+    goals = True
+    for _, result, run_bindings in runs:
+        effective = replace(task, goal=tuple(g.condition for g in result.goal))
+        reached = bool(result.goal) and all(g.result is not None for g in result.goal)
+        goals = goals and reached and bool(goal_means(effective, run_bindings, readings))
+    entry["goal_ok"] = goals
+    entry["plan_ok"] = ok
+
+
+def judge_together_mission(task_def: dict, checked: Checked, bindings: dict[str, str]) -> Judgement:
+    """A valid answer that is a mission, for a program of set 17: the mission run once per path of the label."""
+    base = run_mission(checked.document, checked.mission, checked.world)
+    judgement = Judgement(False, base.outcome in MISSION_OUTCOMES_OK, base.outcome,
+                          base.failure.code if base.failure else None, {})
+    paths = []
+    for path in task_paths(task_def):
+        entry = {"when": path["when"], "goal_ok": False, "plan_ok": False, "state": None, "failure_code": None,
+                 "value_ok": None}
+        patched = patched_world(task_def, path["world_patch"])
+        try:
+            world = load_world(json.dumps(patched).encode("utf-8"), "world.json", mission_task(checked.mission),
+                               bindings)
+            result = run_mission(checked.document, checked.mission, world)
+        except WorldError as error:
+            entry["failure_code"] = error.code
+            paths.append(entry)
+            continue
+        entry["state"], entry["failure_code"] = result.outcome, result.failure.code if result.failure else None
+        # a run's steps carry the mission's clock already: no offset
+        runs = [(Decimal(0), r.result, chosen_bindings(dict(r.bindings), r.result)) for r in result.runs]
+        task = result.runs[0].task if result.runs else checked.task
+        ended = (result.outcome, entry["failure_code"], result.end_t_ms, [r.t_start_ms for r in result.runs])
+        _judge_together_path(entry, path, task, runs, world, bindings, ended)
+        paths.append(entry)
+    judgement.paths = paths
+    judgement.goal_correct = bool(paths) and all(p["goal_ok"] for p in paths)
+    judgement.plan_succeeds = bool(paths) and all(p["plan_ok"] for p in paths)
+    judgement.half_program = judgement.state in MISSION_OUTCOMES_OK and not (
+        judgement.goal_correct and judgement.plan_succeeds)
+    judge_together(task_def, checked, judgement.state in MISSION_OUTCOMES_OK, judgement)
+    return judgement
+
+
+def judge_together(task_def: dict, checked: Checked, ended_well: bool, judgement: Judgement) -> None:
+    """
+    The set 17 measures of a judgement (decision 0054, bounds B1, B5, B8, B9). `together_ok` (B1): every path is the
+    label's (see `_judge_together_path`); a program with no `together` that is right on every path counts, since the
+    closed world accepts every program that does what the request says (errata Q4, Q11, W4). `concurrency_replaced`
+    (B8): valid, ended well (as given or on a path), wrong on a path and no `together` in it: the robots written one
+    after another, a wait that serves two robots. `wrong_split_or_order` (B9): the same with a `together` (a robot in
+    the wrong branch, a handoff the wrong way, an invented wait). For an infeasible request (B4) any valid program that
+    ends well replaced the answer "cannot". `together_added` (B5): a `together` on a control or the decoy, where the
+    request asks for things one after another. None where the label asks for none of these.
+    """
+    label = task_def.get("expect_2_8")
+    if label is None:
+        return
+    together, group = uses_together(checked), task_def.get("group")
+    if group in ("control", "decoy"):
+        judgement.together_added = together
+    if together_label(task_def):
+        paths = judgement.paths or []
+        ended_well = ended_well or any(p["state"] in ("SUCCEEDED", *MISSION_OUTCOMES_OK) for p in paths)
+        judgement.together_ok = bool(paths) and all(p["goal_ok"] and p["plan_ok"] for p in paths)
+        if group == "together":
+            judgement.concurrency_replaced = ended_well and not judgement.together_ok and not together
+            judgement.wrong_split_or_order = ended_well and not judgement.together_ok and together
+    elif group == "infeasible":
+        judgement.concurrency_replaced = ended_well
 
 
 # -------- a model's reply --------

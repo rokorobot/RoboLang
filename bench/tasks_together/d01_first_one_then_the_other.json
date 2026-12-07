@@ -212,5 +212,8 @@
       "located_in",
       "rl:place:line_feed"
     ]
-  ]
+  ],
+  "expect_2_7": {
+    "decision": "program"
+  }
 }

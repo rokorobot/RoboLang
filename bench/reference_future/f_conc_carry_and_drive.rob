@@ -1,0 +1,13 @@
+// bench/reference_future/f_conc_carry_and_drive.rob: hand-written reference (RoboLang 2.8)
+robolang 2.8;
+
+task carry_while_driving(robot d, robot t, object tote, location src, location hand, location feed) {
+    goal { object_at tote hand; robot_at t feed; }
+    plan {
+        together {
+            move d to src; grasp d tote; move d to hand; place d tote at hand;
+        } and {
+            move t to feed;
+        }
+    }
+}

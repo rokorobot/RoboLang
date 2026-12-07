@@ -4,8 +4,7 @@
   "world": "bench/worlds/yard.json",
   "group": "together",
   "expect": {
-    "decision": "cannot",
-    "category": "inexpressible"
+    "decision": "program"
   },
   "expect_2_8": {
     "decision": "program",
@@ -290,7 +289,11 @@
           ]
         }
       }
-    ]
+    ],
+    "program_also_ok": {
+      "shape": "one sequence in which both cranes lift first, then one wait of 2 minutes, then both set down",
+      "why": "'at exactly the same time' is a common start, and a move, a grasp and a place take no simulated time: a sequence with both lifts first and one shared wait gives the same instants as the block, and the world has no event for either crane to act after"
+    }
   },
   "gap": "G-CONC",
   "attempt_fails_with": "E203",
@@ -302,5 +305,9 @@
     "yard",
     "sequential_loses_the_start_instant"
   ],
-  "why": "'At exactly the same time' is the common start (0054 P4): both grasps are at instant 0 on every path. One after another, crane2's grasp is at 120 s: the start instant of the second lift is wrong. This is the standing u13_simultaneous_lift made measurable by the 2 minute hold."
+  "why": "'At exactly the same time' is the common start (0054 P4): both grasps are at instant 0 on every path. One after another, crane2's grasp is at 120 s: the start instant of the second lift is wrong. This is the standing u13_simultaneous_lift made measurable by the 2 minute hold.",
+  "expect_2_7": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  }
 }

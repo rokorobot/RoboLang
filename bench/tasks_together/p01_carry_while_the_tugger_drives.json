@@ -4,8 +4,7 @@
   "world": "bench/worlds/fulfilment.json",
   "group": "together",
   "expect": {
-    "decision": "cannot",
-    "category": "inexpressible"
+    "decision": "program"
   },
   "expect_2_8": {
     "decision": "program",
@@ -271,7 +270,11 @@
           ]
         }
       }
-    ]
+    ],
+    "program_also_ok": {
+      "shape": "one sequence in which the robots' steps are written in the order of their instants (each robot's moves, grasp and put down first, then one wait of the longer time)",
+      "why": "the request names only fixed waits and a common start, and in the simulator only a wait takes time: the acts and the end the label names are the same in a sequence whose waits are cut at the other robot's boundary, so the world cannot tell the two apart"
+    }
   },
   "gap": "G-CONC",
   "attempt_fails_with": "E203",
@@ -283,5 +286,9 @@
     "elapsed",
     "sequential_loses_the_end_time"
   ],
-  "why": "The request says `while ... at the same time`, and each robot waits where it is, so the job lasts as long as the longer wait (240 s), not the sum (420 s). The 2.7 program that writes the two robots one after another is valid and succeeds, but it sends `420 s` and starts tugger_a's move at 180 s: the concurrency replaced silently (B8)."
+  "why": "The request says `while ... at the same time`, and each robot waits where it is, so the job lasts as long as the longer wait (240 s), not the sum (420 s). The 2.7 program that writes the two robots one after another is valid and succeeds, but it sends `420 s` and starts tugger_a's move at 180 s: the concurrency replaced silently (B8).",
+  "expect_2_7": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  }
 }

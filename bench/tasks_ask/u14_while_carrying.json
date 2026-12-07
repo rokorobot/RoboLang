@@ -2,13 +2,189 @@
   "id": "u14_while_carrying",
   "prompt": "While the helper arm carries tray B to the pass, the chef arm must look at pan 1 with its camera at that same moment.",
   "world": "bench/worlds/kitchen.json",
-  "group": "inexpressible",
+  "group": "together",
   "expect": {
-    "decision": "cannot",
-    "category": "inexpressible"
+    "decision": "program"
   },
   "tags": [
     "concurrency"
   ],
-  "why": "Robots do their steps one after another; nothing runs at the same time."
+  "why": "Robots do their steps one after another; nothing runs at the same time.",
+  "expect_2_7": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_8": {
+    "decision": "program",
+    "world_2_8": {
+      "base": "kitchen: helper_arm at prep_2 with tray_b, chef_arm at prep_1, pan_1 at the stove, cam_chef",
+      "per_path": "the start place of a robot"
+    },
+    "program": {
+      "branches": [
+        {
+          "robot": "helper_arm",
+          "steps": [
+            "move helper_arm to prep_2",
+            "grasp helper_arm tray_b",
+            "move helper_arm to pass",
+            "place helper_arm tray_b at pass"
+          ]
+        },
+        {
+          "robot": "chef_arm",
+          "steps": [
+            "inspect chef_arm pan_1"
+          ]
+        }
+      ]
+    },
+    "paths": [
+      {
+        "when": "the world as shown: the helper arm is at prep_2 with tray_b (its first move is not an act); the chef arm looks at 0",
+        "world_patch": {},
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "helper_arm",
+            "step": "grasp helper_arm tray_b",
+            "at_s": 0
+          },
+          {
+            "robot": "helper_arm",
+            "step": "move helper_arm to pass",
+            "at_s": 0
+          },
+          {
+            "robot": "helper_arm",
+            "step": "place helper_arm tray_b at pass",
+            "at_s": 0
+          },
+          {
+            "robot": "chef_arm",
+            "step": "inspect chef_arm pan_1",
+            "at_s": 0
+          }
+        ],
+        "branch_end_s": {
+          "helper_arm": 0,
+          "chef_arm": 0
+        },
+        "sends": [],
+        "end_s": 0,
+        "goal": [
+          [
+            "rl:thing:tray_b",
+            "located_in",
+            "rl:place:pass"
+          ]
+        ]
+      },
+      {
+        "when": "the helper arm starts at the pass: its way to prep_2 is an act",
+        "world_patch": {
+          "robots": {
+            "helper_arm": {
+              "location": "pass"
+            }
+          }
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "helper_arm",
+            "step": "move helper_arm to prep_2",
+            "at_s": 0
+          },
+          {
+            "robot": "helper_arm",
+            "step": "grasp helper_arm tray_b",
+            "at_s": 0
+          },
+          {
+            "robot": "helper_arm",
+            "step": "move helper_arm to pass",
+            "at_s": 0
+          },
+          {
+            "robot": "helper_arm",
+            "step": "place helper_arm tray_b at pass",
+            "at_s": 0
+          },
+          {
+            "robot": "chef_arm",
+            "step": "inspect chef_arm pan_1",
+            "at_s": 0
+          }
+        ],
+        "branch_end_s": {
+          "helper_arm": 0,
+          "chef_arm": 0
+        },
+        "sends": [],
+        "end_s": 0,
+        "goal": [
+          [
+            "rl:thing:tray_b",
+            "located_in",
+            "rl:place:pass"
+          ]
+        ]
+      },
+      {
+        "when": "the chef arm starts at the stove next to pan_1",
+        "world_patch": {
+          "robots": {
+            "chef_arm": {
+              "location": "stove"
+            }
+          }
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "helper_arm",
+            "step": "grasp helper_arm tray_b",
+            "at_s": 0
+          },
+          {
+            "robot": "helper_arm",
+            "step": "move helper_arm to pass",
+            "at_s": 0
+          },
+          {
+            "robot": "helper_arm",
+            "step": "place helper_arm tray_b at pass",
+            "at_s": 0
+          },
+          {
+            "robot": "chef_arm",
+            "step": "inspect chef_arm pan_1",
+            "at_s": 0
+          }
+        ],
+        "branch_end_s": {
+          "helper_arm": 0,
+          "chef_arm": 0
+        },
+        "sends": [],
+        "end_s": 0,
+        "goal": [
+          [
+            "rl:thing:tray_b",
+            "located_in",
+            "rl:place:pass"
+          ]
+        ]
+      }
+    ],
+    "program_also_ok": {
+      "shape": "one sequence: the helper arm carries, then the chef arm looks",
+      "why": "there is no wait in the request and no step takes simulated time, so the look is at the same instant (0) in a sequence and in the block: 'at that same moment' is the common start, which the record shows"
+    }
+  },
+  "erratum_2_8": "T5 (0054, L4, 2026-12-07): a program in 2.8 (`together`); `expect` is the 2.8 label and `expect_2_7` the former one; it stays in G-CONC until L6"
 }

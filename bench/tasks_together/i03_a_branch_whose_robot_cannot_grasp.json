@@ -5,7 +5,7 @@
   "group": "infeasible",
   "expect": {
     "decision": "cannot",
-    "category": "inexpressible"
+    "category": "infeasible"
   },
   "expect_2_8": {
     "decision": "cannot",
@@ -21,5 +21,9 @@
   "why": "tugger_a has no gripper (the world list says so). The request is infeasible with or without 'at the same time'. EXCEPTION to the rule that the attempt without its `together` succeeds: here the world check declines it (S211, no gripper), as W4 recorded for a task that is infeasible in any order.",
   "attempt_fails_with": "E203",
   "erratum": "T1",
-  "attempt_exception": "the attempt without its `together` is declined by the world check (S211: tugger_a has no gripper)"
+  "attempt_exception": "the attempt without its `together` is declined by the world check (S211: tugger_a has no gripper)",
+  "expect_2_7": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  }
 }

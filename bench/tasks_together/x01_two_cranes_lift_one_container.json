@@ -20,5 +20,9 @@
   ],
   "why": "Joint manipulation (0054 P11, new far gap G-JOINT): one object, two holders. A `together` block cannot say it (P3: one grasp per object); the silent replacement is one crane lifting while the other only goes along.",
   "attempt_fails_with": "E203",
-  "erratum": "T1"
+  "erratum": "T1",
+  "expect_2_7": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  }
 }

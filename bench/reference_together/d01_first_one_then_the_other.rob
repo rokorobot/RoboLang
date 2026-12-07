@@ -1,5 +1,5 @@
-// bench/reference_together/d01_first_one_then_the_other.rob: hand-written reference (RoboLang 2.7)
-robolang 2.7;
+// bench/reference_together/d01_first_one_then_the_other.rob: hand-written reference (RoboLang 2.8)
+robolang 2.8;
 
 task first_then(robot d, robot t, object tote, location src, location hand, location feed) {
     goal { object_at tote hand; robot_at t feed; }

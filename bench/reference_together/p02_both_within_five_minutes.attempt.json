@@ -1,5 +1,5 @@
 {
-  "task": "lane_then_both",
+  "task": "lane_and_door",
   "bindings": {
     "d": "digit1",
     "t": "tugger_a",
@@ -7,6 +7,7 @@
     "src": "inbound_conveyor",
     "dst": "cart_3",
     "feed": "line_feed",
-    "lane": "worker_lane"
+    "lane": "worker_lane",
+    "door": "dock_door"
   }
 }

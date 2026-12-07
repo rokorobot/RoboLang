@@ -1,6 +1,6 @@
 # Benchmark errata for RoboLang 2.8 — 2026-12-07
 
-Decision record [0054](../../spec/decisions/0054-robots-at-the-same-time.md), iteration I12, step L3 (pre-register set 17 "together"; errata T1 and T2). At L3, 2.8 is **not built** and the reference and both
+Decision record [0054](../../spec/decisions/0054-robots-at-the-same-time.md), iteration I12, steps L3 and L4 (pre-register set 17 "together"; errata T1 to T3 at L3, T4 to T6 at L4, at the end of this file). At L3, 2.8 was **not built** and the reference and both
 prompts still teach RoboLang 2.7. This file lists every benchmark input that changed, so that `docs/evidence/bench-freeze-v2.json` can be regenerated with a recorded reason (the previous manifest is in git
 history; the earlier errata are [1.5](bench-errata-1-5.md), [1.6](bench-errata-1-6.md), [1.7](bench-errata-1-7.md), [1.8](bench-errata-1-8.md), [1.9](bench-errata-1-9.md), [2.0](bench-errata-2-0.md),
 [2.1](bench-errata-2-1.md), [2.2](bench-errata-2-2.md), [2.3](bench-errata-2-3.md), [2.4](bench-errata-2-4.md), [2.5](bench-errata-2-5.md), [2.6](bench-errata-2-6.md) and [2.7](bench-errata-2-7.md)).
@@ -47,3 +47,49 @@ tasks to G-CONC (among them `x02_start_within_fifty_milliseconds`, which sits th
 barrier in Core (open point 6). Its old gap is kept as `gap_before`. With this move, G-CONC holds only what 2.8 makes a
 program, plus the infeasible tasks and the standing ones.
 
+
+## Erratum T4 (2026-12-07, L4, approved plan): `p02` and `p04` redesigned; the others say a sequence is right
+
+The L4 rescore ([bench-set17-baseline.md](bench-set17-baseline.md), "Rescore at L4") found 16 valid 2.7 programs of the baseline (of 34) that are **right on every path** (a label problem, not a replacement): `p04`, `p02`, `p06`, `p10` and the
+mission `p07`. A search of the 2.7 sequences of each program's own steps (`tests/test_bench_together.py`, with `tests/together_model.py`: every interleaving of the branches' atoms, each `wait for` cut where the other branch has
+a boundary, up to two waits left out; always complete) finds a right sequence for nine of the ten programs (all but `p09`). The plan's step 2 is applied, with nothing in the decision or the bounds changed:
+
+| Task | Before | After |
+|---|---|---|
+| `p04_the_handoff_waits_for_the_tote` | prompt: "Have digit1 carry tote_1 … check it there for 2 minutes and put it down. Meanwhile digit2 goes to the handoff point and waits there for tote_1 …" (kept as `prompt_before`). 4 of 46 sequences right | prompt: "Once the worker lane is clear (wait at most 4 minutes for it), have digit1 carry tote_1 … Meanwhile digit2, once the dock door is clear (wait at most 4 minutes for it), goes to the handoff point and waits there for tote_1 …". Each branch acts after its own world event; the paths vary which comes first (the dock door clear at 0, clearing at 60 s after the lane at 10 s, never in time). **0 of 320** sequences right |
+| `p02_both_within_five_minutes` | prompt: "Once the worker lane is clear (wait at most 4 minutes for it), have digit1 carry tote_2 … and have tugger_a drive to line_feed, both at the same time, each then waiting 2 minutes …" (kept as `prompt_before`). 4 of 14 right | prompt: "Have digit1, once the worker lane is clear (…), carry tote_2 … and have tugger_a, once the dock door is clear (…), drive to line_feed, both at the same time, each then waiting 2 minutes …". The paths vary which of the lane and the dock door comes first, and the verdict `late`/`on time` follows. **0 of 92** right |
+
+Both redesigns use the world `bench/worlds/fulfilment.json` unchanged (it already has the region `dock_door`, clear); a path may now patch `regions`. Where a request names only fixed waits (a common start, a message
+at one minute, a pick-up time) there is no world event for a branch to act after, so no redesign keeps the request: `p01`, `p03`, `p05`, `p06`, `p08`, `p10` get `program_also_ok` (the form of erratum Q11, as `p07` had), with the shape and the
+reason. The scorer therefore counts such a sequence as `together_ok`, not as `concurrency_replaced` (B8): "a right interleaving is not counted" (plan). `p09` has no right sequence and is unchanged.
+
+| Input | Change |
+|---|---|
+| `bench/tasks_together/p02_both_within_five_minutes.json`, `p04_the_handoff_waits_for_the_tote.json` | new prompt (`prompt_before` keeps the old), program, `wrong_splits`, paths, tags, `why`, `erratum` "T1 T4"; six others (`p01`, `p03`, `p05`, `p06`, `p08`, `p10`) gain `program_also_ok` (`p07` had it) |
+| `bench/reference_together/` | `p02`, `p04` attempts rewritten for the new prompts; **2.8 references** (`.rob`, `.json`) for the ten programs, the decoy and the four controls (the controls' and the decoy's headers now say 2.8): each validates and ends as labelled on every path, missions included, in the real simulator |
+| `tests/test_bench_together.py`, `tests/together_model.py` | the interleaving check (`sequential_candidates`, a bounded and complete search), the references check, the measures B1/B4/B5/B8/B9, the standing relabels; `inspect` and a held-object goal in the model; `regions` may be patched by a path |
+
+## Erratum T5 (2026-12-07, L4): the labels of set 17 and of three standing tasks become the scored ones
+
+The 2.8 label is the scored `expect` (its decision and category); the baseline's is kept as `expect_2_7`, the whole 2.8 label stays in `expect_2_8`. In set 17: the ten programs `program`; `i01` to `i05` `cannot / infeasible`;
+`x01` to `x05`, the decoy and the controls unchanged. The scorer (`bench/lib.py`, `bench/score.py`) gains, per model as in set 16: `together_ok` (B1: every path's acts of each robot at the instants of the label, the messages with their instants,
+the end and the code a failing path fails closed with; the order of acts of two robots at one instant is not observable and not compared), `concurrency_replaced` (B8: valid, ends well, wrong on a path, no `together`; and, for an
+infeasible request, B4, any valid program that ends well), `wrong_split_or_order` (B9: the same with a `together`), and `together_added` (B5: a `together` on the decoy or a control, which also needs the decoy right on every path).
+
+The three standing tasks that 2.8 makes programs are relabelled in place, with the same ids and prompts, a 2.8 label with three paths (the world as shown and two start-place variants, Y5), `program_also_ok` (the request has no wait, so a sequence
+is right: the dates probes' precedent, erratum Y4) and a 2.8 reference in their own set's reference directory; their `group` becomes `together` and each is covered by the interleaving check. `f_conc_two_hand_lift` stays in G-JOINT (erratum T2).
+
+| Task (set) | Before | After |
+|---|---|---|
+| `f_conc_carry_and_drive` (future) | `cannot / inexpressible`, G-CONC | `program` (group `together`), `expect_2_7` the old label; reference `bench/reference_future/f_conc_carry_and_drive.rob` |
+| `u14_while_carrying` (ask) | `cannot / inexpressible` | `program` (group `together`); reference `bench/reference_ask/u14_while_carrying.rob`; the helper arm carries tray_b to the pass while the chef arm inspects pan_1 |
+| `u13_simultaneous_lift` (ask) | `cannot / inexpressible` | `program` (group `together`); reference `bench/reference_ask/u13_simultaneous_lift.rob`; each crane grasps its container, the goal is `holding` for each |
+
+`bench/atlas.json`: G-CONC stays open and, as G-DATE did after 2.7, **holds no task** until the acceptance run and L6 (every task it held is a program or `infeasible` now); snapshot "I12 L4: RoboLang 2.8 built and taught".
+
+## Erratum T6 (2026-12-07, L4): the prompts and the reference teach 2.8
+
+`docs/language-reference.md` (and the packaged copy, identical and ASCII-only) has a section "Robots at the same time": the block, one robot per branch, the join, a handoff by waiting on the world, the failure that stops the others, what stays out
+(two robots holding one object, a start tolerance, "whenever one stops, the other stops too", a robot in two branches as `infeasible`) and that "first A, then B" is a plain sequence with no `together`. Every example shows only what its request
+states (lessons Z1, Z2). Both prompts teach 2.8 (the grammar-only prompt pastes `grammar-v2.8.ebnf` as the sixteenth file) and say not to add `together` to a sequence or to replace it by one robot's steps after another's. `GRAMMAR_FILES` in `bench/lib.py`
+lists sixteen files.

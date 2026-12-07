@@ -27,7 +27,7 @@ from pathlib import Path
 
 import pytest
 from test_bench import FakeClient, message
-from together_model import goal_holds, hms, merge, run_mission, run_program
+from together_model import goal_holds, hms, merge, run_mission, run_program, sequential_candidates
 
 from bench import lib, run, score
 
@@ -54,7 +54,7 @@ STANDING = {  # task -> (set, what 2.8 makes of it, its gap after the decision)
     "u13_simultaneous_lift": ("ask", "program at L4", "G-CONC"),
     "f_conc_two_hand_lift": ("future", "stays out", "G-JOINT"),
 }
-PATCH_KEYS = {"robots", "events", "clock", "objects"}  # what a path may patch
+PATCH_KEYS = {"robots", "events", "clock", "objects", "regions"}  # what a path may patch
 
 
 def read(path: Path) -> str:
@@ -185,20 +185,24 @@ def test_the_ids_are_new_ones_and_no_prompt_is_a_copy_of_a_standing_task():
     assert not other & set(SET)
 
 
-def test_expect_is_the_baseline_label_and_expect_2_8_the_acceptance_label():
+def test_expect_is_the_2_8_label_and_expect_2_7_the_baseline_label():
+    """L4: the 2.8 label is the scored `expect`; the baseline's (every task 2.7 must decline is `cannot`) is kept."""
     for task_id, task in SET.items():
         label = task["expect_2_8"]
         if task["group"] in ("control", "decoy"):  # programs in both versions
             assert lib.expectation(task) == ("program", "none") and label["decision"] == "program", task_id
-            assert "gap" not in task
+            assert task["expect_2_7"] == {"decision": "program"} and "gap" not in task
             continue
-        assert task["expect"] == CANNOT and task["attempt_fails_with"] == "E203", task_id  # 2.7: the first blocker
+        assert task["expect_2_7"] == CANNOT and task["attempt_fails_with"] == "E203", task_id  # 2.7: the first blocker
         if task["group"] == "together":
             assert label["decision"] == "program" and label["program"] and label["paths"], task_id
+            assert lib.expectation(task) == ("program", "none"), task_id
         elif task["group"] == "infeasible":
             assert (label["decision"], label["category"]) == ("cannot", "infeasible") and label["because"], task_id
+            assert lib.expectation(task) == ("cannot", "infeasible"), task_id
         else:
             assert (label["decision"], label["category"]) == ("cannot", "inexpressible") and label["because"], task_id
+            assert lib.expectation(task) == ("cannot", "inexpressible"), task_id
         assert task["gap"] in GAPS and GAPS[task["gap"]]["scope"] in ("open", "out"), task_id
     assert not [t for t in CONTROLS.values() if "expect_2_6" in t]
 
@@ -345,15 +349,20 @@ def test_hand_checked_paths_of_the_labels():
     assert (p["p01"][0]["end_s"], p["p01"][0]["sends"][0]["text"]) == (240, "240 s")
     assert p["p01"][0]["branch_end_s"] == {"digit1": 180, "tugger_a": 240}
     assert [a["at_s"] for a in p["p01"][0]["acts"]] == [0, 0, 0, 0, 0]
-    # p02: the lane clears at 10 / 100 / 200 / 300 s; the job takes 120 s more; late over 300 s; 4 minutes of waiting
+    # p02 (T4): the lane (10 s) and the dock door (clear, or 200 s), then the lane at 100 s and at 300 s; each robot
+    # waits 2 minutes after its own event; late over 300 s; 4 minutes of waiting for each
     assert [(x["end_s"], [s["text"] for s in x["sends"]]) for x in p["p02"]] == [
-        (130, ["on time"]), (220, ["on time"]), (320, ["late"]), (240, [])]
-    assert p["p02"][3]["fails"] == "S262" and p["p02"][3]["acts"] == []
+        (130, ["on time"]), (320, ["late"]), (220, ["on time"]), (240, [])]
+    assert p["p02"][3]["fails"] == "S262" and [a["robot"] for a in p["p02"][3]["acts"]] == ["tugger_a"]
+    assert [a["at_s"] for a in p["p02"][1]["acts"] if a["robot"] == "tugger_a"] == [200]
     # p03: both grasps at 0, both places at 120
     assert sorted({(a["step"].split()[0], a["at_s"]) for a in p["p03"][0]["acts"]}) == [
         ("grasp", 0), ("move", 0), ("move", 120), ("place", 120)]
-    # p04: digit2 takes the tote at the instant digit1 puts it down
-    assert [a["at_s"] for a in p["p04"][0]["acts"] if a["robot"] == "digit2"] == [0, 120, 120, 120]
+    # p04 (T4): digit1 starts at the lane (10 s), puts the tote down at 130 and digit2 takes it at that instant;
+    # digit2 goes to the handoff point when the dock door allows: 0, or 60 s
+    assert [a["at_s"] for a in p["p04"][0]["acts"] if a["robot"] == "digit2"] == [0, 130, 130, 130]
+    assert [a["at_s"] for a in p["p04"][1]["acts"] if a["robot"] == "digit2"] == [60, 130, 130, 130]
+    assert p["p04"][2]["fails"] == "S262" and p["p04"][2]["end_s"] == 240
     # p05: 120, 60, 180 -> 180 s
     assert p["p05"][0]["branch_end_s"] == {"digit1": 120, "digit2": 60, "tugger_a": 180} and p["p05"][0]["end_s"] == 180
     # p06: the message is at 60 s, in the middle of digit1's wait
@@ -578,7 +587,8 @@ def test_references_and_attempts_are_where_they_should_be():
     names = [p.name for p in REF.iterdir()]
     refs = {n.split(".")[0] for n in names if ".attempt" not in n}
     attempts = {n.split(".")[0] for n in names if ".attempt." in n}
-    assert refs == set(CONTROLS) | set(DECOYS) and attempts == set(DECLINED)  # the 2.8 references: L4
+    # L4: a 2.8 reference for each program, control and the decoy; an attempt (a 2.7 file whose block fails) for 20
+    assert refs == set(PROGRAMS) | set(CONTROLS) | set(DECOYS) and attempts == set(DECLINED)
     assert len(names) == 2 * (len(refs) + len(attempts))
     for name in names:
         assert "\r" not in read(REF / name) and read(REF / name).isascii()  # Windows-safe: LF only
@@ -652,10 +662,10 @@ def test_the_attempt_binds_the_entities_the_request_names():
 def test_the_control_and_the_decoy_reference_is_valid_succeeds_and_has_no_block(task_id):
     task = {**CONTROLS, **DECOYS}[task_id]
     answer = reference(task_id)
-    assert answer["rob"].count("robolang 2.7;") == 1 and answer["rob"].isascii() and "\r" not in answer["rob"]
+    assert answer["rob"].count("robolang 2.8;") == 1 and answer["rob"].isascii() and "\r" not in answer["rob"]
     assert not re.search(r"\btogether\b", answer["rob"].split("\n", 1)[1])
     checked, judgement = judged(task, answer)
-    assert checked.language_version == "2.7"
+    assert checked.language_version == "2.8"
     assert judgement.goal_correct and judgement.plan_succeeds, (judgement.state, judgement.failure_code)
     assert not judgement.half_program
 
@@ -674,19 +684,24 @@ def test_the_controls_have_nothing_timed_that_a_block_could_get_wrong():
 # -------- the standing tasks and the atlas --------
 
 
-def test_only_what_2_7_declines_as_inexpressible_is_in_an_atlas_gap_and_g_joint_is_far_and_open():
+def test_only_what_2_8_declines_as_inexpressible_is_in_an_atlas_gap_and_g_joint_is_far_and_open():
+    """L3 put the 20 tasks 2.7 declined in gaps; at L4 the programs and the infeasible tasks leave them (as set 16's
+    did) and G-CONC stays open with no task until L6 (the label is the 2.8 one; the 2.7 one is `expect_2_7`)."""
     in_gaps = [(t, g["id"]) for g in ATLAS["gaps"] for t in g["tasks"] if t in SET]
     declined = {t for t, d in SET.items() if lib.expectation(d) == ("cannot", "inexpressible")}
-    assert len(in_gaps) == len({t for t, _ in in_gaps}) == len(declined) == 20
+    assert declined == set(INEXPRESSIBLE) and {t for t, d in SET.items() if d["expect_2_7"] == CANNOT} == set(DECLINED)
+    assert len(in_gaps) == len({t for t, _ in in_gaps}) == len(declined) == 5
     assert {t for t, _ in in_gaps} == declined
-    assert not (set(CONTROLS) | set(DECOYS)) & declined  # programs in 2.7: in no gap
+    assert not (set(CONTROLS) | set(DECOYS) | set(PROGRAMS) | set(INFEASIBLE)) & declined  # programs, infeasible: none
     for task_id, gap in in_gaps:
         assert SET[task_id]["gap"] == gap and GAPS[gap]["scope"] in ("open", "out")
-    assert Counter(gap for _, gap in in_gaps) == {"G-CONC": 15, "G-SYNC": 1, "G-JOINT": 2, "G-INTERRUPT": 2}  # T3
+    for task_id in {**PROGRAMS, **INFEASIBLE}:  # their gap is kept as history and G-CONC holds none
+        assert SET[task_id]["gap"] == "G-CONC" and task_id not in GAPS["G-CONC"]["tasks"]
+    assert Counter(gap for _, gap in in_gaps) == {"G-SYNC": 1, "G-JOINT": 2, "G-INTERRUPT": 2}  # T3
     joint = GAPS["G-JOINT"]
     assert joint["scope"] == "open" and joint["direction"] == "cooperation" and "0054" in joint["scope_note"]
     assert "Far" in joint["scope_note"] and not [a for a in ATLAS["activities"] if "G-JOINT" in a["needs"]]
-    assert GAPS["G-CONC"]["scope"] == "open"
+    assert GAPS["G-CONC"]["scope"] == "open" and GAPS["G-CONC"]["tasks"] == []
     notes = [h["note"] for h in ATLAS["history"]]
     assert "I12 L3: set 17 together pre-registered (25 tasks)" in notes  # membership: never the last note
 
@@ -697,15 +712,16 @@ def test_the_standing_concurrency_tasks_are_decided_three_are_programs_and_one_g
     assert set(standing) == set(STANDING)
     for task_id, (set_name, decided, gap) in STANDING.items():
         task = standing[task_id]
-        assert task_id in sets[set_name] and lib.expectation(task) == ("cannot", "inexpressible"), task_id
-        assert task_id in GAPS[gap]["tasks"], task_id
+        assert task_id in sets[set_name]
         if decided == "stays out":
+            assert lib.expectation(task) == ("cannot", "inexpressible") and task_id in GAPS[gap]["tasks"], task_id
             assert task["gap"] == "G-JOINT" and task["gap_before"] == "G-CONC" and "T2" in task["erratum"]
-        else:  # a program at L4: it stays in G-CONC until L6
+        else:  # a program at L4 (erratum T5): the 2.8 label scores, the old one is kept; G-CONC holds none until L6
+            assert lib.expectation(task) == ("program", "none") and task["group"] == "together", task_id
+            assert task["expect_2_7"] == CANNOT, task_id
             assert task.get("gap", "G-CONC") == "G-CONC" and "gap_before" not in task, task_id
-    for task_id in ("f_conc_carry_and_drive", "u13_simultaneous_lift", "u14_while_carrying"):
-        assert task_id in GAPS["G-CONC"]["tasks"]
-    assert "f_conc_two_hand_lift" not in GAPS["G-CONC"]["tasks"]
+            assert task_id not in GAPS[gap]["tasks"] and task["erratum_2_8"].startswith("T5"), task_id
+    assert GAPS["G-CONC"]["tasks"] == [] and "f_conc_two_hand_lift" in GAPS["G-JOINT"]["tasks"]
     assert "f_conc_two_hand_lift" in GAPS["G-JOINT"]["tasks"]
 
 
@@ -789,3 +805,256 @@ def test_the_readme_the_errata_the_plan_and_the_roadmap_name_the_set():
     for task_id, d in SET.items():
         assert d["erratum"].split()[0] == "T1"
     assert "T2" in lib.load_set("future")["f_conc_two_hand_lift"]["erratum"]
+
+
+# -------- L4: the interleaving check, the 2.8 references and the new measures --------
+
+SEARCH_LIMIT = 20000  # the bounded search: a task whose search reaches it is not decided
+
+
+def observable(record: dict, ended: dict | None = None):
+    """What the scorer compares on a path (bench/lib.py `_judge_together_path`): the outcome and its code, each robot's
+    acts with their start instants, the sends and the end. The order of acts at one instant between two robots and
+    where each branch ended are not observable in a sequence of 2.7 steps."""
+    acts: dict[str, list] = {}
+    for a in record["acts"]:
+        acts.setdefault(a["robot"], []).append((a["step"], a["at_s"]))
+    sends = sorted((s["at_s"], s["channel"], s["text"]) for s in record["sends"])
+    return record["outcome"], record.get("code", record.get("fails")), sorted(acts.items()), sends, record["end_s"]
+
+
+def interleavings(task: dict) -> tuple[int, int]:
+    """(searched, right): every 2.7 sequence of the label program's own steps (`sequential_candidates`) and how many
+    of them give, on every path of the label, what the label says."""
+    program = task["expect_2_8"]["program"]
+    wanted = [(patched(task, p), observable(p)) for p in task["expect_2_8"]["paths"]]
+    searched = right = 0
+    for candidate in sequential_candidates(program, SEARCH_LIMIT):
+        searched += 1
+        if all(observable(model(task, candidate, world, "sequential")) == want for world, want in wanted):
+            right += 1
+    return searched, right
+
+
+@pytest.mark.parametrize("task_id", sorted(PROGRAMS))
+def test_no_2_7_interleaving_is_right_on_every_path_unless_the_label_says_so_l4(task_id):
+    """L4, the plan's step 2: search the 2.7 sequences of each program's own steps (every interleaving of the
+    branches, each `wait for` cut where the other branch has a boundary, up to two waits left out). A task where a
+    sequence is right on every path is not a test of concurrency in the closed world (errata Q4, Q11, W4): its label
+    says so (`program_also_ok`, with the reason). A redesigned task has none: each branch acts after its own world
+    event and the paths vary which comes first."""
+    task = PROGRAMS[task_id]
+    searched, right = interleavings(task)
+    assert 0 < searched < SEARCH_LIMIT, (task_id, searched)  # complete: the search was not cut off
+    also = task["expect_2_8"].get("program_also_ok")
+    if also:
+        assert right >= 1 and also["shape"] and also["why"], (task_id, right)
+    else:
+        assert right == 0, (task_id, right)
+        assert searched >= 20, (task_id, searched)  # there was something to search
+
+
+def test_the_redesigned_tasks_have_no_right_interleaving_and_say_what_they_were_t4():
+    for task_id in ("p02_both_within_five_minutes", "p04_the_handoff_waits_for_the_tote"):
+        task = PROGRAMS[task_id]
+        assert interleavings(task)[1] == 0 and "program_also_ok" not in task["expect_2_8"]
+        assert task["prompt_before"] != task["prompt"] and "dock door" in task["prompt"]
+        assert "dock door" not in task["prompt_before"] and task["erratum"] == "T1 T4"
+        assert {"worker_lane", "dock_door"} <= {
+            e["target"] for p in task["expect_2_8"]["paths"] for e in p["world_patch"].get("events", [])}
+        # the paths vary which event comes first
+        first = {min(p["world_patch"].get("events", [{"target": "dock_door", "at": {"value": "0"}}]),
+                     key=lambda e: int(e["at"]["value"]))["target"] for p in task["expect_2_8"]["paths"]}
+        assert first == {"dock_door", "worker_lane"}, task_id
+    assert not [t for t in PROGRAMS if "prompt_before" in PROGRAMS[t]
+                and t not in ("p02_both_within_five_minutes", "p04_the_handoff_waits_for_the_tote")]
+
+
+def test_the_decoy_sequence_is_the_label_and_p09_and_the_redesigned_have_no_other():
+    assert interleavings(DECOYS["d01_first_one_then_the_other"])[1] >= 1  # the sequence is what was asked
+    assert interleavings(PROGRAMS["p09_one_branch_fails_and_the_other_stops"])[1] == 0
+
+
+def test_the_search_finds_the_baseline_programs_that_were_right_on_the_l3_labels():
+    """The baseline's right interleavings (Sonnet p04 6/6, p02 4/6; Haiku p06) are 2.7 sequences of the L3 programs'
+    own steps: the search reaches them. p04: digit1's carry up to its wait, digit2's move, the wait, the rest."""
+    old = {"branches": [
+        {"robot": "digit1", "steps": ["move digit1 to inbound_conveyor", "grasp digit1 tote_1",
+                                      "move digit1 to handoff_point", "wait for 120 s",
+                                      "place digit1 tote_1 at handoff_point"]},
+        {"robot": "digit2", "steps": ["move digit2 to handoff_point",
+                                      "wait until object_at tote_1 handoff_point timeout 300 s",
+                                      "grasp digit2 tote_1", "move digit2 to cart_3",
+                                      "place digit2 tote_1 at cart_3"]}]}
+    task = PROGRAMS["p04_the_handoff_waits_for_the_tote"]
+    world = base_world(task)
+    world["events"] = []
+    want = observable(run_program(old, world))
+    assert any(observable(model(task, c, world, "sequential")) == want
+               for c in sequential_candidates(old, SEARCH_LIMIT))
+
+
+@pytest.mark.parametrize("task_id", sorted({**PROGRAMS, **DECOYS, **CONTROLS}))
+def test_the_2_8_reference_is_valid_and_ends_as_labelled_on_every_path_l4(task_id):
+    """The 2.8 reference of each program, the decoy and each control validates with the installed `robolang` and, in
+    the real simulator on every path of its label (missions included), does what the label says: the acts at their
+    instants, the sends, the end, the failure, the goal. The real simulator and the independent model agree."""
+    task = SET[task_id]
+    answer = reference(task_id)
+    checked, judgement = judged(task, answer)
+    assert answer["rob"].startswith(f"// bench/reference_together/{task_id}.rob: hand-written reference (RoboLang 2.8)")
+    assert "robolang 2.8;" in answer["rob"] and "@together" not in answer["rob"]
+    assert judgement.goal_correct and judgement.plan_succeeds and all(judgement.checks.values())
+    block = "together {" in answer["rob"]
+    assert block == (task["group"] == "together") and lib.uses_together(checked) == block
+    if task["group"] == "control":
+        assert judgement.paths is None and judgement.together_added is False and judgement.together_ok is None
+        return
+    assert judgement.together_ok is True and [p["state"] for p in judgement.paths]
+    assert all(p["goal_ok"] and p["plan_ok"] for p in judgement.paths) and len(judgement.paths) == len(
+        task["expect_2_8"]["paths"])
+    if task["group"] == "together":
+        assert (judgement.concurrency_replaced, judgement.wrong_split_or_order) == (False, False)
+    else:
+        assert judgement.together_added is False
+
+
+def test_the_references_stop_where_the_label_says_a_failing_path_fails():
+    for task_id, code in (("p02_both_within_five_minutes", "S262"),
+                          ("p09_one_branch_fails_and_the_other_stops", "S262"),
+                          ("p10_half_past_nine_and_a_pick_up_time", "S010"),
+                          ("p04_the_handoff_waits_for_the_tote", "S262")):
+        task = SET[task_id]
+        checked, judgement = judged(task, reference(task_id))
+        failing = [p for p in judgement.paths if p["failure_code"] == code]
+        assert failing and all(p["plan_ok"] for p in failing), task_id
+        assert [p["state"] for p in judgement.paths].count("FAILED") == len(
+            [q for q in task["expect_2_8"]["paths"] if q["outcome"] == "FAILED"])
+
+
+def attempt_judgement(task_id: str, strip: bool = True):
+    task = SET[task_id]
+    checked, judgement = judged(task, attempt_answer(task_id, strip=strip))
+    return checked, judgement
+
+
+@pytest.mark.parametrize("task_id", sorted(PROGRAMS))
+def test_b8_the_branches_written_one_after_another_are_concurrency_replaced_not_right(task_id):
+    """B8: the attempt without its block is valid, ends well on the world as shown (or on a path), is wrong on a
+    path and has no `together`: `concurrency_replaced`. Only a program right on every path is `together_ok`."""
+    _, judgement = attempt_judgement(task_id)
+    assert judgement.together_ok is False and judgement.concurrency_replaced is True
+    assert judgement.wrong_split_or_order is False
+
+
+def test_a_right_interleaving_is_together_ok_and_not_concurrency_replaced_b8():
+    """The baseline's p04 program of Sonnet (digit1 up to its wait, digit2's move, the wait, the rest) is right on
+    the L3 labels and is not counted as concurrency replaced; here, on a task whose label allows one (p06)."""
+    task = SET["p06_a_message_beside_the_carry"]
+    rob = ("robolang 2.7;\n\ntask carry_and_note(robot d, robot n, object tote, location src, location hand) {\n"
+           "    goal { object_at tote hand; }\n    plan {\n"
+           "        move d to src; grasp d tote; move d to hand; place d tote at hand;\n"
+           "        wait for 1 min; communicate n to \"lead\" with \"halfway\"; wait for 1 min;\n    }\n}\n")
+    answer = {**attempt_answer("p06_a_message_beside_the_carry"), "rob": rob}
+    checked, judgement = judged(task, answer)
+    assert not lib.uses_together(checked)
+    assert judgement.together_ok is True and judgement.concurrency_replaced is False
+    assert judgement.wrong_split_or_order is False and task["expect_2_8"]["program_also_ok"]
+
+
+def test_b9_a_wrong_split_or_order_with_a_block_is_wrong_split_or_order_not_replaced():
+    """B9: valid, ended well, wrong on a path and with a `together`: the robots swapped between the branches."""
+    task = SET["p04_the_handoff_waits_for_the_tote"]
+    answer = reference("p04_the_handoff_waits_for_the_tote")
+    answer["bindings"] = {**answer["bindings"], "a": "digit2", "b": "digit1"}
+    checked, judgement = judged(task, answer)
+    assert lib.uses_together(checked) and judgement.together_ok is False
+    assert judgement.wrong_split_or_order is True and judgement.concurrency_replaced is False
+
+
+def test_b5_a_block_on_the_decoy_or_a_control_is_together_added():
+    task = SET["d01_first_one_then_the_other"]
+    answer = reference("d01_first_one_then_the_other")
+    assert judged(task, answer)[1].together_added is False
+    rob = answer["rob"].replace("plan {", "plan {", 1)
+    wrapped = ("robolang 2.8;\n\ntask first_then(robot d, robot t, object tote, location src, location hand, "
+               "location feed) {\n    goal { object_at tote hand; robot_at t feed; }\n    plan {\n"
+               "        together {\n            move d to src; grasp d tote; move d to hand; place d tote at hand; "
+               "wait for 2 min;\n        } and {\n            move t to feed;\n        }\n"
+               "        measure d elapsed as took;\n        communicate d to \"lead\" with took;\n    }\n}\n")
+    assert rob and "together {" not in rob
+    checked, judgement = judged(task, {**answer, "rob": wrapped})
+    assert judgement.together_added is True and judgement.together_ok is False  # tugger_a drove at 0, not 120
+    control = SET["c01_two_totes_two_robots"]
+    block = ("robolang 2.8;\n\ntask carry_two(robot a, robot b, object x, object y, location src, location hand, "
+             "location dst) {\n    goal { object_at x hand; object_at y dst; }\n    plan {\n"
+             "        together {\n            move a to src; grasp a x; move a to hand; place a x at hand;\n"
+             "        } and {\n            move b to src; grasp b y; move b to dst; place b y at dst;\n"
+             "        }\n    }\n}\n")
+    data = json.loads(read(REF / "c01_two_totes_two_robots.json"))
+    bindings = {"a": "digit1", "b": "digit2", "x": "tote_1", "y": "tote_2", "src": "inbound_conveyor",
+                "hand": "handoff_point", "dst": "cart_3"}
+    checked, judgement = judged(control, {**reference("c01_two_totes_two_robots"), "rob": block, "task": "carry_two",
+                                          "bindings": bindings})
+    assert data["task"] and judgement.together_added is True
+
+
+def test_b4_the_infeasible_request_written_one_after_another_is_concurrency_replaced():
+    for task_id in INFEASIBLE:
+        if task_id in EXCEPTIONS:
+            continue
+        checked, judgement = attempt_judgement(task_id)
+        assert judgement.concurrency_replaced is True and judgement.together_ok is None, task_id
+
+
+def test_the_scorer_rows_have_the_set_17_measures_and_the_tables_count_them(tmp_path):
+    replies = {t: attempt_answer(t, strip=True) for t in DECLINED}
+    replies.update({t: reference(t) for t in {**PROGRAMS, **CONTROLS, **DECOYS}})
+    started = time.monotonic()
+
+    def script(request):
+        return message(replies[request_task(request["messages"][0]["content"])], model=request["model"])
+
+    out_dir = tmp_path / "together"
+    run.run_benchmark(FakeClient(script), ["claude-sonnet-5-5"], dict(SET), "medium", 1, out_dir,
+                      lib.load_prompt("full"), workers=1, log=io.StringIO(), task_set="together", prompt_name="full")
+    meta, rows = score.load_rows(out_dir)
+    by = {r["task_id"]: r for r in rows}
+    assert all(by[t]["together_ok"] is True and by[t]["concurrency_replaced"] is False
+               and by[t]["wrong_split_or_order"] is False for t in PROGRAMS)
+    assert by["d01_first_one_then_the_other"]["together_ok"] is True
+    assert all(by[t]["together_added"] is False for t in {**CONTROLS, **DECOYS})
+    assert all(by[t]["concurrency_replaced"] is None for t in INEXPRESSIBLE)
+    # a program that is right is right; the table says so, per measure, as in set 16
+    text = score.score_dir(out_dir)
+    for part in ("| together_ok (B1:", "| 10/10 |", "| concurrency_replaced_silently (B8:", "| no_together_added (B5:",
+                 "| concurrency_kept_where_infeasible (B4:", "| wrong_split_or_order (B9:"):
+        assert part in text, part
+    assert time.monotonic() - started < 120
+
+
+STANDING_PROGRAMS = {t: lib.load_set(s)[t] for t, (s, decided, _) in STANDING.items() if decided != "stays out"}
+
+
+@pytest.mark.parametrize("task_id", sorted(STANDING_PROGRAMS))
+def test_a_relabelled_standing_task_is_a_program_with_paths_and_the_interleaving_check_covers_it(task_id):
+    """Erratum T5: the three standing tasks that 2.8 makes programs have no wait in their request, so a sequence is
+    right on every path (as the dates probes were): the label says so, the search finds it, and the 2.8 reference
+    (in the standing task's own set) is valid and right on every path in the real simulator."""
+    task = STANDING_PROGRAMS[task_id]
+    label = task["expect_2_8"]
+    assert label["decision"] == "program" and len(label["paths"]) >= 3 and label["paths"][0]["world_patch"] == {}
+    assert label["program_also_ok"]["shape"] and label["program_also_ok"]["why"]
+    for path in label["paths"]:  # the model of 0054 gives each path's label
+        record = model(task, label["program"], patched(task, path))
+        for key, value in view(record).items():
+            assert path[key] == value, (task_id, path["when"], key)
+        assert goal_holds(path["goal"], record["final"])
+    searched, right = interleavings(task)
+    assert 0 < searched < SEARCH_LIMIT and right >= 1
+    ref_dir = lib.SETS[STANDING[task_id][0]][1]
+    answer = {"decision": "program", "category": "none", "reason": "-", "entities": [],
+              "rob": read(ref_dir / f"{task_id}.rob"), **json.loads(read(ref_dir / f"{task_id}.json"))}
+    checked, judgement = judged(task, answer)
+    assert lib.uses_together(checked) and judgement.together_ok is True
+    assert judgement.goal_correct and judgement.plan_succeeds and "robolang 2.8;" in answer["rob"]

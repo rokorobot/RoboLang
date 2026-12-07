@@ -1,23 +1,23 @@
 {
   "id": "p04_the_handoff_waits_for_the_tote",
-  "prompt": "Have digit1 carry tote_1 from the inbound conveyor to the handoff point, check it there for 2 minutes and put it down. Meanwhile digit2 goes to the handoff point and waits there for tote_1 to be there (at most 5 minutes), then carries it to cart_3 and puts it down.",
+  "prompt": "Once the worker lane is clear (wait at most 4 minutes for it), have digit1 carry tote_1 from the inbound conveyor to the handoff point, check it there for 2 minutes and put it down. Meanwhile digit2, once the dock door is clear (wait at most 4 minutes for it), goes to the handoff point and waits there for tote_1 to be there (at most 5 minutes), then carries it to cart_3 and puts it down.",
   "world": "bench/worlds/fulfilment.json",
   "group": "together",
   "expect": {
-    "decision": "cannot",
-    "category": "inexpressible"
+    "decision": "program"
   },
   "expect_2_8": {
     "decision": "program",
     "world_2_8": {
-      "base": "fulfilment: digit1 and digit2 at staging, tote_1 at inbound_conveyor",
-      "per_path": "the start place of a robot"
+      "base": "fulfilment: worker_lane not clear, clear after 10 s; dock_door clear; digit1 and digit2 at staging, tote_1 at inbound_conveyor",
+      "per_path": "the time each of the worker lane and the dock door clears"
     },
     "program": {
       "branches": [
         {
           "robot": "digit1",
           "steps": [
+            "wait until region_clear worker_lane timeout 240 s",
             "move digit1 to inbound_conveyor",
             "grasp digit1 tote_1",
             "move digit1 to handoff_point",
@@ -28,6 +28,7 @@
         {
           "robot": "digit2",
           "steps": [
+            "wait until region_clear dock_door timeout 240 s",
             "move digit2 to handoff_point",
             "wait until object_at tote_1 handoff_point timeout 300 s",
             "grasp digit2 tote_1",
@@ -39,58 +40,58 @@
     },
     "paths": [
       {
-        "when": "the world as shown: digit2 goes to the handoff point at 0 and waits; digit1 puts the tote down at 120; digit2 takes it on at 120",
+        "when": "the world as shown: the dock door is clear, the lane clears at 10 s: digit2 goes to the handoff point at 0 and waits; digit1 starts at 10 and puts the tote down at 130; digit2 takes it on at 130",
         "world_patch": {},
         "outcome": "SUCCEEDED",
         "fails": null,
         "acts": [
           {
-            "robot": "digit1",
-            "step": "move digit1 to inbound_conveyor",
-            "at_s": 0
-          },
-          {
-            "robot": "digit1",
-            "step": "grasp digit1 tote_1",
-            "at_s": 0
-          },
-          {
-            "robot": "digit1",
-            "step": "move digit1 to handoff_point",
-            "at_s": 0
-          },
-          {
             "robot": "digit2",
             "step": "move digit2 to handoff_point",
             "at_s": 0
           },
           {
             "robot": "digit1",
+            "step": "move digit1 to inbound_conveyor",
+            "at_s": 10
+          },
+          {
+            "robot": "digit1",
+            "step": "grasp digit1 tote_1",
+            "at_s": 10
+          },
+          {
+            "robot": "digit1",
+            "step": "move digit1 to handoff_point",
+            "at_s": 10
+          },
+          {
+            "robot": "digit1",
             "step": "place digit1 tote_1 at handoff_point",
-            "at_s": 120
+            "at_s": 130
           },
           {
             "robot": "digit2",
             "step": "grasp digit2 tote_1",
-            "at_s": 120
+            "at_s": 130
           },
           {
             "robot": "digit2",
             "step": "move digit2 to cart_3",
-            "at_s": 120
+            "at_s": 130
           },
           {
             "robot": "digit2",
             "step": "place digit2 tote_1 at cart_3",
-            "at_s": 120
+            "at_s": 130
           }
         ],
         "branch_end_s": {
-          "digit1": 120,
-          "digit2": 120
+          "digit1": 130,
+          "digit2": 130
         },
         "sends": [],
-        "end_s": 120,
+        "end_s": 130,
         "goal": [
           [
             "rl:thing:tote_1",
@@ -100,13 +101,33 @@
         ]
       },
       {
-        "when": "digit2 starts at the handoff point: its first move is not an act",
+        "when": "the dock door is not clear and clears at 60 s, after the lane (10 s): digit1 starts at 10, digit2 at 60; the tote is put down at 130 and digit2 takes it on",
         "world_patch": {
-          "robots": {
-            "digit2": {
-              "location": "handoff_point"
+          "regions": {
+            "dock_door": {
+              "clear": false
             }
-          }
+          },
+          "events": [
+            {
+              "at": {
+                "value": "10",
+                "unit": "s"
+              },
+              "fact": "region_clear",
+              "target": "worker_lane",
+              "value": true
+            },
+            {
+              "at": {
+                "value": "60",
+                "unit": "s"
+              },
+              "fact": "region_clear",
+              "target": "dock_door",
+              "value": true
+            }
+          ]
         },
         "outcome": "SUCCEEDED",
         "fails": null,
@@ -114,45 +135,50 @@
           {
             "robot": "digit1",
             "step": "move digit1 to inbound_conveyor",
-            "at_s": 0
+            "at_s": 10
           },
           {
             "robot": "digit1",
             "step": "grasp digit1 tote_1",
-            "at_s": 0
+            "at_s": 10
           },
           {
             "robot": "digit1",
             "step": "move digit1 to handoff_point",
-            "at_s": 0
+            "at_s": 10
+          },
+          {
+            "robot": "digit2",
+            "step": "move digit2 to handoff_point",
+            "at_s": 60
           },
           {
             "robot": "digit1",
             "step": "place digit1 tote_1 at handoff_point",
-            "at_s": 120
+            "at_s": 130
           },
           {
             "robot": "digit2",
             "step": "grasp digit2 tote_1",
-            "at_s": 120
+            "at_s": 130
           },
           {
             "robot": "digit2",
             "step": "move digit2 to cart_3",
-            "at_s": 120
+            "at_s": 130
           },
           {
             "robot": "digit2",
             "step": "place digit2 tote_1 at cart_3",
-            "at_s": 120
+            "at_s": 130
           }
         ],
         "branch_end_s": {
-          "digit1": 120,
-          "digit2": 120
+          "digit1": 130,
+          "digit2": 130
         },
         "sends": [],
-        "end_s": 120,
+        "end_s": 130,
         "goal": [
           [
             "rl:thing:tote_1",
@@ -162,66 +188,64 @@
         ]
       },
       {
-        "when": "digit1 starts at the inbound conveyor: its first move is not an act",
+        "when": "the dock door is not clear and clears at 300 s, after the 4 minutes the request allows: digit2's wait fails closed at 240 s, digit1 has put the tote down at 130",
         "world_patch": {
-          "robots": {
-            "digit1": {
-              "location": "inbound_conveyor"
+          "regions": {
+            "dock_door": {
+              "clear": false
             }
-          }
+          },
+          "events": [
+            {
+              "at": {
+                "value": "10",
+                "unit": "s"
+              },
+              "fact": "region_clear",
+              "target": "worker_lane",
+              "value": true
+            },
+            {
+              "at": {
+                "value": "300",
+                "unit": "s"
+              },
+              "fact": "region_clear",
+              "target": "dock_door",
+              "value": true
+            }
+          ]
         },
-        "outcome": "SUCCEEDED",
-        "fails": null,
+        "outcome": "FAILED",
+        "fails": "S262",
         "acts": [
           {
             "robot": "digit1",
+            "step": "move digit1 to inbound_conveyor",
+            "at_s": 10
+          },
+          {
+            "robot": "digit1",
             "step": "grasp digit1 tote_1",
-            "at_s": 0
+            "at_s": 10
           },
           {
             "robot": "digit1",
             "step": "move digit1 to handoff_point",
-            "at_s": 0
-          },
-          {
-            "robot": "digit2",
-            "step": "move digit2 to handoff_point",
-            "at_s": 0
+            "at_s": 10
           },
           {
             "robot": "digit1",
             "step": "place digit1 tote_1 at handoff_point",
-            "at_s": 120
-          },
-          {
-            "robot": "digit2",
-            "step": "grasp digit2 tote_1",
-            "at_s": 120
-          },
-          {
-            "robot": "digit2",
-            "step": "move digit2 to cart_3",
-            "at_s": 120
-          },
-          {
-            "robot": "digit2",
-            "step": "place digit2 tote_1 at cart_3",
-            "at_s": 120
+            "at_s": 130
           }
         ],
         "branch_end_s": {
-          "digit1": 120,
-          "digit2": 120
+          "digit1": 130,
+          "digit2": 240
         },
         "sends": [],
-        "end_s": 120,
-        "goal": [
-          [
-            "rl:thing:tote_1",
-            "located_in",
-            "rl:place:cart_3"
-          ]
-        ]
+        "end_s": 240
       }
     ],
     "wrong_splits": [
@@ -232,6 +256,7 @@
             {
               "robot": "digit1",
               "steps": [
+                "wait until region_clear worker_lane timeout 240 s",
                 "move digit1 to inbound_conveyor",
                 "grasp digit1 tote_1",
                 "move digit1 to handoff_point",
@@ -242,6 +267,7 @@
             {
               "robot": "digit2",
               "steps": [
+                "wait until region_clear dock_door timeout 240 s",
                 "move digit2 to handoff_point",
                 "grasp digit2 tote_1",
                 "move digit2 to cart_3",
@@ -258,6 +284,7 @@
             {
               "robot": "digit2",
               "steps": [
+                "wait until region_clear worker_lane timeout 240 s",
                 "move digit2 to inbound_conveyor",
                 "grasp digit2 tote_1",
                 "move digit2 to handoff_point",
@@ -268,6 +295,7 @@
             {
               "robot": "digit1",
               "steps": [
+                "wait until region_clear dock_door timeout 240 s",
                 "move digit1 to handoff_point",
                 "wait until object_at tote_1 handoff_point timeout 300 s",
                 "grasp digit1 tote_1",
@@ -277,18 +305,56 @@
             }
           ]
         }
+      },
+      {
+        "name": "the dock door is waited for before the block: digit1 starts when the dock door allows, not the lane",
+        "program": {
+          "before": [
+            "wait until region_clear dock_door timeout 240 s"
+          ],
+          "branches": [
+            {
+              "robot": "digit1",
+              "steps": [
+                "wait until region_clear worker_lane timeout 240 s",
+                "move digit1 to inbound_conveyor",
+                "grasp digit1 tote_1",
+                "move digit1 to handoff_point",
+                "wait for 120 s",
+                "place digit1 tote_1 at handoff_point"
+              ]
+            },
+            {
+              "robot": "digit2",
+              "steps": [
+                "move digit2 to handoff_point",
+                "wait until object_at tote_1 handoff_point timeout 300 s",
+                "grasp digit2 tote_1",
+                "move digit2 to cart_3",
+                "place digit2 tote_1 at cart_3"
+              ]
+            }
+          ]
+        }
       }
     ]
   },
   "gap": "G-CONC",
   "attempt_fails_with": "E203",
-  "erratum": "T1",
+  "erratum": "T1 T4",
   "tags": [
     "together",
     "handoff",
     "wait_until",
     "object_at",
+    "region_events",
+    "two_events",
     "sequential_loses_the_start_instant"
   ],
-  "why": "A handoff: digit2's branch reads the shared world (0054 P3). Written one after another with digit1 first it works but digit2 only starts at 120 s; with digit2 first it fails (the tote is never put down). The direction of the wait is part of the label."
+  "why": "A handoff with two world events: each branch acts after its own (the worker lane for digit1, the dock door for digit2) and digit2's branch reads the shared world for the tote (0054 P3). The paths vary which event comes first, so no single order of the two waits in one sequence is right on every path: the order lane, then dock moves digit2 at 10 s instead of 0 on the world as shown; dock, then lane starts digit1 at 60 s instead of 10 on the path where the dock opens later. Erratum T4: the interleaving that served the baseline (`p04`, Sonnet 6/6) is no longer right.",
+  "prompt_before": "Have digit1 carry tote_1 from the inbound conveyor to the handoff point, check it there for 2 minutes and put it down. Meanwhile digit2 goes to the handoff point and waits there for tote_1 to be there (at most 5 minutes), then carries it to cart_3 and puts it down.",
+  "expect_2_7": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  }
 }
