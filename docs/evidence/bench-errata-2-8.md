@@ -114,3 +114,12 @@ The saved answers of the acceptance run were rescored with T7 and T8 at no cost.
 G-CONC is closed in the atlas by RoboLang 2.8 and leaves the `needs` of its activities. The tests of sets "future" and 17
 expect it closed. No task or label changed. **This closes the last near gap of the atlas.**
 
+
+## Erratum T10 (2026-12-07, A2 horizon scan 2): far gaps may have claimants, G-PROX is near and unprobed
+
+No task, label, reference or prompt changed. The atlas changed ([scan 2](rsi-a2-horizon-scan-2.md)): ACT-SEC-001 is now a
+`pilot` (a named customer), so G-PROX is a near gap, and far activities now claim G-EACH, G-DETECT and G-INTERRUPT. Three
+tests followed the atlas and keep their intent: `test_bench_choose.py` (G-EACH, G-DETECT) and `test_bench_triggers.py`
+(G-INTERRUPT) now say "no *near* sub-activity claims it" instead of "none claims it yet"; `test_bench_future.py` still
+requires every gap a near activity claims to have probes, except G-PROX, whose probes are the first step of I13 (LE-7).
+The freeze is regenerated because `tests/test_bench*.py` is part of it.

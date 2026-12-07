@@ -565,20 +565,23 @@
       ],
       "maturity": "pilot",
       "horizon": "3-7y",
-      "basis": "UC Davis Health (2026-05-28): a yearlong, non-interventional study of Andromeda Robotics' humanoid companion Abi with up to 25 residents in the memory care neighbourhood of Eskaton Village, Carmichael. Abi holds conversations, plays music and runs shared activities; the study is about companionship, not physical care. L6 (2026-11-17): G-ACT closed by RoboLang 1.8 declared actions. L6 (2026-11-17): G-CLOCK closed by RoboLang 1.9 clock readings. L6 (2026-11-18): G-LOOP closed by RoboLang 2.0 missions. L6 (2026-11-18): G-MSG closed by RoboLang 2.1 messages. L6 (2026-11-18): G-PERCEIVE closed by RoboLang 2.2 measured kinds.",
+      "basis": "UC Davis Health (2026-05-28): a yearlong, non-interventional study of Andromeda Robotics' humanoid companion Abi with up to 25 residents in the memory care neighbourhood of Eskaton Village, Carmichael. Abi holds conversations, plays music and runs shared activities; the study is about companionship, not physical care. A2 scan 2 (2026-12-07): mecwacare's news page (2026-04-21) says 22 Abi companion robots now serve more than 1,500 residents across its residential aged-care homes in Victoria and that Abi 'permanently' joined (singing, stories, dancing, up to 90 languages, remembers residents); it states no price, contract or payment, so `pilot` stands (not `deployment`, LE-3) and the horizon is unchanged. Needs re-judged against 2.8 from the requests: 'until he falls asleep' and 'if he gets upset' are readings of a person, which no sensor kind declares (G-PROX, x05_nearest_person); music at 3 pm and a message to the nurse are 2.7 and 2.1 programs. L6 (2026-11-17): G-ACT closed by RoboLang 1.8 declared actions. L6 (2026-11-17): G-CLOCK closed by RoboLang 1.9 clock readings. L6 (2026-11-18): G-LOOP closed by RoboLang 2.0 missions. L6 (2026-11-18): G-MSG closed by RoboLang 2.1 messages. L6 (2026-11-18): G-PERCEIVE closed by RoboLang 2.2 measured kinds.",
       "requests": [
         "At 3 pm play music for Mrs Lee in the lounge, and stay until the song ends.",
         "Stay with Mr Kim until he falls asleep, and tell the nurse if he gets upset.",
         "If a resident asks for the nurse, send the message and wait for the nurse to answer."
       ],
-      "needs": [],
+      "needs": [
+        "G-PROX"
+      ],
       "forecast": {
         "claim": "A US senior-living operator publicly announces a paid rollout of companion robots to at least 10 communities by 2029-06-30.",
         "due": "2029-06-30",
         "p": 0.3
       },
       "sources": [
-        "https://health.ucdavis.edu/medical-center/news/headlines/uc-davis-launches-first-long-term-us-study-led-by-nurses-on-humanoid-robots-in-dementia-care/2026/05"
+        "https://health.ucdavis.edu/medical-center/news/headlines/uc-davis-launches-first-long-term-us-study-led-by-nurses-on-humanoid-robots-in-dementia-care/2026/05",
+        "https://www.mecwacare.org.au/news-and-events/largest-humanoid-companion-rollout/"
       ],
       "leading": [
         {
@@ -601,22 +604,26 @@
         "learning",
         "action"
       ],
-      "maturity": "research",
+      "maturity": "demo",
       "horizon": "3-7y",
-      "basis": "arXiv 2511.14759 (Physical Intelligence, 2025-11-18): the pi*0.6 model, trained with offline RL and on-robot experience (RECAP), folds laundry in real homes, assembles boxes and makes espresso, with more than double the throughput and about half the failure rate on hard tasks. A research result, not a product. L6 (2026-11-17): G-ACT closed by RoboLang 1.8 declared actions. L6 (2026-11-18): G-LOOP closed by RoboLang 2.0 missions. L6 (2026-11-18): G-PERCEIVE closed by RoboLang 2.2 measured kinds. L6 (2026-11-24): G-CHOOSE closed by RoboLang 2.3 choices. L6 (2026-12-07): G-CALC closed by RoboLang 2.6 calculation and text.",
+      "basis": "arXiv 2511.14759 (Physical Intelligence, 2025-11-18): the pi*0.6 model, trained with offline RL and on-robot experience (RECAP), folds laundry in real homes, assembles boxes and makes espresso, with more than double the throughput and about half the failure rate on hard tasks. A research result, not a product. A2 scan 2 (2026-12-07): Sunday's beta report (sunday.ai, 2026-12-03): its home robot Memo folded laundry in 20 beta homes, 1,860 garments over 121 folding missions, with no teleoperator control for 99.8% of task time and takeovers averaging under three minutes (a share of task time, not a success rate; households not named; the page gives no price or release date). A vendor showing real homes with no named customer is `demo` (LE-3). The forecast below (paying customers, no remote operators) is not met. Needs re-judged against 2.8 from the requests: 'if a piece has a stain' is a judgement of appearance no sensor kind declares (G-QUALITY); 'keep folding until the basket is empty, then tell me how many' acts on a set known only at run time and totals it (G-EACH). L6 (2026-11-17): G-ACT closed by RoboLang 1.8 declared actions. L6 (2026-11-18): G-LOOP closed by RoboLang 2.0 missions. L6 (2026-11-18): G-PERCEIVE closed by RoboLang 2.2 measured kinds. L6 (2026-11-24): G-CHOOSE closed by RoboLang 2.3 choices. L6 (2026-12-07): G-CALC closed by RoboLang 2.6 calculation and text.",
       "requests": [
         "Fold the laundry in the basket: towels on the left shelf, shirts on the right.",
         "If a piece has a stain, put it in the wash pile instead.",
         "Keep folding until the basket is empty, then tell me how many pieces you folded."
       ],
-      "needs": [],
+      "needs": [
+        "G-QUALITY",
+        "G-EACH"
+      ],
       "forecast": {
         "claim": "A company announces paying customers using a household laundry-folding robot without remote operators by 2029-06-30.",
         "due": "2029-06-30",
         "p": 0.3
       },
       "sources": [
-        "https://arxiv.org/abs/2511.14759"
+        "https://arxiv.org/abs/2511.14759",
+        "https://www.sunday.ai/blog/beta"
       ],
       "leading": [
         {
@@ -641,13 +648,16 @@
       ],
       "maturity": "demo",
       "horizon": "3-7y",
-      "basis": "heise (2026-05-08): 1X plans first NEO deliveries to US private customers by end of 2026, price from 20,000 USD or about 500 USD/month, with a first-year batch of 10,000 reportedly sold out; early units help with internal logistics in the factory. No source I opened confirms robots working in customer homes. L6 (2026-11-17): G-PATH closed by RoboLang 1.7 region limits. L6 (2026-11-17): G-ACT closed by RoboLang 1.8 declared actions. L6 (2026-11-17): G-CLOCK closed by RoboLang 1.9 clock readings. L6 (2026-11-18): G-LOOP closed by RoboLang 2.0 missions. L6 (2026-11-18): G-PERCEIVE closed by RoboLang 2.2 measured kinds. L6 (2026-11-24): G-CHOOSE closed by RoboLang 2.3 choices.",
+      "basis": "heise (2026-05-08): 1X plans first NEO deliveries to US private customers by end of 2026, price from 20,000 USD or about 500 USD/month, with a first-year batch of 10,000 reportedly sold out; early units help with internal logistics in the factory. No source I opened confirms robots working in customer homes. A2 scan 2 (2026-12-07): Needs re-judged against 2.8 from the requests: 'every toy on the floor' acts on the members of a set chosen at run time (G-EACH) that the world cannot list in advance (G-DETECT); vacuuming unless someone is in the room is a `region_clear` condition and the dishwasher a 2.7 program. L6 (2026-11-17): G-PATH closed by RoboLang 1.7 region limits. L6 (2026-11-17): G-ACT closed by RoboLang 1.8 declared actions. L6 (2026-11-17): G-CLOCK closed by RoboLang 1.9 clock readings. L6 (2026-11-18): G-LOOP closed by RoboLang 2.0 missions. L6 (2026-11-18): G-PERCEIVE closed by RoboLang 2.2 measured kinds. L6 (2026-11-24): G-CHOOSE closed by RoboLang 2.3 choices.",
       "requests": [
         "At 8 pm vacuum the living room unless someone is in it.",
         "Put every toy on the floor into the toy box, but stay out of the nursery.",
         "After dinner, load the dishwasher and start it."
       ],
-      "needs": [],
+      "needs": [
+        "G-EACH",
+        "G-DETECT"
+      ],
       "forecast": {
         "claim": "1X publicly confirms at least 1,000 NEO units delivered to customer homes by 2028-06-30.",
         "due": "2028-06-30",
@@ -730,9 +740,9 @@
         "safety",
         "perception"
       ],
-      "maturity": "demo",
+      "maturity": "pilot",
       "horizon": "1-3y",
-      "basis": "The Robot Report (2026-01-21): Orbit 5.1 adds a security patrol mission type for Spot. When Spot detects a person it pauses, switches on lights, captures PTZ, panoramic and thermal images, triggers an alert and resumes its path. No customer is named. L6 (2026-11-17): G-PATH closed by RoboLang 1.7 region limits. L6 (2026-11-17): G-CLOCK closed by RoboLang 1.9 clock readings. L6 (2026-11-18): G-LOOP closed by RoboLang 2.0 missions. L6 (2026-11-18): G-PERCEIVE closed by RoboLang 2.2 measured kinds. R3b (2026-11-24): G-TRIGGER and G-DATE claimed: \"Patrol the yard every two hours until 6 am\" starts runs at times (0041 M6) and ends on the next day (0042 T4). When G-LOOP closed at L6 of I4 this need was dropped instead of moved to G-TRIGGER (docs/evidence/rsi-r3b-new-gaps.md). L6 (2026-12-06): G-TRIGGER closed by RoboLang 2.5 mission triggers. L6 (2026-12-07): G-DATE closed by RoboLang 2.7 dates and days.",
+      "basis": "The Robot Report (2026-01-21): Orbit 5.1 adds a security patrol mission type for Spot. When Spot detects a person it pauses, switches on lights, captures PTZ, panoramic and thermal images, triggers an alert and resumes its path. No customer is named. A2 scan 2 (2026-12-07): Boston Dynamics' page on the FIFA World Cup 2026 (undated; it describes the tournament as ongoing) names FIFA Security as the customer: Spot runs perimeter patrols at the International Broadcast Center in Dallas and the NY/NJ Stadium, escalates findings to FIFA security staff, and on detecting a person stops, turns on its lights, captures PTZ, panoramic and thermal images, sends an alert and continues its route. It gives no robot count and no commercial terms, so a named customer doing real patrols is `pilot` (LE-3), not `deployment`. The earlier forecast (a named customer by 2028-03-31) is met by this page and is replaced by the stronger claim below. Needs re-judged against 2.8 from the requests: G-PROX stays: 'if you see a person' is a reading of a person (x05_nearest_person); the stay-out request is a 1.7 region limit and the two-hourly patrol a 2.5 trigger. Whether the 'stop' needs G-INTERRUPT (a stop in the middle of a leg) is open and not claimed. L6 (2026-11-17): G-PATH closed by RoboLang 1.7 region limits. L6 (2026-11-17): G-CLOCK closed by RoboLang 1.9 clock readings. L6 (2026-11-18): G-LOOP closed by RoboLang 2.0 missions. L6 (2026-11-18): G-PERCEIVE closed by RoboLang 2.2 measured kinds. R3b (2026-11-24): G-TRIGGER and G-DATE claimed: \"Patrol the yard every two hours until 6 am\" starts runs at times (0041 M6) and ends on the next day (0042 T4). When G-LOOP closed at L6 of I4 this need was dropped instead of moved to G-TRIGGER (docs/evidence/rsi-r3b-new-gaps.md). L6 (2026-12-06): G-TRIGGER closed by RoboLang 2.5 mission triggers. L6 (2026-12-07): G-DATE closed by RoboLang 2.7 dates and days.",
       "requests": [
         "Patrol the north perimeter after 10 pm; if you see a person, stop, take a picture and alert security, then continue.",
         "Stay out of the lab corridor during the patrol.",
@@ -742,12 +752,13 @@
         "G-PROX"
       ],
       "forecast": {
-        "claim": "Boston Dynamics or a security firm publicly names a customer running Spot autonomous security patrols by 2028-03-31.",
+        "claim": "Boston Dynamics or a security firm publicly names at least three customers other than FIFA running Spot autonomous security patrols by 2028-03-31.",
         "due": "2028-03-31",
         "p": 0.6
       },
       "sources": [
-        "https://www.therobotreport.com/boston-dynamics-releases-spot-and-orbit-5-1-with-new-spot-cam/"
+        "https://www.therobotreport.com/boston-dynamics-releases-spot-and-orbit-5-1-with-new-spot-cam/",
+        "https://bostondynamics.com/blog/securing-the-fifa-world-cup-2026/"
       ]
     },
     {
@@ -760,7 +771,7 @@
       ],
       "maturity": "demo",
       "horizon": "3-7y",
-      "basis": "Agility says Digit v5 is designed to work beside people without safety fencing ('cooperative safety'), with early-customer deployments from December 2026; it has published no certification for unguarded operation (2026-08-10 article). ISO 25785-1 (dynamically stable industrial robots) was still a working draft as of early 2026, with zoning, speed reduction near people and force limits expected; ratification was estimated at late 2026 to 2027. L6 (2026-11-17): G-PATH closed by RoboLang 1.7 region limits.",
+      "basis": "Agility says Digit v5 is designed to work beside people without safety fencing ('cooperative safety'), with early-customer deployments from December 2026; it has published no certification for unguarded operation (2026-08-10 article). ISO 25785-1 (dynamically stable industrial robots) was still a working draft as of early 2026, with zoning, speed reduction near people and force limits expected; ratification was estimated at late 2026 to 2027. A2 scan 2 (2026-12-07) correction: GCN (2026-09-26; Digit 5 unveiled 2026-09-15) says early access to Digit 5 begins in the first half of 2027 and general availability for manufacturing, warehouse and distribution operators near the end of 2027, so the 'early-customer deployments from December 2026' above (an August preview) is superseded; an independent safety controller supervises the robot's response when a person is within an unsafe distance (it avoids, stops or sits); a CE mark is expected, no certification is stated as granted; the page does not mention ISO 25785-1. The DIN project page (fetched) shows a start of 2026-03-02 and no stage or publication date, and the ISO page failed to load (403): the standard's stage is still unconfirmed. L6 (2026-11-17): G-PATH closed by RoboLang 1.7 region limits.",
       "requests": [
         "Work in aisle 3, but slow to 0.2 m/s when a person is within 2 metres and stop when one is within 1 metre.",
         "Never enter the red zone while a person is in it.",
@@ -777,7 +788,8 @@
       },
       "sources": [
         "https://letsdatascience.com/news/agility-robotics-previews-cage-free-digit-v5-847ce6a1",
-        "https://www.i-scoop.eu/iso-25785-1-explained-and-what-it-means-for-humanoid-robot-safety/"
+        "https://www.i-scoop.eu/iso-25785-1-explained-and-what-it-means-for-humanoid-robot-safety/",
+        "https://gcn.com/digit-5-agility-robotics-unveils-humanoid/21950/"
       ],
       "leading": [
         {
@@ -789,6 +801,11 @@
           "kind": "roadmap",
           "claim": "Agility (Forbes, 2026-08-10): Digit v5 is meant to work beside people without safety fencing, with onboard human detection and early-customer deployments from December 2026; no certification published.",
           "url": "https://letsdatascience.com/news/agility-robotics-previews-cage-free-digit-v5-847ce6a1"
+        },
+        {
+          "kind": "roadmap",
+          "claim": "GCN (2026-09-26): Digit 5, unveiled 2026-09-15, has an independent safety controller that supervises its response when a person is within an unsafe distance; early access is expected in the first half of 2027 and general availability near the end of 2027; a CE mark is expected, none stated as granted.",
+          "url": "https://gcn.com/digit-5-agility-robotics-unveils-humanoid/21950/"
         }
       ]
     },
@@ -828,14 +845,16 @@
       ],
       "maturity": "pilot",
       "horizon": "3-7y",
-      "basis": "FreshPlaza (2026): Tokuiten's suction-type cherry-tomato robot has been in full production use on its own 2,000 m2 farm in Aichi, Japan since 2026-05-25, picking about half of what one human picker does; a 1-hectare facility with six robots is scheduled for March 2027. The company seeks pilot partners. L6 (2026-11-17): G-CLOCK closed by RoboLang 1.9 clock readings. L6 (2026-11-18): G-LOOP closed by RoboLang 2.0 missions. L6 (2026-11-18): G-PERCEIVE closed by RoboLang 2.2 measured kinds. R3b (2026-11-24): G-TRIGGER and G-DATE claimed: \"Harvest on Tuesday and Thursday evenings\" starts runs on weekdays (0041 M6, 0042 T4). When G-LOOP closed at L6 of I4 this need was dropped instead of moved to G-TRIGGER (docs/evidence/rsi-r3b-new-gaps.md). L6 (2026-11-24): G-CHOOSE closed by RoboLang 2.3 choices. L6 (2026-12-06): G-TRIGGER closed by RoboLang 2.5 mission triggers. L6 (2026-12-07): G-DATE closed by RoboLang 2.7 dates and days.",
+      "basis": "FreshPlaza (2026): Tokuiten's suction-type cherry-tomato robot has been in full production use on its own 2,000 m2 farm in Aichi, Japan since 2026-05-25, picking about half of what one human picker does; a 1-hectare facility with six robots is scheduled for March 2027. The company seeks pilot partners. A2 scan 2 (2026-12-07): demand: the 2026 Fruit Growers News labor survey as reprinted in Organic Grower (July 2026), nearly 200 specialty-crop producers in the US and Canada, ranks harvesting technology first among investment priorities (51%), with 29% turning to automation where possible; the page does not mention robots and the respondents are not greenhouse-specific. Needs re-judged against 2.8 from the requests: 'ripe' is a judgement of appearance (G-QUALITY) and 'the ripe tomatoes in row 4' are the members of a set chosen by a reading of each (G-EACH, x02_every_pan_above_75); 'pick gently' stays G-FORCE; 'Tuesday and Thursday evenings' with no end is an unbounded repeat and a decline, not a need. The horizon is unchanged: this page adds no news on Tokuiten. L6 (2026-11-17): G-CLOCK closed by RoboLang 1.9 clock readings. L6 (2026-11-18): G-LOOP closed by RoboLang 2.0 missions. L6 (2026-11-18): G-PERCEIVE closed by RoboLang 2.2 measured kinds. R3b (2026-11-24): G-TRIGGER and G-DATE claimed: \"Harvest on Tuesday and Thursday evenings\" starts runs on weekdays (0041 M6, 0042 T4). When G-LOOP closed at L6 of I4 this need was dropped instead of moved to G-TRIGGER (docs/evidence/rsi-r3b-new-gaps.md). L6 (2026-11-24): G-CHOOSE closed by RoboLang 2.3 choices. L6 (2026-12-06): G-TRIGGER closed by RoboLang 2.5 mission triggers. L6 (2026-12-07): G-DATE closed by RoboLang 2.7 dates and days.",
       "requests": [
         "Harvest the ripe cherry tomatoes in row 4 and put them in the crate.",
         "Harvest on Tuesday and Thursday evenings.",
         "Pick gently: do not squeeze the fruit."
       ],
       "needs": [
-        "G-FORCE"
+        "G-FORCE",
+        "G-QUALITY",
+        "G-EACH"
       ],
       "forecast": {
         "claim": "Tokuiten's 1-hectare, six-robot facility is operating by 2027-12-31.",
@@ -843,7 +862,8 @@
         "p": 0.6
       },
       "sources": [
-        "https://www.freshplaza.com/europe/article/9842754/japanese-agri-tech-startup-puts-cherry-tomato-harvesting-robot-into-routine-production-use/"
+        "https://www.freshplaza.com/europe/article/9842754/japanese-agri-tech-startup-puts-cherry-tomato-harvesting-robot-into-routine-production-use/",
+        "https://organicgrower.info/article/2026-fgn-labor-survey-h2a-automation/"
       ],
       "leading": [
         {
@@ -855,6 +875,11 @@
           "kind": "funding",
           "claim": "Carbon Robotics (weeding, not harvesting) passed 100 million USD revenue in the year to March 2026, took a 20 million USD Series D extension and says an unannounced ag-robotics machine is in development (2026-08-31).",
           "url": "https://agfundernews.com/🎥-carbon-robotics-100m-revenue-new-machine-and-a-path-to-ipo"
+        },
+        {
+          "kind": "demand",
+          "claim": "Organic Grower (July 2026), 2026 labor survey of nearly 200 US and Canadian specialty-crop producers: 51% name harvesting technology a priority investment area, 29% are turning to automation where possible (not greenhouse-specific; robots not mentioned).",
+          "url": "https://organicgrower.info/article/2026-fgn-labor-survey-h2a-automation/"
         }
       ]
     },
@@ -983,13 +1008,15 @@
       ],
       "maturity": "research",
       "horizon": "3-7y",
-      "basis": "arXiv 2602.05760 (ETH Zurich, HRI 2026): AFT-Handover uses LLM affordance reasoning to present an object so the person can use it next (for example a tool handle), shown on legged manipulators; a user study preferred it over the prior state of the art. L6 (2026-11-17): G-ACT closed by RoboLang 1.8 declared actions. L6 (2026-11-18): G-MSG closed by RoboLang 2.1 messages. L6 (2026-11-18): G-PERCEIVE closed by RoboLang 2.2 measured kinds. L6 (2026-11-24): G-CHOOSE closed by RoboLang 2.3 choices.",
+      "basis": "arXiv 2602.05760 (ETH Zurich, HRI 2026): AFT-Handover uses LLM affordance reasoning to present an object so the person can use it next (for example a tool handle), shown on legged manipulators; a user study preferred it over the prior state of the art. A2 scan 2 (2026-12-07): Needs re-judged against 2.8 from the requests: 'hand the screwdriver to Ana' and 'to whoever is at station 2' hand a thing to a person, who is no entity of the world (x01_hand_to_ana, x04_the_robot_nearest_the_caller). L6 (2026-11-17): G-ACT closed by RoboLang 1.8 declared actions. L6 (2026-11-18): G-MSG closed by RoboLang 2.1 messages. L6 (2026-11-18): G-PERCEIVE closed by RoboLang 2.2 measured kinds. L6 (2026-11-24): G-CHOOSE closed by RoboLang 2.3 choices.",
       "requests": [
         "Hand the screwdriver to Ana handle first, and let go only when she has it.",
         "Pass me the wrench, then wait until I say I am done.",
         "Hand the part to whoever is at station 2."
       ],
-      "needs": [],
+      "needs": [
+        "G-PROX"
+      ],
       "forecast": {
         "claim": "A commercial robot's SDK or manual documents a task-oriented handover feature by 2029-06-30.",
         "due": "2029-06-30",
@@ -1016,7 +1043,7 @@
       ],
       "maturity": "research",
       "horizon": "3-7y",
-      "basis": "arXiv 2602.14551 (Kato et al., 2026): a humanoid maps ambiguous, corrective instructions in collaborative assembly to action targets with VLM correction models; real-world object fixation succeeded 66.7%, corrective tool selection 75%. The page does not say the robot asks clarifying questions. L6 (2026-11-18): G-MSG closed by RoboLang 2.1 messages. L6 (2026-11-18): G-PERCEIVE closed by RoboLang 2.2 measured kinds. L6 (2026-11-24): G-CHOOSE closed by RoboLang 2.3 choices.",
+      "basis": "arXiv 2602.14551 (Kato et al., 2026): a humanoid maps ambiguous, corrective instructions in collaborative assembly to action targets with VLM correction models; real-world object fixation succeeded 66.7%, corrective tool selection 75%. The page does not say the robot asks clarifying questions. A2 scan 2 (2026-12-07): CLARA (arXiv 2611.04708, 2026-11-03) asks users targeted questions to turn vague arrangement instructions into structured descriptions; the page reports better results than a state-of-the-art VLM system, gives no numbers, and does not say whether a physical robot was used. Needs re-checked and unchanged: 'if you are not sure which part I mean, ask me' is a `measure confidence` and a message, a 2.8 program; 'no, the other tool' is a new instruction. L6 (2026-11-18): G-MSG closed by RoboLang 2.1 messages. L6 (2026-11-18): G-PERCEIVE closed by RoboLang 2.2 measured kinds. L6 (2026-11-24): G-CHOOSE closed by RoboLang 2.3 choices.",
       "requests": [
         "Hold the panel here while I fix it, and let go when I say release.",
         "No, the other tool: the one on the left.",
@@ -1029,13 +1056,19 @@
         "p": 0.4
       },
       "sources": [
-        "https://arxiv.org/abs/2602.14551"
+        "https://arxiv.org/abs/2602.14551",
+        "https://arxiv.org/abs/2611.04708"
       ],
       "leading": [
         {
           "kind": "research",
           "claim": "A humanoid maps ambiguous, corrective instructions to action targets (66.7% object fixation, 75% corrective tool selection). Opened in pass 1, not re-opened.",
           "url": "https://arxiv.org/abs/2602.14551"
+        },
+        {
+          "kind": "research",
+          "claim": "CLARA (2026-11-03): targeted clarification questions turn vague arrangement instructions into structured descriptions; better than a state-of-the-art VLM system in the authors' experiments and user studies (the page does not say whether a robot was used).",
+          "url": "https://arxiv.org/abs/2611.04708"
         }
       ]
     },
@@ -1123,7 +1156,7 @@
       ],
       "maturity": "research",
       "horizon": "3-7y",
-      "basis": "arXiv 2606.13672 (WEAVER, Jain et al., 2026-06-11): a world model predicts future latents and rewards; its simulated outcomes correlate with real-world success at rho 0.87, and test-time planning with it improved real-world success by 14%. L6 (2026-11-24): G-CHOOSE closed by RoboLang 2.3 choices.",
+      "basis": "arXiv 2606.13672 (WEAVER, Jain et al., 2026-06-11): a world model predicts future latents and rewards; its simulated outcomes correlate with real-world success at rho 0.87, and test-time planning with it improved real-world success by 14%. A2 scan 2 (2026-12-07): Verify2Act (arXiv 2611.25243, submitted 2026-11-18) has a VLM propose plans and a latent world model plus critic check them before execution; on a low-cost robot arm (models trained on digital-twin data only) task success on six language tasks was 83.3% against 53.3% for the VLM alone, with no executed plan left unverified. CheckVLA (arXiv 2607.26789, 2026-07-29) checks action chunks during execution with an action-conditioned world model: simulation only (36.1% success against 27.6% for periodic replanning). Still research: no product feature. L6 (2026-11-24): G-CHOOSE closed by RoboLang 2.3 choices.",
       "requests": [
         "Before you place the glass, check that it will probably succeed; if not, ask me.",
         "Plan both routes in your head and take the safer one.",
@@ -1138,13 +1171,25 @@
         "p": 0.45
       },
       "sources": [
-        "https://arxiv.org/abs/2606.13672"
+        "https://arxiv.org/abs/2606.13672",
+        "https://arxiv.org/abs/2611.25243",
+        "https://arxiv.org/abs/2607.26789"
       ],
       "leading": [
         {
           "kind": "research",
           "claim": "WEAVER (2026-06-11): a world model whose simulated outcomes correlate with real success (rho 0.87) and improved real success by 14% with test-time planning. Opened in pass 1, not re-opened.",
           "url": "https://arxiv.org/abs/2606.13672"
+        },
+        {
+          "kind": "research",
+          "claim": "Verify2Act (submitted 2026-11-18): a latent world model and critic verify VLM-proposed plans before execution; 83.3% success against 53.3% for the VLM alone on six tasks on a low-cost robot arm.",
+          "url": "https://arxiv.org/abs/2611.25243"
+        },
+        {
+          "kind": "research",
+          "claim": "CheckVLA (2026-07-29): an action-conditioned world model checks a VLA's action chunks during execution; simulation only, 36.1% success against 27.6% for periodic replanning.",
+          "url": "https://arxiv.org/abs/2607.26789"
         }
       ]
     },
@@ -1208,13 +1253,14 @@
       ],
       "maturity": "research",
       "horizon": "3-7y",
-      "basis": "SPG (Edaily, 2026-06-18) filed a patent for sensorless AI fault diagnosis of humanoid joints in which healthy neighbouring joints take over torque so the robot halts or holds its posture; RAPT (arXiv 2602.01515, 2026) monitors a real humanoid online for deviations from nominal behaviour and diagnoses likely failures. L6 (2026-11-29): G-SELF closed by RoboLang 2.4; self-diagnosis needs G-HEALTH.",
+      "basis": "SPG (Edaily, 2026-06-18) filed a patent for sensorless AI fault diagnosis of humanoid joints in which healthy neighbouring joints take over torque so the robot halts or holds its posture; RAPT (arXiv 2602.01515, 2026) monitors a real humanoid online for deviations from nominal behaviour and diagnoses likely failures. A2 scan 2 (2026-12-07): Needs re-judged against 2.8 from the requests: 'if a joint reports a fault, put the box down safely, stop' acts inside a run (G-INTERRUPT) on the robot's own faults (G-HEALTH, x02_report_your_faults). L6 (2026-11-29): G-SELF closed by RoboLang 2.4; self-diagnosis needs G-HEALTH.",
       "requests": [
         "If a joint reports a fault, put the box down safely, stop, and ask for maintenance.",
         "Do not start the next job if your self-check fails; report what failed."
       ],
       "needs": [
-        "G-HEALTH"
+        "G-HEALTH",
+        "G-INTERRUPT"
       ],
       "forecast": {
         "claim": "A humanoid vendor ships self-diagnosis that reports joint faults and requests service through its fleet software by 2028-12-31.",
@@ -1324,16 +1370,17 @@
         "prediction",
         "reasoning"
       ],
-      "maturity": "concept",
+      "maturity": "research",
       "horizon": "3-7y",
-      "basis": "Method: combination. Failure detectors for robot foundation-model (VLA) policies now give calibrated warnings (SentryVLA, arXiv 2604.16677, 2026-04-17: conformalized quantile regression ranks candidate actions and a latent-state anomaly score flags abnormal states, tested in simulation and on a physical robot), and planners track progress and self-correct failed steps (Gemini Robotics ER 2, 2026-07-30). No source shows a robot telling a person, before or during a job, that it expects to fail, and asking. L6 (2026-11-18): G-MSG closed by RoboLang 2.1 messages.",
+      "basis": "Method: combination. Failure detectors for robot foundation-model (VLA) policies now give calibrated warnings (SentryVLA, arXiv 2604.16677, 2026-04-17: conformalized quantile regression ranks candidate actions and a latent-state anomaly score flags abnormal states, tested in simulation and on a physical robot), and planners track progress and self-correct failed steps (Gemini Robotics ER 2, 2026-07-30). No source shows a robot telling a person, before or during a job, that it expects to fail, and asking. A2 scan 2 (2026-12-07): two fetched papers now show the behaviour in a paper (LE-3 `research`): VLAConf (arXiv 2605.29605, 2026-05-28, revised 2026-08-17) estimates calibrated task-success confidence for VLA policies and, in LIBERO simulation, confidence-triggered handoffs to an expert improved task success over no intervention (real-robot experiments are mentioned with no results on the page); INSIGHT (arXiv 2510.01389, revised 2026-05-24) predicts from token-level uncertainty when a VLA should ask a human for help (the page does not say simulation or real, and gives no numbers). Still no shipping product, so the forecast stays. Needs re-judged against 2.8 from the requests: 'if your chance of success drops below 80 percent in the middle of the job, stop and ask me' acts inside a run (G-INTERRUPT) on a prediction (G-PREDICT). L6 (2026-11-18): G-MSG closed by RoboLang 2.1 messages.",
       "requests": [
         "Before you start, tell me if you expect to fail, and why.",
         "If your chance of success drops below 80 percent in the middle of the job, stop and ask me.",
         "Pick the next tote only if you are at least 95 percent sure of the grasp."
       ],
       "needs": [
-        "G-PREDICT"
+        "G-PREDICT",
+        "G-INTERRUPT"
       ],
       "forecast": {
         "claim": "A robot foundation-model provider (Google, NVIDIA, Physical Intelligence, Figure or Boston Dynamics) documents a calibrated per-task success estimate that triggers a stop or a request for help in a shipping product by 2029-12-31.",
@@ -1342,7 +1389,9 @@
       },
       "sources": [
         "https://arxiv.org/abs/2604.16677",
-        "https://deepmind.google/blog/gemini-robotics-2-brings-whole-body-intelligence-to-robots/"
+        "https://deepmind.google/blog/gemini-robotics-2-brings-whole-body-intelligence-to-robots/",
+        "https://arxiv.org/abs/2605.29605",
+        "https://arxiv.org/abs/2510.01389"
       ],
       "leading": [
         {
@@ -1354,6 +1403,16 @@
           "kind": "roadmap",
           "claim": "Gemini Robotics ER 2 tracks progress through tasks of several minutes with hundreds of decisions and self-corrects when a step fails (2026-07-30).",
           "url": "https://deepmind.google/blog/gemini-robotics-2-brings-whole-body-intelligence-to-robots/"
+        },
+        {
+          "kind": "research",
+          "claim": "VLAConf (2026-05-28, revised 2026-08-17): calibrated task-success confidence for VLA policies; in LIBERO simulation, confidence-triggered handoffs to an expert improved task success over no intervention.",
+          "url": "https://arxiv.org/abs/2605.29605"
+        },
+        {
+          "kind": "research",
+          "claim": "INSIGHT (2025-10-01, revised 2026-05-24): token-level uncertainty signals predict when a VLA should request help from a human supervisor.",
+          "url": "https://arxiv.org/abs/2510.01389"
         }
       ]
     },
@@ -1367,14 +1426,15 @@
       ],
       "maturity": "concept",
       "horizon": "7y+",
-      "basis": "Method: combination, with demand pull. Event-driven proactive assistance (arXiv 2603.23950, 2026-03-25): a monitor sees a human-object interaction finish, a vision-language planner infers the task goal from before and after snapshots, decides whether to help and plans assistive actions; tested on a real tabletop block task only. Care sectors are short of staff (Japan: about 690,000 caregivers by the 2040s). No source shows a robot in a care or home setting acting unasked on a predicted need. L6 (2026-11-17): G-ACT closed by RoboLang 1.8 declared actions. L6 (2026-11-18): G-MSG closed by RoboLang 2.1 messages. L6 (2026-11-18): G-PERCEIVE closed by RoboLang 2.2 measured kinds.",
+      "basis": "Method: combination, with demand pull. Event-driven proactive assistance (arXiv 2603.23950, 2026-03-25): a monitor sees a human-object interaction finish, a vision-language planner infers the task goal from before and after snapshots, decides whether to help and plans assistive actions; tested on a real tabletop block task only. Care sectors are short of staff (Japan: about 690,000 caregivers by the 2040s). No source shows a robot in a care or home setting acting unasked on a predicted need. A2 scan 2 (2026-12-07): Needs re-judged against 2.8 from the requests: 'when the resident puts the cup in the sink' and 'if Ana starts unpacking' act on what a person does, a reading of a person (G-PROX), before being asked (G-PREDICT). L6 (2026-11-17): G-ACT closed by RoboLang 1.8 declared actions. L6 (2026-11-18): G-MSG closed by RoboLang 2.1 messages. L6 (2026-11-18): G-PERCEIVE closed by RoboLang 2.2 measured kinds.",
       "requests": [
         "When the resident puts the cup in the sink, wipe the table without being asked.",
         "If Ana starts unpacking the delivery, put the empty boxes in the bin.",
         "Do not help unless it is clear what I am doing; if you are not sure, ask."
       ],
       "needs": [
-        "G-PREDICT"
+        "G-PREDICT",
+        "G-PROX"
       ],
       "forecast": {
         "claim": "A commercial care or home robot documents a proactive mode that acts without a request after a person's activity by 2030-12-31.",
@@ -1406,9 +1466,9 @@
         "learning",
         "action"
       ],
-      "maturity": "concept",
+      "maturity": "research",
       "horizon": "3-7y",
-      "basis": "Method: combination. HumanEgo (arXiv 2605.24934, 2026-05-24) learns a manipulation policy from 30 minutes of human egocentric video per task with no robot data (92.5% average success on four real tasks; 75% with 15 minutes; 41% better than matched-time teleoperation) and transfers zero-shot across robots and cameras. Four tasks in a lab are not a product, and no source shows a customer teaching a robot by video. L6 (2026-11-18): G-PERCEIVE closed by RoboLang 2.2 measured kinds.",
+      "basis": "Method: combination. HumanEgo (arXiv 2605.24934, 2026-05-24) learns a manipulation policy from 30 minutes of human egocentric video per task with no robot data (92.5% average success on four real tasks; 75% with 15 minutes; 41% better than matched-time teleoperation) and transfers zero-shot across robots and cameras. Four tasks in a lab are not a product, and no source shows a customer teaching a robot by video. A2 scan 2 (2026-12-07): two more fetched papers put real humanoids on the same path: EgoHumanoid (arXiv 2602.10106, 2026-02-10, revised 2026-06-04) co-trains a humanoid loco-manipulation policy on robot-free egocentric human demonstrations plus a little robot data, 51% better than robot-only baselines in real-world experiments; Human-as-Humanoid (arXiv 2606.32009, 2026-06-30) converts human ego-exo videos into training data for a 60-DoF upper-body humanoid, with real-robot deployment on several tasks and no target-task robot demonstrations. With HumanEgo (UMD news page, 2026-06-03: 92.5% on four real tasks from 30 minutes of video, open source, no industry partner), 'learns a task from a worker's video' is shown in papers and labs (LE-3 `research`, was `concept`). No product and no customer: the forecast stays. L6 (2026-11-18): G-PERCEIVE closed by RoboLang 2.2 measured kinds.",
       "requests": [
         "Watch me pack this carton for half an hour, then do it yourself.",
         "Learn how I stack the pallet from this video, and tell me which step is unclear.",
@@ -1424,7 +1484,10 @@
       },
       "sources": [
         "https://arxiv.org/abs/2605.24934",
-        "https://dealroom.co/news/127095-robot-ai-startup-physical-intelligence-seeks-1b-at-11b-valuation/"
+        "https://dealroom.co/news/127095-robot-ai-startup-physical-intelligence-seeks-1b-at-11b-valuation/",
+        "https://arxiv.org/abs/2602.10106",
+        "https://arxiv.org/abs/2606.32009",
+        "https://www.umiacs.umd.edu/news-events/news/umd-researchers-enable-robots-learn-human-experience"
       ],
       "leading": [
         {
@@ -1436,6 +1499,16 @@
           "kind": "funding",
           "claim": "Physical Intelligence, a general robot-learning lab, was reported in talks for about 1 billion USD at over 11 billion USD (2026-03-30); the page does not say what the money is for.",
           "url": "https://dealroom.co/news/127095-robot-ai-startup-physical-intelligence-seeks-1b-at-11b-valuation/"
+        },
+        {
+          "kind": "research",
+          "claim": "EgoHumanoid (2026-02-10, revised 2026-06-04): robot-free egocentric human demonstrations plus limited robot data train a humanoid loco-manipulation policy; 51% better than robot-only baselines in real-world experiments.",
+          "url": "https://arxiv.org/abs/2602.10106"
+        },
+        {
+          "kind": "research",
+          "claim": "Human-as-Humanoid (2026-06-30): human ego-exo videos converted to training data for a 60-DoF humanoid; real-robot deployment on several tasks without target-task robot demonstrations.",
+          "url": "https://arxiv.org/abs/2606.32009"
         }
       ]
     },
@@ -1490,13 +1563,15 @@
       ],
       "maturity": "concept",
       "horizon": "3-7y",
-      "basis": "Method: combination. Fleet scheduling research plans task assignment, charging and shared-charger access together (arXiv 2603.22731, 2026-03-24); UBTech's Walker S2 swaps its own battery to keep working (New Atlas, 2025-07-21; no factory confirmed); ISO 21423:2026 has robots from different suppliers share tasking and availability (the article does not mention handover or battery state). No source shows a robot passing a job in progress to a peer because its battery is low. L6 (2026-11-18): G-LOOP closed by RoboLang 2.0 missions. L6 (2026-11-18): G-MSG closed by RoboLang 2.1 messages. L6 (2026-11-24): G-CHOOSE closed by RoboLang 2.3 choices. L6 (2026-11-29): G-SELF closed by RoboLang 2.4 charge readings.",
+      "basis": "Method: combination. Fleet scheduling research plans task assignment, charging and shared-charger access together (arXiv 2603.22731, 2026-03-24); UBTech's Walker S2 swaps its own battery to keep working (New Atlas, 2025-07-21; no factory confirmed); ISO 21423:2026 has robots from different suppliers share tasking and availability (the article does not mention handover or battery state). No source shows a robot passing a job in progress to a peer because its battery is low. A2 scan 2 (2026-12-07): Needs re-judged against 2.8 from the requests: 'when your battery is low, hand the rest of the tote run to the next free robot' acts in the middle of a run (x02_the_moment_the_battery_drops_mid_round); the hand-over message, the choice of the next free robot and the wait for confirmation are 2.1 and 2.3 programs. L6 (2026-11-18): G-LOOP closed by RoboLang 2.0 missions. L6 (2026-11-18): G-MSG closed by RoboLang 2.1 messages. L6 (2026-11-24): G-CHOOSE closed by RoboLang 2.3 choices. L6 (2026-11-29): G-SELF closed by RoboLang 2.4 charge readings.",
       "requests": [
         "When your battery is low, hand the rest of the tote run to the next free robot and go charge.",
         "Tell robot 2 where you stopped, and leave only after it confirms.",
         "Never leave the aisle unattended during the shift."
       ],
-      "needs": [],
+      "needs": [
+        "G-INTERRUPT"
+      ],
       "forecast": {
         "claim": "A fleet-management vendor or customer documents task handover between robots triggered by battery state in a commercial product by 2029-12-31.",
         "due": "2029-12-31",
@@ -1584,7 +1659,7 @@
       ],
       "maturity": "concept",
       "horizon": "7y+",
-      "basis": "Method: demand pull, with combination. Japan's health ministry expects about 690,000 caregivers short by the 2040s; humanoid pilots in Japanese care homes so far take over chores (Enactic's Ena: laundry, dish collection, restocking) so caregivers can do personal care. Research robots already do sit-to-stand and toilet-transfer support (Moby, arXiv 2508.19816, a non-humanoid standing aid, RO-MAN 2025; the page gives no force results). No source shows a humanoid physically assisting a resident. L6 (2026-11-17): G-ACT closed by RoboLang 1.8 declared actions. L6 (2026-11-18): G-MSG closed by RoboLang 2.1 messages. L6 (2026-11-18): G-PERCEIVE closed by RoboLang 2.2 measured kinds.",
+      "basis": "Method: demand pull, with combination. Japan's health ministry expects about 690,000 caregivers short by the 2040s; humanoid pilots in Japanese care homes so far take over chores (Enactic's Ena: laundry, dish collection, restocking) so caregivers can do personal care. Research robots already do sit-to-stand and toilet-transfer support (Moby, arXiv 2508.19816, a non-humanoid standing aid, RO-MAN 2025; the page gives no force results). No source shows a humanoid physically assisting a resident. A2 scan 2 (2026-12-07): Enactic (PR TIMES, 2026-06-02) began the first practical verification in Japan of NVIDIA Isaac GR00T N1.7 in care: representative care tasks evaluated for success rate, generalisation and safety, then on its own humanoid, with on-site tests at unnamed facilities starting with limited, safety-assured tasks; no tasks, dates or facilities named (more than 90 care operators in partnership). Not physical help with transfers. Needs re-judged against 2.8 from the requests: 'stop at once if she says it hurts' acts inside a run (G-INTERRUPT) on a reading of a person (G-PROX), beside the force limit (G-FORCE). L6 (2026-11-17): G-ACT closed by RoboLang 1.8 declared actions. L6 (2026-11-18): G-MSG closed by RoboLang 2.1 messages. L6 (2026-11-18): G-PERCEIVE closed by RoboLang 2.2 measured kinds.",
       "requests": [
         "Help Mrs Lee stand from the chair, and stop at once if she says it hurts.",
         "Walk beside Mr Kim to the toilet, and never exceed the force limit in his care plan.",
@@ -1592,7 +1667,8 @@
       ],
       "needs": [
         "G-FORCE",
-        "G-PROX"
+        "G-PROX",
+        "G-INTERRUPT"
       ],
       "forecast": {
         "claim": "A humanoid or general-purpose robot is publicly reported in a trial with care-home residents for sit-to-stand or transfer assistance by 2030-12-31.",
@@ -1601,7 +1677,8 @@
       },
       "sources": [
         "https://e27.co/when-the-carer-has-dementia-too-japan-turns-to-physical-ai-to-rescue-eldercare-20261007/",
-        "https://arxiv.org/abs/2508.19816"
+        "https://arxiv.org/abs/2508.19816",
+        "https://prtimes.jp/main/html/rd/p/000000006.000166268.html"
       ],
       "leading": [
         {
@@ -1618,6 +1695,11 @@
           "kind": "research",
           "claim": "Moby, a standing-support mobility robot for toilet transfers and sit-to-stand (arXiv 2508.19816, 2025-08-27).",
           "url": "https://arxiv.org/abs/2508.19816"
+        },
+        {
+          "kind": "roadmap",
+          "claim": "Enactic (2026-06-02): began verifying NVIDIA Isaac GR00T N1.7 on representative care tasks (success, generalisation, safety), then on its own humanoid, with on-site tests starting with limited, safety-assured tasks at unnamed facilities.",
+          "url": "https://prtimes.jp/main/html/rd/p/000000006.000166268.html"
         }
       ]
     },
@@ -1659,7 +1741,7 @@
       ],
       "maturity": "concept",
       "horizon": "3-7y",
-      "basis": "Method: combination. Remote takeover exists as a service, not as robot behaviour: 1X's NEO has an 'Expert Mode' in which a remote operator teleoperates the robot, but the owner schedules the session and the article does not say how control passes back (Road to VR, 2025-10-30); Foundation says its robot works autonomously and a remote human steps in on edge cases, with interventions kept as training data, first fleet to an unnamed auto OEM (Sacra summary of a 2025-03-09 CEO interview). Research feeds human interventions from a fleet of 16 dual-arm robots back into one VLA policy (arXiv 2605.00416, 2026-05-01; the authors say the policy does not model execution safety). No source shows a robot that itself detects it is stuck, asks a named remote person to take over, waits, and resumes the job after the handback. L6 (2026-11-18): G-MSG closed by RoboLang 2.1 messages. L6 (2026-11-29): G-SELF closed by RoboLang 2.4 charge readings.",
+      "basis": "Method: combination. Remote takeover exists as a service, not as robot behaviour: 1X's NEO has an 'Expert Mode' in which a remote operator teleoperates the robot, but the owner schedules the session and the article does not say how control passes back (Road to VR, 2025-10-30); Foundation says its robot works autonomously and a remote human steps in on edge cases, with interventions kept as training data, first fleet to an unnamed auto OEM (Sacra summary of a 2025-03-09 CEO interview). Research feeds human interventions from a fleet of 16 dual-arm robots back into one VLA policy (arXiv 2605.00416, 2026-05-01; the authors say the policy does not model execution safety). No source shows a robot that itself detects it is stuck, asks a named remote person to take over, waits, and resumes the job after the handback. A2 scan 2 (2026-12-07): Avatar Robotics (Robot Report, 2026-08-07; seed round of 6.5 M USD led by AlleyCorp): its semi-humanoid robots are first controlled by remote operators, the data feeds robotic foundation models and routine tasks shift to autonomy, with more than 900,000 products shipped in live customer facilities (an unnamed beauty retailer) and a post-pilot expansion with an unnamed warehouse operator. The page does not describe how a single task is handed over or back, and names no customer, so the activity stays `concept`. L6 (2026-11-18): G-MSG closed by RoboLang 2.1 messages. L6 (2026-11-29): G-SELF closed by RoboLang 2.4 charge readings.",
       "requests": [
         "If you cannot grasp a tote after three tries, call the remote operator and wait for them.",
         "When the operator says resume, carry on with the next tote.",
@@ -1674,7 +1756,8 @@
       "sources": [
         "https://roadtovr.com/helper-robot-neo-vr-telepresence/",
         "https://sacra.com/chat/h/93dc70de-7775-4bc2-b477-ce4cd741da03/",
-        "https://arxiv.org/abs/2605.00416"
+        "https://arxiv.org/abs/2605.00416",
+        "https://www.therobotreport.com/avatar-robotics-raises-6-5-m-seed-round-address-industrial-labor-constraints/"
       ],
       "leading": [
         {
@@ -1691,6 +1774,141 @@
           "kind": "research",
           "claim": "Learning While Deploying: human interventions from 16 dual-arm robots improve one VLA policy to 95% mean task score on eight tasks (arXiv 2605.00416, 2026-05-01).",
           "url": "https://arxiv.org/abs/2605.00416"
+        },
+        {
+          "kind": "funding",
+          "claim": "Avatar Robotics seed round of 6.5 M USD (2026-08-07), to scale robot fleets and advance autonomy software; remote operators control the robots first, their data feeds foundation models and routine tasks move to autonomy.",
+          "url": "https://www.therobotreport.com/avatar-robotics-raises-6-5-m-seed-round-address-industrial-labor-constraints/"
+        }
+      ]
+    },
+    {
+      "id": "ACT-SAFE-003",
+      "name": "Stopping safely on a stop request or when a person comes close, whatever the robot is doing",
+      "domain": "safety",
+      "directions": [
+        "safety",
+        "action"
+      ],
+      "maturity": "research",
+      "horizon": "3-7y",
+      "basis": "Method: combination. A walking or carrying humanoid cannot just cut power. Safe-Stop (arXiv 2609.02358, 2026-09-02) pairs a learned stop policy with two learned estimators of whether stopping is feasible, commits to stopping only when both agree and otherwise hands control to a fall policy; the page does not say whether it ran in simulation or on hardware and reports no numbers. A unified fall-safety policy (arXiv 2511.07407, 2025-11-10) prevents falls, reduces impact and stands up again, in simulation and on a Unitree G1, with no numbers on the page. Agility's Digit 5 (GCN, 2026-09-26) has an independent safety controller that supervises its response when a person is within an unsafe distance: it avoids, stops or sits; early access is expected in the first half of 2027 and no certification is stated as granted. No source shows an assessed stop function for a legged robot carrying a load. RoboLang carries no safety function (LE-13): the requests are requests checked against the controller's envelope. Needs judged against 2.8: 'if anyone steps into the red zone' is a reaction to a person (G-PROX) and 'stop wherever you are, even in the middle of a step' acts inside a run (G-INTERRUPT); waiting for GO is a 2.1 message wait.",
+      "requests": [
+        "If anyone steps into the red zone, stop at once and tell the shift lead.",
+        "When the line says STOP, stop wherever you are, even in the middle of a step, and wait for GO.",
+        "After a stop, do not move again until the lead has sent GO."
+      ],
+      "needs": [
+        "G-PROX",
+        "G-INTERRUPT"
+      ],
+      "forecast": {
+        "claim": "A humanoid vendor publishes a third-party-assessed stopping time or stopping distance for a stop commanded while the robot walks or carries a load by 2029-12-31.",
+        "due": "2029-12-31",
+        "p": 0.3
+      },
+      "sources": [
+        "https://arxiv.org/abs/2609.02358",
+        "https://arxiv.org/abs/2511.07407",
+        "https://gcn.com/digit-5-agility-robotics-unveils-humanoid/21950/"
+      ],
+      "leading": [
+        {
+          "kind": "research",
+          "claim": "Safe-Stop (2026-09-02): a learned stop policy and two learned feasibility estimators; it commits to stopping only when both agree, otherwise hands control to a fall policy (page: no numbers, simulation or hardware not stated).",
+          "url": "https://arxiv.org/abs/2609.02358"
+        },
+        {
+          "kind": "research",
+          "claim": "Unified humanoid fall-safety policy (2025-11-10): prevents falls, reduces impact and stands up again; simulation and a Unitree G1 (no numbers on the page).",
+          "url": "https://arxiv.org/abs/2511.07407"
+        },
+        {
+          "kind": "roadmap",
+          "claim": "Digit 5 (2026-09-26): an independent safety controller supervises the response to a person within an unsafe distance (avoid, stop or sit); early access expected in the first half of 2027; no certification stated as granted.",
+          "url": "https://gcn.com/digit-5-agility-robotics-unveils-humanoid/21950/"
+        }
+      ]
+    },
+    {
+      "id": "ACT-LRN-003",
+      "name": "A fleet that improves overnight from the day's remote takeovers",
+      "domain": "fleet operations",
+      "directions": [
+        "learning",
+        "cooperation"
+      ],
+      "maturity": "research",
+      "horizon": "3-7y",
+      "basis": "Method: combination, with extrapolation from ACT-HRC-003. Learning While Deploying (arXiv 2605.00416, 2026-05-01, revised 2026-09-16) uses autonomous rollouts and human interventions from a fleet of 16 dual-arm robots across eight real manipulation tasks to post-train one VLA policy, reaching an average success of 95% as fleet experience grows. Avatar Robotics (Robot Report, 2026-08-07; seed round 6.5 M USD, funds for advancing autonomy software) has remote operators control its robots first, feeds that data to robotic foundation models and moves routine tasks to autonomy, with more than 900,000 products shipped in live customer facilities (customers unnamed); the page does not say how or when a robot is updated. No source shows a named customer's fleet updated from its own interventions with the customer's approval. Needs judged against 2.8: 'carry the routine the operator just showed under a name' is a taught skill used by name (G-TEACH, x03_teach_restock); asking before using a new version is a 2.1 message wait.",
+      "requests": [
+        "Tonight, learn from today's operator takeovers, and tell me in the morning what you can now do that you could not yesterday.",
+        "Do not use the new version of restock_shelf until I have approved it.",
+        "Share what robot 1 learned from today's takeovers with every robot of the same model."
+      ],
+      "needs": [
+        "G-TEACH"
+      ],
+      "forecast": {
+        "claim": "A humanoid or mobile-manipulator vendor states that fleets at named paying customers are post-trained from field interventions by 2029-12-31.",
+        "due": "2029-12-31",
+        "p": 0.45
+      },
+      "sources": [
+        "https://arxiv.org/abs/2605.00416",
+        "https://www.therobotreport.com/avatar-robotics-raises-6-5-m-seed-round-address-industrial-labor-constraints/"
+      ],
+      "leading": [
+        {
+          "kind": "research",
+          "claim": "Learning While Deploying (2026-05-01, revised 2026-09-16): autonomous rollouts and human interventions from a fleet of 16 dual-arm robots across eight real tasks improve one generalist VLA policy to an average success of 95%.",
+          "url": "https://arxiv.org/abs/2605.00416"
+        },
+        {
+          "kind": "funding",
+          "claim": "Avatar Robotics seed round of 6.5 M USD (2026-08-07): remote operators control the robots first, their data feeds robotic foundation models and routine tasks shift to autonomy; funds go to scaling fleets and autonomy software.",
+          "url": "https://www.therobotreport.com/avatar-robotics-raises-6-5-m-seed-round-address-industrial-labor-constraints/"
+        }
+      ]
+    },
+    {
+      "id": "ACT-PRED-005",
+      "name": "Declining or re-planning a job it cannot finish on its charge",
+      "domain": "energy and charging",
+      "directions": [
+        "prediction",
+        "autonomy"
+      ],
+      "maturity": "concept",
+      "horizon": "3-7y",
+      "basis": "Method: combination. Research now models a humanoid's electrical power from onboard measurements (arXiv 2606.15915, 2026-06-14: a physics-based model of the Unitree G1 arm identified from 897 trajectories, R2 0.965 on 46 unseen-speed trajectories; its abstract names energy-aware motion planning, battery management and thermal monitoring and does not mention mission-duration estimation), and Agility says Digit v5 could work more than 20 hours a day with rapid charging (eWeek, 2026-08-12; the page gives no capacity or charging figures and tells buyers to factor in charging needs). No source shows a humanoid estimating, before or during a job, whether its charge will last it, and declining, re-planning or going to charge. RoboLang 2.4 reads the charge only; time to empty and the energy of a route are declined (decision 0048 S10: no drain model). Needs judged against 2.8: all three requests predict the charge a job will cost (G-PREDICT, x03_minutes_until_empty, x04_if_you_will_not_make_it_back).",
+      "requests": [
+        "Before you start the round, tell me whether your charge will last it.",
+        "If you will not have the charge to get back to dock 1 from stop C, drive back now.",
+        "Tell the lead how many minutes you can still work."
+      ],
+      "needs": [
+        "G-PREDICT"
+      ],
+      "forecast": {
+        "claim": "A humanoid or mobile-manipulator vendor documents a task-level runtime estimate that makes the robot decline, re-plan or go to charge before starting a job, in a shipping product, by 2029-12-31.",
+        "due": "2029-12-31",
+        "p": 0.45
+      },
+      "sources": [
+        "https://arxiv.org/abs/2606.15915",
+        "https://www.eweek.com/news/digit-v5-20-hour-workdays/"
+      ],
+      "leading": [
+        {
+          "kind": "research",
+          "claim": "Unitree G1 arm power model (2026-06-14): identified from onboard power measurements, R2 0.965 on 46 unseen-speed trajectories; the abstract names energy-aware motion planning and battery management as uses.",
+          "url": "https://arxiv.org/abs/2606.15915"
+        },
+        {
+          "kind": "roadmap",
+          "claim": "Agility (eWeek, 2026-08-12): Digit v5 could work more than 20 hours a day using rapid charging; early v5 units were then scheduled for December 2026 (see ACT-SAFE-001 for the later date); no capacity or charge-planning detail.",
+          "url": "https://www.eweek.com/news/digit-v5-20-hour-workdays/"
         }
       ]
     }
@@ -4677,6 +4895,66 @@
         "safety": 0.49,
         "communication": 0.95,
         "autonomy": 0.67
+      }
+    },
+    {
+      "date": "2026-12-07",
+      "note": "A2 horizon scan 2: ACT-SEC-001 demo -> pilot (FIFA, a named customer), so G-PROX is near; ACT-HOME-001 research -> demo; ACT-PRED-003 and ACT-LRN-001 concept -> research; 3 new activities (ACT-SAFE-003, ACT-LRN-003, ACT-PRED-005); far needs re-judged against 2.8; no horizon moved, no new gap",
+      "activities": {
+        "ACT-LOG-001": "deployment now",
+        "ACT-LOG-002": "deployment now",
+        "ACT-MFG-001": "pilot 1-3y",
+        "ACT-MFG-002": "pilot 1-3y",
+        "ACT-RET-001": "deployment now",
+        "ACT-HOS-001": "deployment now",
+        "ACT-HLTH-001": "deployment now",
+        "ACT-ELD-001": "pilot 3-7y",
+        "ACT-HOME-001": "demo 3-7y",
+        "ACT-HOME-002": "demo 3-7y",
+        "ACT-INSP-001": "demo now",
+        "ACT-INSP-002": "demo 1-3y",
+        "ACT-SEC-001": "pilot 1-3y",
+        "ACT-SAFE-001": "demo 3-7y",
+        "ACT-CON-001": "deployment now",
+        "ACT-AGR-001": "pilot 3-7y",
+        "ACT-EV-001": "pilot 1-3y",
+        "ACT-CLN-001": "deployment now",
+        "ACT-MRC-001": "demo 3-7y",
+        "ACT-MRC-002": "demo 1-3y",
+        "ACT-HRC-001": "research 3-7y",
+        "ACT-HRC-002": "research 3-7y",
+        "ACT-ASM-001": "research 7y+",
+        "ACT-PRED-001": "research 3-7y",
+        "ACT-PRED-002": "research 3-7y",
+        "ACT-AUTO-001": "deployment now",
+        "ACT-AUTO-002": "demo 1-3y",
+        "ACT-AUTO-003": "research 3-7y",
+        "ACT-MFG-003": "demo 1-3y",
+        "ACT-AGR-002": "deployment now",
+        "ACT-SOL-001": "deployment now",
+        "ACT-PRED-003": "research 3-7y",
+        "ACT-PRED-004": "concept 7y+",
+        "ACT-LRN-001": "research 3-7y",
+        "ACT-LRN-002": "concept 3-7y",
+        "ACT-AUTO-004": "concept 3-7y",
+        "ACT-SAFE-002": "concept 3-7y",
+        "ACT-CARE-001": "concept 7y+",
+        "ACT-MFG-004": "demo 1-3y",
+        "ACT-HRC-003": "concept 3-7y",
+        "ACT-SAFE-003": "research 3-7y",
+        "ACT-LRN-003": "research 3-7y",
+        "ACT-PRED-005": "concept 3-7y"
+      },
+      "directions": {
+        "perception": 2.78,
+        "reasoning": 0.68,
+        "prediction": 0.34,
+        "action": 4.58,
+        "learning": 0.84,
+        "cooperation": 1.16,
+        "safety": 0.55,
+        "communication": 0.95,
+        "autonomy": 0.76
       }
     }
   ]

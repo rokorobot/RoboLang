@@ -1,5 +1,5 @@
 {
-  "sha256": "146234200d30e177a2cd9fa145d06fed28e6c401d5856d10f0ebe358629fb67f",
+  "sha256": "94a2d3fe6e309b60504134691b24317e325474a4075713b1faddb2ce819adb2b",
   "schema": "robolang.bench.freeze.v2",
   "patterns": [
     "bench/tasks*/*.json",
@@ -2322,11 +2322,11 @@
     "tests/test_bench_branch.py": "c257ccb4973effd4364e75abe9fb9785d2adaf1442c3f96c1d78d23361c4e15f",
     "tests/test_bench_calc.py": "b734d9938890bf5a3e2367a298cd97146e158435023a289b5a090cc9bafc1411",
     "tests/test_bench_cascade.py": "5bb726f33ea9f6f23c2dfad8df07b43d551d9697e94409b4fb2798366f323e50",
-    "tests/test_bench_choose.py": "e17bb90d12584c8cc38ca32aec80e5024f8829e05d69467ab0f98f448c4fda70",
+    "tests/test_bench_choose.py": "ae1d7ccef688e54fbdc5421fa6653a1e8046cca3643c166ab52da3ab0b7a3ed2",
     "tests/test_bench_clock.py": "f771be5448bc50a4917d464e0e9e7615f745ca536b926fe350d4337d17bb22c3",
     "tests/test_bench_dates.py": "c2f540f4578d81d03093dc279d46174f1260040bb2e3963e2b7450da47db46af",
     "tests/test_bench_failure.py": "0eaf64464bcc628431f079147266c73fd23ccb746894c0e7965c6db569633958",
-    "tests/test_bench_future.py": "63eb9bf6498227d68123776cd50b6e154e58f79482af90b4a032b6c8cb5a4c12",
+    "tests/test_bench_future.py": "642828ee674a8fcf8926990c86cca18549c2664e532bb24bc3039fb53f438867",
     "tests/test_bench_gate.py": "653be1ae7d454b4b93d8df99b6a999214511d76bae37c1f147108dbe98d608b9",
     "tests/test_bench_hard.py": "6c5a1a1c5f738537dae3ccc3993cc8258b4803fa5cf1a5da0bba7222f2c94c7a",
     "tests/test_bench_kinds.py": "6803cf8c2d9309e68b5b9a403dc5103d1ad19b93c4f4331f0ac53a35bbec6fc4",
@@ -2336,7 +2336,7 @@
     "tests/test_bench_regions.py": "d62e2c86748209005df8d4026b016589800c29a63e3dfdb4672a0b31231d0461",
     "tests/test_bench_self.py": "419134f817f7fdeddf4c90afb82f7603a3489571b03659685ece20c8281b614f",
     "tests/test_bench_together.py": "79d9eb7a51aa7aeb6cd686a0d6fbc133e1730b7e4469735bd158371423adc202",
-    "tests/test_bench_triggers.py": "e9af5fe02dcce0c00869d4ca1d8e50dbe63d0a9cf1ff26954b6d089aa54969f3",
+    "tests/test_bench_triggers.py": "6bbe6f089ece7d8bbdd4752850ad3965a18ee47e464559e2e91aa706ccdcad40",
     "tests/test_bench_values.py": "c07e99cc47addab00eec2df75f8cabd6d90d8a651b3bc7838635f4bffbe6aa2c",
     "tools/bench_freeze.py": "921ce22129c37ddbfdd2ea2c716189f6195759b8377b6ce97383556a93852065"
   }

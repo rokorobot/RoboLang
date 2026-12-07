@@ -29,7 +29,7 @@ from pathlib import Path
 import pytest
 from test_bench import FakeClient, message
 
-from bench import lib, run, score
+from bench import atlas_report, lib, run, score
 
 REPO = Path(__file__).resolve().parent.parent
 SET = lib.load_set("choose")
@@ -799,7 +799,7 @@ def test_only_what_2_3_still_declines_is_in_an_atlas_gap_and_the_two_new_gaps_ar
     for name, direction in (("G-EACH", "reasoning"), ("G-DETECT", "perception")):
         assert GAPS[name]["scope"] == "open" and GAPS[name]["direction"] == direction
         assert "Far" in GAPS[name]["scope_note"] and "0045" in GAPS[name]["scope_note"]
-        assert not [a for a in ATLAS["activities"] if name in a["needs"]]  # far: no sub-activity claims it yet
+        assert not [a for a in ATLAS["activities"] if name in a["needs"] and atlas_report.is_near(a)]  # far
     notes = [h["note"] for h in ATLAS["history"]]  # membership: never the last note
     assert "I7 L3: set 12 choose pre-registered (25 tasks)" in notes and "I7 L4: RoboLang 2.3 built and taught" in notes
 

@@ -155,7 +155,8 @@ def test_every_gap_a_near_activity_claims_is_probed_except_the_proven_loop():
                if GAPS[g]["scope"] == "open" and g != "G-LOOP"}  # G-LOOP: 12 standing tasks prove it; reopened by 0041
     # G-TRIGGER, G-CALC and G-DATE: closed at L6 of I9 to I11; a moved probe (T2) is counted under its old gap
     probed = {t.get("gap_before", t["gap"]) for t in PROBES.values()}
-    assert claimed == {g for g in probed if GAPS[g]["scope"] == "open"}  # G-CONC closed (I12)
+    # G-PROX: claimed by the pilot ACT-SEC-001 since A2 scan 2 (2026-12-07); its probes come first in I13 (LE-7)
+    assert claimed - {"G-PROX"} == {g for g in probed if GAPS[g]["scope"] == "open"} - {"G-PROX"}  # G-CONC closed (I12)
     assert {t["gap"] for t in CHOICES.values()} == {"G-CHOOSE"} and GAPS["G-CHOOSE"]["scope"] == "closed"  # L6 of I7
     assert {t["gap"] for t in MESSAGES.values()} == {"G-MSG"} and GAPS["G-MSG"]["scope"] == "closed"  # L6 of I5
     assert {t["gap"] for t in KINDS.values()} == {"G-PERCEIVE"} and GAPS["G-PERCEIVE"]["scope"] == "closed"  # L6 of I6
