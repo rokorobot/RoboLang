@@ -26,13 +26,14 @@ RUN_RECORD_SCHEMA_VERSION = "1.0"
 RUN_RECORD_SCHEMA_VERSIONS = {
     "1.1": "1.0", "1.2": "1.1", "1.3": "1.2", "1.4": "1.3", "1.5": "1.4", "1.6": "1.5", "1.7": "1.6",
     "1.8": "1.7", "1.9": "1.8", "2.0": "1.8", "2.1": "1.9", "2.2": "1.10", "2.3": "1.11", "2.4": "1.12", "2.5": "1.12",
-    "2.6": "1.13", "2.7": "1.14",
+    "2.6": "1.13", "2.7": "1.14", "2.8": "1.15",
 }
 MISSION_RECORD_SCHEMA = "robolang.sim.mission-run"  # RoboLang 2.0 (decision 0041): the record of a mission
 MISSION_RECORD_SCHEMA_VERSION = "1.0"
 MISSION_RECORD_SCHEMA_VERSIONS = {"2.0": "1.0", "2.1": "1.1", "2.2": "1.2",
                                   "2.3": "1.3", "2.4": "1.4",
-                                  "2.5": "1.5", "2.6": "1.6", "2.7": "1.7"}  # 1.1 (2.1) adds `messages`; 1.2: 2.2; ...
+                                  "2.5": "1.5", "2.6": "1.6", "2.7": "1.7", "2.8": "1.8"}
+# 1.1 (2.1) adds `messages`; 1.2: 2.2; ...
 SEED = re.compile(r"[A-Za-z0-9._-]{1,64}")
 DEFAULT_SEED = "0"
 
@@ -230,12 +231,54 @@ def _action(request) -> dict | None:
     }
 
 
+def _block(block, results, clock=None) -> dict:
+    """
+    RoboLang 2.8 (decision 0054 P4, P5): one `together`. Each branch has its `robot`, where it started and ended, how
+    it ended (`completed`, `failed` at `failed_at`, or `stopped` before `stopped_before`, the step it did not run) and
+    its `timeline`: every step it started, with the step's index, kind, robot and start time.
+    """
+    by_index = {s.index: s for s in results}
+    branches = []
+    for branch in block.branches:
+        timeline = []
+        for index in range(branch.first, branch.first + branch.count):
+            step = by_index[index]
+            if step.status == "not_run":
+                continue
+            shown = step.step
+            robot = getattr(shown, "robot", None)
+            timeline.append({"index": index, "path": step.path, "kind": shown.KIND,
+                             "robot": robot, "t_start_ms": _time(step.t_start_ms), "status": step.status})
+        branches.append({
+            "branch": branch.number,
+            "robot": branch.robot,
+            "first_step": branch.first,
+            "t_start_ms": ms_text(branch.t_start_ms),
+            "t_end_ms": ms_text(branch.t_end_ms),
+            "outcome": branch.outcome,
+            "failed_at": branch.failed_at,
+            "stopped_before": branch.stopped_before,
+            "timeline": timeline,
+        })
+    return {
+        "step": block.index,
+        "path": block.path,
+        "status": block.status,
+        "t_start_ms": ms_text(block.t_start_ms),
+        "t_end_ms": ms_text(block.t_end_ms),
+        "failed_branch": block.failed_branch,
+        "branches": branches,
+    }
+
+
 def _step(step, branching: bool, handlers: bool = False, values: bool = False, actions: bool = False,
           calc: bool = False, clock=None) -> dict:
     # An `if` is written without its branches, and a step without its failure handler: they are steps of their
     # own, in the same array.
     if isinstance(step.step, ir.If):
         shown = {"kind": "if", "condition": ir.to_dict(step.step.condition)}
+    elif isinstance(step.step, ir.Together):  # the branches are steps of their own, in the same array
+        shown = {"kind": "together", "branches": len(step.step.branches)}
     else:
         shown = ir.to_dict(step.step)
         shown.pop("else", None)
@@ -390,6 +433,8 @@ def to_record(
         **({} if result.goal is None else {"goal": _results(result.goal, branching)}),
         **({"decisions": [_decision(d) for d in result.decisions]} if branching else {}),
         **({"choices": [choice_entry(c) for c in result.choices]} if language_version in since("2.3") else {}),
+        **({"together": [_block(b, result.steps, clock) for b in result.blocks]}
+           if language_version in since("2.8") else {}),
         "steps": [_step(s, branching, handlers, values, actions, calc, clock) for s in result.steps],
         "events_applied": [_event(e) for e in result.events_applied],
         **({"messages": [_received(m) for m in result.messages]} if language_version in since("2.1") else {}),

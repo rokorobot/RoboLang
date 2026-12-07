@@ -592,7 +592,7 @@ def test_version_shows_language_2_5_and_mission_ir_1_5(capsys):
     code, _, _ = cli("--version")
     out = capsys.readouterr().out
     assert code == 0
-    assert "2.4, 2.5, 2.6 and 2.7" in out and "1.12, 1.13 and 1.14" in out and "1.5, 1.6 and 1.7)" in out
+    assert "2.5, 2.6, 2.7 and 2.8" in out and "1.12, 1.13, 1.14 and 1.15" in out and "1.6, 1.7 and 1.8)" in out
 
 
 # -------- the specification, the grammar, the economy and the safety case --------

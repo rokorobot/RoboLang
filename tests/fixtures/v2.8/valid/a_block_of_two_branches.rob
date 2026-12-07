@@ -1,0 +1,16 @@
+// RoboLang v2.8 fixture: valid
+// expect: ok
+// why: digit1 carries while the tugger drives (the example of the decision).
+
+robolang 2.8;
+
+task t(robot a, robot b, object o, location l, location m, location n) {
+    goal { object_at o l; }
+    plan {
+        together {
+            move a to m; grasp a o; move a to l; place a o at l;
+        } and {
+            move b to n;
+        }
+    }
+}

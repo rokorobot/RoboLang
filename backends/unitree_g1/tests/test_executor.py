@@ -273,6 +273,12 @@ def test_the_guard_runs_first_and_a_refused_guard_sends_nothing():
             BIND,
         ),
         (
+            "S518",
+            "robolang 2.8;\ntask t(robot r, robot q, location a, location b) {\n  goal { robot_at r a; }\n"
+            "  plan { together { move r to a; } and { move q to b; } }\n}\n",
+            {"r": "robot_1", "q": "robot_2", "a": "loc_a", "b": "loc_b"},
+        ),
+        (
             "S508",
             "robolang 1.3;\ntask t(robot r, object o, location a, sensor cam) {\n  goal { robot_at r a; }\n"
             "  plan { move r to a; inspect r o using cam; }\n}\n",

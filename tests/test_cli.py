@@ -452,9 +452,10 @@ def test_version_reports_distribution_language_and_schema_versions_separately(ca
     assert re.fullmatch(
         r"robolang (\d+\.\d+\.\d+\S*|unknown \(not installed, running from source\)) "
         r"\(language 1\.1, 1\.2, 1\.3, 1\.4, 1\.5, 1\.6, 1\.7, 1\.8, 1\.9, 2\.0, 2\.1, 2\.2, 2\.3, 2\.4, "
-        r"2\.5, 2\.6 and 2\.7, "
-        r"IR schema 1\.0, 1\.1, 1\.2, 1\.3, 1\.4, 1\.5, 1\.6, 1\.7, 1\.8, 1\.9, 1\.10, 1\.11, 1\.12, 1\.13 and 1\.14, "
-        r"mission IR 1\.0, 1\.1, 1\.2, 1\.3, 1\.4, 1\.5, 1\.6 and 1\.7\)\n",
+        r"2\.5, 2\.6, 2\.7 and 2\.8, "
+        r"IR schema 1\.0, 1\.1, 1\.2, 1\.3, 1\.4, 1\.5, 1\.6, 1\.7, 1\.8, 1\.9, 1\.10, 1\.11, 1\.12, "
+        r"1\.13, 1\.14 and 1\.15, "
+        r"mission IR 1\.0, 1\.1, 1\.2, 1\.3, 1\.4, 1\.5, 1\.6, 1\.7 and 1\.8\)\n",
         text,
     ), text
 
@@ -464,10 +465,10 @@ def test_version_text_uses_the_installed_distribution_version(monkeypatch):
 
     monkeypatch.setattr(cli_module.metadata, "version", lambda name: "9.8.7")
     assert cli_module.version_text() == (
-        "robolang 9.8.7 (language 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 2.0, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6 and "
-        "2.7, "
-        "IR schema 1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 1.10, 1.11, 1.12, 1.13 and 1.14, "
-        "mission IR 1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6 and 1.7)"
+        "robolang 9.8.7 (language 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 2.0, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7 "
+        "and 2.8, "
+        "IR schema 1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 1.10, 1.11, 1.12, 1.13, 1.14 and 1.15, "
+        "mission IR 1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7 and 1.8)"
     )
 
 
@@ -480,9 +481,9 @@ def test_version_text_when_running_from_source(monkeypatch):
     monkeypatch.setattr(cli_module.metadata, "version", missing)
     assert cli_module.version_text() == (
         "robolang unknown (not installed, running from source) "
-        "(language 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 2.0, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6 and 2.7, "
-        "IR schema 1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 1.10, 1.11, 1.12, 1.13 and 1.14, "
-        "mission IR 1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6 and 1.7)"
+        "(language 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 2.0, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7 and 2.8, "
+        "IR schema 1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 1.10, 1.11, 1.12, 1.13, 1.14 and 1.15, "
+        "mission IR 1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7 and 1.8)"
     )
 
 

@@ -627,6 +627,7 @@ Section 3.9 (`E501`–`E519`). They stop processing with exit status 3; no run i
 | `S238` | step | RoboLang 1.9: a `time` reading when the clock has reached the end of the day the run started on (section 17.2) |
 | `S239` | step | RoboLang 2.4: a charge reading of a robot that has no charge in the world file: an unknown charge, which fails closed (section 22.2) |
 | `S240` | step | RoboLang 2.7: a local time that does not exist that day (the clocks go forward) or whose zone cannot be read: it fails closed (section 25.3) |
+| `S263` | step | RoboLang 2.8: in a `together`, a `grasp` of an object that another branch is holding, or two branches that act with one robot (two parameters bound to one robot); the step fails and stops the other branches (section 26.5) |
 | `S271` | step | RoboLang 1.8 `do`: the robot is not at the target location, or at the location of the target object (section 16.4) |
 | `S241` | step | `wait until`: the timeout expired before the condition was true |
 | `S251` | step | A scripted fault |
@@ -1794,3 +1795,55 @@ mission record.
 A 2.7 source writes `run_record_schema_version` `1.14` (embedding Task IR 1.14) and a mission record `1.7`; a step with a clock gains
 `start_at`/`end_at`, a `time` or `date` reading its date text and `at`, and `inputs.world_clock` the `start_utc`. Earlier sources write
 their records unchanged, byte for byte.
+
+## 26. RoboLang 2.8: robots acting at the same time
+
+Decision [0054](decisions/0054-robots-at-the-same-time.md) (P1 to P12, the clarification of P3 and the 11 clarifications of the
+set-17 plan). A `together { } and { }` block runs its branches on **one clock**. Core is unchanged.
+
+### 26.1 The scheduler
+
+All branches start at the instant the block starts (P4: the skew is 0). **Only waits take time** (a `move`, `grasp`, `place`,
+`measure`, `communicate` and `let` take none, as in sections 4 and 25), so branches differ in time only where they wait.
+
+At one instant the branches take their steps **in written order**, each until it reaches a wait or ends; the scheduler then goes round
+again while any branch can go on, so a branch that waits for another's result (`wait until object_at ...`) goes on at the instant the
+other made it true, in the same instant. When no branch can go on, the clock moves to the earliest instant at which one can: the end of
+a `wait for`, an event of the world, a time a `wait until` compares with, or the timeout of a `wait until`. A `wait until` whose
+condition is true when it is reached does not wait. The block ends (the **join**) when every branch has ended, at the latest end; the
+plan then goes on. The goal is checked after the block, as always (P7).
+
+### 26.2 Failure (P5)
+
+A branch whose step fails with no handler ends the branch; its failure is the block's (the first one, in the order it happened). The
+other branches **stop at their next step boundary**: a step that has started is never cut, so a `wait for` in progress finishes and a
+`wait until` in progress runs to its condition or its timeout, and the branch then stops before its next step. A branch later in
+written order never starts if another failed at the block's first instant. The block then fails, with the failure code of the step that
+failed, and its `else { ... }` handler, if it has one, runs after the join, as the handler of any step does (a handled failure records
+`handled` on the block's step). A step with a handler of its own inside a branch is handled as always and does not fail the block.
+
+### 26.3 A cancel
+
+A world's `cancel_before_step` that falls on a step of a branch cancels the run: the other branches stop at their next step boundary
+and the run ends `CANCELLED`.
+
+### 26.4 Objects and robots (P2, P3)
+
+The static rules (`E337`, `E338`) are in [the specification](robolang-v2.8.md). At run time a `grasp` of an object that **another
+branch holds** fails with **`S263`** and stops the block. Two branches whose robots are one robot (two parameters bound to one robot
+by the world) fail the block with `S263` before any branch starts: both branches stop before their first step.
+
+### 26.5 Bindings
+
+A value bound in a branch (`measure`, `choose`, `let`) is local to it (P6): the static rules reject a use outside the branch.
+
+### 26.6 The run record 1.15
+
+A 2.8 source writes `run_record_schema_version` `1.15` (embedding Task IR 1.15) and a mission record `1.8`. The steps of a `together`
+are in `steps` as the `if` is: the block (`"step": {"kind": "together", "branches": N}`, `t_start_ms` the start, `t_end_ms` the join),
+then each branch's steps, with the path `3.branch1.2`, in written order. A new key `together`, after `choices`, has one entry per block
+that was reached: `step`, `path`, `status`, `t_start_ms`, `t_end_ms`, `failed_branch` (the number of the branch whose failure is the
+block's, or null) and `branches`, each with `branch`, `robot`, `first_step`, `t_start_ms`, `t_end_ms`, `outcome` (`completed`,
+`failed` or `stopped`), `failed_at` (the index of the step that failed), `stopped_before` (the index of the step it did not run: its
+next step boundary) and `timeline`: every step the branch started, with `index`, `path`, `kind`, `robot`, `t_start_ms` and `status`.
+Earlier sources write their records unchanged, byte for byte.

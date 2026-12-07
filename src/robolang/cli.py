@@ -1,5 +1,5 @@
 """
-Developer commands for RoboLang 1.1 to 2.7.
+Developer commands for RoboLang 1.1 to 2.8.
 
     reference              print the shipped RoboLang 2.7 language reference
     example [DIR]          write a sample task (fetch.rob) and world (world.json) to start from
@@ -13,7 +13,7 @@ Developer commands for RoboLang 1.1 to 2.7.
                            send the task's goal to a robot that runs its own plan; print the delegate record
 
 validate, inspect, simulate, export-goal and delegate take `--ir IR` instead of FILE: a Task IR JSON
-document (schema 1.0 to 1.14) or a Mission IR document (1.0 to 1.7), read strictly and re-validated in full
+document (schema 1.0 to 1.15) or a Mission IR document (1.0 to 1.8), read strictly and re-validated in full
 (spec/ir-reader-v0.1.md). export-goal and delegate never take a mission: a robot is sent tasks only (X607).
     arch02 --scenario SCENARIO --cases CASES --case ID
                            run one case of the RFC-001 reference scenario in simulation
@@ -84,7 +84,7 @@ NOT_A_SAFETY_CHECK_IR = (
 NOTHING_EXECUTED = "This is a description only. Nothing was executed."
 
 _DESCRIPTION = f"""\
-Tools for RoboLang 1.1 to 2.7 task and mission files.
+Tools for RoboLang 1.1 to 2.8 task and mission files.
 
 reference prints the shipped 2.7 language reference. validate and inspect check and describe .rob
 files; they never execute anything.
@@ -443,6 +443,8 @@ def _step(step: task_ir.Step, typed: bool = False) -> str:
         return f"fail {_quoted(step.reason)}"
     if isinstance(step, task_ir.Choose):  # RoboLang 2.3 (decision 0045 C1)
         return _choose(step, typed)
+    if isinstance(step, task_ir.Together):  # RoboLang 2.8 (decision 0054 P1)
+        return f"together ({len(step.branches)} branches, at the same time)"
     if isinstance(step, task_ir.Let):  # RoboLang 2.6 (decision 0052 C1)
         return f"let {step.binding} = {expression_text(task_ir.neutral_expression(step.expression))}"
     if step.template is not None:  # RoboLang 2.6 (decision 0052 C5)
@@ -463,6 +465,10 @@ def _plan_lines(steps, typed: bool, number: str = "") -> list[str]:
         if handler is not None:  # RoboLang 1.5: run when the step fails (decision 0033)
             lines.append("  if no candidate is left:" if isinstance(step, task_ir.Choose) else "  if it fails:")
             lines += [f"    {line}" for line in _plan_lines(handler, typed, f"{label[:-1]}.")]
+        if isinstance(step, task_ir.Together):  # RoboLang 2.8: each branch, indented, numbered 1.1.1., 1.2.1., ...
+            for number, branch in enumerate(step.branches, 1):
+                lines.append(f"  branch {number}:")
+                lines += [f"    {line}" for line in _plan_lines(branch, typed, f"{label}{number}.")]
         if isinstance(step, task_ir.If):
             for word, goal, body in (("then", step.goal_then, step.then), ("else", step.goal_else, step.orelse)):
                 if not body:
@@ -625,6 +631,8 @@ _FAILURE_MEANING = {
     "S238": "the clock has reached the end of the day the task started on (RoboLang 1.9 to 2.6 know one day)",
     "S240": "a local time does not exist that day (the clocks go forward) or its zone is unknown: it fails closed "
             "(RoboLang 2.7)",
+    "S263": "together: a branch takes an object another branch is holding, or two branches act with one robot "
+            "(RoboLang 2.8)",
     "S271": "do: the robot is not at the target (or at the object's location)",
     "S241": "wait until: the timeout expired before the condition was true",
     "S251": "a scripted fault from the world file",
@@ -1004,7 +1012,7 @@ def _input_arguments(command: argparse.ArgumentParser, what: str, note: str = ""
         "--ir",
         metavar="IR",
         help=(
-            "path to a Task IR JSON file (schema 1.0 to 1.14) instead of FILE. It is read strictly and "
+            "path to a Task IR JSON file (schema 1.0 to 1.15) instead of FILE. It is read strictly and "
             f"re-validated in full, whatever versions it claims (spec/ir-reader-v0.1.md){note}"
         ),
     )

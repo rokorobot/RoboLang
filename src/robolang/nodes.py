@@ -484,10 +484,23 @@ class Let:
     span: Span
 
 
+@dataclass(frozen=True)
+class Together:
+    """
+    RoboLang 2.8 (decision 0054 P1): `together { STEPS } and { STEPS } [and { STEPS }] [else { ... }]`: 2 to 8
+    branches that run at the same time. A branch is a sequence of statements with no goal block. `handler` is the
+    optional `else`, as for other steps (P5).
+    """
+
+    branches: tuple[Branch, ...]
+    span: Span
+    handler: Branch | None = None
+
+
 Statement = Union[Move, Grasp, Place, Inspect, Measure, MeasureClock, MeasureCharge, Do, WaitFor, WaitUntil,
-                  Communicate, If, Fail, Choose, Let]
+                  Communicate, If, Fail, Choose, Let, Together]
 # the statements with a failure handler
-HANDLED = (Move, Grasp, Place, Inspect, Measure, MeasureClock, MeasureCharge, Do, WaitUntil, Choose)
+HANDLED = (Move, Grasp, Place, Inspect, Measure, MeasureClock, MeasureCharge, Do, WaitUntil, Choose, Together)
 
 
 # -------- structure --------

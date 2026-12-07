@@ -58,6 +58,8 @@ def _holding_kinds(statement: ast.Statement):
         orelse = statement.orelse.statements if statement.orelse else ()
         return "if", statement.then.statements, orelse, _holding_test(statement.condition)
     handler = statement.handler.statements if getattr(statement, "handler", None) is not None else None
+    if isinstance(statement, ast.Together):  # RoboLang 2.8: each branch apart (a handoff is two grasps of one object)
+        return "together", [b.statements for b in statement.branches], handler
     if isinstance(statement, (ast.Grasp, ast.Place)):
         kind = "grasp" if isinstance(statement, ast.Grasp) else "place"
         return kind, statement.robot.text, statement.obj.text, handler
@@ -73,6 +75,48 @@ def _holding_test(condition, positive: bool = True):
     if isinstance(condition, ast.ObjectAt):
         return "object_at", condition.obj.text, positive
     return None
+
+
+def _nested(statement: ast.Statement):
+    """The statement lists inside a statement: an `if`'s branches, a `together`'s branches, a failure handler."""
+    if isinstance(statement, ast.If):
+        yield statement.then.statements
+        if statement.orelse is not None:
+            yield statement.orelse.statements
+        return
+    if isinstance(statement, ast.Together):
+        for branch in statement.branches:
+            yield branch.statements
+    handler = getattr(statement, "handler", None)
+    if handler is not None:
+        yield handler.statements
+
+
+def _inside(statements: tuple[ast.Statement, ...]):
+    """Every statement of a branch, nested ones too, in written order; a `together` inside is not entered."""
+    for statement in statements:
+        yield statement
+        if not isinstance(statement, ast.Together):
+            for inner in _nested(statement):
+                yield from _inside(inner)
+
+
+_ACTING = (ast.Move, ast.Grasp, ast.Place, ast.Inspect, ast.Measure, ast.MeasureClock, ast.MeasureCharge, ast.Do,
+           ast.Communicate)
+
+
+def _waits_for(statement: ast.Statement, obj: str) -> bool:
+    """A `wait until` that holds only once `object_at OBJ PLACE` does: that atom alone, or inside an `and` (P3)."""
+    if not isinstance(statement, ast.WaitUntil):
+        return False
+    stack = [statement.condition]
+    while stack:
+        node = stack.pop()
+        if isinstance(node, ast.And):
+            stack.extend(node.operands)
+        elif isinstance(node, ast.ObjectAt) and node.obj.text == obj:
+            return True
+    return False
 
 
 _VALUE_CODES = {"scope": "E317", "clash": "E318", "kind": "E319", "operator": "E320", "goal": "E321", "live": "E322",
@@ -145,6 +189,8 @@ def _view(statement: ast.Statement, calc: bool = False) -> View:
                     orelse=statement.orelse.statements if statement.orelse else (),
                     then_bind=None if bound is None else (bound.text, TEXT, bound.span))
     handler = statement.handler.statements if getattr(statement, "handler", None) is not None else None
+    if isinstance(statement, ast.Together):  # RoboLang 2.8 (decision 0054 P6)
+        return View("together", handler=handler, branches=tuple(b.statements for b in statement.branches))
     if isinstance(statement, (ast.Measure, ast.MeasureClock, ast.MeasureCharge)):
         return View(handler=handler, measure=(statement.binding.text, statement.kind.text, statement.binding.span))
     if isinstance(statement, ast.WaitUntil):
@@ -204,6 +250,7 @@ class _Validator:
         self._as_ok: set[int] = set()  # the `message_received ... as` atoms that stand alone as a condition (E335)
         self._measured: set[str] = set()  # the names a `measure` has bound so far in the plan
         self._owner = "task"  # what the names in scope are parameters of: "task", or "mission" (RoboLang 2.0)
+        self._in_together = False  # RoboLang 2.8: the statements being checked are in a branch of a `together`
 
     def _report(self, code: str, message: str, span: Span):
         self.errors.append(Diagnostic(code, message, span, filename=self._filename))
@@ -647,11 +694,16 @@ class _Validator:
             self._as_alone(statement.condition)
             self._condition(statement.condition)
             self._positive(statement.timeout.value, "timeout", statement.timeout.span)
+        elif isinstance(statement, ast.Together):
+            self._together(statement)
         elif isinstance(statement, ast.If):
             self._as_alone(statement.condition)
             self._condition(statement.condition)
             for branch in (statement.then, statement.orelse):
                 if branch is not None:
+                    if branch.goal is not None and self._in_together:  # decision 0054 P7
+                        self._report("E338", "a 'goal' block cannot stand in a branch of 'together': the task's goal "
+                                             "is checked after the block (decision 0054 P7)", branch.goal.span)
                     if branch.goal is not None:
                         with self._goal_names(branch.statements):
                             for condition in branch.goal.conditions:
@@ -671,6 +723,68 @@ class _Validator:
                     _, problem = parse_template(statement.message.value)
                     if problem:
                         self._error("E334", problem, statement.message.span)
+
+    # -------- together (RoboLang 2.8, decision 0054) --------
+
+    def _together(self, statement: ast.Together):
+        """
+        P1 to P3, P7, P11: a `together` does not stand in another one (E338); every step of a branch names the same
+        robot and no two branches name one robot (E337); a branch has no goal block (E338, in the parser and in an
+        `if`); two branches may grasp or place one object only as a handoff (E338).
+        """
+        if self._in_together:
+            self._report("E338", "a 'together' cannot stand inside a branch of another 'together' (decision 0054 "
+                                 "P11): write the branches flat and let one wait for the other's result",
+                         statement.span)
+        outer = self._in_together
+        self._in_together = True
+        try:
+            for branch in statement.branches:
+                self._statements(branch.statements, branch=True)
+        finally:
+            self._in_together = outer
+        robots: dict[str, int] = {}  # robot name -> the first branch (1-based) that names it
+        for number, branch in enumerate(statement.branches, start=1):
+            named: dict[str, ast.Name] = {}
+            for inner in _inside(branch.statements):
+                if isinstance(inner, _ACTING):
+                    named.setdefault(inner.robot.text, inner.robot)
+            if len(named) > 1:
+                first, second = list(named.values())[:2]
+                self._report("E337", f"branch {number} of 'together' names more than one robot ('{first.text}' and "
+                                     f"'{second.text}'): every step of a branch is for the same robot (decision 0054 "
+                                     "P2); give each robot a branch of its own", second.span)
+            for name, node in named.items():
+                if name in robots and robots[name] != number:
+                    self._report("E337", f"robot '{name}' is in branch {robots[name]} and in branch {number} of "
+                                         "'together': no two branches name one robot (decision 0054 P2)", node.span)
+                robots.setdefault(name, number)
+        self._handoffs(statement)
+
+    def _handoffs(self, statement: ast.Together):
+        """
+        P3 as clarified: an object that two or more branches `grasp` or `place` is a handoff. In every branch but the
+        first (in written order) that touches it, the first touch comes after a `wait until object_at OBJECT PLACE` of
+        that branch, written in the branch's own list of statements. Any other sharing is E338.
+        """
+        first_touch: dict[str, int] = {}  # object name -> the first branch that touches it
+        for number, branch in enumerate(statement.branches, start=1):
+            touched: dict[str, ast.Statement] = {}
+            for inner in _inside(branch.statements):
+                if isinstance(inner, (ast.Grasp, ast.Place)):
+                    touched.setdefault(inner.obj.text, inner)
+            for name, touch in touched.items():
+                if name not in first_touch:
+                    first_touch[name] = number
+                    continue
+                top = next(i for i, top_level in enumerate(branch.statements)
+                           if touch is top_level or any(touch is x for x in _inside((top_level,))))
+                if not any(_waits_for(earlier, name) for earlier in branch.statements[:top]):
+                    self._report("E338", f"object '{name}' is grasped or placed in branch {first_touch[name]} and in "
+                                         f"branch {number} of 'together', and branch {number} does not wait for it "
+                                         f"first: write 'wait until object_at {name} PLACE ...' before its first "
+                                         "grasp or place of it; two branches share an object only as a handoff "
+                                         "(decision 0054 P3)", touch.span)
 
     # -------- choose (RoboLang 2.3, decision 0045) --------
 

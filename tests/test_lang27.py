@@ -506,7 +506,7 @@ def test_the_ros2_backend_refuses_a_date_and_a_time_reading_with_s510_before_any
 def test_version_shows_language_2_7_ir_1_14_and_mission_ir_1_7(capsys):
     code, _, _ = cli("--version")
     out = capsys.readouterr().out
-    assert code == 0 and "2.6 and 2.7" in out and "1.13 and 1.14" in out and "1.6 and 1.7)" in out
+    assert code == 0 and "2.6, 2.7 and 2.8" in out and "1.13, 1.14 and 1.15" in out and "1.6, 1.7 and 1.8)" in out
 
 
 def test_s240_has_its_meaning_in_the_cli_table():
@@ -531,7 +531,7 @@ def test_the_grammar_file_says_what_2_7_cannot_say_d11():
 
 
 def test_the_economy_no_statement_one_kind_one_unit_three_day_forms_one_date_literal_no_reserved_word():
-    assert since("2.7") == ("2.7",)
+    assert since("2.7") == ("2.7", "2.8")
     assert RESERVED_BY_VERSION["2.7"] == RESERVED_BY_VERSION["2.6"]
     from robolang import tokens
     assert tokens.WEEKDAYS == ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")

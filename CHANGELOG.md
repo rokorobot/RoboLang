@@ -1,7 +1,21 @@
 # Changelog
 
-The distribution version (this file) is independent of the language versions (1.1 to 2.7), the Task IR schema
-versions (1.0 to 1.14) and the Mission IR schema (1.0 to 1.7). Decision records are in [`spec/decisions/`](https://github.com/rokorobot/RoboLang/tree/main/spec/decisions).
+The distribution version (this file) is independent of the language versions (1.1 to 2.8), the Task IR schema
+versions (1.0 to 1.15) and the Mission IR schema (1.0 to 1.8). Decision records are in [`spec/decisions/`](https://github.com/rokorobot/RoboLang/tree/main/spec/decisions).
+
+## Unreleased
+
+RoboLang 2.8, robots acting at the same time: iteration I12 (step L4) of the [roadmap](docs/LANGUAGE_ROADMAP.md) (decision 0054 P1 to P12, its clarification of P3 and the 11
+clarifications of the L3 set). Built; not yet accepted (L5 is next).
+
+- **RoboLang 2.8: `together { ... } and { ... }`.** A `.rob` file `robolang 2.8;` can run 2 to 8 branches on one clock wherever a step stands, with an optional `else { ... }` handler on
+  the block. One robot per branch and no robot in two branches (`E337`); no goal in a branch, no nested block, at most 8 branches, and an object shared between branches only as a handoff
+  (`wait until object_at OBJECT PLACE` before the first touch in every later branch) (`E338`). A grasp of an object another branch holds, or two parameters bound to one robot, fails at run
+  time (`S263`) and stops the block. All branches start at the block's start, steps at one instant run in written order, only waits take time, a failing branch stops the others at
+  their next step boundary (a started wait finishes). `together` is recognised by position and is not reserved; in files of 1.1 to 2.7 it keeps `E203`.
+  Task IR 1.15 (reader codes `I237`, `I238`), run record 1.15 (the `together` key: each branch's timeline, the failed branch, where each stopped), Mission IR 1.8. Core 0.2 is unchanged.
+  `delegate` and `export-goal` refuse a task with `together` (`X610`, library reason `together_unsupported`); the ROS 2, G1 and Isaac OS backends refuse it (`S518`). Safety case hazard H33.
+  Joint manipulation (G-JOINT), a start tolerance (G-SYNC) and interrupts (G-INTERRUPT) are not in 2.8. `robolang --version` shows language 2.8, IR 1.15, mission IR 1.8.
 
 ## 0.14.0 (2026-12-07)
 

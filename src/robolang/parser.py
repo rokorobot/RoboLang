@@ -45,6 +45,7 @@ from .tokens import (
     LET_WORD,
     LIVE_CHARGE,
     LIVE_CLOCK,
+    MAX_BRANCHES,
     MAX_DAY_OFFSET,
     MAX_EXPRESSION_DEPTH,
     MAX_EXPRESSION_OPERATORS,
@@ -56,6 +57,7 @@ from .tokens import (
     STATEMENTS,
     STATEMENTS_V1_6,
     STATEMENTS_V1_8,
+    TOGETHER_WORD,
     TRIGGER_EVERY,
     TRIGGER_ON,
     TRIGGER_PERIOD_UNITS,
@@ -199,6 +201,11 @@ class _Parser:
     def _dates(self) -> bool:
         """True in 2.7 files: day forms in time literals, `date` and the unit `d` (decision 0053), by position."""
         return self._language in since("2.7")
+
+    @property
+    def _concurrent(self) -> bool:
+        """True in 2.8 files: the block `together { ... } and { ... }` (decision 0054), recognised by position."""
+        return self._language in since("2.8")
 
     @property
     def _kind_units(self) -> dict[str, tuple[str, ...]]:
@@ -967,6 +974,9 @@ class _Parser:
         if self._choosing and self._at(TokenKind.IDENT) and token.text == "choose":  # RoboLang 2.3 (decision 0045 C1)
             self._advance()
             return self._choose(token)
+        if self._concurrent and self._at(TokenKind.IDENT) and token.text == TOGETHER_WORD:  # RoboLang 2.8 (0054 P1)
+            self._advance()
+            return self._together(token)
         if self._calc and self._at(TokenKind.IDENT) and token.text == LET_WORD:  # RoboLang 2.6 (decision 0052 C1)
             self._advance()
             return self._let(token)
@@ -1076,28 +1086,69 @@ class _Parser:
             self._ifs -= 1
         return ast.If(condition, then, orelse, start.span.to((orelse or then).span))
 
-    def _stray_goal(self, handler: bool = False) -> bool:
+    def _together(self, start: Token) -> ast.Together:
+        """
+        `together { STEPS } and { STEPS } [and { STEPS }] [else { ... }]` (RoboLang 2.8, decision 0054 P1, P5): 2 to 8
+        branches, each a sequence of statements with no goal block; the optional `else` is a failure handler as for
+        any other step. The block counts as one nesting level, as an `if` does (E216).
+        """
+        if self._ifs == MAX_IF_DEPTH:  # recorded, not raised, as for `if`
+            self._record(Diagnostic(
+                "E216", f"'together' is nested deeper than {MAX_IF_DEPTH} levels; an 'if', a step's 'else' and a "
+                "'together' each count as one", start.span, filename=self._filename))
+        self._ifs += 1
+        try:
+            branches = [self._branch("together", together=True)]
+            while self._at_keyword("and"):
+                self._advance()
+                branches.append(self._branch("together", together=True))
+            if len(branches) < 2:  # recorded, not raised: the block is read, so its braces stay balanced
+                self._record(Diagnostic(
+                    "E201", "a 'together' needs at least two branches: write 'together { ... } and { ... }' "
+                    "(decision 0054 P1)", start.span, filename=self._filename))
+            if len(branches) > MAX_BRANCHES:
+                self._record(Diagnostic(
+                    "E338", f"a 'together' has at most {MAX_BRANCHES} branches; this one has {len(branches)} "
+                    "(decision 0054 P1)", start.span, filename=self._filename))
+            handler = None
+            if self._handlers and self._at_keyword("else"):
+                self._advance()
+                handler = self._branch("else", handler=True)
+        finally:
+            self._ifs -= 1
+        return ast.Together(tuple(branches), start.span.to((handler or branches[-1]).span), handler)
+
+    def _stray_goal(self, handler: bool = False, together: bool = False) -> bool:
         """In a 1.4 or 1.5 plan or branch, a `goal` block that is not first in a branch: read it and report E208."""
         if not (self._branching and self._at_keyword("goal")):
             return False
         span = self._tok.span
         self._goal()
         message = "a goal block may appear only as the first item inside an if or else branch"
+        if together:
+            self._record(Diagnostic("E338", "a 'goal' block cannot stand in a branch of 'together': the task's goal is "
+                                            "checked after the block (decision 0054 P7)", span,
+                                    filename=self._filename))
+            return True
         if handler:
             message = ("a failure handler has no goal block: it recovers and reaches the task's goal, or cleans up "
                        "and ends in 'fail' (decision 0034)")
         self._record(Diagnostic("E208", message, span, filename=self._filename))
         return True
 
-    def _branch(self, word: str, handler: bool = False) -> ast.Branch:
-        """`{ [goal { ... }] statement... }`: an if or else body; a failure handler has no goal (decision 0034)."""
+    def _branch(self, word: str, handler: bool = False, together: bool = False) -> ast.Branch:
+        """
+        `{ [goal { ... }] statement... }`: an if or else body; a failure handler has no goal (decision 0034), and nor
+        has a branch of `together` (RoboLang 2.8, decision 0054 P7).
+        """
         start = self._expect(TokenKind.LBRACE, f"'{{' to open the {word} branch")
+        handler = handler or together
         goal = self._goal() if self._at_keyword("goal") and not handler else None
         statements = []
         before = len(self._errors)
         while not self._at(TokenKind.RBRACE):
             try:
-                if not self._stray_goal(handler):
+                if not self._stray_goal(handler, together):
                     statements.append(self._statement())
             except RoboLangError as error:
                 self._resync(error)

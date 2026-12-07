@@ -11,6 +11,8 @@ from __future__ import annotations
 from .executor import (
     ActionRequest,
     AppliedEvent,
+    BlockResult,
+    BranchResult,
     Failure,
     FinalWorld,
     LimitResult,
@@ -54,6 +56,8 @@ from .world import (
 )
 
 __all__ = [
+    "BlockResult",
+    "BranchResult",
     "MissionFailure",
     "MissionResult",
     "TaskRun",

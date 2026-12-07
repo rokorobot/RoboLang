@@ -1,0 +1,16 @@
+// RoboLang v2.8 fixture: invalid
+// expect: error E338 (static) line 13
+// why: a branch has no goal block (P7).
+
+robolang 2.8;
+
+task t(robot a, robot b, robot c, object o, object p, location l, location m, location n, sensor scale) {
+    goal { robot_at a l; }
+    plan {
+        together {
+            move a to l;
+        } and {
+            if robot_ready b { goal { robot_at b m; } move b to m; }
+        }
+    }
+}

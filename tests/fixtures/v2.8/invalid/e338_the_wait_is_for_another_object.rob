@@ -1,0 +1,18 @@
+// RoboLang v2.8 fixture: invalid
+// expect: error E338 (static) line 15
+// why: the wait is for an object, and it is not the one shared (P3).
+
+robolang 2.8;
+
+task t(robot a, robot b, robot c, object o, object p, location l, location m, location n, sensor scale) {
+    goal { robot_at a l; }
+    plan {
+        together {
+            move a to m; grasp a o; place a o at n;
+        } and {
+            move b to n;
+            wait until object_at p n timeout 5 s else { fail "late"; }
+            grasp b o;
+        }
+    }
+}
