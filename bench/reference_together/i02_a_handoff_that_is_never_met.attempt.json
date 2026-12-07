@@ -1,0 +1,11 @@
+{
+  "task": "handoff",
+  "bindings": {
+    "a": "digit1",
+    "b": "digit2",
+    "tote": "tote_1",
+    "src": "inbound_conveyor",
+    "hand": "handoff_point",
+    "dst": "cart_3"
+  }
+}

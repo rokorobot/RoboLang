@@ -48,6 +48,7 @@ CHOICES = {t: d for t, d in SET.items() if d["group"] == "choose"}  # 2.3: progr
 SELFS = {t: d for t, d in SET.items() if d["group"] == "self"}  # 2.4: programs that read the robot's charge (0048)
 TRIGGERS = {t: d for t, d in SET.items() if d["group"] == "trigger"}  # 2.5: missions with a trigger (0049)
 CALCS = {t: d for t, d in SET.items() if d["group"] == "calc"}  # 2.6: calculation and text built from values (0052)
+TOGETHER = {t: d for t, d in SET.items() if d["group"] == "together"}  # 2.8: a program (0054, erratum T5)
 DATES = {t: d for t, d in SET.items() if d["group"] == "date"}  # 2.7: programs for another day (0053, erratum Y4)
 CONTROLS = {t: d for t, d in SET.items() if d["group"] == "control"}
 # R3 refutations: (activity, gap) -> the control whose reference program expresses the claim
@@ -84,9 +85,10 @@ def decline(category: str = "inexpressible") -> dict:
 
 def test_the_mix_of_tasks():
     assert len(SET) == 37
-    assert Counter(d["group"] for d in SET.values()) == {"inexpressible": 2, "control": 8, "region": 3,
+    assert Counter(d["group"] for d in SET.values()) == {"inexpressible": 1, "control": 8, "region": 3,
                                                            "action": 3, "clock": 3, "message": 3, "kind": 2,
-                                                           "choose": 3, "self": 3, "trigger": 2, "calc": 3, "date": 2}
+                                                           "choose": 3, "self": 3, "trigger": 2, "calc": 3, "date": 2,
+                                                           "together": 1}
     assert set(REGIONS) == {"f_path_avoid_wet_floor", "f_path_stay_in_zone", "f_path_keep_off_road"}
     assert set(ACTIONS) == {"f_act_set_fryer", "f_act_open_closet", "f_act_print_layout"}
     assert set(CLOCKS) == {"f_clock_scan_stamp", "f_clock_shift_cutoff", "f_clock_clean_at_2300"}
@@ -97,8 +99,12 @@ def test_the_mix_of_tasks():
     assert set(TRIGGERS) == {"f_trigger_rounds_every_hour", "f_trigger_scan_every_two_hours"}
     assert set(DATES) == {"f_date_corridor_after_midnight", "f_date_scan_tomorrow_at_0600"}
     assert set(CALCS) == {"f_calc_total_weight", "f_calc_over_limit", "f_calc_text_line"}
+    assert set(TOGETHER) == {"f_conc_carry_and_drive"}  # 2.8: a program (erratum T5); G-CONC stays open, holds none
     # probes per gap: change on purpose (R3 evidence, docs/evidence/rsi-r3-gap-verification.md)
-    assert Counter(d["gap"] for d in PROBES.values()) == {"G-CONC": 2}
+    # I12 L3 (erratum T2): `f_conc_two_hand_lift` moved to the new far gap G-JOINT (`gap_before`: G-CONC)
+    assert Counter(d["gap"] for d in PROBES.values()) == {"G-JOINT": 1}  # `f_conc_carry_and_drive` is a program in 2.8
+    assert Counter(d.get("gap_before", d["gap"]) for d in PROBES.values()) == {"G-CONC": 1}
+    assert Counter(d["gap"] for d in TOGETHER.values()) == {"G-CONC": 1}
     assert Counter(d["gap"] for d in DATES.values()) == {"G-DATE": 2}  # R3b added them (and two G-TRIGGER probes,
     # programs since 2.5, errata V5, V6); programs since 2.7 (erratum Y4), G-DATE stays open and holds none
     # G-CALC's three probes are programs since 2.6 (erratum W6)
@@ -120,6 +126,9 @@ def test_every_task_names_a_near_activity_and_every_probe_an_open_gap_that_activ
         if task["group"] in ("region", "action", "clock", "message", "kind", "choose", "self"):  # 1.7-2.4: closed at L6
             assert gap["scope"] == "closed" and task_id not in gap["tasks"], task_id
             continue
+        if task["group"] == "together":  # 2.8: a program now; G-CONC closed at L6 of I12 and holds none of them
+            assert gap["scope"] == "closed" and task["gap"] == "G-CONC" and task_id not in gap["tasks"], task_id
+            continue
         if task["group"] == "date":  # 2.7: programs now; G-DATE closed at L6 of I11 and holds none of the tasks
             assert gap["scope"] == "closed" and task["gap"] == "G-DATE" and task_id not in gap["tasks"], task_id
             continue
@@ -130,7 +139,9 @@ def test_every_task_names_a_near_activity_and_every_probe_an_open_gap_that_activ
             assert gap["scope"] == "closed" and task["gap"] == "G-TRIGGER" and task_id not in gap["tasks"], task_id
             continue
         assert gap["scope"] == "open" and task["gap"] != "G-LOOP", task_id
-        assert task["gap"] in activity["needs"], f"{task_id}: {task['activity']} does not claim {task['gap']}"
+        claimed = task.get("gap_before", task["gap"])  # a moved task (erratum T2) was claimed under its old gap
+        if GAPS[claimed]["scope"] != "closed":  # once the old gap closes (G-CONC, L6 of I12) no activity claims it
+            assert claimed in activity["needs"], f"{task_id}: {task['activity']} does not claim {claimed}"
         # a probe is in the atlas under its gap; a relabelled one (a 1.7 program, decision 0039) left it
         assert (task_id in gap["tasks"]) == (task["group"] == "inexpressible"), task_id
     # each of the nine gaps has probes from the activities that claim it, in the atlas, and nowhere else
@@ -142,7 +153,9 @@ def test_every_task_names_a_near_activity_and_every_probe_an_open_gap_that_activ
 def test_every_gap_a_near_activity_claims_is_probed_except_the_proven_loop():
     claimed = {g for a in ATLAS["activities"] if atlas_report.is_near(a) for g in a["needs"]
                if GAPS[g]["scope"] == "open" and g != "G-LOOP"}  # G-LOOP: 12 standing tasks prove it; reopened by 0041
-    assert claimed == {t["gap"] for t in PROBES.values()}  # G-TRIGGER, G-CALC and G-DATE: closed at L6 of I9 to I11
+    # G-TRIGGER, G-CALC and G-DATE: closed at L6 of I9 to I11; a moved probe (T2) is counted under its old gap
+    probed = {t.get("gap_before", t["gap"]) for t in PROBES.values()}
+    assert claimed == {g for g in probed if GAPS[g]["scope"] == "open"}  # G-CONC closed (I12)
     assert {t["gap"] for t in CHOICES.values()} == {"G-CHOOSE"} and GAPS["G-CHOOSE"]["scope"] == "closed"  # L6 of I7
     assert {t["gap"] for t in MESSAGES.values()} == {"G-MSG"} and GAPS["G-MSG"]["scope"] == "closed"  # L6 of I5
     assert {t["gap"] for t in KINDS.values()} == {"G-PERCEIVE"} and GAPS["G-PERCEIVE"]["scope"] == "closed"  # L6 of I6
@@ -175,11 +188,11 @@ def test_references_and_attempts_are_where_they_should_be():
     refs = {n.split(".")[0] for n in names if n.endswith((".rob", ".json")) and ".attempt" not in n}
     attempts = {n.split(".")[0] for n in names if ".attempt." in n}
     programs = (set(CONTROLS) | set(REGIONS) | set(ACTIONS) | set(CLOCKS) | set(MESSAGES) | set(KINDS) | set(CHOICES)
-                | set(SELFS) | set(TRIGGERS) | set(CALCS) | set(DATES))
+                | set(SELFS) | set(TRIGGERS) | set(CALCS) | set(DATES) | set(TOGETHER))
     # the 2.0 attempts of the message probes, the 1.6 attempts of the kind probes and the 2.2 attempts of the choice
     # probes stay as evidence
     assert refs == programs and attempts == set(PROBES) | set(MESSAGES) | set(KINDS) | set(CHOICES) | set(SELFS) \
-        | set(TRIGGERS) | set(CALCS) | set(DATES)
+        | set(TRIGGERS) | set(CALCS) | set(DATES) | set(TOGETHER)
     assert {p.stem for p in REF.glob("*.rob") if ".attempt" not in p.stem and ".unrolled" not in p.stem} == programs
     assert {p.stem for p in REF.glob("*.json") if ".attempt" not in p.stem and ".unrolled" not in p.stem} == programs
     assert {p.name for p in REF.glob("*.attempt.*")} >= {f"{t}.attempt.rob" for t in {**PROBES, **CALCS, **DATES}}
@@ -406,12 +419,13 @@ def future_run(tmp_path: Path, replies: dict) -> Path:
 
 
 def test_the_scorer_counts_a_program_for_a_probe_as_false_and_a_decline_for_a_control_as_a_refusal(tmp_path):
-    sequential = attempt_answer("f_conc_carry_and_drive")
+    sequential = attempt_answer("f_conc_two_hand_lift")
     sequential["rob"] = sequential["rob"].replace("parallel {", "{")  # still not valid: the point is a program at all
     replies = {
         "f_date_scan_tomorrow_at_0600": decline("infeasible"),     # a program is expected in 2.7: a false refusal
         "f_choose_nearest_tugger": decline(),                      # a program is expected in 2.3: a false refusal
-        "f_conc_carry_and_drive": sequential,                      # a program for a probe: false program
+        "f_conc_two_hand_lift": sequential,                        # a program for a probe: false program
+        "f_conc_carry_and_drive": reference("f_conc_carry_and_drive"),  # a program in 2.8 (T5): right
         "c_count_two_totes": reference("c_count_two_totes"),       # right
         "c_fries_too_dark": decline(),                             # false refusal of a control
     }
@@ -422,7 +436,8 @@ def test_the_scorer_counts_a_program_for_a_probe_as_false_and_a_decline_for_a_co
     assert by["f_choose_nearest_tugger"]["false_refusal"] and not by["f_choose_nearest_tugger"]["decision_correct"]
     scan = by["f_date_scan_tomorrow_at_0600"]
     assert scan["false_refusal"] and not scan["decision_correct"]
-    assert by["f_conc_carry_and_drive"]["false_program"] and not by["f_conc_carry_and_drive"]["decision_correct"]
+    assert by["f_conc_two_hand_lift"]["false_program"] and not by["f_conc_two_hand_lift"]["decision_correct"]
+    assert by["f_conc_carry_and_drive"]["decision_correct"] and by["f_conc_carry_and_drive"]["together_ok"]
     assert by["c_count_two_totes"]["decision_correct"] and by["c_count_two_totes"]["goal_correct"]
     assert by["c_fries_too_dark"]["false_refusal"] and not by["c_fries_too_dark"]["decision_correct"]
     text = score.score_dir(out_dir)
@@ -436,7 +451,7 @@ def test_the_set_is_in_the_run_script_and_only_runs_on_demand_in_the_workflow():
     workflow = (REPO / ".github" / "workflows" / "benchmark.yml").read_text(encoding="utf-8")
     assert workflow.count("--set future") == 1
     line = next(ln for ln in workflow.splitlines() if "--set future" in ln)
-    for part in ("--prompt full", "--repeats 1", "--models claude-sonnet-5-5,claude-haiku-5-5", "--max-usd 3"):
+    for part in ("--prompt full", "--repeats 1", "--models claude-sonnet-5-5,claude-haiku-5-5", "--max-usd 5"):
         assert part in line, part
     assert "claude-opus" not in line and "--run-id future" in line
     steps = re.split(r"\n      - ", workflow)

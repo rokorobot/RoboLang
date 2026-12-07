@@ -1,0 +1,31 @@
+{
+  "id": "x04_a_failure_that_stays_in_a_group",
+  "prompt": "Have digit1 carry tote_1 and digit2 carry tote_2 from the inbound conveyor to cart_3 at the same time, with tugger_a driving to line_feed and waiting 2 minutes there at the same time too. If either digit fails, the other digit must stop, but tugger_a must go on and finish whatever happens.",
+  "world": "bench/worlds/fulfilment.json",
+  "group": "inexpressible",
+  "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_8": {
+    "decision": "cannot",
+    "category": "inexpressible",
+    "because": "0054 P5 and P11 (a failure stops every other branch; a failure scope for a group of branches needs nested `together` and an interrupt: G-INTERRUPT)"
+  },
+  "gap": "G-INTERRUPT",
+  "tags": [
+    "together",
+    "failure",
+    "nested",
+    "interrupt",
+    "p5",
+    "p11"
+  ],
+  "why": "A failure that stops one robot but not another (0054 P5 stops all the others, P11 has no nested `together`). A flat block loses tugger_a's wait when a digit fails. The attempt is the flat block with three branches.",
+  "attempt_fails_with": "E203",
+  "erratum": "T1",
+  "expect_2_7": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  }
+}

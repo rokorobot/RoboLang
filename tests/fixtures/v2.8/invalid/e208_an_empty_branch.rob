@@ -1,0 +1,15 @@
+// RoboLang v2.8 fixture: invalid
+// expect: error E208 (syntax) line 10
+// why: a branch has at least one statement.
+
+robolang 2.8;
+
+task t(robot a, robot b, robot c, object o, object p, location l, location m, location n, sensor scale) {
+    goal { robot_at a l; }
+    plan {
+        together {
+        } and {
+            move a to l;
+        }
+    }
+}

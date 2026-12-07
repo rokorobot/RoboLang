@@ -14,6 +14,7 @@ RoboLang 2.6 has Task IR 1.13 (ir-schema-v1.13.md: the step `let`, a `template`,
 and Mission IR 1.6.
 RoboLang 2.7 has Task IR 1.14 (ir-schema-v1.14.md: a `day` on a time literal, the `date` operand, the reading
 `date`, the unit `d`) and Mission IR 1.7 (an `every` trigger may start on a day and run every `d`).
+RoboLang 2.8 has Task IR 1.15 (ir-schema-v1.15.md: the step `together`) and Mission IR 1.8.
 
 The IR is a description of validated tasks with source details removed:
 no spans, comments or formatting. Two sources that differ only in layout
@@ -46,12 +47,12 @@ LANGUAGE_VERSION = DEFAULT_VERSION
 IR_SCHEMA_VERSIONS = {"1.1": "1.0", "1.2": "1.1", "1.3": "1.2", "1.4": "1.3", "1.5": "1.4", "1.6": "1.5", "1.7": "1.6",
                      "1.8": "1.7", "1.9": "1.8", "2.0": "1.8", "2.1": "1.9",
                      "2.2": "1.10", "2.3": "1.11", "2.4": "1.12", "2.5": "1.12", "2.6": "1.13",
-                     "2.7": "1.14"}  # 2.0: 1.8
+                     "2.7": "1.14", "2.8": "1.15"}  # 2.0: 1.8
 MISSION_IR_SCHEMA = "robolang.mission-ir"
 # Language version (of a file that has a mission) -> Mission IR version: 1.1 holds Task IR 1.9 tasks (RoboLang 2.1),
 # 1.2 holds Task IR 1.10 tasks (RoboLang 2.2)
 MISSION_IR_SCHEMA_VERSIONS = {"2.0": "1.0", "2.1": "1.1", "2.2": "1.2", "2.3": "1.3", "2.4": "1.4", "2.5": "1.5",
-                               "2.6": "1.6", "2.7": "1.7"}
+                               "2.6": "1.6", "2.7": "1.7", "2.8": "1.8"}
 MISSION_IR_SCHEMA_VERSION = MISSION_IR_SCHEMA_VERSIONS["2.0"]  # the first version
 
 
@@ -534,10 +535,23 @@ class Choose:
     orelse: tuple[Step, ...] = _key("else")
 
 
+@dataclass(frozen=True)
+class Together:
+    """
+    Schema 1.15 (RoboLang 2.8, decision 0054 P1): the `branches` (2 to 8, each a list of steps for one robot) run at the
+    same time, from the instant the block starts; the block ends when every branch has ended. `orelse` is the failure
+    handler of the block (P5), None (no key) without one.
+    """
+
+    KIND: ClassVar[str] = "together"
+    branches: tuple[tuple[Step, ...], ...]
+    orelse: tuple[Step, ...] | None = _handler()
+
+
 Step = Union[Move, Grasp, Place, Inspect, Measure, ReadClock, ReadCharge, Do, WaitFor, WaitUntil, Communicate, If, Fail,
-             Choose, Let]
+             Choose, Let, Together]
 # the step kinds with a failure handler
-HANDLED = (Move, Grasp, Place, Inspect, Measure, ReadClock, ReadCharge, Do, WaitUntil, Choose)
+HANDLED = (Move, Grasp, Place, Inspect, Measure, ReadClock, ReadCharge, Do, WaitUntil, Choose, Together)
 
 
 def reads_charge(task: Task) -> bool:
@@ -660,9 +674,10 @@ class Task:
 def walk(steps: tuple[Step, ...], prefix: str = ""):
     """
     Every step in source order, depth first (an `if`, then its `then` steps, then its `else` steps; a step with a
-    failure handler, then the handler's steps), as (path label, step): the label is the step's position in its list,
-    joined by `.then.` / `.else.` for a nested one, for example "3", "3.then.1", "3.else.2.then.1" (a handler's steps
-    are under `.else.`). The step's index is its 1-based place in this order.
+    failure handler, then the handler's steps; a `together`, then each branch's steps in written order, then its
+    handler's), as (path label, step): the label is the step's position in its list, joined by `.then.` / `.else.`
+    for a nested one, for example "3", "3.then.1", "3.else.2.then.1" (a handler's steps are under `.else.`; a
+    branch's, schema 1.15, under `.branch1.`, `.branch2.`, ...). The step's index is its 1-based place in this order.
     """
     for position, step in enumerate(steps, start=1):
         label = f"{prefix}{position}"
@@ -670,6 +685,11 @@ def walk(steps: tuple[Step, ...], prefix: str = ""):
         if isinstance(step, If):
             yield from walk(step.then, f"{label}.then.")
             yield from walk(step.orelse, f"{label}.else.")
+        elif isinstance(step, Together):  # schema 1.15: each branch in written order, then the handler
+            for number, branch in enumerate(step.branches, start=1):
+                yield from walk(branch, f"{label}.branch{number}.")
+            if step.orelse is not None:
+                yield from walk(step.orelse, f"{label}.else.")
         elif handler_of(step) is not None:
             yield from walk(step.orelse, f"{label}.else.")
 
@@ -874,6 +894,8 @@ def _message(node: ast.Communicate, calc: bool) -> Communicate:
 
 
 def _plain_step(node: ast.Statement, calc: bool) -> Step:
+    if isinstance(node, ast.Together):
+        return Together(tuple(tuple(_step(s, calc) for s in b.statements) for b in node.branches))
     if isinstance(node, ast.Let):
         return Let(node.name.text, _expression(node.expression))
     if isinstance(node, ast.If):

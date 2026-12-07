@@ -1,0 +1,18 @@
+// RoboLang v2.8 fixture: valid
+// expect: ok
+// why: a failure handler on the block (P5).
+
+robolang 2.8;
+
+task t(robot a, robot b, robot c, object o, object p, location l, location m, location n, sensor scale) {
+    goal { robot_at a l; }
+    plan {
+        together {
+            move a to l;
+        } and {
+            move b to m;
+        } else {
+            fail "one of them failed";
+        }
+    }
+}

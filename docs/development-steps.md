@@ -36,7 +36,8 @@ timeline
     2026-11-29 : 35 · Low-energy bench pilot approved (0047), steps 1–2 (bench safety case, measurement sheet, authorization 0.2)
     2026-12-06 : 36 · I9 G-TRIGGER → 2.5 mission triggers (0049), 0.12.0 : 37 · NVIDIA Isaac OS spike go (0051) on rented RTX 4090
     2026-12-07 : 38 · I10 G-CALC → 2.6 calculation and text (0052), 0.13.0 : 39 · I11 G-DATE → 2.7 dates and days (0053), 0.14.0 : 40 · Isaac OS phase 3 + K5 passed (10/10 RT walking runs, arm targets ≤ 0.04 rad) : 41 · Open-model benchmark steps 1–2 (0050: provider merged, M1–M9 approved)
-    Next : 42 · I12 G-CONC (2.8, last near gap) : 43 · Open-model pilot & M1–M9 sweep (0050 steps 3–4) : 44 · Isaac OS grasp/place phase (0051) & bench pilot (0047 steps 3–5) : 45 · Partner pilot G7 (not authorized)
+    2026-12-07 : 42 · I12 G-CONC → 2.8 robots acting at the same time (0054), 0.15.0: the last near gap closed
+    Next : 43 · Open-model pilot & M1–M9 sweep (0050 steps 3–4) : 44 · Isaac OS grasp/place phase (0051) & bench pilot (0047 steps 3–5) : 45 · Partner pilot G7 (not authorized)
 ```
 
 ## Horizons ([strategy](STRATEGY.md) section 3)

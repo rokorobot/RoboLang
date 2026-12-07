@@ -1,0 +1,10 @@
+{
+  "task": "lift_with_two",
+  "bindings": {
+    "a": "crane1",
+    "b": "crane2",
+    "c": "cont_101",
+    "berth": "berth_1",
+    "dst": "stack_a"
+  }
+}

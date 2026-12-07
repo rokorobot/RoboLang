@@ -53,7 +53,8 @@ def test_the_mix_of_tasks():
                                                           "action": 2, "clock": 1,
                                                           "message": 2,  # u11, u12: 2.1 programs (0043)
                                                           "infeasible": 22,  # u01, u02: erratum P2 (0044 K6)
-                                                          "inexpressible": 6, "clarify": 18}
+                                                          "inexpressible": 4, "clarify": 18,
+                                                          "together": 2}  # u13, u14: 2.8 programs (0054, T5)
     for task in SET3.values():
         assert task["world"] in {"bench/worlds/pharmacy.json", "bench/worlds/yard.json", "bench/worlds/kitchen.json",
                                  "bench/worlds/kitchen_values.json",  # u06: knife_1 put down, so the arm can grasp
@@ -70,6 +71,7 @@ def test_the_mix_of_tasks():
                                         "message": ("program", "none"),
                                         "infeasible": ("cannot", "infeasible"),
                                         "inexpressible": ("cannot", "inexpressible"),
+                                        "together": ("program", "none"),
                                         "clarify": ("clarify", "none")}[task["group"]]
 
 

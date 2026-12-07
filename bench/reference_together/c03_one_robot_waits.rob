@@ -1,0 +1,12 @@
+// bench/reference_together/c03_one_robot_waits.rob: hand-written reference (RoboLang 2.8)
+robolang 2.8;
+
+task carry_and_wait(robot d, object tote, location src, location dst) {
+    goal { object_at tote dst; }
+    plan {
+        move d to src; grasp d tote; move d to dst; place d tote at dst;
+        wait for 2 min;
+        measure d elapsed as took;
+        communicate d to "lead" with took;
+    }
+}

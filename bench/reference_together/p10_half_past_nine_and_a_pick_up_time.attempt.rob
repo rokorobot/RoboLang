@@ -1,0 +1,17 @@
+// bench/reference_together/p10_half_past_nine_and_a_pick_up_time.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.7;
+
+task at_half_past_nine(robot d, robot t, object tote, location src, location hand, location feed) {
+    goal { object_at tote hand; robot_at t feed; }
+    plan {
+        wait until clock_time >= 21:30 timeout 30 min else { fail "21:30 did not come in time"; }
+        together {                                                    // @together
+            move d to src; grasp d tote; move d to hand; place d tote at hand; wait for 3 min;
+        } and {                                                       // @together
+            move t to feed; wait for 2 min;
+        }                                                             // @together
+        measure d time as done;
+        let pickup = done + 10 min;
+        communicate d to "lead" with pickup;
+    }
+}

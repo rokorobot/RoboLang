@@ -905,7 +905,7 @@ def test_the_set_is_in_the_run_script_and_only_runs_on_demand_in_the_workflow():
     workflow = read(REPO / ".github" / "workflows" / "benchmark.yml")
     assert workflow.count("--set choose") == 2
     lines = [ln for ln in workflow.splitlines() if "--set choose" in ln]
-    for part in ("--repeats 3", "--models claude-sonnet-5-5,claude-haiku-5-5", "--max-usd 3"):
+    for part in ("--repeats 3", "--models claude-sonnet-5-5,claude-haiku-5-5", "--max-usd 5"):
         assert all(part in ln for ln in lines), part
     assert any("--prompt full" in ln and "--run-id choose" in ln for ln in lines)
     assert any("--prompt minimal" in ln and "--run-id choose-minimal" in ln for ln in lines)
@@ -927,7 +927,7 @@ def test_the_set_only_input_lists_choose_and_keeps_the_input_count():
     steps = re.split(r"\n      - ", workflow)
     for value in ("set3", "set4", "future", "regions", "actions", "clock", "missions", "messages", "kinds", "choose"):
         assert sum(f"inputs.set_only == '{value}'" in s for s in steps) == 1, value
-    assert "calc or dates. Empty" in block
+    assert "calc, dates or together. Empty" in block
 
 
 def test_the_readme_the_errata_and_the_plan_name_the_set():

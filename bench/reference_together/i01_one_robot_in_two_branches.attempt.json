@@ -1,0 +1,11 @@
+{
+  "task": "one_robot_two_branches",
+  "bindings": {
+    "d": "digit1",
+    "a": "tote_1",
+    "b": "tote_2",
+    "src": "inbound_conveyor",
+    "ha": "handoff_point",
+    "hb": "cart_3"
+  }
+}

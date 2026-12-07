@@ -136,9 +136,15 @@ DAY_UNIT = "d"  # one day of 24 h of elapsed time (D4)
 DURATION_UNITS_V2_7 = ("ms", "s", "min", DAY_UNIT)
 TRIGGER_PERIOD_UNITS_V2_7 = TRIGGER_PERIOD_UNITS + (DAY_UNIT,)
 MAX_DAY_OFFSET = 366  # `+Nd`: N from 0 to 366 (D1, D9)
+# RoboLang 2.8 adds robots acting at the same time (decision 0054): the block `together { STEPS } and { STEPS } [and
+# { ... }] [else { ... }]`, 2 to 8 branches, wherever a step stands. `together` is recognised by position and is not
+# reserved (P1): a 2.7 program that uses it as a name still parses, and in a file below 2.8 it is an unknown statement
+# (E203). `and` and `else` are reserved already, so there is no new reserved word.
+TOGETHER_WORD = "together"
+MAX_BRANCHES = 8  # branches of one `together` (P1)
 # Every language version, oldest first. `since("1.6")` is the versions from 1.6 on.
 VERSIONS = ("1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "2.0", "2.1", "2.2", "2.3", "2.4", "2.5",
-            "2.6", "2.7")
+            "2.6", "2.7", "2.8")
 
 
 def since(first: str) -> tuple[str, ...]:
@@ -151,7 +157,7 @@ RESERVED_BY_VERSION = {
     "1.2": RESERVED_V1_2, "1.3": RESERVED_V1_3, "1.4": RESERVED_V1_4, "1.5": RESERVED_V1_4, "1.6": RESERVED_V1_6,
     "1.7": RESERVED_V1_6, "1.8": RESERVED_V1_8, "1.9": RESERVED_V1_9, "2.0": RESERVED_V2_0,
     "2.1": RESERVED_V2_0, "2.2": RESERVED_V2_0, "2.3": RESERVED_V2_0, "2.4": RESERVED_V2_0,
-    "2.5": RESERVED_V2_0, "2.6": RESERVED_V2_0, "2.7": RESERVED_V2_0,
+    "2.5": RESERVED_V2_0, "2.6": RESERVED_V2_0, "2.7": RESERVED_V2_0, "2.8": RESERVED_V2_0,
 }
 
 # Recognized only in their grammatical position; not reserved.

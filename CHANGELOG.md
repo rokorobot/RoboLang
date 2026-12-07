@@ -1,7 +1,29 @@
 # Changelog
 
-The distribution version (this file) is independent of the language versions (1.1 to 2.7), the Task IR schema
-versions (1.0 to 1.14) and the Mission IR schema (1.0 to 1.7). Decision records are in [`spec/decisions/`](https://github.com/rokorobot/RoboLang/tree/main/spec/decisions).
+The distribution version (this file) is independent of the language versions (1.1 to 2.8), the Task IR schema
+versions (1.0 to 1.15) and the Mission IR schema (1.0 to 1.8). Decision records are in [`spec/decisions/`](https://github.com/rokorobot/RoboLang/tree/main/spec/decisions).
+
+## 0.15.0 (2026-12-07)
+
+RoboLang 2.8, robots acting at the same time: iteration I12 of the [roadmap](docs/LANGUAGE_ROADMAP.md) (decision 0054 P1 to P12, its clarification of P3 and the 11
+clarifications of the L3 set). Accepted on benchmark set 17 with errata T7 and T8, every bound met ([acceptance](docs/evidence/bench-2-8-acceptance.md)).
+
+- **RoboLang 2.8: `together { ... } and { ... }`.** A `.rob` file `robolang 2.8;` can run 2 to 8 branches on one clock wherever a step stands, with an optional `else { ... }` handler on
+  the block. One robot per branch and no robot in two branches (`E337`); no goal in a branch, no nested block, at most 8 branches, and an object shared between branches only as a handoff
+  (`wait until object_at OBJECT PLACE` before the first touch in every later branch) (`E338`). A grasp of an object another branch holds, or two parameters bound to one robot, fails at run
+  time (`S263`) and stops the block. All branches start at the block's start, steps at one instant run in written order, only waits take time, a failing branch stops the others at
+  their next step boundary (a started wait finishes). `together` is recognised by position and is not reserved; in files of 1.1 to 2.7 it keeps `E203`.
+  Task IR 1.15 (reader codes `I237`, `I238`), run record 1.15 (the `together` key: each branch's timeline, the failed branch, where each stopped), Mission IR 1.8. Core 0.2 is unchanged.
+  `delegate` and `export-goal` refuse a task with `together` (`X610`, library reason `together_unsupported`); the ROS 2, G1 and Isaac OS backends refuse it (`S518`). Safety case hazard H33.
+  Joint manipulation (G-JOINT), a start tolerance (G-SYNC) and interrupts (G-INTERRUPT) are not in 2.8. `robolang --version` shows language 2.8, IR 1.15, mission IR 1.8.
+- **Taught.** The language reference (and the packaged copy, identical and ASCII-only) has a section "Robots at the same time"; both benchmark prompts teach 2.8 (the grammar-only prompt pastes
+  `grammar-v2.8.ebnf` as the sixteenth file) and say not to add `together` to a sequence nor to replace it by one robot's steps after another's. Every example shows only what its request states (lessons Z1, Z2).
+- **Rescore and redesign (set 17).** The baseline's valid 2.7 programs were judged on the 2.8 paths: of 11, 11, 10 and 2 per model and prompt, 7, 4, 5 and 0 are right interleavings and 4, 7, 5 and 2 are silent
+  replacements (B8 baseline 4/30, 7/30, 5/30, 2/30; [evidence](docs/evidence/bench-set17-baseline.md)). `p02` and `p04` are redesigned so that each branch acts after its own world event and the paths vary which
+  comes first (no 2.7 sequence is right on every path: a bounded, complete search in `tests/test_bench_together.py`); six tasks whose request has only fixed waits say a sequence is right (`program_also_ok`).
+  The 2.8 labels are the scored `expect` (`expect_2_7` keeps the baseline's); 2.8 references for the programs, the decoy and the controls; `f_conc_carry_and_drive`, `u14_while_carrying` and `u13_simultaneous_lift`
+  are relabelled as programs; `f_conc_two_hand_lift` stays in G-JOINT; G-CONC stays open and holds no task until L6 (errata T4 to T6). The scorer measures `together_ok` (B1), `concurrency_replaced` (B8, B4),
+  `wrong_split_or_order` (B9) and `together_added` (B5). No paid run.
 
 ## 0.14.0 (2026-12-07)
 

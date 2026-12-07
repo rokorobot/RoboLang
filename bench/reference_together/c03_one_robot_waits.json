@@ -1,0 +1,9 @@
+{
+  "task": "carry_and_wait",
+  "bindings": {
+    "d": "digit1",
+    "tote": "tote_3",
+    "src": "inbound_conveyor",
+    "dst": "cart_3"
+  }
+}

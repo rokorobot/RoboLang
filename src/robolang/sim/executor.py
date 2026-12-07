@@ -192,6 +192,39 @@ class FinalWorld:
 
 
 @dataclass(frozen=True)
+class BranchResult:
+    """
+    RoboLang 2.8 (decision 0054 P4, P5): one branch of a `together`. `robot` is the robot its steps name (None when
+    none does); `first` and `count` are the index of its first step and the number of steps written in it (its
+    nested steps included); `outcome` is "completed", "failed" (its own unhandled failure, at step `failed_at`) or
+    "stopped" (another branch failed: it stopped before step `stopped_before`, its next step boundary).
+    """
+
+    number: int
+    robot: str | None
+    first: int
+    count: int
+    outcome: str
+    t_start_ms: Decimal
+    t_end_ms: Decimal
+    failed_at: int | None = None
+    stopped_before: int | None = None
+
+
+@dataclass(frozen=True)
+class BlockResult:
+    """RoboLang 2.8: one `together` that was reached: its step, its start and its join, and each branch."""
+
+    index: int
+    path: str
+    status: str  # succeeded, failed
+    t_start_ms: Decimal
+    t_end_ms: Decimal
+    failed_branch: int | None
+    branches: tuple[BranchResult, ...]
+
+
+@dataclass(frozen=True)
 class RunResult:
     task_name: str
     bindings: tuple[tuple[str, str], ...]
@@ -209,10 +242,14 @@ class RunResult:
     decisions: tuple[Decision, ...] = ()
     messages: tuple[ReceivedMessage, ...] = ()  # RoboLang 2.1: what arrived from the start of the run to its end
     choices: tuple[Choice, ...] = ()  # RoboLang 2.3 (decision 0045 C7): every choice that was reached, in order
+    blocks: tuple[BlockResult, ...] = ()  # RoboLang 2.8 (decision 0054): every `together` that was reached, in order
 
 
 class SimulationInputError(ValueError):
     """`run` was given a task and a world that do not belong together. Nothing was run."""
+
+
+SHARED_OBJECT = "S263"  # RoboLang 2.8 (decision 0054 P3): a branch takes an object another branch holds
 
 
 class _StepFailed(Exception):
@@ -221,6 +258,37 @@ class _StepFailed(Exception):
         self.code = code
         self.reason = reason
         self.condition_result = condition_result  # a `wait until` that timed out records its last value
+
+
+class _Wait:
+    """What a branch of a `together` waits for (RoboLang 2.8): a time (`wake`), or a condition up to `deadline`."""
+
+    def __init__(self, wake: Decimal | None = None, condition: ir.Condition | None = None,
+                 deadline: Decimal | None = None, last: Truth | None = None):
+        self.wake, self.condition, self.deadline, self.last = wake, condition, deadline, last
+
+
+class _Block:
+    """One `together` being run: a failure or a cancel of any branch stops the others at their next step."""
+
+    def __init__(self) -> None:
+        self.stopping = False
+        self.failure: Failure | None = None  # the first branch failure, in the order it happened (P5)
+        self.failed_branch: int | None = None
+        self.cancelled: int | None = None
+        self.results: list[BranchResult] = []
+
+
+class _Branch:
+    def __init__(self, number: int, block: _Block, robot: str | None, first: int, count: int, start: Decimal):
+        self.number, self.block, self.robot = number, block, robot
+        self.first, self.count, self.start = first, count, start
+        self.gen = None
+        self.wait: _Wait | None = None
+        self.done = False
+        self.end = start
+        self.failure: Failure | None = None
+        self.stopped_before: int | None = None
 
 
 class _State:
@@ -768,6 +836,22 @@ def _names(node, typed_sensors: bool) -> list[str]:
     return [getattr(node, f) for f in fields if hasattr(node, f)]
 
 
+def _nested(step: ir.Step) -> int:
+    """How many steps are written inside `step` (its branches, then-steps, else-steps, handler)."""
+    return sum(1 for _ in ir.walk((step,))) - 1
+
+
+_ACTING = (ir.Move, ir.Grasp, ir.Place, ir.Inspect, ir.Measure, ir.ReadClock, ir.ReadCharge, ir.Do, ir.Communicate)
+
+
+def _branch_robot(steps: tuple[ir.Step, ...]) -> str | None:
+    """The robot parameter a branch's steps name (one, by the static rule P2), or None for a branch with none."""
+    for _, step in ir.walk(steps):
+        if isinstance(step, _ACTING):
+            return step.robot
+    return None
+
+
 def _goal_not_evaluated(goal: list[tuple[str, ir.Condition]] | None) -> tuple[PreconditionResult, ...] | None:
     """The goal of a run that ended before the last step succeeded: recorded, never evaluated."""
     if goal is None:
@@ -798,6 +882,10 @@ def _check_inputs(task: ir.Task, world: World) -> None:
         if not world.binds(parameter.type, bound[parameter.name]):
             raise SimulationInputError(f"parameter '{parameter.name}' is not bound to a {parameter.type}")
     steps = [step for _, step in ir.walk(task.steps)]
+    for _, step in ir.walk(task.steps):
+        if isinstance(step, ir.Together) and any(isinstance(inner, ir.Together) for branch in step.branches
+                                                 for _, inner in ir.walk(branch)):
+            raise SimulationInputError(f"task '{task.name}' has a 'together' inside a 'together' (decision 0054 P11)")
     chosen = {step.name for step in steps if isinstance(step, ir.Choose)}  # RoboLang 2.3: bound by a choice
     for node in (*task.preconditions, *(task.goal or ()), *steps):
         for name in _names(node, task.typed_sensors):
@@ -865,15 +953,50 @@ def run(task: ir.Task, world: World, state: _State | None = None) -> RunResult:
     done: dict[int, StepResult] = {}
     decisions: list[Decision] = []
     choices: list[Choice] = []
+    blocks: list[BlockResult] = []
 
-    def execute(steps: tuple[ir.Step, ...], first: int, prefix: str) -> bool:
-        """Run a list of steps whose first has index `first`. True when the run is over (failed or cancelled)."""
+    def wait_in_branch(step: ir.WaitFor | ir.WaitUntil):
+        """
+        A wait in a branch of a `together` (RoboLang 2.8): it hands the scheduler what it waits for and goes on when
+        the scheduler says so. The scheduler throws `_StepFailed` into it when a `wait until` times out.
+        """
+        if isinstance(step, ir.WaitFor):
+            yield _Wait(wake=state.clock + duration_ms_of(step.duration))
+            return None
+        deadline = state.clock + duration_ms_of(step.timeout)
+        value = _evaluate(task, state, bound, step.condition)
+        if value is not Truth.TRUE:
+            yield _Wait(condition=step.condition, deadline=deadline, last=value)
+            value = Truth.TRUE
+        _bind_message(state, step.condition)
+        return value
+
+    def shared_object(step: ir.Grasp | ir.Place, branch: _Branch, rivals: list[_Branch]) -> None:
+        """RoboLang 2.8 (decision 0054 P3): a grasp of an object that another branch holds fails (S263)."""
+        holder = state.held_by[bound[step.obj]]
+        if isinstance(step, ir.Grasp) and holder is not None and holder != bound[step.robot] \
+                and any(r is not branch and r.robot is not None and bound.get(r.robot, r.robot) == holder
+                        for r in rivals):
+            raise _StepFailed(SHARED_OBJECT)
+
+    def execute(steps: tuple[ir.Step, ...], first: int, prefix: str, ctx: _Branch | None = None,
+                rivals: list[_Branch] = ()):
+        """
+        Run a list of steps whose first has index `first`. A generator: it yields only inside a branch of a `together`
+        (`ctx`), where a wait hands control back to the scheduler; its value is True when the run is over (failed or
+        cancelled).
+        """
         nonlocal failure, cancelled
         i = first
         for position, step in enumerate(steps, start=1):
             label = f"{prefix}{position}"
+            if ctx is not None and ctx.block.stopping:  # P5: another branch failed: stop at this step boundary
+                ctx.stopped_before = i if ctx.stopped_before is None else ctx.stopped_before
+                return True
             if world.task.cancel_before_step == i:
                 cancelled = i
+                if ctx is not None and ctx.stopped_before is None:
+                    ctx.stopped_before = i
                 return True
             start = state.clock
             try:
@@ -896,11 +1019,31 @@ def run(task: ir.Task, world: World, state: _State | None = None) -> RunResult:
                         effective.extend((f"{label}.{side}", c) for c in branch_goal)
                     size_then = sum(1 for _ in ir.walk(step.then))
                     first_branch = i + 1 if side == "then" else i + 1 + size_then
-                    if execute(body, first_branch, f"{label}.{side}."):
+                    if (yield from execute(body, first_branch, f"{label}.{side}.", ctx, rivals)):
                         return True
                     i += 1 + size_then + sum(1 for _ in ir.walk(step.orelse))
                     continue
                 state.request = state.computation = None
+                if isinstance(step, ir.Together):  # RoboLang 2.8 (decision 0054)
+                    block = together(step, i, label, start)
+                    blocks.append(BlockResult(i, label, "failed" if block.failure else "succeeded", start, state.clock,
+                                              block.failed_branch, tuple(block.results)))
+                    done[i] = StepResult(i, step, "failed" if block.failure else "succeeded", start, state.clock,
+                                         None, None, None, label,
+                                         block.failure.code if block.failure and step.orelse is not None else None)
+                    if block.cancelled is not None:
+                        done.pop(i)
+                        cancelled = block.cancelled
+                        return True
+                    lead = _nested(step) - sum(1 for _ in ir.walk(step.orelse or ()))
+                    if block.failure is not None:
+                        if step.orelse is None:
+                            failure = block.failure
+                            return True
+                        if (yield from execute(step.orelse, i + 1 + lead, f"{label}.else.", ctx, rivals)):
+                            return True
+                    i += 1 + _nested(step)
+                    continue
                 if isinstance(step, ir.Choose):  # RoboLang 2.3 (decision 0045): bind the name, or run the `else`
                     choice = choose(state, bound, step, label, i, lambda b, c: _evaluate(task, state, b, c))
                     choices.append(choice)
@@ -908,10 +1051,21 @@ def run(task: ir.Task, world: World, state: _State | None = None) -> RunResult:
                         raise _StepFailed(NO_CANDIDATE)
                     bound[step.name] = choice.chosen
                     observation = message = condition_result = reading = None
+                elif ctx is not None and isinstance(step, (ir.WaitFor, ir.WaitUntil)):
+                    condition_result = yield from wait_in_branch(step)
+                    observation = message = reading = None
+                    state.request = state.computation = None  # another branch ran while this one waited
                 else:
+                    if ctx is not None and isinstance(step, (ir.Grasp, ir.Place)):
+                        shared_object(step, ctx, rivals)
                     observation, message, condition_result, reading = _execute(task, state, bound, step)
             except _StepFailed as exc:
                 handler = ir.handler_of(step)
+                if ctx is not None and ctx.block.stopping:
+                    # a wait that timed out after another branch had failed: this branch is stopped, not handled
+                    ctx.stopped_before = i if ctx.stopped_before is None else ctx.stopped_before
+                    done[i] = StepResult(i, step, "failed", start, state.clock, None, None, exc.condition_result, label)
+                    return True
                 if handler is None:
                     failure = Failure(exc.code, "step", i, None, None, None, exc.reason)
                     done[i] = StepResult(i, step, "failed", start, state.clock, None, None, exc.condition_result, label)
@@ -919,9 +1073,10 @@ def run(task: ir.Task, world: World, state: _State | None = None) -> RunResult:
                 # decision 0033: the failed step changed nothing; its handler runs, then the plan goes on
                 done[i] = StepResult(i, step, "failed", start, state.clock, None, None, exc.condition_result, label,
                                      exc.code)
-                if execute(handler, i + 1, f"{label}.else."):
+                lead = _nested(step) - sum(1 for _ in ir.walk(handler))
+                if (yield from execute(handler, i + 1 + lead, f"{label}.else.", ctx, rivals)):
                     return True
-                i += 1 + sum(1 for _ in ir.walk(handler))
+                i += 1 + _nested(step)
                 continue
             done[i] = StepResult(
                 i, step, "succeeded", start, state.clock, observation, message, condition_result, label,
@@ -930,8 +1085,102 @@ def run(task: ir.Task, world: World, state: _State | None = None) -> RunResult:
             i += 1 + sum(1 for _ in ir.walk(ir.handler_of(step) or ()))  # a handler not needed is not run
         return False
 
+    def together(step: ir.Together, index: int, label: str, t0: Decimal) -> _Block:
+        """
+        RoboLang 2.8 (decision 0054 P4, P5): run the branches of `step` on the one clock, all from `t0`. At one instant
+        the branches take their steps in written order, and go round again while any of them can go on (a branch
+        that waits for another's result goes on at the instant the other made it true). Time moves to the next
+        instant at which a branch can go on. A branch that fails (or the world's cancel) stops the others at their
+        next step boundary: a wait that has started finishes.
+        """
+        nonlocal failure, cancelled
+        block = _Block()
+        branches: list[_Branch] = []
+        next_index = index + 1
+        for number, steps in enumerate(step.branches, start=1):
+            count = sum(1 for _ in ir.walk(steps))
+            robot = _branch_robot(steps)
+            branches.append(_Branch(number, block, None if robot is None else bound.get(robot, robot), next_index,
+                                    count, t0))
+            next_index += count
+        seen: dict[str, int] = {}
+        for branch in branches:  # two parameters bound to one robot: the branches would share it (P2 at run time)
+            if branch.robot is not None and seen.setdefault(branch.robot, branch.number) != branch.number:
+                block.failure = Failure(SHARED_OBJECT, "step", index, None, None, branch.robot)
+                block.stopping = True
+        for branch, steps in zip(branches, step.branches):
+            branch.gen = execute(steps, branch.first, f"{label}.branch{branch.number}.", branch, branches)
+
+        def resume(branch: _Branch, thrown: _StepFailed | None) -> None:
+            nonlocal failure, cancelled
+            branch.wait = None
+            try:
+                branch.wait = branch.gen.throw(thrown) if thrown is not None else next(branch.gen)
+                return
+            except StopIteration:
+                pass
+            branch.done, branch.end = True, state.clock
+            if failure is not None:  # its own unhandled failure: held by the block until the join
+                branch.failure, failure = failure, None
+                block.stopping = True
+                if block.failure is None:
+                    block.failure, block.failed_branch = branch.failure, branch.number
+            if cancelled is not None:
+                block.cancelled, cancelled, block.stopping = cancelled, None, True
+
+        now = state.clock
+        while True:
+            state.advance(now)
+            progress = True
+            while progress:
+                progress = False
+                for branch in branches:
+                    if branch.done:
+                        continue
+                    wait, thrown = branch.wait, None
+                    if wait is not None and wait.condition is None:  # `wait for`: until its time
+                        if now < wait.wake:
+                            continue
+                    elif wait is not None:  # `wait until`: until the condition is true, or its timeout
+                        try:
+                            wait.last = _evaluate(task, state, bound, wait.condition)
+                        except _StepFailed as exc:
+                            thrown = exc
+                        else:
+                            if wait.last is not Truth.TRUE:
+                                if now < wait.deadline:
+                                    continue
+                                thrown = _StepFailed("S241", wait.last)
+                    resume(branch, thrown)
+                    progress = True
+            live = [b for b in branches if not b.done]
+            if not live:
+                break
+            times = []
+            for branch in live:
+                wait = branch.wait
+                if wait.condition is None:
+                    times.append(wait.wake)
+                    continue
+                times.append(wait.deadline)
+                times += [e.at_ms for e in state.world.events[state.next_event:] if now < e.at_ms <= wait.deadline]
+                times += [m for m in _clock_marks(state, wait.condition, task) if now < m <= wait.deadline]
+            now = min(times)
+        for branch in branches:
+            if branch.failure is not None:
+                outcome, failed_at = "failed", branch.failure.step
+            elif branch.stopped_before is not None:
+                outcome, failed_at = "stopped", None
+            else:
+                outcome, failed_at = "completed", None
+            block.results.append(BranchResult(branch.number, branch.robot, branch.first, branch.count, outcome,
+                                              branch.start, branch.end, failed_at, branch.stopped_before))
+        return block
+
     if failure is None:
-        execute(task.steps, 1, "")
+        drive = execute(task.steps, 1, "")
+        for _ in drive:  # a run outside a `together` never waits for the scheduler
+            raise AssertionError("a wait outside a branch yielded")
     results = not_run(done)
 
     goal = _goal_not_evaluated(effective)
@@ -947,4 +1196,5 @@ def run(task: ir.Task, world: World, state: _State | None = None) -> RunResult:
         task.name, bindings, tuple(states), states[-1], failure, cancelled, limits, pre, goal, results,
         tuple(state.applied[applied_before:]), state.clock, state.freeze(), tuple(decisions),
         received(state.incoming, world, state.origin, state.clock), tuple(choices),
+        tuple(blocks),
     )

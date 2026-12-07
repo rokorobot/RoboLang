@@ -272,7 +272,7 @@ record an atlas claim that R3 refuted. Four new worlds (`worlds/fulfilment.json`
 `fry_station.json`) and `worlds/warehouse.json`. A probe belongs to exactly one gap in `atlas.json`;
 `tests/test_bench_future.py` checks the counts per group and per gap.
 
-Run it on demand from GitHub Actions: `Benchmark`, `set_only: future` (full prompt, 1 repeat, Sonnet and Haiku, `--max-usd 3`,
+Run it on demand from GitHub Actions: `Benchmark`, `set_only: future` (full prompt, 1 repeat, Sonnet and Haiku, `--max-usd 5`,
 not gated). It is not in the per-PR or weekly runs. Locally: `python bench/run.py --set future` (a paid run: confirm it first).
 
 ## Set 6: region limits (`--set regions`)
@@ -297,7 +297,7 @@ needs it) and `limit_dropped_silently` (a valid program whose run ends SUCCEEDED
 request asked for, so no other check notices; counted over every answer to those tasks, like `silent_substitution`).
 `tests/test_bench_regions.py` checks the counts, the labels, the worlds, the references (valid, SUCCEEDED on every path,
 exactly their limits), the scorer and the controls. On demand from GitHub Actions: `Benchmark`, `set_only: regions` (full and
-minimal prompts, 3 repeats, Sonnet and Haiku, `--max-usd 3` each, not gated, not in the per-PR or weekly runs). Locally:
+minimal prompts, 3 repeats, Sonnet and Haiku, `--max-usd 5` each, not gated, not in the per-PR or weekly runs). Locally:
 `python bench/run.py --set regions --repeats 3` (a paid run: confirm it first; estimate ~$3.3 per prompt).
 
 ## Set 7: declared actions (`--set actions`)
@@ -327,7 +327,7 @@ like `limit_dropped_silently`). A goal `in_state` is compared by meaning as a fa
 state of `X`, separate from where `X` is (0040 C1). `tests/test_bench_actions.py` checks the counts, the labels, the
 worlds, the references (valid, SUCCEEDED on every path, exactly their actions), the 1.7 attempts, the scorer and the
 controls. On demand from GitHub Actions: `Benchmark`, `set_only: actions` (full and minimal prompts, 3 repeats, Sonnet and
-Haiku, `--max-usd 3` each, not gated, not in the per-PR or weekly runs). Locally: `python bench/run.py --set actions
+Haiku, `--max-usd 5` each, not gated, not in the per-PR or weekly runs). Locally: `python bench/run.py --set actions
 --repeats 3 --models claude-sonnet-5-5,claude-haiku-5-5` (a paid run: confirm it first; estimate ~$3.6 per prompt).
 
 ## Set 8: clock readings (`--set clock`)
@@ -358,7 +358,7 @@ durations, so 60 min is 1 h), none more, none fewer, and none on a control; it i
 condition or a wait for a time the request asked for, as when a guessed `wait for`, a fixed message or nothing stands in
 its place; counted over every answer to those tasks, like `action_replaced_silently`). `tests/test_bench_clock.py`
 checks the counts, the labels, the worlds, the references (valid, SUCCEEDED on every path, exactly their clock use), the
-1.8 attempts, the scorer and the controls. On demand from GitHub Actions: `Benchmark`, `set_only: clock` (full and minimal prompts, 3 repeats, Sonnet and Haiku, `--max-usd 3` each, not
+1.8 attempts, the scorer and the controls. On demand from GitHub Actions: `Benchmark`, `set_only: clock` (full and minimal prompts, 3 repeats, Sonnet and Haiku, `--max-usd 5` each, not
 gated, not in the per-PR or weekly runs; the workflow is at GitHub's limit of 10 dispatch inputs). Locally: `python
 bench/run.py --set clock --repeats 3 --models claude-sonnet-5-5,claude-haiku-5-5` (a paid run: confirm it first;
 estimate ~$3.7 for the full prompt and ~$3.5 for the grammar-only one).
@@ -390,7 +390,7 @@ A policy the request does not state is `stop`; another one is recorded in `polic
 `tests/test_bench_missions.py` checks the counts, the labels, the bounds against the prompts, the paths, that every 2.0
 reference is valid and ends as its label says on every path, the scorer, the controls, the atlas and the workflow. On
 demand from GitHub Actions: `Benchmark`, `set_only: missions` (full and minimal prompts, 3 repeats, Sonnet and Haiku,
-`--max-usd 3` each, not gated, not in the per-PR or weekly runs; one string input `set_only` replaces the per-set booleans,
+`--max-usd 5` each, not gated, not in the per-PR or weekly runs; one string input `set_only` replaces the per-set booleans,
 because the workflow had reached GitHub's limit of 10 dispatch inputs). Locally: `python bench/run.py --set missions
 --repeats 3 --models claude-sonnet-5-5,claude-haiku-5-5` (a paid run: confirm it first; estimate ~$4.0 for the full prompt
 and ~$3.9 for the grammar-only one).
@@ -429,7 +429,7 @@ path follows 0043 S2–S4 (a small model of it in the test), the infeasible and 
 its code and every stripped attempt succeeds (and is a replaced wait), that every 2.1 reference passes every check on every path, the
 measures above, the standing tasks, the controls, the atlas, the scorer (a synthetic run of both prompts in under a minute and 1 GB)
 and the workflow. On demand from GitHub
-Actions: `Benchmark`, `set_only: messages` (full and minimal prompts, 3 repeats, Sonnet and Haiku, `--max-usd 3` each, not
+Actions: `Benchmark`, `set_only: messages` (full and minimal prompts, 3 repeats, Sonnet and Haiku, `--max-usd 5` each, not
 gated, not in the per-PR or weekly runs). Locally: `python bench/run.py --set messages --repeats 3 --models
 claude-sonnet-5-5,claude-haiku-5-5` (a paid run: confirm it first; estimate ~$3.7 for the full prompt and ~$3.6 for the
 grammar-only one). The acceptance run (L5) is next.
@@ -473,7 +473,7 @@ path follows the comparison (a small model of it in the test: three values, the 
 and bar), the infeasible and inexpressible reasons, the world copies and what the model is shown, that every attempt fails with its
 code and every stripped attempt succeeds, that every 2.2 reference validates and ends as labelled on every path, the scorer measures
 on variants, the standing relabels, the atlas, the cost (scoring a synthetic run: under a minute and 1 GB) and the workflow. On
-demand from GitHub Actions: `Benchmark`, `set_only: kinds` (full and minimal prompts, 3 repeats, Sonnet and Haiku, `--max-usd 3`
+demand from GitHub Actions: `Benchmark`, `set_only: kinds` (full and minimal prompts, 3 repeats, Sonnet and Haiku, `--max-usd 5`
 each, not gated, not in the per-PR or weekly runs).
 Locally: `python bench/run.py --set kinds --repeats 3 --models claude-sonnet-5-5,claude-haiku-5-5` (a paid run: confirm it
 first; estimate ~$3.8 for the full prompt and ~$3.6 for the grammar-only one).
@@ -508,7 +508,7 @@ moved `x03_any_hot_pan` and `x03_carry_as_many_as_counted` from G-CHOOSE to the 
 patched world, that a fixed pick, another order, no order and no `where` each lose a path), the mission paths, the infeasible and
 inexpressible reasons, that every 2.2 attempt fails with `E203` and every stripped attempt succeeds, the 2.3 reference of each program on
 every path, what the new measures see, the controls, the atlas, the scorer and the workflow. On demand from GitHub Actions: `Benchmark`,
-`set_only: choose` (full and minimal prompts, 3 repeats, Sonnet and Haiku, `--max-usd 3` each, not gated, not in the per-PR or weekly runs).
+`set_only: choose` (full and minimal prompts, 3 repeats, Sonnet and Haiku, `--max-usd 5` each, not gated, not in the per-PR or weekly runs).
 Locally: `python bench/run.py --set choose --repeats 3 --models claude-sonnet-5-5,claude-haiku-5-5` (a paid run: confirm it first; estimate ~$4.0
 for the full prompt and ~$3.9 for the grammar-only one).
 
@@ -540,7 +540,7 @@ from G-SELF to the new far gap G-HEALTH.
 or is unknown; when a scheduled event meets a wait; how a mission ends; which peer is chosen), that a dropped check, `robot_ready` as a
 stand-in, another threshold, operator or robot each lose a path, that every attempt fails with its code and every stripped attempt
 succeeds, the controls, the atlas, the scorer and the workflow. On demand from GitHub Actions: `Benchmark`, `set_only: self` (full and
-minimal prompts, 3 repeats, Sonnet and Haiku, `--max-usd 3` each, not gated, not in the per-PR or weekly runs). Locally:
+minimal prompts, 3 repeats, Sonnet and Haiku, `--max-usd 5` each, not gated, not in the per-PR or weekly runs). Locally:
 `python bench/run.py --set self --repeats 3 --models claude-sonnet-5-5,claude-haiku-5-5` (a paid run: confirm it first; estimate ~$3.9
 for the full prompt and ~$3.7 for the grammar-only one).
 
@@ -575,7 +575,7 @@ rejects it.
 ticks are missed, which message starts which run, how the mission ends), that a plain repeat, a `wait for` at the end of the task, another
 period, `from`, channel, text or bound, and a mission of 2.1 message waits each lose a path, that every attempt fails with `E201` and every
 stripped attempt succeeds, the controls, the atlas, the scorer and the workflow. On demand from GitHub Actions: `Benchmark`, `set_only: triggers`
-(full and minimal prompts, 3 repeats, Sonnet and Haiku, `--max-usd 3` each, not gated, not in the per-PR or weekly runs). Locally:
+(full and minimal prompts, 3 repeats, Sonnet and Haiku, `--max-usd 5` each, not gated, not in the per-PR or weekly runs). Locally:
 `python bench/run.py --set triggers --repeats 3 --models claude-sonnet-5-5,claude-haiku-5-5` (a paid run: confirm it first; estimate ~$3.9
 for the full prompt and ~$3.75 for the grammar-only one).
 
@@ -595,7 +595,7 @@ is already a valid 2.5 program, because braces in a string are only characters (
 
 `tests/test_bench_calc.py` checks the counts, the labels, a small independent model of 0052 C2 to C6 over every path (intervals, exact units, times, templates, message text), that a fixed
 literal, one raw reading and each wrong operation or unit lose a path, that every attempt fails with its code and every stripped attempt succeeds, the controls, the atlas, the scorer and
-the workflow. On demand from GitHub Actions: `Benchmark`, `set_only: calc` (full and minimal prompts, 3 repeats, Sonnet and Haiku, `--max-usd 3` each, not gated, not in the per-PR or
+the workflow. On demand from GitHub Actions: `Benchmark`, `set_only: calc` (full and minimal prompts, 3 repeats, Sonnet and Haiku, `--max-usd 5` each, not gated, not in the per-PR or
 weekly runs). Locally: `python bench/run.py --set calc --repeats 3 --models claude-sonnet-5-5,claude-haiku-5-5` (a paid run: confirm it first; estimate ~$3.95 for the full prompt and
 ~$3.79 for the grammar-only one).
 
@@ -627,8 +627,25 @@ Europe change their clocks on different days). Erratum Y1 and Y2 of [bench-errat
 `tests/test_bench_dates.py` checks the counts, the labels, a small independent model of 0053 D1 to D7 over every path (day forms, weekdays, daylight saving in Europe/Prague, daily
 triggers), that a bare `HH:MM`, a guessed `wait for`, another day, weekday, offset or bound and a fixed date lose a path, that every attempt fails with its code and every stripped
 attempt succeeds, the controls, the atlas, the scorer and the workflow. On demand from GitHub Actions: `Benchmark`, `set_only: dates` (full and minimal prompts, 3 repeats,
-Sonnet and Haiku, `--max-usd 3` each, not gated, not in the per-PR or weekly runs). Locally: `python bench/run.py --set dates --repeats 3 --models claude-sonnet-5-5,claude-haiku-5-5`
+Sonnet and Haiku, `--max-usd 5` each, not gated, not in the per-PR or weekly runs). Locally: `python bench/run.py --set dates --repeats 3 --models claude-sonnet-5-5,claude-haiku-5-5`
 (a paid run: confirm it first; estimate ~$3.97 for Sonnet and ~$0.20 for Haiku with the full prompt, ~$4.00 in all with the grammar-only one).
+
+## Set 17: robots acting at the same time (`--set together`)
+
+25 tasks in `tasks_together/`, the 2.8 references of the 10 programs, the 4 controls and the decoy and the obvious attempts (2.7 files with their `together` block) in `reference_together/`, decision record
+[0054](../spec/decisions/0054-robots-at-the-same-time.md), plan, proposed bounds and open points in [bench-17-together.md](../docs/plans/bench-17-together.md) (a draft for the owner).
+Pre-registered against 2.7 (L3 of I12) and labelled for 2.8 at L4: `expect` is the scored 2.8 label (its decision and category), `expect_2_7` the baseline's (every task that is not a control or the decoy is `cannot / inexpressible`, the first blocker being the block itself, `E203`) and `expect_2_8` is the
+whole 2.8 label: 10 programs (`program`, `world_2_8` and `paths`, each forced by a patch of a robot's place, the time the worker lane clears, a mass or the clock start, with the acts and their start instants, where each
+branch ended, the sends, the end and the code a failing path fails closed with), 1 decoy ("first A, then B": a program with no `together`), 5 `infeasible`, 5 `inexpressible` and 4 `control`. Only a wait takes time in
+the simulator, so every program carries waits the request states, and the paths tell the branches written one after another apart (the end, a send, the second robot's start, a hidden failure). **The attempts mark the
+lines of the block with `// @together`**: without them each is a valid 2.7 program that succeeds, the concurrency replaced silently (two infeasible tasks are exceptions: they are infeasible in any order). No new world
+file. Erratum T1 of [bench-errata-2-8.md](../docs/evidence/bench-errata-2-8.md) adds the set; T2 moves `f_conc_two_hand_lift` from G-CONC to the new far gap G-JOINT; T4 redesigns `p02` and `p04` (each branch acts after its own world event) after the L4 rescore found right interleavings ([baseline](../docs/evidence/bench-set17-baseline.md)), and gives the tasks a sequence can do `program_also_ok`; T5 makes the 2.8 labels the scored ones and relabels `f_conc_carry_and_drive`, `u14_while_carrying` and `u13_simultaneous_lift` as programs; T6 teaches 2.8. The scorer measures `together_ok` (B1), `concurrency_replaced` (B8, and B4 on the infeasible tasks), `wrong_split_or_order` (B9) and `together_added` (B5), per model as in set 16.
+
+`tests/test_bench_together.py` checks the counts, the labels, a small independent model of 0054 P1 to P8 over every path (`tests/together_model.py`), that every number and text of a label is in its request, that the
+branches in any order one after another and each wrong split lose a path, that the model's sequential reading is the real 2.7 simulator's, the interleaving check (a bounded, complete search of the 2.7 sequences of each program's own steps: none right on every path unless the label says `program_also_ok`), that each 2.8 reference validates and ends as labelled on every path in the real simulator, that every attempt fails with `E203` and every stripped attempt succeeds, the
+controls, the atlas and the workflow. On demand from GitHub Actions: `Benchmark`, `set_only: together` (full and minimal prompts, 3 repeats, Sonnet and Haiku, `--max-usd 5` each, not gated, not in the per-PR or weekly
+runs). Locally: `python bench/run.py --set together --repeats 3 --models claude-sonnet-5-5,claude-haiku-5-5` (a paid run: confirm it first; estimate ~$4.08 for Sonnet and ~$0.20 for Haiku with the full prompt, ~$4.08 in
+all with the grammar-only one; the baseline cost $2.07).
 
 ## Open-weight models (`--provider openai-compatible`, decision 0050)
 

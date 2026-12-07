@@ -47,6 +47,7 @@ from .tokens import (
     SPEED_UNITS,
     TRIGGER_PERIOD_UNITS,
     TRIGGER_PERIOD_UNITS_V2_7,
+    MAX_BRANCHES,
     MAX_DAY_OFFSET,
     VERIFY_KEYS,
     WEEKDAYS,
@@ -68,6 +69,7 @@ _CHOOSE_RANK = 11  # the first schema with the step `choose` (RoboLang 2.3, deci
 _CHARGE_RANK = 12  # the first schema with the step `read_charge` and the `charge` operand (RoboLang 2.4, decision 0048)
 _CALC_RANK = 13  # the first schema with `let`, a message `template` and a `binding` on `message_received` (2.6)
 _DATES_RANK = 14  # the first schema with a `day` on a time, the `date` operand and reading, and the unit `d` (2.7)
+_TOGETHER_RANK = 15  # the first schema with the step `together` (RoboLang 2.8, decision 0054)
 MAX_DECIMAL_CHARS = 64
 _POLICIES = ("stop", "continue", "retry")  # a mission's failure policy (Mission IR 1.0)
 _TRIGGER_MISSION_SCHEMA = "1.5"  # the first Mission IR with a `trigger` in a `repeat` (RoboLang 2.5, decision 0049)
@@ -145,7 +147,8 @@ _PARAM_TYPES = {"robot": 0, "object": 0, "location": 0, "region": 0, "sensor": 2
 _BRANCH_STEPS = {"if": 3, "fail": 3}  # kind -> first schema rank that has it
 # a failure handler: schema 1.4 (rank 4)
 _HANDLED = ("move", "grasp", "place", "inspect", "measure", "read_clock", "read_charge", "do", "wait_until",
-            "choose")
+            "choose", "together")
+_ACTING = ("move", "grasp", "place", "inspect", "measure", "read_clock", "read_charge", "do", "communicate")
 _CHOOSE_SOURCES = {"list": ("candidates",), "objects_at": ("location",), "robots": ()}  # kind -> its other keys
 _HANDLER_KEYS = ("else",)  # a handler has no goal (decision 0034)
 
@@ -221,6 +224,7 @@ class _Reader:
         self._measured: set[str] = set()  # the names a `measure` has bound so far in the task
         self._as_ok = 0  # id() of the `message_received` that is the whole condition read now
         self._owner = "task"  # what the names in scope are parameters of: "task", or "mission" (Mission IR)
+        self._in_together = False  # schema 1.15: the steps being read are in a branch of a `together`
 
     def error(self, code: str, message: str, pointer: str):
         self.errors.append(IRDiagnostic(code, message, pointer, self._filename))
@@ -577,6 +581,9 @@ class _Reader:
             if "binding" in node:
                 ok = self.name(node["binding"], _pointer(ptr, "binding")) and ok
             return self.handler(node, ptr, ifs) and ok
+        if kind == "together":
+            known = self._needs("step kind 'together'", _TOGETHER_RANK, _pointer(ptr, "kind"))
+            return known and self.together(node, ptr, ifs, handled)
         if kind == "do":
             known = self._needs("step kind 'do'", _ACTIONS_RANK, _pointer(ptr, "kind"))
             return known and self.do(node, ptr, ifs, handled)
@@ -611,6 +618,23 @@ class _Reader:
             return self.handler(node, ptr, ifs) and ok
         self.error("I114", f"unknown step kind '{kind}'", _pointer(ptr, "kind"))
         return False
+
+    def together(self, node, ptr: str, ifs: int, handled) -> bool:
+        """Schema 1.15 (RoboLang 2.8): `branches`, 2 to 8 non-empty arrays of steps, and an optional `else`."""
+        if ifs >= MAX_IF_DEPTH:
+            self.error("I123", f"'together' nested deeper than {MAX_IF_DEPTH} levels (an 'if', a handler and a "
+                               "'together' each count as one)", ptr)
+            return False
+        ok = self.shape(node, ptr, ("kind", "branches"), handled)
+        if isinstance(node, dict) and "branches" in node and self.array(node["branches"], _pointer(ptr, "branches")):
+            at = _pointer(ptr, "branches")
+            if not 2 <= len(node["branches"]) <= MAX_BRANCHES:
+                self.error("I238", f"a 'together' has 2 to {MAX_BRANCHES} branches; this one has "
+                                   f"{len(node['branches'])} (E338)", at)
+                ok = False
+            for i, branch in enumerate(node["branches"]):
+                ok = self.steps(branch, _pointer(at, i), ifs + 1) and ok
+        return self.handler(node, ptr, ifs) and ok
 
     def choose(self, node, ptr: str, ifs: int) -> bool:
         """Schema 1.11: `type`, `name`, `source`, an optional `where` and `order`, and the `else` always there."""
@@ -903,6 +927,9 @@ class _Reader:
                 pointers[id(step)] = _pointer(at, i)
                 if step["kind"] == "if":
                     locate(step["then"], _pointer(_pointer(at, i), "then"))
+                if step["kind"] == "together":
+                    for number, branch in enumerate(step["branches"]):
+                        locate(branch, _pointer(_pointer(_pointer(at, i), "branches"), number))
                 if "else" in step:
                     locate(step["else"], _pointer(_pointer(at, i), "else"))
 
@@ -1135,12 +1162,17 @@ class _Reader:
         if kind == "if":
             self.condition_meaning(node["condition"], _pointer(ptr, "condition"))
             for side, key in (("then", "then"), ("else", "else")):
+                if node[f"goal_{side}"] is not None and self._in_together:
+                    self.error("I238", "a 'goal' cannot stand in a branch of 'together' (E338)",
+                               _pointer(ptr, f"goal_{side}"))
                 if node[f"goal_{side}"] is not None:
                     with self.goal_names(node[key]):
                         self.goal_list(node[f"goal_{side}"], _pointer(ptr, f"goal_{side}"))
                 self.steps_meaning(node[key], _pointer(ptr, key), branch=True)
         elif kind == "choose":
             self.choose_meaning(node, ptr)
+        elif kind == "together":
+            self.together_meaning(node, ptr)
         elif kind == "fail":
             self.not_empty(node["reason"], "reason", _pointer(ptr, "reason"))
             problem = fail_reason_problem(node["reason"])
@@ -1167,6 +1199,50 @@ class _Reader:
                 for key, what in (("channel", "channel name"), ("message", "message")):
                     if key in node:  # schema 1.5 may send a binding instead of a message
                         self.not_empty(node[key], what, _pointer(ptr, key))
+
+    def together_meaning(self, node: dict, ptr: str):
+        """
+        E337 and E338 for schema 1.15 (as I237, I238): no `together` in a branch, one robot per branch and no robot in
+        two branches, and an object two branches touch is a handoff: in every branch but the first that touches it, the
+        first touch comes after a top-level `wait_until` on `object_at` that object.
+        """
+        at = _pointer(ptr, "branches")
+        if self._in_together:
+            self.error("I238", "a 'together' cannot stand inside a branch of another 'together' (E338)", ptr)
+        outer, self._in_together = self._in_together, True
+        try:
+            for number, branch in enumerate(node["branches"]):
+                self.steps_meaning(branch, _pointer(at, number), branch=True)
+        finally:
+            self._in_together = outer
+        robots: dict[str, int] = {}
+        first_touch: dict[str, int] = {}
+        for number, branch in enumerate(node["branches"], start=1):
+            where = _pointer(at, number - 1)
+            named: dict[str, str] = {}
+            touched: dict[str, tuple[int, str]] = {}
+            for top, step in enumerate(branch):
+                for inner, here in _inside(step, _pointer(where, top)):
+                    if inner["kind"] in _ACTING:
+                        named.setdefault(inner["robot"], _pointer(here, "robot"))
+                    if inner["kind"] in ("grasp", "place"):
+                        touched.setdefault(inner["object"], (top, here))
+            if len(named) > 1:
+                (first, _), (second, second_at) = list(named.items())[:2]
+                self.error("I237", f"branch {number} of 'together' names more than one robot ('{first}' and "
+                                   f"'{second}') (E337)", second_at)
+            for name, here in named.items():
+                if name in robots and robots[name] != number:
+                    self.error("I237", f"robot '{name}' is in branch {robots[name]} and in branch {number} of "
+                                       "'together' (E337)", here)
+                robots.setdefault(name, number)
+            for name, (top, here) in touched.items():
+                if name not in first_touch:
+                    first_touch[name] = number
+                elif not any(_waits_for(earlier, name) for earlier in branch[:top]):
+                    self.error("I238", f"object '{name}' is grasped or placed in branch {first_touch[name]} and in "
+                                       f"branch {number} of 'together', and branch {number} does not wait for it "
+                                       "first: two branches share an object only as a handoff (E338)", here)
 
     def binding_is_new(self, name: str, ptr: str):
         """I219: a binding must not share a name with an entity a `choose` bound."""
@@ -1577,6 +1653,9 @@ def _view(handle: tuple) -> View:
                     orelse=_handles(step["else"], _pointer(ptr, "else")),
                     then_bind=None if bound is None else (bound, TEXT, _pointer(_pointer(ptr, "condition"), "binding")))
     handler = _handles(step["else"], _pointer(ptr, "else")) if "else" in step else None
+    if kind == "together":  # schema 1.15 (decision 0054 P6): a binding is local to its branch
+        return View("together", handler=handler, branches=tuple(
+            _handles(branch, _pointer(_pointer(ptr, "branches"), i)) for i, branch in enumerate(step["branches"])))
     if kind in ("measure", "read_clock"):
         return View(handler=handler, measure=(step["binding"], step["reading"], _pointer(ptr, "binding")))
     if kind == "read_charge":
@@ -1680,6 +1759,30 @@ def _goal(node: list | None) -> tuple[ir.Condition, ...] | None:
     return None if node is None else tuple(_condition(c) for c in node)
 
 
+def _inside(step: dict, ptr: str):
+    """A step and the steps nested in it, with their pointers, in written order; a `together` inside is not entered."""
+    yield step, ptr
+    if step["kind"] == "together":
+        return
+    for key in ("then", "else"):
+        for i, inner in enumerate(step.get(key) or ()):
+            yield from _inside(inner, _pointer(_pointer(ptr, key), i))
+
+
+def _waits_for(step: dict, name: str) -> bool:
+    """A `wait_until` that holds only once `object_at NAME PLACE` does: that atom alone, or inside an `and`."""
+    if step["kind"] != "wait_until":
+        return False
+    stack = [step["condition"]]
+    while stack:
+        node = stack.pop()
+        if node["kind"] == "and":
+            stack.extend(node["conditions"])
+        elif node["kind"] == "object_at" and node["object"] == name:
+            return True
+    return False
+
+
 def _parts(step: dict):
     """The shape `paths.goalless_path` reads, from a step object."""
     if step["kind"] == "fail":
@@ -1699,6 +1802,8 @@ def _holding_kinds(step: dict):
     if kind == "if":
         return "if", step["then"], step["else"], _holding_test(step["condition"])
     handler = step.get("else")
+    if kind == "together":
+        return "together", step["branches"], handler
     if kind in ("grasp", "place"):
         return kind, step["robot"], step["object"], handler
     return None if handler is None else ("step", None, None, handler)
@@ -1741,6 +1846,8 @@ def _plain_step(node: dict) -> ir.Step:
             else ir.ObjectsAt(source["location"]) if source["kind"] == "objects_at" else ir.AllRobots(),
             _condition(node["where"]) if "where" in node else None,
             None if order is None else ir.Order(order["mode"], order["reference"]), ())
+    if kind == "together":
+        return ir.Together(tuple(tuple(_step(s) for s in branch) for branch in node["branches"]))
     if kind == "wait_for":
         return ir.WaitFor(_quantity(node["duration"]))
     if kind == "wait_until":

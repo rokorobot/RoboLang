@@ -1,5 +1,5 @@
 """
-Lexer for RoboLang v1.1 to v2.7 (spec/robolang-v1.1.md, sections 2 and 3).
+Lexer for RoboLang v1.1 to v2.8 (spec/robolang-v1.1.md, sections 2 and 3).
 
 Tokens are produced on demand. The parser uses this to reject an unsupported
 language version (E213) without interpreting the rest of the file; after the

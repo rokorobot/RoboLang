@@ -38,7 +38,8 @@ class ExportError(Exception):
     """
     The goal cannot be exported. `code` is X601 (no Core form), X602 (a thing lacks class or mass), X605 (the task
     has a region limit, which Core carries no form for: RoboLang 1.7, decision 0039 P8) or X606 (the goal has an
-    `in_state`: Core 0.2 has no state triples, RoboLang 1.8, decision 0040 A8). `delegate` also raises X608 (the task
+    `in_state`: Core 0.2 has no state triples, RoboLang 1.8, decision 0040 A8) or X610 (the task has a `together`:
+    Core has no start barrier, RoboLang 2.8, decision 0054 P9). `delegate` also raises X608 (the task
     waits for a message: RoboLang 2.1, decision 0043 S8); `export-goal` never does, as a goal holds no message.
     """
 
@@ -149,6 +150,10 @@ def export_goal(task: ir.Task, world: World, *, sender: str, recipient: str | No
     """
     if core not in CORE_VERSIONS:
         raise ValueError(f"unknown Core version '{core}': use one of {', '.join(CORE_VERSIONS)}")
+    if any(isinstance(step, ir.Together) for _, step in ir.walk(task.steps)):  # RoboLang 2.8 (decision 0054 P9)
+        raise ExportError("X610", "the task has a 'together' (RoboLang 2.8): two robots that must start together need "
+                                  "a start barrier, which Core 0.2 does not have, so the task is refused rather than "
+                                  "sent as two goals that would not start at the same time")
     try:  # RoboLang 2.3 (decision 0045 C8): the planner makes the choices and sends the goal with them filled in
         grounded = ground(task, world)
     except GroundError as error:

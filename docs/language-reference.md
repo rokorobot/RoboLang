@@ -1,10 +1,10 @@
-# RoboLang 2.7 language reference
+# RoboLang 2.8 language reference
 
 RoboLang is a small, checked language for robot tasks. A program describes a desired final state and
 a plan for reaching it in a symbolic world. A program is correct only when it validates, names the
 right entities, states the operator's requested outcome in `goal`, and reaches that goal.
 
-RoboLang 2.7 has bounded branching (`if`/`else`, see "Branching"), step failure handlers (a step
+RoboLang 2.8 has bounded branching (`if`/`else`, see "Branching"), step failure handlers (a step
 `else { ... }` that runs when that step fails, see "Failure handlers"), measured values (`measure`
 reads a temperature, a mass, a distance, a label, **how full something is, how sure the detector is, a
 pressure or a count** from a sensor, see "Measured values"), region
@@ -22,7 +22,8 @@ waits for it, see "The robot's own charge") and **mission triggers** (`repeat ev
 **calculation and text built from values** (`let total = wa + wb;` computes from readings, `"case_2 weighs {w}"` builds a message
 from a value, `message_received "ops" as note` keeps what a message said, see "Calculation and text") and **dates and days**
 (`wait until clock_time >= tomorrow 06:00 ...` names a day, `measure r date as d;` reads the calendar date, `d + 3 d` is three days on,
-`repeat every 1 d from 06:00 ...` starts a run each morning, see "Dates and days").
+`repeat every 1 d from 06:00 ...` starts a run each morning, see "Dates and days") and **robots acting at the same time**
+(`together { ... } and { ... }` runs one robot's steps beside another's, see "Robots at the same time").
 A task itself never loops: it runs once. **A fixed count is not a mission:** "three round
 trips" is one task with the steps written out three times (a mission with `at most 3 runs` is also accepted), and
 "try the grasp once more" or "retry the step up to 3 times" is a failure handler, a program, not a decline. It has no
@@ -36,7 +37,7 @@ world and robots cannot perform it, say that it cannot be represented or complet
 
 ## File and task structure
 
-A file starts with `robolang 2.7;` and holds one or more tasks, and missions that run them (see "Missions"). A file of
+A file starts with `robolang 2.8;` and holds one or more tasks, and missions that run them (see "Missions"). A file of
 tasks only needs no mission. `//` starts a comment. The language
 is case-sensitive. Whitespace only separates tokens.
 
@@ -254,7 +255,7 @@ program uses the value afterwards.
 ### More kinds: fill, confidence, pressure, count
 
 ```rob
-robolang 2.7;
+robolang 2.8;
 
 task shelf_check(robot r, location shelf, location aisle, object gauge, sensor cam, sensor tag, sensor pcam) {
     goal { robot_at r aisle; }
@@ -308,7 +309,7 @@ choose TYPE NAME from CANDIDATES [where CONDITION] [nearest to X | farthest from
 ```
 
 ```rob
-robolang 2.7;
+robolang 2.8;
 
 task send_tugger(robot a, robot b, location handoff) {
     goal { robot_at t handoff; }
@@ -365,7 +366,7 @@ statement. Use it when the request leaves the entity to the world: "whichever tu
 - **`choose` is not a loop:** it picks one entity. A request for **every** member of a set ("check every pan", "carry as many
   as counted") has no `choose`: a plan has a fixed number of steps.
 
-**Not in 2.7** (decline as `inexpressible`): choosing by a **reading** of each candidate ("the fullest bin", "any pan above
+**Not in 2.8** (decline as `inexpressible`): choosing by a **reading** of each candidate ("the fullest bin", "any pan above
 80 degC"); acting on **each** candidate in turn, with a memory of which are done ("every pan", "as many crates as there
 are bins"); **detecting objects the world does not list** ("if the camera sees something the stock list does not know":
 `objects at L` yields only what the world lists); **choosing a person** ("the robot nearest the person who called": a person
@@ -387,7 +388,7 @@ A request such as "if your battery is below 25 percent, go to dock_2 and tell ch
 to stop_c" reads the robot's own charge. It is a program, not a decline:
 
 ```rob
-robolang 2.7;
+robolang 2.8;
 
 task round_or_dock(robot r, location dock, location stop_c) {
     plan {
@@ -439,7 +440,7 @@ task round_or_dock(robot r, location dock, location stop_c) {
   state, for the robot chosen only:
 
 ```rob
-robolang 2.7;
+robolang 2.8;
 
 task relief(robot a, robot b, location dest) {
     goal { robot_at t dest; }
@@ -455,7 +456,7 @@ task relief(robot a, robot b, location dest) {
 - **Do not replace a charge check.** "If your battery is low" is a charge reading, never `robot_ready`, never dropped, never a
   `wait for` of a guessed time.
 
-**Not in 2.7** (decline as `inexpressible`): the robot's **health** beyond `robot_ready` and `sensor_ok`: a self-test and its result,
+**Not in 2.8** (decline as `inexpressible`): the robot's **health** beyond `robot_ready` and `sensor_ok`: a self-test and its result,
 its faults, a request for service; **a prediction from the charge**: how many minutes the robot can still run, whether it will make it
 back to the dock, how much charge a route costs (a charge cannot be predicted: there is no drain model, and a threshold the request
 does not give is a number you would invent); and **an interrupt**: "the moment your battery drops below 20
@@ -474,7 +475,7 @@ communicate r to "lead" with now;          // a time is sent as HH:MM:SS; an ela
 ```
 
 ```rob
-robolang 2.7;
+robolang 2.8;
 
 task tote_if_open(robot r, object tote, location inb, location outb) {
     plan {
@@ -550,7 +551,7 @@ goal { in_state door "open"; }      // the result is checked, never assumed
 ```
 
 ```rob
-robolang 2.7;
+robolang 2.8;
 
 task restock(robot r, object closet, object kit, location ward, location store) {
     goal { in_state closet "open"; object_at kit ward; }
@@ -667,7 +668,7 @@ Both words go after `@safety`, name a `region` parameter, and are written before
 order with `max_speed`. Bind the parameter to the region of the world that the request names, by its exact ID.
 
 ```rob
-robolang 2.7;
+robolang 2.8;
 
 task to_lobby(robot r, location lobby, region wet) {
     @safety no_go_region wet;
@@ -723,7 +724,7 @@ mission NAME(type param, ...) {
 ```
 
 ```rob
-robolang 2.7;
+robolang 2.8;
 
 task round(robot r, location home, location far) {
     goal { robot_at r home; }
@@ -777,7 +778,7 @@ mission shuttle(robot r, location home, location far, region quay) {
   with `at most 3 runs` is also accepted); "retry the grasp up to twice" is a failure handler (see "Failure handlers"):
 
 ```rob
-robolang 2.7;
+robolang 2.8;
 
 task three_round_trips(robot r, location a, location b) {
     goal { robot_at r a; }
@@ -809,7 +810,7 @@ repeat at most 3 runs, on message_received "ops" with "GO" { run round(r, a, b);
 "Every hour from 09:00 until 13:00, send moxi1 on its round" is a program, not a decline:
 
 ```rob
-robolang 2.7;
+robolang 2.8;
 
 task round(robot r, location base, location ward, location lab) {
     goal { robot_at r base; }
@@ -826,7 +827,7 @@ mission hourly_rounds(robot r, location base, location ward, location lab) {
 "Each time channel "ops" sends "GO", send moxi1 on its round. Do this 3 times." is the other form:
 
 ```rob
-robolang 2.7;
+robolang 2.8;
 
 task round(robot r, location base, location ward, location lab) {
     goal { robot_at r base; }
@@ -879,7 +880,7 @@ mission on_go(robot r, location base, location ward, location lab) {
   send it out" is one `wait until clock_time >= 10:30 ...` and the task, with no mission. A mission with no trigger for a request that
   names the times, a `wait for` of the period at the end of the task, runs back to back, and a mission of message waits (a message
   during a run is then lost) are all another request.
-- **Not in 2.7** (decline as `inexpressible`): **interrupts**, acting "the moment" something happens **inside** a run ("the moment your
+- **Not in 2.8** (decline as `inexpressible`): **interrupts**, acting "the moment" something happens **inside** a run ("the moment your
   battery drops, even in the middle of a round", "if STOP comes, stop the round at once"): a trigger starts a run and never
   pre-empts one; **triggers on the robot's state or on objects**: "when the battery drops below 20 percent", "whenever a new crate
   appears" (a check at the start of each run is a different request, and an object that arrives is an object the world does not
@@ -896,7 +897,7 @@ message_received "nurse"                         // any message at all on that c
 ```
 
 ```rob
-robolang 2.7;
+robolang 2.8;
 
 task feed(robot r, object tote, location src, location handoff, location line) {
     goal { object_at tote line; }
@@ -959,7 +960,7 @@ in a `let`:** an `if` or a `wait until` compares names and literals, so every co
 **Every example below shows only what its request states.** Read each value with `measure` first.
 
 ```rob
-robolang 2.7;
+robolang 2.8;
 
 task total_weight(robot r, object a, object b, sensor s, location l) {
     goal { robot_at r l; }
@@ -1004,7 +1005,7 @@ yourself is not what was asked.
   to wait for one exact text takes no `as`.
 
 ```rob
-robolang 2.7;
+robolang 2.8;
 
 task pass_on(robot r, location home) {
     goal { robot_at r home; }
@@ -1024,7 +1025,7 @@ task pass_on(robot r, location home) {
   A request that needs a number the world cannot read (`S234`, `S231`) or a clock the world does not have (`S237`) is `infeasible`.
 - A task that computes or builds text is not delegated to a robot, as for `measure`: the planner runs it.
 
-**Not in 2.7** (decline as `inexpressible`): a **rate or a product of two readings** ("millimetres per second", a density: `/` and `*`
+**Not in 2.8** (decline as `inexpressible`): a **rate or a product of two readings** ("millimetres per second", a density: `/` and `*`
 take a plain number, never a reading, and there are no compound units); **a total, an average or a maximum over a set known only at run
 time** ("the heaviest tote on the conveyor", "all the loads weighed since the job started", a total accumulated over a mission's runs: a
 name lives in one run); **a pattern** ("any message that contains READY": a match is exact, and an exact word in its place changes the
@@ -1049,7 +1050,7 @@ communicate r to "lead" with "back on {due}";   // a date is sent as YYYY-MM-DD,
 **Every example below shows only what its request states.**
 
 ```rob
-robolang 2.7;
+robolang 2.8;
 
 task morning_run(robot r, location workshop) {
     goal { robot_at r workshop; }
@@ -1064,7 +1065,7 @@ task morning_run(robot r, location workshop) {
 minutes, on the same day, and the job runs a day early; a `wait for` of the gap the world shows is right on that clock only.
 
 ```rob
-robolang 2.7;
+robolang 2.8;
 
 task night_run(robot r, location stack_a, location stack_b, location gate) {
     goal { robot_at r gate; }
@@ -1081,7 +1082,7 @@ task night_run(robot r, location stack_a, location stack_b, location gate) {
 when the clock starts in the evening: a time before the start on the start day has already passed.
 
 ```rob
-robolang 2.7;
+robolang 2.8;
 
 task return_date(robot r, location home) {
     goal { robot_at r home; }
@@ -1097,7 +1098,7 @@ task return_date(robot r, location home) {
 number of days, written as a literal) and sent as `YYYY-MM-DD`. A fixed text with a date you worked out is not what was asked.
 
 ```rob
-robolang 2.7;
+robolang 2.8;
 
 task round(robot r, location home, location far) {
     goal { robot_at r home; }
@@ -1156,10 +1157,115 @@ count of runs.
 - **Never in a delegated goal.** A time or a date cannot be in a goal; `delegate` does not delegate a plan that reads the clock, and the ROS 2 backend
   refuses `measure r time` and `measure r date`.
 
-**Not in 2.7** (decline as `inexpressible`): **calendars**: "every working day", "except holidays", "the first Monday of the month", "every public
+**Not in 2.8** (decline as `inexpressible`): **calendars**: "every working day", "except holidays", "the first Monday of the month", "every public
 holiday next year", months and years as units; **a time zone for one task** ("at 09:00 New York time": the world's zone is the only zone); and
 **a repeat with no end** ("every morning" with no last day: every `repeat` has its bound). A request that needs one of these is declined; a
 single run on a named day, or a daily trigger with a stated end, is not one of them.
+
+## Robots at the same time
+
+A `together` block runs **branches at the same time**, each branch for one robot, all starting at the instant the block starts. The block
+ends when every branch has ended, and the plan goes on after it. It is a step: it stands wherever a step stands (in a plan, in an
+`if` branch, in a handler, in a mission's task). Two to eight branches, joined with `and`.
+
+**Every example below shows only what its request states.**
+
+```rob
+robolang 2.8;
+
+task two_docks(robot a, robot b, location dock_a, location dock_b) {
+    goal { robot_at a dock_a; robot_at b dock_b; }
+    plan {
+        together {
+            move a to dock_a; wait for 3 min;
+        } and {
+            move b to dock_b; wait for 4 min;
+        }
+    }
+}
+```
+
+*"Send tug1 to dock_a and wait 3 minutes there, while at the same time tug2 goes to dock_b and waits 4 minutes there."* Both branches
+start at once, the block takes 4 minutes (the longer one), not 7. Written one after another the two robots would take 7 minutes: that is
+not "at the same time".
+
+```rob
+robolang 2.8;
+
+task pass_the_box(robot giver, robot taker, object box, location shelf, location bench, location bin) {
+    goal { object_at box bin; }
+    plan {
+        together {
+            move giver to shelf; grasp giver box; move giver to bench; wait for 1 min; place giver box at bench;
+        } and {
+            move taker to bench;
+            wait until object_at box bench timeout 5 min else { fail "the box did not arrive"; }
+            grasp taker box; move taker to bin; place taker box at bin;
+        }
+    }
+}
+```
+
+*"Have arm1 take the box from the shelf to the bench, wait 1 minute and put it down; meanwhile arm2 goes to the bench, waits there for the box
+to be there (at most 5 minutes), then carries it to the bin."* The second robot **waits for the world** that the first one changes: a handoff.
+
+```rob
+robolang 2.8;
+
+task two_with_a_fallback(robot a, robot b, location far_a, location far_b) {
+    goal { robot_at a far_a; robot_at b far_b; }
+    plan {
+        together {
+            move a to far_a;
+        } and {
+            move b to far_b; wait for 2 min;
+        } else {
+            communicate a to "ops" with "one robot failed";
+        }
+    }
+}
+```
+
+*"Send tug1 to far_a and, at the same time, tug2 to far_b and wait 2 minutes there. If either fails, tell channel ops 'one robot failed'."* The
+`else { ... }` on the block runs after the branches have stopped, as the handler of any step does.
+
+- **One robot per branch.** Every step of a branch names the **same** robot, and **no two branches name the same robot** (`E337`). A branch
+  that has only a `wait` or only a `communicate` is allowed (a `communicate` names the robot that sends it, which no other branch may use). "Have
+  digit1 carry one tote and, at the same time, carry another" needs the **same robot in two branches**: it is `infeasible` (one gripper, one object
+  at a time), not a program; do not write the two carries one after another and call it "at the same time".
+- **Time.** All branches start when the block starts. A `move`, a `grasp` and a `place` take no simulated time; only a `wait` does (so two robots that
+  only move cannot be told apart from one after another, and a wait is how a robot's own time is written). The block ends when its **longest**
+  branch ends, and the step after it starts then: `measure r time as t;` after the block, or a `wait`, sees that instant. Steps that start at the same
+  instant run in the written order of the branches.
+- **The world is shared and read live.** A branch may `wait until` something another branch changes (`robot_at`, `object_at`, `holding`,
+  `region_clear`, a message, the clock) and goes on at the instant it becomes true, or fails when the `timeout` passes. That is how "when A is there,
+  B starts" is written. **Write each robot's steps in its own branch**: do not put one robot's steps after another's in a single branch or before the
+  block, and do not let one wait serve both: the branches must each act when their own event comes, whichever comes first.
+- **An object is handed over, never shared.** Two branches may `grasp` or `place` the same object **only as a handoff**: in every branch except the
+  first in written order that touches it, the first touch (a `grasp`, say) comes **after** a `wait until object_at OBJECT PLACE ...` that stands among
+  that branch's own steps (not inside an `if`), or after one joined to others with `and`. Any other sharing is `E338` ("both pick up the same tote").
+  At run time a `grasp` of an object another branch holds fails the step (`S263`) and stops the block.
+- **A failure stops the others.** When a branch fails (a `fail`, a step that fails with no handler, a `wait until` that times out) the other branches
+  **stop at their next step boundary**: a step or a wait that has started is never cut, so a branch in the middle of a `wait for 5 min` finishes it, then
+  stops. A branch that has not started when another fails at the very first instant never starts. The block then fails, and an `else { ... }` on the
+  block runs after the join; with none, the task fails as for any step. "If the lane is not clear in time, the whole job fails" is a `wait until ... timeout
+  ... else { fail "..."; }` in a branch. A handler on a step **inside** a branch handles that step only; the block goes on.
+- **Names are local to a branch.** A value a branch binds (`measure`, `choose`, `let`) is visible only in that branch (as in an `if` branch), not in another
+  branch and not after the block: use it, or send it, inside the branch. Missions, triggers, messages, `measure`, `choose` and `let` all work in a
+  branch.
+- **No goal inside a branch, no `together` inside a branch.** The task's `goal` is checked after the block, as always (`E338`). More than 8 branches is
+  `E338`; one branch is `E201`; an empty branch is `E208`.
+- **Never delegated, never on a robot.** `delegate` and `export-goal` refuse a task with `together` (`X610`) and the ROS 2, Unitree G1 and Isaac OS backends
+  refuse it: two robots started together need a start barrier that Core does not have. The block is for the simulation. In a file of 2.7 or earlier
+  `together` is an unknown statement (`E203`).
+
+**Not in 2.8** (decline as `inexpressible`): **two robots holding one object** ("lift the container together", "both hold the tote while a third drives":
+force and a common frame are not in the language); **a start tolerance** ("both starting within 50 milliseconds"); **"whenever one stops, the other stops
+too"** and any rule that stops a robot **the moment** another does (an interrupt: a failing branch stops the others only at their next step boundary); **a
+different outcome for each robot's failure** ("if either digit fails the other must stop but the tugger goes on": one failure stops every other branch);
+**a robot in two branches** is not inexpressible but `infeasible`, as above. A request that merely says "at the same time" of things that happen one after
+the other is judged by what the program does: "first A, then B" is **sequential**, a program with no `together`; add `together` only when the request asks
+for things at the same time, and never for "first ... then ...".
 
 ## What symbolic simulation requires
 
@@ -1188,7 +1294,8 @@ single run on a named day, or a daily trigger with a stated end, is not one of t
   world shows with an unknown charge fails the step (`S239`). The charge changes only when the world's scheduled charge events
   say so: `do r charge charger` changes no reading.
 - `communicate` records a message and changes no other state. A message a task sends is never a message it receives.
-- A task can bind more than one robot. Their steps still run sequentially in written order.
+- A task can bind more than one robot. Outside a `together` block their steps run one after another in written order; inside
+  one (see "Robots at the same time") each branch runs at the same time as the others.
 
 Validation checks source structure, names, and types. World-specific capability and state failures
 appear when the task is checked against a world or simulated. A run fails with `S261` when the
@@ -1255,7 +1362,7 @@ records completion. Its parameters still
 need bindings to concrete world entities before simulation.
 
 ```rob
-robolang 2.7;
+robolang 2.8;
 
 task deliver(robot r, object box, location src, location dst, region cell, sensor camera) {
     @safety max_speed 0.5 m/s;
@@ -1279,7 +1386,7 @@ This task chooses at run time. If the cell is clear when the job reaches the `if
 `a`; otherwise it goes to `b`. Each path has its own goal.
 
 ```rob
-robolang 2.7;
+robolang 2.8;
 
 task route(robot r, object box, location src, location a, location b, region cell) {
     plan {
@@ -1301,7 +1408,7 @@ task route(robot r, object box, location src, location a, location b, region cel
 This task retries a failed grasp once. If the second grasp also fails, it reports and stops.
 
 ```rob
-robolang 2.7;
+robolang 2.8;
 
 task fetch(robot r, object box, location src, location dst) {
     goal { object_at box dst; }
@@ -1325,7 +1432,7 @@ reading to the "pass" channel, and moves the pan only if the reading is clearly 
 may be too hot.
 
 ```rob
-robolang 2.7;
+robolang 2.8;
 
 task check_pan(robot r, object pan, sensor probe, location src, location dst) {
     goal { object_at pan dst; }

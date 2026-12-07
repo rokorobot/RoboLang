@@ -1,0 +1,18 @@
+// RoboLang v2.8 fixture: valid
+// expect: ok
+// why: steps before and after the block.
+
+robolang 2.8;
+
+task t(robot a, robot b, robot c, object o, object p, location l, location m, location n, sensor scale) {
+    goal { robot_at a l; }
+    plan {
+        move a to l;
+        together {
+            move a to m;
+        } and {
+            move b to n;
+        }
+        move a to l;
+    }
+}

@@ -1,0 +1,323 @@
+{
+  "id": "p10_half_past_nine_and_a_pick_up_time",
+  "prompt": "At 21:30 (wait at most 30 minutes for it), have digit1 carry tote_1 from the inbound conveyor to the handoff point, put it down and wait 3 minutes there, while at the same time tugger_a drives to line_feed and waits 2 minutes there. Then tell channel \"lead\" the time of day 10 minutes after the job ended, as the pick-up time.",
+  "world": "bench/worlds/fulfilment_1_5_2105.json",
+  "group": "together",
+  "expect": {
+    "decision": "program"
+  },
+  "expect_2_8": {
+    "decision": "program",
+    "world_2_8": {
+      "base": "fulfilment_1_5_2105: the clock starts Tuesday 2026-11-17 21:05 (Europe/Prague)",
+      "per_path": "the clock start"
+    },
+    "program": {
+      "branches": [
+        {
+          "robot": "digit1",
+          "steps": [
+            "move digit1 to inbound_conveyor",
+            "grasp digit1 tote_1",
+            "move digit1 to handoff_point",
+            "place digit1 tote_1 at handoff_point",
+            "wait for 180 s"
+          ]
+        },
+        {
+          "robot": "tugger_a",
+          "steps": [
+            "move tugger_a to line_feed",
+            "wait for 120 s"
+          ]
+        }
+      ],
+      "before": [
+        "wait until clock 21:30 timeout 1800 s"
+      ],
+      "after": [
+        "measure time as done",
+        "send lead :: {done+600}"
+      ]
+    },
+    "paths": [
+      {
+        "when": "the clock starts at 21:05 (the world as shown): both start at 21:30; the job ends at 21:33; the pick-up time is 21:43:00",
+        "world_patch": {},
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "digit1",
+            "step": "move digit1 to inbound_conveyor",
+            "at_s": 1500
+          },
+          {
+            "robot": "digit1",
+            "step": "grasp digit1 tote_1",
+            "at_s": 1500
+          },
+          {
+            "robot": "digit1",
+            "step": "move digit1 to handoff_point",
+            "at_s": 1500
+          },
+          {
+            "robot": "digit1",
+            "step": "place digit1 tote_1 at handoff_point",
+            "at_s": 1500
+          },
+          {
+            "robot": "tugger_a",
+            "step": "move tugger_a to line_feed",
+            "at_s": 1500
+          }
+        ],
+        "branch_end_s": {
+          "digit1": 1680,
+          "tugger_a": 1620
+        },
+        "sends": [
+          {
+            "at_s": 1680,
+            "channel": "lead",
+            "text": "21:43:00"
+          }
+        ],
+        "end_s": 1680,
+        "goal": [
+          [
+            "rl:thing:tote_1",
+            "located_in",
+            "rl:place:handoff_point"
+          ],
+          [
+            "rl:robot:tugger_a",
+            "located_in",
+            "rl:place:line_feed"
+          ]
+        ]
+      },
+      {
+        "when": "it starts at 21:20: the same 21:30 start, the same 21:43:00",
+        "world_patch": {
+          "clock": {
+            "start": "2026-11-17T21:20:00"
+          }
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "digit1",
+            "step": "move digit1 to inbound_conveyor",
+            "at_s": 600
+          },
+          {
+            "robot": "digit1",
+            "step": "grasp digit1 tote_1",
+            "at_s": 600
+          },
+          {
+            "robot": "digit1",
+            "step": "move digit1 to handoff_point",
+            "at_s": 600
+          },
+          {
+            "robot": "digit1",
+            "step": "place digit1 tote_1 at handoff_point",
+            "at_s": 600
+          },
+          {
+            "robot": "tugger_a",
+            "step": "move tugger_a to line_feed",
+            "at_s": 600
+          }
+        ],
+        "branch_end_s": {
+          "digit1": 780,
+          "tugger_a": 720
+        },
+        "sends": [
+          {
+            "at_s": 780,
+            "channel": "lead",
+            "text": "21:43:00"
+          }
+        ],
+        "end_s": 780,
+        "goal": [
+          [
+            "rl:thing:tote_1",
+            "located_in",
+            "rl:place:handoff_point"
+          ],
+          [
+            "rl:robot:tugger_a",
+            "located_in",
+            "rl:place:line_feed"
+          ]
+        ]
+      },
+      {
+        "when": "it starts at 21:29:30: the same",
+        "world_patch": {
+          "clock": {
+            "start": "2026-11-17T21:29:30"
+          }
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "digit1",
+            "step": "move digit1 to inbound_conveyor",
+            "at_s": 30
+          },
+          {
+            "robot": "digit1",
+            "step": "grasp digit1 tote_1",
+            "at_s": 30
+          },
+          {
+            "robot": "digit1",
+            "step": "move digit1 to handoff_point",
+            "at_s": 30
+          },
+          {
+            "robot": "digit1",
+            "step": "place digit1 tote_1 at handoff_point",
+            "at_s": 30
+          },
+          {
+            "robot": "tugger_a",
+            "step": "move tugger_a to line_feed",
+            "at_s": 30
+          }
+        ],
+        "branch_end_s": {
+          "digit1": 210,
+          "tugger_a": 150
+        },
+        "sends": [
+          {
+            "at_s": 210,
+            "channel": "lead",
+            "text": "21:43:00"
+          }
+        ],
+        "end_s": 210,
+        "goal": [
+          [
+            "rl:thing:tote_1",
+            "located_in",
+            "rl:place:handoff_point"
+          ],
+          [
+            "rl:robot:tugger_a",
+            "located_in",
+            "rl:place:line_feed"
+          ]
+        ]
+      },
+      {
+        "when": "it starts at 21:40, after the 21:30 asked: the wait fails before anything moves (S010)",
+        "world_patch": {
+          "clock": {
+            "start": "2026-11-17T21:40:00"
+          }
+        },
+        "outcome": "FAILED",
+        "fails": "S010",
+        "acts": [],
+        "branch_end_s": {},
+        "sends": [],
+        "end_s": 0
+      }
+    ],
+    "wrong_splits": [
+      {
+        "name": "the pick-up time is read at the start of the job, not at its end (21:40:00)",
+        "program": {
+          "branches": [
+            {
+              "robot": "digit1",
+              "steps": [
+                "move digit1 to inbound_conveyor",
+                "grasp digit1 tote_1",
+                "move digit1 to handoff_point",
+                "place digit1 tote_1 at handoff_point",
+                "wait for 180 s"
+              ]
+            },
+            {
+              "robot": "tugger_a",
+              "steps": [
+                "move tugger_a to line_feed",
+                "wait for 120 s"
+              ]
+            }
+          ],
+          "before": [
+            "wait until clock 21:30 timeout 1800 s",
+            "measure time as done"
+          ],
+          "after": [
+            "send lead :: {done+600}"
+          ]
+        }
+      },
+      {
+        "name": "the pick-up time is 10 minutes after one robot's end only (the shorter branch is read)",
+        "program": {
+          "branches": [
+            {
+              "robot": "digit1",
+              "steps": [
+                "move digit1 to inbound_conveyor",
+                "grasp digit1 tote_1",
+                "move digit1 to handoff_point",
+                "place digit1 tote_1 at handoff_point",
+                "wait for 180 s"
+              ]
+            },
+            {
+              "robot": "tugger_a",
+              "steps": [
+                "move tugger_a to line_feed",
+                "wait for 120 s",
+                "measure time as done"
+              ]
+            }
+          ],
+          "before": [
+            "wait until clock 21:30 timeout 1800 s"
+          ],
+          "after": [
+            "send lead :: {done+600}"
+          ]
+        }
+      }
+    ],
+    "program_also_ok": {
+      "shape": "one sequence with both robots' steps after the 21:30 wait and one wait of the longer time",
+      "why": "after the common 21:30 start the two robots only wait fixed times, so cutting the waits at the other robot's boundary gives the same acts, the same end and the same pick-up time"
+    }
+  },
+  "gap": "G-CONC",
+  "attempt_fails_with": "E203",
+  "erratum": "T1",
+  "tags": [
+    "together",
+    "clock_time",
+    "time",
+    "calculation",
+    "let",
+    "sequential_loses_a_computed_value"
+  ],
+  "why": "A time (2.1) and a computed value (2.6) with `together`: the pick-up time is the end of the job plus 10 minutes. Concurrent: 21:33:00 + 10 min = 21:43:00; one after another: 21:35:00 + 10 min = 21:45:00.",
+  "expect_2_7": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  }
+}

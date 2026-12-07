@@ -1,0 +1,17 @@
+// bench/reference_together/p05_three_robots_at_once.rob: hand-written reference (RoboLang 2.8)
+robolang 2.8;
+
+task three_at_once(robot a, robot b, robot t, object ta, object tb, location src, location ha, location hb, location feed) {
+    goal { object_at ta ha; object_at tb hb; robot_at t feed; }
+    plan {
+        together {
+            move a to src; grasp a ta; move a to ha; place a ta at ha; wait for 2 min;
+        } and {
+            move b to src; grasp b tb; move b to hb; place b tb at hb; wait for 1 min;
+        } and {
+            move t to feed; wait for 3 min;
+        }
+        measure a elapsed as took;
+        communicate a to "lead" with took;
+    }
+}

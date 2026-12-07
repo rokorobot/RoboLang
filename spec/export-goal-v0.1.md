@@ -101,6 +101,7 @@ Exit 6 prints one diagnostic, `FILE: error[CODE]: task 'T': …`:
 | `X607` | RoboLang 2.0: `--task` or `--mission` names a mission (2.5: a mission with a trigger too). A mission runs on the planner's side and a robot is sent tasks only, one task run at a time (decision 0041 M8), so a mission is refused; export one of its tasks instead |
 | `X608` | RoboLang 2.1: **`delegate` only**: the task has a `message_received`; the robot would need the channel's trust configuration (decision 0043 S8). `export-goal` never raises it: a goal holds no message, so a task with a message wait exports as before |
 | `X609` | RoboLang 2.3: the task has a `choose` that the planner cannot make before the first action (decision 0045 C8): it is not at the top level of the plan with only other `choose` statements before it, or it leaves no candidate in the world as it starts, or the place its order measures from has no position (`S273`). A `choose` the planner can make is made from the world model, recorded (`choices` in the delegate record), and the goal is sent with the choice filled in: each chosen name is a parameter bound to the entity chosen. Core is unchanged |
+| `X610` | RoboLang 2.8: the task has a `together` (decision 0054 P9). Core carries no start barrier, so two robots that must start together cannot be sent two goals; the task is refused rather than sent as goals that would not start at the same time. `export-goal` and `delegate` of the AI's file, exit 6 |
 
 Warnings (skipped limits) never change the exit status.
 

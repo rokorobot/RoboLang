@@ -178,7 +178,7 @@ class Atom:
 class View(NamedTuple):
     """What the rules read from one step. Every body is a sequence of step handles the adapter understands."""
 
-    shape: str = "step"  # "step", "if" or "fail"
+    shape: str = "step"  # "step", "if", "together" (RoboLang 2.8) or "fail"
     condition: object = None  # the condition an `if` or `wait until` evaluates, as a condition handle
     live_ok: bool = False  # a live reading is allowed in `condition` (a `wait until`)
     goals: tuple = ()  # the goal conditions of an `if`'s branches, as condition handles
@@ -190,6 +190,7 @@ class View(NamedTuple):
     let: tuple | None = None  # RoboLang 2.6: (binding name, expression, where) of a `let`; the expression is E-nodes
     then_bind: tuple | None = None  # 2.6: (name, kind, where) an `if` on `message_received ... as` binds in `then`
     template: tuple = ()  # RoboLang 2.6: (name, where) of each `{name}` in a message template
+    branches: tuple = ()  # RoboLang 2.8: the steps of each branch of a `together`; a binding is local to it (P6)
 
 
 def article(param_type: str) -> str:
@@ -263,6 +264,11 @@ class Scopes:
                     then_scope = {**scope, name: kind}
                 self._block(view.then, then_scope, retry)
                 self._block(view.orelse, scope, retry)
+            elif view.shape == "together":  # RoboLang 2.8 (decision 0054 P6): a branch sees the bindings made before
+                for branch in view.branches:  # the block, and what it binds is not visible in another branch or after
+                    self._block(branch, scope, retry)
+                if view.handler is not None:
+                    self._block(view.handler, scope, retry)
             elif view.measure is not None:
                 self._handled_measure(view, scope, retry)
             elif view.handler is not None:

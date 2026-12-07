@@ -1,0 +1,10 @@
+// bench/reference_together/c02_a_drive_and_a_message.rob: hand-written reference (RoboLang 2.8)
+robolang 2.8;
+
+task drive_and_tell(robot a, robot b, location feed, location bay) {
+    goal { robot_at a feed; robot_at b bay; }
+    plan {
+        move a to feed; communicate a to "lead" with "docked";
+        move b to bay;
+    }
+}

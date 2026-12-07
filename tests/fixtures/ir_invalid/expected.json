@@ -262,5 +262,13 @@
   "I236_a_day_offset_over_366.json": [
     "I236",
     "/tasks/0/steps/0/condition/right/day"
+  ],
+  "I237_two_branches_one_robot.json": [
+    "I237",
+    "/tasks/0/steps/0/branches/1/0/robot"
+  ],
+  "I238_a_block_of_one_branch.json": [
+    "I238",
+    "/tasks/0/steps/0/branches"
   ]
 }

@@ -1,0 +1,18 @@
+// RoboLang v2.8 fixture: valid
+// expect: ok
+// why: 2 to 8 branches, each for one robot; a wait is the only thing that takes time.
+
+robolang 2.8;
+
+task t(robot a, robot b, robot c, object o, object p, location l, location m, location n, sensor scale) {
+    goal { robot_at a l; }
+    plan {
+        together {
+            move a to l; wait for 120 s;
+        } and {
+            move b to m; wait for 60 s;
+        } and {
+            move c to n;
+        }
+    }
+}

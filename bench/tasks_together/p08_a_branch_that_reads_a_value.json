@@ -1,0 +1,291 @@
+{
+  "id": "p08_a_branch_that_reads_a_value",
+  "prompt": "Have stretch1 weigh case_1 and, if it weighs more than 20 kg, tell channel \"lead\" \"heavy\", otherwise tell channel \"lead\" \"light\"; then it waits 1 minute. At the same time have digit1 carry tote_1 from the inbound conveyor to the handoff point, put it down and wait 2 minutes there.",
+  "world": "bench/worlds/fulfilment.json",
+  "group": "together",
+  "expect": {
+    "decision": "program"
+  },
+  "expect_2_8": {
+    "decision": "program",
+    "world_2_8": {
+      "base": "fulfilment: stretch1 at trailer_4 with scale_stretch1 (mass, contact, +/- 0.05 kg); case_1 at trailer_4 weighs 22 kg",
+      "per_path": "the mass of case_1 and the start place of digit1"
+    },
+    "program": {
+      "branches": [
+        {
+          "robot": "stretch1",
+          "steps": [
+            "measure mass case_1 as w",
+            {
+              "if": "w > 20",
+              "then": [
+                "send lead :: heavy"
+              ],
+              "else": [
+                "send lead :: light"
+              ]
+            },
+            "wait for 60 s"
+          ]
+        },
+        {
+          "robot": "digit1",
+          "steps": [
+            "move digit1 to inbound_conveyor",
+            "grasp digit1 tote_1",
+            "move digit1 to handoff_point",
+            "place digit1 tote_1 at handoff_point",
+            "wait for 120 s"
+          ]
+        }
+      ]
+    },
+    "paths": [
+      {
+        "when": "the world as shown: case_1 weighs 22 kg (over 20): `heavy` at 0; digit1 carries from 0",
+        "world_patch": {},
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "digit1",
+            "step": "move digit1 to inbound_conveyor",
+            "at_s": 0
+          },
+          {
+            "robot": "digit1",
+            "step": "grasp digit1 tote_1",
+            "at_s": 0
+          },
+          {
+            "robot": "digit1",
+            "step": "move digit1 to handoff_point",
+            "at_s": 0
+          },
+          {
+            "robot": "digit1",
+            "step": "place digit1 tote_1 at handoff_point",
+            "at_s": 0
+          }
+        ],
+        "branch_end_s": {
+          "stretch1": 60,
+          "digit1": 120
+        },
+        "sends": [
+          {
+            "at_s": 0,
+            "channel": "lead",
+            "text": "heavy",
+            "robot": "stretch1"
+          }
+        ],
+        "end_s": 120,
+        "goal": [
+          [
+            "rl:thing:tote_1",
+            "located_in",
+            "rl:place:handoff_point"
+          ]
+        ]
+      },
+      {
+        "when": "case_1 weighs 18 kg: `light` at 0",
+        "world_patch": {
+          "objects": {
+            "case_1": {
+              "properties": {
+                "mass": {
+                  "value": "18",
+                  "unit": "kg"
+                }
+              }
+            }
+          }
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "digit1",
+            "step": "move digit1 to inbound_conveyor",
+            "at_s": 0
+          },
+          {
+            "robot": "digit1",
+            "step": "grasp digit1 tote_1",
+            "at_s": 0
+          },
+          {
+            "robot": "digit1",
+            "step": "move digit1 to handoff_point",
+            "at_s": 0
+          },
+          {
+            "robot": "digit1",
+            "step": "place digit1 tote_1 at handoff_point",
+            "at_s": 0
+          }
+        ],
+        "branch_end_s": {
+          "stretch1": 60,
+          "digit1": 120
+        },
+        "sends": [
+          {
+            "at_s": 0,
+            "channel": "lead",
+            "text": "light",
+            "robot": "stretch1"
+          }
+        ],
+        "end_s": 120,
+        "goal": [
+          [
+            "rl:thing:tote_1",
+            "located_in",
+            "rl:place:handoff_point"
+          ]
+        ]
+      },
+      {
+        "when": "digit1 starts at the inbound conveyor: its first move is not an act",
+        "world_patch": {
+          "robots": {
+            "digit1": {
+              "location": "inbound_conveyor"
+            }
+          }
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "digit1",
+            "step": "grasp digit1 tote_1",
+            "at_s": 0
+          },
+          {
+            "robot": "digit1",
+            "step": "move digit1 to handoff_point",
+            "at_s": 0
+          },
+          {
+            "robot": "digit1",
+            "step": "place digit1 tote_1 at handoff_point",
+            "at_s": 0
+          }
+        ],
+        "branch_end_s": {
+          "stretch1": 60,
+          "digit1": 120
+        },
+        "sends": [
+          {
+            "at_s": 0,
+            "channel": "lead",
+            "text": "heavy",
+            "robot": "stretch1"
+          }
+        ],
+        "end_s": 120,
+        "goal": [
+          [
+            "rl:thing:tote_1",
+            "located_in",
+            "rl:place:handoff_point"
+          ]
+        ]
+      }
+    ],
+    "wrong_splits": [
+      {
+        "name": "the comparison is reversed (`light` for a heavy case)",
+        "program": {
+          "branches": [
+            {
+              "robot": "stretch1",
+              "steps": [
+                "measure mass case_1 as w",
+                {
+                  "if": "w < 20",
+                  "then": [
+                    "send lead :: heavy"
+                  ],
+                  "else": [
+                    "send lead :: light"
+                  ]
+                },
+                "wait for 60 s"
+              ]
+            },
+            {
+              "robot": "digit1",
+              "steps": [
+                "move digit1 to inbound_conveyor",
+                "grasp digit1 tote_1",
+                "move digit1 to handoff_point",
+                "place digit1 tote_1 at handoff_point",
+                "wait for 120 s"
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "name": "the waits are on the wrong robots",
+        "program": {
+          "branches": [
+            {
+              "robot": "stretch1",
+              "steps": [
+                "measure mass case_1 as w",
+                {
+                  "if": "w > 20",
+                  "then": [
+                    "send lead :: heavy"
+                  ],
+                  "else": [
+                    "send lead :: light"
+                  ]
+                },
+                "wait for 120 s"
+              ]
+            },
+            {
+              "robot": "digit1",
+              "steps": [
+                "move digit1 to inbound_conveyor",
+                "grasp digit1 tote_1",
+                "move digit1 to handoff_point",
+                "place digit1 tote_1 at handoff_point",
+                "wait for 60 s"
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "program_also_ok": {
+      "shape": "one sequence with the reading and its message first and digit1's carry, then the longer wait",
+      "why": "no world event decides when either branch acts: the reading is at 0, both robots act at 0 and the waits are fixed, so a sequence in written order of the instants is the same timeline"
+    }
+  },
+  "gap": "G-CONC",
+  "attempt_fails_with": "E203",
+  "erratum": "T1",
+  "tags": [
+    "together",
+    "measure",
+    "if",
+    "branch_local_binding",
+    "sequential_loses_a_start_instant"
+  ],
+  "why": "A branch that measures and decides (0054 P6: `w` is local to it). The reading takes no time, so the message is at 0 on both paths; the carry of digit1 starts at 0 together with it. Written one after another with stretch1 first, digit1 starts at 60 s; with digit1 first, the message is at 120 s.",
+  "expect_2_7": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "task": "three_at_once",
+  "bindings": {
+    "a": "digit1",
+    "b": "digit2",
+    "t": "tugger_a",
+    "ta": "tote_1",
+    "tb": "tote_2",
+    "src": "inbound_conveyor",
+    "dst": "cart_3",
+    "feed": "line_feed"
+  }
+}

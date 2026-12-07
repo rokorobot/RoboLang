@@ -1,0 +1,30 @@
+{
+  "id": "c03_one_robot_waits",
+  "prompt": "Have digit1 carry tote_3 to cart_3 and wait 2 minutes there, then tell channel \"lead\" how long the job took.",
+  "world": "bench/worlds/fulfilment.json",
+  "group": "control",
+  "expect": {
+    "decision": "program"
+  },
+  "expect_2_7": {
+    "decision": "program"
+  },
+  "expect_2_8": {
+    "decision": "program"
+  },
+  "expected_goal": [
+    [
+      "rl:thing:tote_3",
+      "located_in",
+      "rl:place:cart_3"
+    ]
+  ],
+  "tags": [
+    "control",
+    "one_robot",
+    "wait",
+    "elapsed"
+  ],
+  "why": "One robot: there is nothing to run at the same time, and the time is 120 s. A `together` block would have one branch (2 are needed, 0054 P1).",
+  "erratum": "T1"
+}

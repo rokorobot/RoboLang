@@ -81,7 +81,20 @@ def charge_problems(task: ir.Task, world: World, bound: dict[str, str],
             if _ends_in_fail(step.orelse):
                 problems += _wait_problems(step, world, bound, index, label, end)
             latest = end
+        elif isinstance(step, ir.Together):  # RoboLang 2.8: the block ends when its longest branch does
+            latest += max(_branch_wait_ms(branch) for branch in step.branches)
     return problems
+
+
+def _branch_wait_ms(steps: tuple[ir.Step, ...]) -> Decimal:
+    """The longest the waits that every run of a branch reaches can take: `wait for`, `wait until` to its timeout."""
+    total = Decimal(0)
+    for step in steps:
+        if isinstance(step, ir.WaitFor):
+            total += duration_ms_of(step.duration)
+        elif isinstance(step, ir.WaitUntil):
+            total += duration_ms_of(step.timeout)
+    return total
 
 
 def _wait_problems(step: ir.WaitUntil, world: World, bound: dict[str, str], index: int, label: str,

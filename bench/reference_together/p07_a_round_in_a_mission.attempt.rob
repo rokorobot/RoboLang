@@ -1,0 +1,20 @@
+// bench/reference_together/p07_a_round_in_a_mission.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.7;
+
+task round(robot a, robot t, location a_far, location a_home, location t_far, location t_home) {
+    goal { robot_at a a_home; robot_at t t_home; }
+    plan {
+        together {                                                    // @together
+            move a to a_far; wait for 1 min; move a to a_home;
+        } and {                                                       // @together
+            move t to t_far; wait for 1 min; move t to t_home;
+        }                                                             // @together
+    }
+}
+
+mission twice(robot a, robot t, location a_far, location a_home, location t_far, location t_home) {
+    repeat at most 2 runs {
+        run round(a, t, a_far, a_home, t_far, t_home);
+    };
+    on failure { stop; }
+}

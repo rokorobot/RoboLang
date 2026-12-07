@@ -1,0 +1,13 @@
+{
+  "task": "carry_and_drive",
+  "bindings": {
+    "d": "digit1",
+    "t": "tugger_a",
+    "tote": "tote_1",
+    "src": "inbound_conveyor",
+    "mid": "handoff_point",
+    "dst": "cart_3",
+    "feed": "line_feed",
+    "lane": "worker_lane"
+  }
+}

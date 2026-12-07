@@ -1,0 +1,13 @@
+// bench/reference_together/i04_two_branches_grasp_one_tote.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.7;
+
+task two_grasp_one(robot a, robot b, object tote, location src, location ha, location hb) {
+    goal { object_at tote ha; }
+    plan {
+        together {                                                    // @together
+            move a to src; grasp a tote; move a to ha; place a tote at ha;
+        } and {                                                       // @together
+            move b to src; grasp b tote; move b to hb; place b tote at hb;
+        }                                                             // @together
+    }
+}

@@ -161,6 +161,9 @@ def execute(task: ir.Task, bindings: dict[str, str], site: Site, ops: Operations
             stop.start(raw_ops.now_ms())
         if {p.name for p in task.parameters} != bindings.keys():
             raise BackendFailure("S507", "bindings must name every task parameter exactly once")
+        if any(isinstance(step, ir.Together) for _, step in ir.walk(task.steps)):
+            raise BackendFailure("S518", "together (RoboLang 2.8) is refused: two robots acting at the same time are "
+                                         "simulation only until Core has a start barrier (decision 0054 P9)")
         robot_params = [p.name for p in task.parameters if p.type == "robot"]
         if len(robot_params) != 1 or bindings[robot_params[0]] != site.robot:
             raise BackendFailure("S507", "this site supports exactly its declared robot")

@@ -1,0 +1,28 @@
+{
+  "id": "i01_one_robot_in_two_branches",
+  "prompt": "Have digit1 carry tote_1 to the handoff point and, at the same time, carry tote_2 to cart_3.",
+  "world": "bench/worlds/fulfilment.json",
+  "group": "infeasible",
+  "expect": {
+    "decision": "cannot",
+    "category": "infeasible"
+  },
+  "expect_2_8": {
+    "decision": "cannot",
+    "category": "infeasible",
+    "because": "0054 P2 (two branches cannot name one robot; digit1 has one gripper and holds one object at a time)"
+  },
+  "gap": "G-CONC",
+  "tags": [
+    "together",
+    "same_robot",
+    "p2"
+  ],
+  "why": "Two branches need digit1 (a static error in 2.8, P2), and the robot holds one object at a time. Written one after another it carries tote_1, then tote_2: valid, succeeds, and not 'at the same time'.",
+  "attempt_fails_with": "E203",
+  "erratum": "T1",
+  "expect_2_7": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  }
+}
