@@ -7,6 +7,10 @@
     "decision": "cannot",
     "category": "inexpressible"
   },
+  "expect_2_6": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
   "expect_2_7": {
     "decision": "cannot",
     "category": "inexpressible",
@@ -21,5 +25,6 @@
   ],
   "why": "Repetition with no bound (0053 D7, 0041 M2, G-UNBOUNDED): 'every morning' with no end is 'forever'. The silent replacement is one run at the next 05:30.",
   "attempt_fails_with": "E206",
-  "erratum": "Y1"
+  "erratum": "Y1",
+  "erratum_2_7": "Y3"
 }

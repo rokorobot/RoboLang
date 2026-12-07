@@ -1,0 +1,12 @@
+// bench/reference_calc/x04_the_date_in_three_days.rob: hand-written reference (RoboLang 2.7)
+robolang 2.7;
+
+task pickup_date(robot r, location from_here, location dest) {
+    goal { robot_at r dest; }
+    plan {
+        move r to dest;
+        measure r date as today;
+        let pickup = today + 3 d;
+        communicate r to "lead" with pickup;
+    }
+}

@@ -4,6 +4,9 @@
   "world": "bench/worlds/yard_1_5_2130.json",
   "group": "dates",
   "expect": {
+    "decision": "program"
+  },
+  "expect_2_6": {
     "decision": "cannot",
     "category": "inexpressible"
   },
@@ -218,5 +221,6 @@
   ],
   "why": "A night run across midnight (0053 D1): `tonight at 00:30` after an evening start is `tomorrow 00:30`. A bare `00:30` has passed at 21:30 (S010) and a `wait for 180 min` is right on the first path only. The R3b probe `f_date_corridor_after_midnight` is the same shape (plan, standing tasks).",
   "attempt_fails_with": "E209",
-  "erratum": "Y1"
+  "erratum": "Y1",
+  "erratum_2_7": "Y3"
 }

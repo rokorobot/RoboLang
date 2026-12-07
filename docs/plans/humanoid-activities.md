@@ -81,6 +81,7 @@ before.
 
 | Date | Note | Added | Removed | Changed | Ranking |
 |---|---|---|---|---|---|
+| 2026-12-07 | I11 L4: RoboLang 2.7 built and taught | — | — | — | 1. action 4.52 · 2. perception 2.78 · 3. cooperation 1.07 · 4. communication 0.95 · 5. learning 0.75 · 6. reasoning 0.68 · 7. autonomy 0.67 · 8. safety 0.49 · 9. prediction 0.25 |
 | 2026-12-07 | I11 L3: set 16 dates pre-registered (25 tasks) | — | — | — | 1. action 4.52 · 2. perception 2.78 · 3. cooperation 1.07 · 4. communication 0.95 · 5. learning 0.75 · 6. reasoning 0.68 · 7. autonomy 0.67 · 8. safety 0.49 · 9. prediction 0.25 |
 | 2026-12-07 | L6 of I10: G-CALC closed by RoboLang 2.6 calculation and text | — | — | — | 1. action 4.52 · 2. perception 2.78 · 3. cooperation 1.07 · 4. communication 0.95 · 5. learning 0.75 · 6. reasoning 0.68 · 7. autonomy 0.67 · 8. safety 0.49 · 9. prediction 0.25 |
 | 2026-12-06 | I10 L4: RoboLang 2.6 built and taught | — | — | — | 1. action 4.52 · 2. perception 2.78 · 3. cooperation 1.07 · 4. communication 0.95 · 5. learning 0.75 · 6. reasoning 0.68 · 7. autonomy 0.67 · 8. safety 0.49 · 9. prediction 0.25 |
@@ -252,7 +253,7 @@ before.
 
 | Language gap | Scope | Priority | Near | Benchmark tasks |
 |---|---|---|---|---|
-| `G-DATE` Dates and times on another day: tomorrow, a weekday, a calendar date | open | 1.76 | yes | 20 |
+| `G-DATE` Dates and times on another day: tomorrow, a weekday, a calendar date | open | 1.76 | yes | 0 |
 | `G-CALC` Arithmetic, counting and text built from values | closed | 0.00 | — | 0 |
 | `G-CALENDAR` Calendars: working days, public holidays, the first Monday of a month, months and years as units, a time zone per task | open | 0.00 | — | 4 |
 | `G-CLOCK` Clock readings and times of day | closed | 0.00 | — | 0 |

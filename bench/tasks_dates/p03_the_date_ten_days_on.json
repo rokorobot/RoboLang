@@ -4,6 +4,9 @@
   "world": "bench/worlds/trigger_hall.json",
   "group": "dates",
   "expect": {
+    "decision": "program"
+  },
+  "expect_2_6": {
     "decision": "cannot",
     "category": "inexpressible"
   },
@@ -99,5 +102,6 @@
   ],
   "why": "A date in a message (0053 D3, with the 2.6 template): `measure r date as today; let back = today + 10 d;` then `\"return on {back}\"`. The world fixes the start, so a fixed text is right on the first path; the other three starts move the answer over a year end and a leap day. A `time` plus a duration stays on the day in 2.6 and there is no date.",
   "attempt_fails_with": "E217",
-  "erratum": "Y1"
+  "erratum": "Y1",
+  "erratum_2_7": "Y3"
 }

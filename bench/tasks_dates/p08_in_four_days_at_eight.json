@@ -4,6 +4,9 @@
   "world": "bench/worlds/ward_1_5_0950.json",
   "group": "dates",
   "expect": {
+    "decision": "program"
+  },
+  "expect_2_6": {
     "decision": "cannot",
     "category": "inexpressible"
   },
@@ -137,5 +140,6 @@
   ],
   "why": "A day offset (0053 D1): `+4d 08:00` is 08:00 four calendar days after the start day (counted from the start day, so it is 94 hours away on the DST path, not 96). Under 2.6 a bare `08:00` has passed at 09:50, and a `wait for` of the 94 hours 10 minutes the shown start fixes is right on one path.",
   "attempt_fails_with": "E201",
-  "erratum": "Y1"
+  "erratum": "Y1",
+  "erratum_2_7": "Y3"
 }

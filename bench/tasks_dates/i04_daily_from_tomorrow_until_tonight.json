@@ -5,6 +5,10 @@
   "group": "infeasible",
   "expect": {
     "decision": "cannot",
+    "category": "infeasible"
+  },
+  "expect_2_6": {
+    "decision": "cannot",
     "category": "inexpressible"
   },
   "expect_2_7": {
@@ -22,5 +26,6 @@
   ],
   "why": "A daily trigger whose `from` is after its `until` (0053 D7, 0049 S403): the first tick, tomorrow 06:00, is after 20:00 today. S403 is today's code for a `from` that is not before the `until`; whether it covers a day in `from` is open point 5.",
   "attempt_fails_with": "E206",
-  "erratum": "Y1"
+  "erratum": "Y1",
+  "erratum_2_7": "Y3"
 }

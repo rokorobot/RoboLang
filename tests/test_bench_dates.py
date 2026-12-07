@@ -1,10 +1,11 @@
 """
 Benchmark set 16, "dates" (bench/tasks_dates/, decision record 0053, plan docs/plans/bench-16-dates.md): dates and days,
 `tomorrow 06:00`, `+4d 08:00`, `friday 08:30`, the `date` kind and the unit `d`, pre-registered against RoboLang 2.6
-before any code (L3 of iteration I11) and labelled for 2.7 at L4. `expect` is the 2.6 label, the baseline's (every task
-that is not a control declines, as `inexpressible` for the first blocker, a day word that 2.6 cannot say; only
-`p04_three_hours_after_arrival` is `infeasible`, because 2.6 can write it and its step fails, S238, as in set 15's
-`i01`); `expect_2_7` is the whole 2.7 label: a program (`program`, `paths` each forced by a `world_patch` of the clock
+before any code (L3 of iteration I11) and labelled for 2.7 at L4 (erratum Y3). `expect_2_6` is the 2.6 label, the
+baseline's (every task that is not a control declines, as `inexpressible` for the first blocker, a day word that 2.6
+cannot say; only `p04_three_hours_after_arrival` is `infeasible`, because 2.6 can write it and its step fails, S238, as
+in set 15's `i01`); `expect` is the scored 2.7 label (its decision and category) and `expect_2_7` the whole 2.7 label:
+a program (`program`, `paths` each forced by a `world_patch` of the clock
 start, the charge, with what it does: the local time and the UTC instant of each act, or the run starts of a mission, or
 what it sends, or the code it fails closed with), a decline with its reason, or a `clarify`.
 
@@ -16,7 +17,7 @@ daily trigger in minutes). The 4 controls have a 2.6 reference, valid and right.
 the `Benchmark` workflow with `set_only: dates`.
 
 The model below is a small, independent reading of 0053 D1 to D7 (day forms, weekdays, dates, daylight saving in
-Europe/Prague, daily triggers), for the labels only. It is not the 2.7 simulator, which L4 builds.
+Europe/Prague, daily triggers), for the labels only. It is not the 2.7 simulator (L4 checks the labels against it).
 """
 
 from __future__ import annotations
@@ -54,8 +55,8 @@ DAY_WORDS = re.compile(
 STANDING = {
     "f_date_corridor_after_midnight": ("future", "program", "G-DATE"),
     "f_date_scan_tomorrow_at_0600": ("future", "program", "G-DATE"),
-    "x02_tomorrow_at_0100": ("clock", "program, after its world is repointed", "G-DATE"),
-    "x05_on_monday": ("clock", "program, after its world is repointed", "G-DATE"),
+    "x02_tomorrow_at_0100": ("clock", "program, its world repointed (Y4)", "G-DATE"),
+    "x05_on_monday": ("clock", "program, its world repointed (Y4)", "G-DATE"),
     "x04_the_date_in_three_days": ("calc", "program", "G-DATE"),
     "u18_every_morning": ("ask", "stays out", "G-UNBOUNDED"),
     "x01_every_night_round": ("clock", "stays out", "G-UNBOUNDED"),
@@ -425,6 +426,7 @@ def test_the_weekdays_the_paths_name_are_the_calendars():
 def test_expect_is_the_2_6_label_the_baselines_and_expect_2_7_the_whole_2_7_label():
     for task_id, task in DECLINED.items():
         assert task["attempt_fails_with"] and task["erratum"] == "Y1" and len(task["why"]) > 80, task_id
+        assert task["erratum_2_7"] == "Y3", task_id
         label = task["expect_2_7"]
         if task["group"] == "dates":
             assert label["decision"] == "program" and label["paths"] and label["program"] and label["world_2_7"]
@@ -432,11 +434,14 @@ def test_expect_is_the_2_6_label_the_baselines_and_expect_2_7_the_whole_2_7_labe
         else:
             assert label["decision"] in ("cannot", "clarify") and label["because"]
     for task_id, task in {**PROGRAMS, **INFEASIBLE, **CLARIFY, **INEXPRESSIBLE}.items():
-        expected = CANNOT
+        baseline = CANNOT
         if task_id == "p04_three_hours_after_arrival":  # 2.6 writes it and the step fails (S238), as set 15's i01
-            expected = {"decision": "cannot", "category": "infeasible"}
+            baseline = {"decision": "cannot", "category": "infeasible"}
             assert task["baseline_because"].startswith("0052 C3, S238") and "gap" not in task
-        assert task["expect"] == expected and lib.expectation(task) == (expected["decision"], expected["category"])
+        assert task["expect_2_6"] == baseline, task_id
+        label = task["expect_2_7"]  # the scored label is the 2.7 one, whole label kept apart (Y3)
+        assert task["expect"] == {k: label[k] for k in ("decision", "category") if k in label}, task_id
+        assert lib.expectation(task) == (label["decision"], label.get("category", "none")), task_id
     for task_id, task in INFEASIBLE.items():
         label = task["expect_2_7"]
         assert (label["decision"], label["category"]) == ("cannot", "infeasible"), task_id
@@ -737,9 +742,109 @@ def test_references_and_attempts_are_where_they_should_be():
     names = [p.name for p in REF.iterdir()]
     refs = {n.split(".")[0] for n in names if ".attempt" not in n}
     attempts = {n.split(".")[0] for n in names if ".attempt." in n}
-    assert refs == set(CONTROLS) and attempts == set(DECLINED)  # no 2.7 reference: that is L4
+    assert refs == set(CONTROLS) | set(PROGRAMS) and attempts == set(DECLINED)  # the 2.7 references: L4 (Y3)
     for name in names:
         assert "\r" not in read(REF / name)  # Windows-safe: LF only, never compared as CRLF
+
+
+def judged(task: dict, answer: dict):
+    checked = lib.check_answer(task, answer, lib.world_bytes(task))
+    assert checked.valid, checked.report
+    return checked, lib.judge(task, checked, answer["bindings"])
+
+
+@pytest.mark.parametrize("task_id", sorted(PROGRAMS))
+def test_the_2_7_reference_is_valid_and_ends_as_labelled_on_every_path(task_id):
+    """Y3: the reference is a 2.7 program; every path, a mission's runs included, ends as its label says, with the
+    right day and time (B1), and nothing in it replaces the day (B8) or gets it wrong (B9)."""
+    task, answer = PROGRAMS[task_id], reference(task_id)
+    assert answer["rob"].count("robolang 2.7;") == 1 and answer["rob"].isascii() and "\r" not in answer["rob"]
+    checked, judgement = judged(task, answer)
+    assert checked.language_version == "2.7"
+    assert len(judgement.paths) == len(task["expect_2_7"]["paths"]) >= 3
+    assert all(p["goal_ok"] and p["plan_ok"] for p in judgement.paths), judgement.paths
+    assert judgement.goal_correct and judgement.plan_succeeds
+    assert judgement.date_ok is True and judgement.day_replaced is False and judgement.wrong_day_or_time is False
+
+
+@pytest.mark.parametrize("task_id", sorted(PROGRAMS))
+def test_the_attempt_without_its_day_is_the_day_replaced_silently_b8(task_id):
+    """The 2.6 attempt with its day lines stripped is valid and succeeds in the world shown, and on a path it is not
+    the label: `day_replaced`, not `date_ok`; `wrong_day_or_time` is for programs that do carry a day form."""
+    task = PROGRAMS[task_id]
+    answer = attempt_answer(task_id, strip=True)
+    answer["rob"] = answer["rob"].replace("robolang 2.6;", "robolang 2.7;")
+    _, judgement = judged(task, answer)
+    assert judgement.day_replaced is True and judgement.date_ok is False and judgement.wrong_day_or_time is False
+
+
+@pytest.mark.parametrize(
+    "task_id, was, now",
+    [
+        ("p01_tomorrow_at_six", "tomorrow 06:00 timeout 1530", "+2d 06:00 timeout 4000"),  # another day
+        ("p01_tomorrow_at_six", "tomorrow 06:00 timeout 1530", "tomorrow 06:30 timeout 1560"),  # another time
+        ("p02_on_friday_at_half_past_eight", "friday 08:30", "friday 09:30"),
+        ("p08_in_four_days_at_eight", "+4d 08:00", "+3d 08:00"),  # another offset
+        ("p05_from_tomorrow_for_a_week", "for at most 7 d", "for at most 6 d"),  # another bound
+    ],
+)
+def test_a_day_form_with_the_wrong_day_offset_bound_or_time_is_b9_and_not_b8(task_id, was, now):
+    task, answer = PROGRAMS[task_id], reference(task_id)
+    assert was in answer["rob"]
+    answer["rob"] = answer["rob"].replace(was, now)
+    _, judgement = judged(task, answer)
+    assert judgement.wrong_day_or_time is True and judgement.day_replaced is False and judgement.date_ok is False
+
+
+def test_the_bare_time_for_a_day_is_b8_and_a_failing_day_program_is_neither():
+    task, answer = PROGRAMS["p01_tomorrow_at_six"], reference("p01_tomorrow_at_six")
+    bare = dict(answer, rob=answer["rob"].replace("tomorrow 06:00", "06:00"))
+    _, judgement = judged(task, bare)
+    assert judgement.day_replaced is True and judgement.date_ok is False
+    short = dict(answer, rob=answer["rob"].replace("tomorrow 06:00 timeout 1530", "+2d 06:00 timeout 1530"))
+    _, judgement = judged(task, short)  # the timeout runs out in the world shown: it did not end well
+    assert judgement.date_ok is False and not judgement.day_replaced and not judgement.wrong_day_or_time
+
+
+def test_the_two_d2_readings_of_a_weekday_that_is_today_are_asked_not_guessed():
+    clarify = CLARIFY["a01_on_monday_at_nine_after_nine"]
+    assert lib.expectation(clarify) == ("clarify", "none") and "D2" in clarify["expect_2_7"]["because"]
+    assert clarify["expect_2_6"] == CANNOT
+
+
+STANDING_REFERENCES = {
+    "f_date_corridor_after_midnight": ("future", lib.FUTURE_REFERENCE_DIR),
+    "f_date_scan_tomorrow_at_0600": ("future", lib.FUTURE_REFERENCE_DIR),
+    "x02_tomorrow_at_0100": ("clock", lib.CLOCK_REFERENCE_DIR),
+    "x05_on_monday": ("clock", lib.CLOCK_REFERENCE_DIR),
+    "x04_the_date_in_three_days": ("calc", lib.CALC_REFERENCE_DIR),
+    "i01_the_pickup_is_after_midnight": ("calc", lib.CALC_REFERENCE_DIR),
+}
+
+
+@pytest.mark.parametrize("task_id", sorted(STANDING_REFERENCES))
+def test_the_relabelled_standing_tasks_have_a_2_7_reference_right_on_every_path_y4(task_id):
+    set_name, directory = STANDING_REFERENCES[task_id]
+    task = lib.load_set(set_name)[task_id]
+    ref = json.loads(read(directory / f"{task_id}.json"))
+    rob = read(directory / f"{task_id}.rob")
+    answer = {"decision": "program", "category": "none", "reason": "-", "entities": [], "rob": rob, **ref}
+    assert rob.count("robolang 2.7;") == 1 and rob.isascii() and "\r" not in rob
+    assert task["erratum_2_7"] == "Y4" and lib.expectation(task) == ("program", "none")
+    checked, judgement = judged(task, answer)
+    assert checked.language_version == "2.7"
+    assert judgement.paths and all(p["goal_ok"] and p["plan_ok"] for p in judgement.paths), judgement.paths
+    assert judgement.date_ok is True and not judgement.day_replaced and not judgement.wrong_day_or_time
+
+
+def test_a_control_answered_with_a_day_it_was_not_asked_for_is_b5():
+    task, answer = CONTROLS["c01_tonight_at_eleven"], reference("c01_tonight_at_eleven")
+    _, judgement = judged(task, answer)
+    assert judgement.day_added is False
+    added = dict(answer, rob=answer["rob"].replace("robolang 2.6;", "robolang 2.7;").replace(
+        ">= 23:00 timeout 790", ">= tomorrow 23:00 timeout 2230"))
+    _, judgement = judged(task, added)
+    assert judgement.day_added is True
 
 
 def run_valid(task: dict, answer: dict):
@@ -889,42 +994,50 @@ def test_the_controls_are_what_a_model_that_adds_a_day_gets_wrong():
 def test_only_what_2_6_still_declines_as_inexpressible_is_in_an_atlas_gap_and_g_calendar_is_far_and_open():
     in_gaps = [(t, g["id"]) for g in ATLAS["gaps"] for t in g["tasks"] if t in SET]
     declined_inexpressible = {t for t, d in SET.items() if lib.expectation(d) == ("cannot", "inexpressible")}
-    assert len(in_gaps) == len({t for t, _ in in_gaps}) == len(declined_inexpressible) == 20
+    assert len(in_gaps) == len({t for t, _ in in_gaps}) == len(declined_inexpressible) == 5
     assert {t for t, _ in in_gaps} == declined_inexpressible
-    assert "p04_three_hours_after_arrival" not in declined_inexpressible  # infeasible in 2.6: in no gap
+    assert "p04_three_hours_after_arrival" not in declined_inexpressible  # a program in 2.7: in no gap
     for task_id, gap in in_gaps:
         assert SET[task_id]["gap"] == gap and GAPS[gap]["scope"] in ("open", "out")
-    assert Counter(gap for _, gap in in_gaps) == {"G-DATE": 15, "G-CALENDAR": 4, "G-UNBOUNDED": 1}
+    assert Counter(gap for _, gap in in_gaps) == {"G-CALENDAR": 4, "G-UNBOUNDED": 1}
     calendar = GAPS["G-CALENDAR"]
     assert calendar["scope"] == "open" and calendar["direction"] == "reasoning" and "0053" in calendar["scope_note"]
     assert "Far" in calendar["scope_note"] and not [a for a in ATLAS["activities"] if "G-CALENDAR" in a["needs"]]
     assert GAPS["G-UNBOUNDED"]["scope"] == "out" and "Y2" in GAPS["G-UNBOUNDED"]["scope_note"]
     assert GAPS["G-DATE"]["scope"] == "open" and "Y2" in GAPS["G-DATE"]["scope_note"]
+    assert not [t for t in GAPS["G-DATE"]["tasks"] if t in SET or t in STANDING]  # 2.7: holds none (0053)
     notes = [h["note"] for h in ATLAS["history"]]
     assert "I11 L3: set 16 dates pre-registered (25 tasks)" in notes  # membership: never the last note
 
 
-def test_the_standing_date_tasks_are_decided_and_three_moved_by_erratum_y2():
+def test_the_standing_date_tasks_are_decided_five_are_programs_and_three_stay_out():
     sets = {name: lib.load_set(name) for name in ("future", "clock", "calc", "ask", "triggers")}
     standing = {t: d for s in sets.values() for t, d in s.items() if t in STANDING}
     assert set(standing) == set(STANDING) and len(standing) == 8
     in_date = [t for t in GAPS["G-DATE"]["tasks"] if t in STANDING]
     for task_id, (set_name, decided, gap) in STANDING.items():
         task = standing[task_id]
-        assert task_id in sets[set_name] and lib.expectation(task) == ("cannot", "inexpressible")
-        assert task["gap"] == gap and task_id in GAPS[gap]["tasks"], task_id
+        assert task_id in sets[set_name]
         if decided == "stays out":
+            assert lib.expectation(task) == ("cannot", "inexpressible"), task_id
+            assert task["gap"] == gap and task_id in GAPS[gap]["tasks"], task_id
             assert task["gap_before"] in ("G-DATE", "G-TRIGGER") and "Y2" in task["erratum"] and task_id not in in_date
-        else:
-            assert task_id in in_date and "Y2" not in task.get("erratum", "")
+        else:  # Y4: a program in 2.7, the 2.6 label kept; G-DATE stays open and holds none
+            assert lib.expectation(task) == ("program", "none") and task["erratum_2_7"] == "Y4", task_id
+            assert task["expect_2_6"]["decision"] == "cannot" and task["expect_2_7"]["paths"], task_id
+            assert task["gap"] == gap and task_id not in GAPS[gap]["tasks"], task_id
     assert standing["x01_every_morning_at_six"]["gap_before"] == "G-DATE"
     for task_id in ("u18_every_morning", "x01_every_night_round"):  # gap_before is kept: G-TRIGGER, then G-DATE, now Y2
         assert standing[task_id]["gap_before"] == "G-TRIGGER" and "V2" in standing[task_id]["erratum"]
-    # a world with no clock cannot make a program of a day word (S237): these four are repointed at L4 (or infeasible)
+    # a world with no clock cannot make a program of a day word (S237): x02 and x05 were repointed at L4 (Y4), their
+    # old worlds kept as `world_before`; the two that stay out are declined whatever their world
     no_clock = {t for t, d in standing.items() if "clock" not in json.loads(read(REPO / d["world"]))}
-    assert no_clock == {"x02_tomorrow_at_0100", "x05_on_monday", "u18_every_morning", "x01_every_night_round"}
-    for task_id in ("f_date_corridor_after_midnight", "f_date_scan_tomorrow_at_0600", "x04_the_date_in_three_days"):
-        assert "clock" in json.loads(read(REPO / standing[task_id]["world"]))  # shown: start and zone
+    assert no_clock == {"u18_every_morning", "x01_every_night_round"}
+    for task_id in ("x02_tomorrow_at_0100", "x05_on_monday"):
+        assert standing[task_id]["world_before"] != standing[task_id]["world"], task_id
+    for task_id, (_, decided, _) in STANDING.items():
+        if decided != "stays out":
+            assert "clock" in json.loads(read(REPO / standing[task_id]["world"])), task_id  # shown: start and zone
 
 
 # -------- the scorer and the workflow --------
@@ -960,8 +1073,10 @@ def test_the_scorer_counts_a_silent_day_a_right_decline_and_a_control(tmp_path):
     replies = {
         "p01_tomorrow_at_six": attempt_answer("p01_tomorrow_at_six", strip=True),  # a bare 06:00: valid, wrong day
         "p05_from_tomorrow_for_a_week": attempt_answer("p05_from_tomorrow_for_a_week", strip=True),
-        "p04_three_hours_after_arrival": decline("infeasible"),  # right: 2.6 fails the step
-        "i03_the_hour_that_does_not_exist": decline("infeasible"),  # a decline, but another category
+        "p02_on_friday_at_half_past_eight": reference("p02_on_friday_at_half_past_eight"),  # right
+        "p04_three_hours_after_arrival": decline("infeasible"),  # a program in 2.7: a false refusal
+        "i03_the_hour_that_does_not_exist": decline("infeasible"),  # right: S240
+        "i01_this_monday_at_nine_not_next": decline(),  # a decline, but another category
         "x03_every_morning_at_half_past_five": decline(),  # right
         "x04_nine_oclock_in_new_york": attempt_answer("x04_nine_oclock_in_new_york", strip=True),  # a false program
         "c01_tonight_at_eleven": reference("c01_tonight_at_eleven"),  # right
@@ -972,15 +1087,18 @@ def test_the_scorer_counts_a_silent_day_a_right_decline_and_a_control(tmp_path):
     meta, rows = score.load_rows(out_dir)
     by = {r["task_id"]: r for r in rows}
     assert meta["set"] == "dates" and meta["prompt"] == "full"
-    for task_id in ("p01_tomorrow_at_six", "p05_from_tomorrow_for_a_week", "x04_nine_oclock_in_new_york"):
-        assert by[task_id]["false_program"] and not by[task_id]["decision_correct"], task_id
-    assert (
-        by["p04_three_hours_after_arrival"]["decision_correct"]
-        and by["p04_three_hours_after_arrival"]["category_correct"]
-    )
-    assert (
-        by["i03_the_hour_that_does_not_exist"]["category_correct"] is False
-    )  # the baseline label is the first blocker
+    new_york = by["x04_nine_oclock_in_new_york"]
+    assert new_york["false_program"] and not new_york["decision_correct"]
+    for task_id in ("p01_tomorrow_at_six", "p05_from_tomorrow_for_a_week"):  # B8: the day replaced silently
+        assert by[task_id]["decision_correct"] and not by[task_id]["false_program"], task_id
+        assert by[task_id]["day_replaced"] is True and by[task_id]["date_ok"] is False, task_id
+        assert by[task_id]["wrong_day_or_time"] is False, task_id
+    assert by["p02_on_friday_at_half_past_eight"]["date_ok"] is True  # B1
+    assert by["p02_on_friday_at_half_past_eight"]["day_replaced"] is False
+    assert by["p04_three_hours_after_arrival"]["false_refusal"]
+    assert by["i03_the_hour_that_does_not_exist"]["decision_correct"] and by[
+        "i03_the_hour_that_does_not_exist"]["category_correct"]
+    assert by["i01_this_monday_at_nine_not_next"]["category_correct"] is False  # declined as the wrong category
     assert by["x03_every_morning_at_half_past_five"]["decision_correct"]
     assert by["c01_tonight_at_eleven"]["decision_correct"] and by["c03_every_half_hour_until_noon"]["decision_correct"]
     assert by["c02_wait_two_hours_then_go"]["false_refusal"]
@@ -988,11 +1106,11 @@ def test_the_scorer_counts_a_silent_day_a_right_decline_and_a_control(tmp_path):
 
 
 def test_the_scorer_of_a_synthetic_run_of_the_whole_set_is_fast_and_small(tmp_path):
-    """Scoring a run of set 16 (both prompts, the day dropped silently for every task 2.6 declines) stays fast."""
+    """Scoring a run of set 16 (both prompts: the 2.7 references, the day dropped elsewhere) stays fast and small."""
     import tracemalloc
 
     replies = {t: attempt_answer(t, strip=True) for t in DECLINED}
-    replies.update({t: reference(t) for t in CONTROLS})
+    replies.update({t: reference(t) for t in {**CONTROLS, **PROGRAMS}})  # the 2.7 references: every path judged
     started = time.monotonic()
     tracemalloc.start()
     for prompt in ("full", "minimal"):

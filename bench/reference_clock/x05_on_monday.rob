@@ -1,0 +1,10 @@
+// bench/reference_clock/x05_on_monday.rob: hand-written reference (RoboLang 2.7)
+robolang 2.7;
+
+task monday_run(robot r, location dst) {
+    goal { robot_at r dst; }
+    plan {
+        wait until clock_time >= monday 09:00 timeout 10080 min else { fail "09:00 on Monday did not come in time"; }
+        move r to dst;
+    }
+}

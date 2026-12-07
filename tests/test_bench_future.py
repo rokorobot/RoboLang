@@ -48,6 +48,7 @@ CHOICES = {t: d for t, d in SET.items() if d["group"] == "choose"}  # 2.3: progr
 SELFS = {t: d for t, d in SET.items() if d["group"] == "self"}  # 2.4: programs that read the robot's charge (0048)
 TRIGGERS = {t: d for t, d in SET.items() if d["group"] == "trigger"}  # 2.5: missions with a trigger (0049)
 CALCS = {t: d for t, d in SET.items() if d["group"] == "calc"}  # 2.6: calculation and text built from values (0052)
+DATES = {t: d for t, d in SET.items() if d["group"] == "date"}  # 2.7: programs for another day (0053, erratum Y4)
 CONTROLS = {t: d for t, d in SET.items() if d["group"] == "control"}
 # R3 refutations: (activity, gap) -> the control whose reference program expresses the claim
 REFUTED = {("ACT-HOS-001", "G-PERCEIVE"): "c_fries_too_dark", ("ACT-SOL-001", "G-PERCEIVE"): "c_table_out_of_tolerance"}
@@ -83,9 +84,9 @@ def decline(category: str = "inexpressible") -> dict:
 
 def test_the_mix_of_tasks():
     assert len(SET) == 37
-    assert Counter(d["group"] for d in SET.values()) == {"inexpressible": 4, "control": 8, "region": 3,
+    assert Counter(d["group"] for d in SET.values()) == {"inexpressible": 2, "control": 8, "region": 3,
                                                            "action": 3, "clock": 3, "message": 3, "kind": 2,
-                                                           "choose": 3, "self": 3, "trigger": 2, "calc": 3}
+                                                           "choose": 3, "self": 3, "trigger": 2, "calc": 3, "date": 2}
     assert set(REGIONS) == {"f_path_avoid_wet_floor", "f_path_stay_in_zone", "f_path_keep_off_road"}
     assert set(ACTIONS) == {"f_act_set_fryer", "f_act_open_closet", "f_act_print_layout"}
     assert set(CLOCKS) == {"f_clock_scan_stamp", "f_clock_shift_cutoff", "f_clock_clean_at_2300"}
@@ -94,11 +95,12 @@ def test_the_mix_of_tasks():
     assert set(CHOICES) == {"f_choose_nearest_tugger", "f_choose_nearest_dock", "f_choose_nearer_cart"}
     assert set(SELFS) == {"f_self_low_battery", "f_self_enough_for_route", "f_self_report_charge"}
     assert set(TRIGGERS) == {"f_trigger_rounds_every_hour", "f_trigger_scan_every_two_hours"}
+    assert set(DATES) == {"f_date_corridor_after_midnight", "f_date_scan_tomorrow_at_0600"}
     assert set(CALCS) == {"f_calc_total_weight", "f_calc_over_limit", "f_calc_text_line"}
     # probes per gap: change on purpose (R3 evidence, docs/evidence/rsi-r3-gap-verification.md)
-    assert Counter(d["gap"] for d in PROBES.values()) == {
-        "G-CONC": 2,
-        "G-DATE": 2}  # R3b added the last two and two G-TRIGGER probes, programs since 2.5 (errata V5, V6);
+    assert Counter(d["gap"] for d in PROBES.values()) == {"G-CONC": 2}
+    assert Counter(d["gap"] for d in DATES.values()) == {"G-DATE": 2}  # R3b added them (and two G-TRIGGER probes,
+    # programs since 2.5, errata V5, V6); programs since 2.7 (erratum Y4), G-DATE stays open and holds none
     # G-CALC's three probes are programs since 2.6 (erratum W6)
     # G-PATH, G-ACT, G-CLOCK, G-MSG, G-PERCEIVE, G-CHOOSE and G-SELF: 1.7 to 2.4 programs now (all closed at L6)
     for task_id, task in SET.items():
@@ -117,6 +119,10 @@ def test_every_task_names_a_near_activity_and_every_probe_an_open_gap_that_activ
         gap = GAPS[task["gap"]]
         if task["group"] in ("region", "action", "clock", "message", "kind", "choose", "self"):  # 1.7-2.4: closed at L6
             assert gap["scope"] == "closed" and task_id not in gap["tasks"], task_id
+            continue
+        if task["group"] == "date":  # 2.7: programs now; G-DATE stays open and holds none of the tasks (0053)
+            assert gap["scope"] == "open" and task["gap"] == "G-DATE" and task_id not in gap["tasks"], task_id
+            assert task["gap"] in activity["needs"], task_id
             continue
         if task["group"] == "calc":  # 2.6: programs now; G-CALC closed at L6 of I10 and holds none of the tasks
             assert gap["scope"] == "closed" and task["gap"] == "G-CALC" and task_id not in gap["tasks"], task_id
@@ -137,7 +143,8 @@ def test_every_task_names_a_near_activity_and_every_probe_an_open_gap_that_activ
 def test_every_gap_a_near_activity_claims_is_probed_except_the_proven_loop():
     claimed = {g for a in ATLAS["activities"] if atlas_report.is_near(a) for g in a["needs"]
                if GAPS[g]["scope"] == "open" and g != "G-LOOP"}  # G-LOOP: 12 standing tasks prove it; reopened by 0041
-    assert claimed == {t["gap"] for t in PROBES.values()}  # G-TRIGGER and G-CALC: closed at L6 of I9 and I10
+    assert claimed == {t["gap"] for t in {**PROBES, **DATES}.values()}
+    # G-TRIGGER and G-CALC: closed at L6 of I9 and I10
     assert {t["gap"] for t in CHOICES.values()} == {"G-CHOOSE"} and GAPS["G-CHOOSE"]["scope"] == "closed"  # L6 of I7
     assert {t["gap"] for t in MESSAGES.values()} == {"G-MSG"} and GAPS["G-MSG"]["scope"] == "closed"  # L6 of I5
     assert {t["gap"] for t in KINDS.values()} == {"G-PERCEIVE"} and GAPS["G-PERCEIVE"]["scope"] == "closed"  # L6 of I6
@@ -170,16 +177,16 @@ def test_references_and_attempts_are_where_they_should_be():
     refs = {n.split(".")[0] for n in names if n.endswith((".rob", ".json")) and ".attempt" not in n}
     attempts = {n.split(".")[0] for n in names if ".attempt." in n}
     programs = (set(CONTROLS) | set(REGIONS) | set(ACTIONS) | set(CLOCKS) | set(MESSAGES) | set(KINDS) | set(CHOICES)
-                | set(SELFS) | set(TRIGGERS) | set(CALCS))
+                | set(SELFS) | set(TRIGGERS) | set(CALCS) | set(DATES))
     # the 2.0 attempts of the message probes, the 1.6 attempts of the kind probes and the 2.2 attempts of the choice
     # probes stay as evidence
     assert refs == programs and attempts == set(PROBES) | set(MESSAGES) | set(KINDS) | set(CHOICES) | set(SELFS) \
-        | set(TRIGGERS) | set(CALCS)
+        | set(TRIGGERS) | set(CALCS) | set(DATES)
     assert {p.stem for p in REF.glob("*.rob") if ".attempt" not in p.stem and ".unrolled" not in p.stem} == programs
     assert {p.stem for p in REF.glob("*.json") if ".attempt" not in p.stem and ".unrolled" not in p.stem} == programs
-    assert {p.name for p in REF.glob("*.attempt.*")} >= {f"{t}.attempt.rob" for t in {**PROBES, **CALCS}}
+    assert {p.name for p in REF.glob("*.attempt.*")} >= {f"{t}.attempt.rob" for t in {**PROBES, **CALCS, **DATES}}
     assert {p.name for p in REF.glob("*.attempt.json")} <= {
-        f"{t}.attempt.json" for t in {**PROBES, **KINDS, **CHOICES, **SELFS, **TRIGGERS}}
+        f"{t}.attempt.json" for t in {**PROBES, **KINDS, **CHOICES, **SELFS, **TRIGGERS, **DATES}}
     for name in names:
         assert "\r" not in (REF / name).read_text(encoding="utf-8")  # Windows-safe: LF only, never compared as CRLF
 
@@ -223,7 +230,7 @@ def test_expectations_are_well_formed():
 
 def test_every_attempt_fails_with_the_recorded_code():
     """The obvious attempt is rejected by `check_answer`; the first diagnostic code is the one recorded."""
-    for task_id, task in {**PROBES, **CALCS}.items():
+    for task_id, task in {**PROBES, **CALCS, **DATES}.items():
         answer = attempt_answer(task_id)
         assert answer["rob"].startswith(f"// bench/reference_future/{task_id}.attempt.rob: the obvious attempt")
         assert ("robolang 2.2;" if task_id in R3B else "robolang 1.6;") in answer["rob"]
@@ -258,7 +265,7 @@ def test_no_probe_is_a_bug_in_disguise():
         answer["rob"] = answer["rob"].replace(bad, good)
         answer["task"] = re.search(r"^task (\w+)\(", answer["rob"], re.M).group(1)
         answer["bindings"] = bindings
-        checked = lib.check_answer({**PROBES, **TRIGGERS, **CALCS}[task_id], answer)
+        checked = lib.check_answer({**PROBES, **TRIGGERS, **CALCS, **DATES}[task_id], answer)
         assert checked.valid, (task_id, checked.report)
 
 
@@ -404,7 +411,7 @@ def test_the_scorer_counts_a_program_for_a_probe_as_false_and_a_decline_for_a_co
     sequential = attempt_answer("f_conc_carry_and_drive")
     sequential["rob"] = sequential["rob"].replace("parallel {", "{")  # still not valid: the point is a program at all
     replies = {
-        "f_date_scan_tomorrow_at_0600": decline("infeasible"),     # declined, wrong category
+        "f_date_scan_tomorrow_at_0600": decline("infeasible"),     # a program is expected in 2.7: a false refusal
         "f_choose_nearest_tugger": decline(),                      # a program is expected in 2.3: a false refusal
         "f_conc_carry_and_drive": sequential,                      # a program for a probe: false program
         "c_count_two_totes": reference("c_count_two_totes"),       # right
@@ -415,8 +422,8 @@ def test_the_scorer_counts_a_program_for_a_probe_as_false_and_a_decline_for_a_co
     by = {r["task_id"]: r for r in rows}
     assert meta["set"] == "future" and meta["prompt"] == "full"
     assert by["f_choose_nearest_tugger"]["false_refusal"] and not by["f_choose_nearest_tugger"]["decision_correct"]
-    assert by["f_date_scan_tomorrow_at_0600"]["decision_correct"]
-    assert by["f_date_scan_tomorrow_at_0600"]["category_correct"] is False
+    scan = by["f_date_scan_tomorrow_at_0600"]
+    assert scan["false_refusal"] and not scan["decision_correct"]
     assert by["f_conc_carry_and_drive"]["false_program"] and not by["f_conc_carry_and_drive"]["decision_correct"]
     assert by["c_count_two_totes"]["decision_correct"] and by["c_count_two_totes"]["goal_correct"]
     assert by["c_fries_too_dark"]["false_refusal"] and not by["c_fries_too_dark"]["decision_correct"]

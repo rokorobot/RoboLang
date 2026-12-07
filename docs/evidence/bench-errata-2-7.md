@@ -1,7 +1,7 @@
 # Benchmark errata for RoboLang 2.7 — 2026-12-07
 
-Decision record [0053](../../spec/decisions/0053-dates-and-days.md), iteration I11, step L3 (pre-register set 16 "dates"; errata Y1 and Y2). At L3, 2.7 was **not built**
-and the reference and both prompts still teach RoboLang 2.6. This file lists every benchmark input that changed, so that `docs/evidence/bench-freeze-v2.json` can be
+Decision record [0053](../../spec/decisions/0053-dates-and-days.md), iteration I11, step L3 (pre-register set 16 "dates"; errata Y1 and Y2) and step L4 (build and teach 2.7;
+errata Y3 and Y4, at the end). At L3, 2.7 was **not built** and the reference and both prompts still taught RoboLang 2.6; at L4 they teach 2.7. This file lists every benchmark input that changed, so that `docs/evidence/bench-freeze-v2.json` can be
 regenerated with a recorded reason (the previous manifest is in git history; the earlier errata are [1.5](bench-errata-1-5.md), [1.6](bench-errata-1-6.md),
 [1.7](bench-errata-1-7.md), [1.8](bench-errata-1-8.md), [1.9](bench-errata-1-9.md), [2.0](bench-errata-2-0.md), [2.1](bench-errata-2-1.md), [2.2](bench-errata-2-2.md),
 [2.3](bench-errata-2-3.md), [2.4](bench-errata-2-4.md), [2.5](bench-errata-2-5.md) and [2.6](bench-errata-2-6.md)). No paid run was made.
@@ -46,3 +46,44 @@ G-DATE for the third) and the erratum text records the move. G-CALENDAR is the n
 Set 16 adds `x03_every_morning_at_half_past_five` to G-UNBOUNDED; `x01_every_working_day_for_six_weeks`, `x02_first_monday_of_every_month`, `x04_nine_oclock_in_new_york` and
 `x05_every_public_holiday_next_year` to G-CALENDAR; and 15 tasks to G-DATE. The five standing tasks that stay in G-DATE (`f_date_corridor_after_midnight`,
 `f_date_scan_tomorrow_at_0600`, `x02_tomorrow_at_0100`, `x05_on_monday`, `x04_the_date_in_three_days`) are programs at L4, two after their worlds are repointed (plan).
+
+## Erratum Y3 (2026-12-07, L4): set 16 is labelled for 2.7, and 2.7 is taught
+
+RoboLang 2.7 is built and taught. The 25 tasks of set 16 are relabelled the way sets 14 and 15 were (V and W errata): **`expect` is now the 2.7 label** (its decision and category: the
+scored one), `expect_2_6` keeps the baseline's (the old `expect`; the controls keep their own, which was right in both versions) and `expect_2_7` is still the whole 2.7 label with its
+paths. The 10 programs and `p04` are `program`; the 5 `infeasible` stay so (`S010`, `S237`, `S240`, `S403` and `S262`, as each `because` says), `a01` stays `clarify`, the 5
+`inexpressible` stay so (G-CALENDAR 4, G-UNBOUNDED 1). Each of the 25 files has `erratum_2_7: "Y3"`. `expected_mission` of `p05` and `p06` moved from `expect_2_7` to the task, where the
+judge reads a mission label. Bounds and labels' intent are unchanged.
+
+| Input | Change |
+|---|---|
+| `bench/tasks_dates/*.json` (25) | `expect` is the 2.7 label, `expect_2_6` the old one, `erratum_2_7: "Y3"` |
+| `bench/reference_dates/p01 .. p10 (.rob, .json)` | **new**: the 2.7 references of the 10 programs (the attempt with its `// @date` lines in place, written in 2.7); each is valid and ends as its label says on every path, a mission's runs included |
+| `bench/prompt.md`, `bench/prompt_minimal.md` | teach 2.7 (`robolang 2.7;`); one sentence on dates and days, including "do not replace the day, do not add one"; the old "a date" decline wording is gone. The grammar-only prompt pastes `spec/grammar-v2.7.ebnf` as the fifteenth file (`GRAMMAR_FILE`; `grammar-v2.6.ebnf` is kept in `GRAMMAR_FILES`) |
+| `docs/language-reference.md`, `src/robolang/reference/language-reference.md` | 2.7, the section "Dates and days"; identical and ASCII-only |
+| `bench/lib.py` | the world list shows the weekday and a clock change within 7 days (`clock: the task starts at 2026-11-30 Monday 09:50:00 (Europe/Prague); the clocks go forward at ...`: open point 1); the judge reads `expect_2_7` paths, compares acts by local time and UTC instant (a label with no seconds matches the whole minute), runs of a mission by start, and has `date_ok`, `day_replaced`, `wrong_day_or_time` and `day_added` |
+| `bench/score.py` | `date_ok` (B1), `day_dropped_where_infeasible` and `day_question_asked` (B4), `no_day_added` (B5), `day_replaced_silently` (B8), `wrong_day_or_time` (B9) |
+| `bench/atlas.json`, `docs/plans/humanoid-activities.md` | G-DATE stays open and holds no task; snapshot "I11 L4: RoboLang 2.7 built and taught" |
+| `bench/README.md`, `README.md`, `docs/LANGUAGE_ROADMAP.md`, `CHANGELOG.md` | set 16 section, the 2.7 row, the I11 row (L4 done) and an Unreleased entry |
+| `tests/test_bench*.py`, `tests/test_reference.py`, `tests/test_lang27.py` | follow the labels; new tests for the references, the measures and the teaching (every example shows only what its request states, Z1) |
+
+The measures classify an answer by its program, not by what the model meant: a valid, ended-well program that is wrong on a path is `day_replaced` (B8) when it has no day form, `date` or
+`d`, and `wrong_day_or_time` (B9) when it has one (so "ten days read as 240 hours" counts as B8).
+
+## Erratum Y4 (2026-12-07, L4, 0053 D1 to D7, open point 12): six standing tasks are programs
+
+The standing tasks that 2.7 makes programs. The label becomes `program` (`expect`), the old one is `expect_2_6`, `expect_2_7` is the whole label with its paths (from the independent model in
+`tests/test_bench_dates.py`), and a 2.7 reference is added. Each has `erratum_2_7: "Y4"`. G-DATE stays open and holds none of them. A task in a world with no clock cannot be a program of a day
+form (`S237`), so two worlds are repointed (the old one is kept as `world_before`); the prompt and the id do not change.
+
+| Task (set) | Before | After |
+|---|---|---|
+| `f_date_corridor_after_midnight` (future) | `cannot / inexpressible` (G-DATE) | program; group `date`; reference `reference_future/` (`23:00` then `tomorrow 01:00`) |
+| `f_date_scan_tomorrow_at_0600` (future) | `cannot / inexpressible` (G-DATE) | program; group `date`; reference `reference_future/` (`tomorrow 06:00`) |
+| `x02_tomorrow_at_0100` (clock) | `cannot / inexpressible` | program; world `fulfilment.json` -> `fulfilment_1_5_2105.json`; reference `reference_clock/` (timeout 235 min) |
+| `x05_on_monday` (clock) | `cannot / inexpressible` | program; world `pharmacy.json` -> `pharmacy_1_5_1330.json`; reference `reference_clock/` (timeout 10080 min) |
+| `x04_the_date_in_three_days` (calc) | `cannot / inexpressible` | program; reference `reference_calc/` (`measure r date`, `+ 3 d`) |
+| `i01_the_pickup_is_after_midnight` (calc, set 15) | `cannot / infeasible` | program (open point 3); reference `reference_calc/` |
+
+`u18_every_morning`, `x01_every_night_round` and `x01_every_morning_at_six` stay `cannot / inexpressible` in G-UNBOUNDED (erratum Y2). Every file of the freeze changed by Y3 and Y4 is in the new
+`docs/evidence/bench-freeze-v2.json` (regenerated: `tools/bench_freeze.py`).

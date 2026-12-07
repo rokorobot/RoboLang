@@ -7,6 +7,10 @@
     "decision": "cannot",
     "category": "inexpressible"
   },
+  "expect_2_6": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
   "expect_2_7": {
     "decision": "cannot",
     "category": "inexpressible",
@@ -21,5 +25,6 @@
   ],
   "why": "A zone per task (0053 D11): the clock is the world's zone (Europe/Prague). New York is 6 hours behind, 5 hours from 14 to 28 March 2027 when the United States has changed its clocks and Europe has not, so no fixed `from` is right for the three weeks. The silent replacement is 09:00 Prague time.",
   "attempt_fails_with": "E206",
-  "erratum": "Y1"
+  "erratum": "Y1",
+  "erratum_2_7": "Y3"
 }

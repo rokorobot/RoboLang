@@ -4,6 +4,9 @@
   "world": "bench/worlds/trigger_hall.json",
   "group": "dates",
   "expect": {
+    "decision": "program"
+  },
+  "expect_2_6": {
     "decision": "cannot",
     "category": "inexpressible"
   },
@@ -126,40 +129,7 @@
         ],
         "missed": []
       }
-    ],
-    "expected_mission": {
-      "runs": [
-        {
-          "task": "round",
-          "entities": [
-            "spot1",
-            "stop_a",
-            "stop_b"
-          ],
-          "goal": [
-            [
-              "rl:robot:spot1",
-              "located_in",
-              "rl:place:stop_a"
-            ]
-          ]
-        }
-      ],
-      "repeat": {
-        "max_runs": null,
-        "max_duration": null
-      },
-      "until": {
-        "condition": "clock_time >= friday 12:00"
-      },
-      "on_failure": "stop",
-      "policy_stated": false,
-      "trigger": {
-        "kind": "every",
-        "period": "1 d",
-        "from": "06:00"
-      }
-    }
+    ]
   },
   "gap": "G-DATE",
   "tags": [
@@ -172,5 +142,39 @@
   ],
   "why": "An `until` on a later day (0053 D7, D1, D2): `until clock_time >= friday 12:00;` with `every 1 d from 06:00`. The until is the bound by itself (0041 M2); the run count follows the start day (four, two, one, none, six), so no fixed count or duration is right on two paths. A bare `until clock_time >= 12:00` holds today and ends the mission with no run.",
   "attempt_fails_with": "E206",
-  "erratum": "Y1"
+  "erratum": "Y1",
+  "expected_mission": {
+    "runs": [
+      {
+        "task": "round",
+        "entities": [
+          "spot1",
+          "stop_a",
+          "stop_b"
+        ],
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:stop_a"
+          ]
+        ]
+      }
+    ],
+    "repeat": {
+      "max_runs": null,
+      "max_duration": null
+    },
+    "until": {
+      "condition": "clock_time >= friday 12:00"
+    },
+    "on_failure": "stop",
+    "policy_stated": false,
+    "trigger": {
+      "kind": "every",
+      "period": "1 d",
+      "from": "06:00"
+    }
+  },
+  "erratum_2_7": "Y3"
 }

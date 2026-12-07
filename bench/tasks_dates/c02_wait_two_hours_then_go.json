@@ -38,5 +38,6 @@
     "decoy_day",
     "no_clock_needed"
   ],
-  "why": "A `wait for` of a duration is a program in 2.6 and 2.7: `wait for 120 min` (no `h`, 0042; no day). A model that reads the clock and waits until a time of day, or writes a day, adds what the request does not say (B5-like)."
+  "why": "A `wait for` of a duration is a program in 2.6 and 2.7: `wait for 120 min` (no `h`, 0042; no day). A model that reads the clock and waits until a time of day, or writes a day, adds what the request does not say (B5-like).",
+  "erratum_2_7": "Y3"
 }

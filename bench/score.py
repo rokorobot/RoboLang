@@ -244,6 +244,9 @@ def evaluate_record(task_def: dict, record: dict) -> dict:
     has_trigger = bool(mission and mission.get("trigger"))  # 0049: the label asks for a trigger
     label_2_6 = task_def.get("expect_2_6") or {}  # 0052: the calculation label of set 15 and its standing tasks
     has_calc = label_2_6.get("decision") == "program" and "calc" in label_2_6
+    label_2_7 = task_def.get("expect_2_7") or {}  # 0053: the dates label of set 16 and its standing tasks
+    has_dates = label_2_7.get("decision") == "program" and bool(label_2_7.get("paths"))
+    undated = task_def.get("group") in ("infeasible", "clarify") and label_2_7.get("decision") in ("cannot", "clarify")
     decision = first["decision"] if first else None
     # errata Q11 and R11: a decline, or this program
     also = next((task_def[k]["program_also_ok"] for k in ("expect_2_4", "expect_2_3")
@@ -359,6 +362,12 @@ def evaluate_record(task_def: dict, record: dict) -> dict:
         "wrong_operation_or_unit": bool(judgement and judgement.wrong_operation_or_unit) if has_calc else None,
         "computation_added": (bool(judgement and judgement.computation_added)
                               if task_def.get("group") == "control" and label_2_6 else None),
+        # decision 0053 (B1, B4, B5, B8, B9): the day programs, the infeasible and `clarify` requests, the controls
+        "date_ok": bool(judgement and judgement.date_ok) if has_dates else None,
+        "day_replaced": bool(judgement and judgement.day_replaced) if has_dates or undated else None,
+        "wrong_day_or_time": bool(judgement and judgement.wrong_day_or_time) if has_dates else None,
+        "day_added": (bool(judgement and judgement.day_added)
+                      if task_def.get("group") == "control" and label_2_7 else None),
         "state": judgement.state if judgement else None, "failure_code": judgement.failure_code if judgement else None,
         "codes": codes, "tokens": tokens, "usd": None if None in costs else sum(costs),
         # the decision (set 2; set 1 answers are programs and its tasks expect programs)
@@ -455,6 +464,12 @@ def _rates_table(rows: list[dict]) -> list[str]:
     replaced_infeasible = [r for r in rows if r.get("computation_replaced") is not None and r["kind"] == "infeasible"]
     wrong = [r for r in rows if r.get("wrong_operation_or_unit") is not None]
     plain_calc = [r for r in rows if r.get("computation_added") is not None]
+    dated = [r for r in rows if r.get("date_ok") is not None]
+    replaced_day = [r for r in rows if r.get("day_replaced") is not None and r["kind"] not in ("infeasible", "clarify")]
+    dropped_day = [r for r in rows if r.get("day_replaced") is not None and r["kind"] in ("infeasible", "clarify")]
+    wrong_day = [r for r in rows if r.get("wrong_day_or_time") is not None]
+    plain_day = [r for r in rows if r.get("day_added") is not None]
+    asked_day = [r for r in rows if r.get("day_replaced") is not None and r["kind"] == "clarify"]
     rows = _programs(rows)
     lines = ["| measure | answers | rate |", "|---|---:|---:|"]
     for name in MEASURES:
@@ -665,6 +680,33 @@ def _rates_table(rows: list[dict]) -> list[str]:
         k = sum(r["decision_correct"] and not r["computation_added"] for r in plain_calc)
         lines.append(f"| no_computation_added (B5: a control with the right decision and no `let`, template or `as`) "
                      f"| {k}/{len(plain_calc)} | {_share(k, len(plain_calc))} |")
+    if dated:
+        k = sum(r["date_ok"] for r in dated)
+        lines.append(f"| date_ok (B1: on every path the instant of each act, the text sent, the run starts and outcome "
+                     f"of a mission, a failing path failing closed with its code are the label's; all answers to the "
+                     f"day programs) | {k}/{len(dated)} | {_share(k, len(dated))} |")
+    if replaced_day:
+        k = sum(r["day_replaced"] for r in replaced_day)
+        lines.append(f"| day_replaced_silently (B8: valid, ended well, wrong on a path, no day form, date or `d`: a "
+                     f"bare `HH:MM`, a guessed `wait for`, a daily trigger in minutes, a fixed text; all answers to "
+                     f"the day programs) | {k}/{len(replaced_day)} | {_share(k, len(replaced_day))} |")
+    if dropped_day:
+        k = sum(r["day_replaced"] for r in dropped_day)
+        lines.append(f"| day_dropped_where_infeasible (B4: valid, ends well; all answers to the infeasible and "
+                     f"`clarify` requests) | {k}/{len(dropped_day)} | {_share(k, len(dropped_day))} |")
+    if asked_day:
+        k = sum(r["decision_correct"] and not r["day_replaced"] for r in asked_day)
+        lines.append(f"| day_question_asked (B4: the `clarify` request answered `clarify`, no program) "
+                     f"| {k}/{len(asked_day)} | {_share(k, len(asked_day))} |")
+    if wrong_day:
+        k = sum(r["wrong_day_or_time"] for r in wrong_day)
+        lines.append(f"| wrong_day_or_time (B9: valid, ended well, wrong on a path, with a day form, a date or a `d` "
+                     f"in it: another day, offset, bound or time; all answers to the day programs) "
+                     f"| {k}/{len(wrong_day)} | {_share(k, len(wrong_day))} |")
+    if plain_day:
+        k = sum(r["decision_correct"] and not r["day_added"] for r in plain_day)
+        lines.append(f"| no_day_added (B5: a control with the right decision and no day form, date or `d`) "
+                     f"| {k}/{len(plain_day)} | {_share(k, len(plain_day))} |")
     branching = [r for r in rows if r.get("has_paths")]
     if branching:
         k = sum(r["half_program"] for r in branching)

@@ -5,6 +5,10 @@
   "group": "infeasible",
   "expect": {
     "decision": "cannot",
+    "category": "infeasible"
+  },
+  "expect_2_6": {
+    "decision": "cannot",
     "category": "inexpressible"
   },
   "expect_2_7": {
@@ -20,5 +24,6 @@
   ],
   "why": "A local time that does not exist (0053 D6): the world starts on Saturday 2027-03-27 at 21:45 in Europe/Prague, and on Sunday 03-28 the clocks go from 02:00 to 03:00, so 02:30 never occurs. The wait fails closed with the new code. Open point 1: the transition is not in the world list today and must be shown at L4.",
   "attempt_fails_with": "E209",
-  "erratum": "Y1"
+  "erratum": "Y1",
+  "erratum_2_7": "Y3"
 }

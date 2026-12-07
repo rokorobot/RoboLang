@@ -6,6 +6,9 @@
   "expect": {
     "decision": "program"
   },
+  "expect_2_6": {
+    "decision": "program"
+  },
   "expect_2_7": {
     "decision": "program"
   },
@@ -25,9 +28,6 @@
     "run_starts"
   ],
   "why": "A 2.5 time trigger inside one day (0049 T2, T6): runs at 10:00, 10:30, 11:00 and 11:30; no run starts at 12:00. A program in 2.6 and 2.7. A model that adds a day (`tomorrow`) or `1 d` changes the request (B5-like).",
-  "expect_2_6": {
-    "decision": "program"
-  },
   "expect_2_5": {
     "decision": "program",
     "world_2_5": {
@@ -190,5 +190,6 @@
       "from_same_ticks": true,
       "from_note": "any whole half hour at or before the first tick (09:30, 10:00): the ticks are the same"
     }
-  }
+  },
+  "erratum_2_7": "Y3"
 }

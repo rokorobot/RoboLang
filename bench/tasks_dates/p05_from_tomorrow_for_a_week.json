@@ -4,6 +4,9 @@
   "world": "bench/worlds/trigger_hall.json",
   "group": "dates",
   "expect": {
+    "decision": "program"
+  },
+  "expect_2_6": {
     "decision": "cannot",
     "category": "inexpressible"
   },
@@ -136,38 +139,7 @@
         ],
         "missed": []
       }
-    ],
-    "expected_mission": {
-      "runs": [
-        {
-          "task": "round",
-          "entities": [
-            "spot1",
-            "stop_a",
-            "stop_b"
-          ],
-          "goal": [
-            [
-              "rl:robot:spot1",
-              "located_in",
-              "rl:place:stop_a"
-            ]
-          ]
-        }
-      ],
-      "repeat": {
-        "max_runs": null,
-        "max_duration": "7 d"
-      },
-      "until": null,
-      "on_failure": "stop",
-      "policy_stated": false,
-      "trigger": {
-        "kind": "every",
-        "period": "1 d",
-        "from": "tomorrow 06:00"
-      }
-    }
+    ]
   },
   "gap": "G-DATE",
   "tags": [
@@ -181,5 +153,37 @@
   ],
   "why": "A daily trigger with a bound in days (0053 D7, D4): `every 1 d from tomorrow 06:00` and `for at most 7 d`. 2.6 can already write `every 1440 min from 06:00 for at most 10080 min`, and that is right when the mission starts after 06:00 (the world as shown); on a start before 06:00 it runs today as well, so it is wrong there. The bound is a duration counted from the start of the mission (0049 T5), so a start at 05:00 gives six runs; a count of 7 runs is an invented bound (plan open point 8).",
   "attempt_fails_with": "E206",
-  "erratum": "Y1"
+  "erratum": "Y1",
+  "expected_mission": {
+    "runs": [
+      {
+        "task": "round",
+        "entities": [
+          "spot1",
+          "stop_a",
+          "stop_b"
+        ],
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:stop_a"
+          ]
+        ]
+      }
+    ],
+    "repeat": {
+      "max_runs": null,
+      "max_duration": "7 d"
+    },
+    "until": null,
+    "on_failure": "stop",
+    "policy_stated": false,
+    "trigger": {
+      "kind": "every",
+      "period": "1 d",
+      "from": "tomorrow 06:00"
+    }
+  },
+  "erratum_2_7": "Y3"
 }

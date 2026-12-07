@@ -4,6 +4,9 @@
   "world": "bench/worlds/site_1_5_2220.json",
   "group": "dates",
   "expect": {
+    "decision": "program"
+  },
+  "expect_2_6": {
     "decision": "cannot",
     "category": "inexpressible"
   },
@@ -124,5 +127,6 @@
   ],
   "why": "Daylight saving (0053 D6): the program is the same on every path; the zone decides. 02:30 on the night the clocks go back occurs twice and the first is taken (00:30 UTC); 02:30 on the night they go forward does not exist and the wait fails closed with a new code. The record shows the UTC instant (D8). Every path's wait is no longer than the shown one (250 minutes), so a timeout that suits the world shown suits them.",
   "attempt_fails_with": "E209",
-  "erratum": "Y1"
+  "erratum": "Y1",
+  "erratum_2_7": "Y3"
 }

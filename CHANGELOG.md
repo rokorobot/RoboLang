@@ -1,7 +1,25 @@
 # Changelog
 
-The distribution version (this file) is independent of the language versions (1.1 to 2.6), the Task IR schema
-versions (1.0 to 1.13) and the Mission IR schema (1.0 to 1.6). Decision records are in [`spec/decisions/`](https://github.com/rokorobot/RoboLang/tree/main/spec/decisions).
+The distribution version (this file) is independent of the language versions (1.1 to 2.7), the Task IR schema
+versions (1.0 to 1.14) and the Mission IR schema (1.0 to 1.7). Decision records are in [`spec/decisions/`](https://github.com/rokorobot/RoboLang/tree/main/spec/decisions).
+
+## Unreleased
+
+RoboLang 2.7, dates and days: iteration I11 of the [roadmap](docs/LANGUAGE_ROADMAP.md) (decision 0053). Built and taught (L4); the acceptance run on set 16 (L5) is next.
+
+- **RoboLang 2.7: dates and days** (decision 0053 D1 to D12 and the 15 clarifications). A `.rob` file `robolang 2.7;` has the day forms `tomorrow 06:00`, `+4d 08:00` and a weekday
+  (`friday 08:30`) wherever a time literal stands, `today`/`tonight` as plain words for the start day, the `date` kind (`measure r date as d;`, `YYYY-MM-DD` literals, `+ N d` and
+  `- N d`), the unit `d` for a duration (24 h of elapsed time, never a calendar step, except in `every`), and `every N d from DAY TIME` in a mission with a bound. A `time` reading is an
+  instant; a day form is resolved in the world clock's zone with `zoneinfo`. New codes `E336` (a day offset over 366 or fractional, or a date that does not exist), `I236` (the IR reader's
+  equivalent) and `S240` (a local time that does not exist on that day, or an unreadable zone, fails closed before the run); `S010`, `S237`, `S403` and `S510` are reused, and `S238`
+  stays for files before 2.7. Task IR 1.14, Mission IR 1.7, run record 1.14 and mission record 1.7 (each instant with its date and UTC). Safety case hazard H32. Files of 1.1 to 2.6 are
+  unchanged. `robolang --version` shows language 2.7, IR 1.14, mission IR 1.7. Working days, holidays and month rules (G-CALENDAR), a zone per task and repetition with no bound
+  (G-UNBOUNDED) are not in 2.7.
+- **Taught.** The language reference (and the packaged copy, identical and ASCII-only) has a section "Dates and days"; both benchmark prompts teach 2.7 (the grammar-only prompt pastes
+  `grammar-v2.7.ebnf` as the fifteenth file) and say not to replace or add a day. Every example shows only what its request states (lesson Z1).
+- **Benchmark.** Set 16 "dates" is labelled for 2.7 (`expect_2_6` keeps the baseline's, erratum Y3), with a 2.7 reference for each of its 10 programs; six standing tasks are programs
+  (erratum Y4; two worlds repointed). The scorer measures `date_ok` (B1), the day dropped or asked about where infeasible (B4), `day_replaced` (B8), `wrong_day_or_time` (B9) and
+  `day_added` (B5). The world list shows the weekday and a clock change within 7 days. G-DATE stays open and holds no task until L6. No paid run.
 
 ## 0.13.0 (2026-12-07)
 

@@ -1,0 +1,12 @@
+// bench/reference_dates/p03_the_date_ten_days_on.rob: hand-written reference (RoboLang 2.7)
+robolang 2.7;
+
+task return_date(robot r, location from_here, location dest) {
+    goal { robot_at r dest; }
+    plan {
+        move r to dest;
+        measure r date as today;
+        let back = today + 10 d;
+        communicate r to "lead" with "return on {back}";
+    }
+}

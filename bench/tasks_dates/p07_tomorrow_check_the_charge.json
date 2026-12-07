@@ -4,6 +4,9 @@
   "world": "bench/worlds/trigger_hall_charge.json",
   "group": "dates",
   "expect": {
+    "decision": "program"
+  },
+  "expect_2_6": {
     "decision": "cannot",
     "category": "inexpressible"
   },
@@ -162,5 +165,6 @@
   ],
   "why": "A day word with a 2.4 charge reading (0053 D1, 0048): the wait for `tomorrow 06:00`, then `measure r charge as c;` and an `if`. The charge changes only by events, so the paths vary it with the start: 80 %, 25 %, 45 %, and 30 % +/- 1, which the `if` cannot decide (S261). A bare `06:00` has passed at 09:50 (S010).",
   "attempt_fails_with": "E209",
-  "erratum": "Y1"
+  "erratum": "Y1",
+  "erratum_2_7": "Y3"
 }

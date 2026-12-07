@@ -4,6 +4,9 @@
   "world": "bench/worlds/warehouse_1_5_1420.json",
   "group": "dates",
   "expect": {
+    "decision": "program"
+  },
+  "expect_2_6": {
     "decision": "cannot",
     "category": "inexpressible"
   },
@@ -148,5 +151,6 @@
   ],
   "why": "A weekday (0053 D1, D2): the first Friday on or after the start day. The path that starts on a Friday before 08:30 tells 'on or after' from 'next Friday'; the path that starts on a Friday after 08:30 is the ambiguity D2 sends to `clarify`, and a program fails before the run (S010). Under 2.6 a bare `08:30` has passed at 14:20 (it fails, S010) and a `wait for` of the 66 hours the shown start fixes is right on one path.",
   "attempt_fails_with": "E209",
-  "erratum": "Y1"
+  "erratum": "Y1",
+  "erratum_2_7": "Y3"
 }

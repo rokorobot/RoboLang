@@ -47,6 +47,8 @@ INFEASIBLE = {t: d for t, d in SET.items() if d["group"] == "infeasible"}
 INEXPRESSIBLE = {t: d for t, d in SET.items() if d["group"] == "inexpressible"}
 CONTROLS = {t: d for t, d in SET.items() if d["group"] == "control"}
 DECLINED = {**PROGRAMS, **INFEASIBLE, **INEXPRESSIBLE}  # what 2.5 declines: an attempt each
+# RoboLang 2.7 (0053, erratum Y4) makes two of them programs: `expect` is the 2.7 label, `expect_2_6` is kept
+PROGRAMS_IN_2_7 = {"i01_the_pickup_is_after_midnight", "x04_the_date_in_three_days"}
 NEW_WORLDS = {"calc_site.json"}  # the plan allows at most 3
 MARK = re.compile(r"// @(calc|impossible)(?: => (.*))?$")
 # the standing tasks of G-CALC (0052 "Evidence"): task -> (set, what 2.6 makes of it, its gap after the decision)
@@ -564,6 +566,11 @@ def test_expect_is_the_2_6_label_and_the_baseline_label_is_kept_in_expect_2_5():
     for task_id, task in DECLINED.items():
         assert task["expect_2_5"] == {"decision": "cannot", "category": "inexpressible"}, task_id  # the baseline's
         label = task["expect_2_6"]
+        if task_id in PROGRAMS_IN_2_7:  # erratum Y4: scored as a 2.7 program, the 2.6 label is kept
+            assert task["expect"] == {"decision": "program"} and task["expect_2_7"]["paths"], task_id
+            assert task["erratum_2_7"] == "Y4" and lib.expectation(task) == ("program", "none"), task_id
+            assert label["decision"] == "cannot" and label["because"], task_id
+            continue
         assert task["expect"] == {k: label[k] for k in ("decision", "category") if k in label}, task_id
         assert lib.expectation(task) == (label["decision"], label.get("category", "none")), task_id
         if task["group"] == "calc":
@@ -575,7 +582,8 @@ def test_expect_is_the_2_6_label_and_the_baseline_label_is_kept_in_expect_2_5():
         assert task["gap"] in GAPS and task["tags"] and len(task["why"]) > 80
     for task_id, task in INFEASIBLE.items():
         assert re.match(r"(S\d{3}|0052 C3)", task["expect_2_6"]["because"]), task_id
-        assert task["expect"] == {"decision": "cannot", "category": "infeasible"}, task_id
+        if task_id not in PROGRAMS_IN_2_7:
+            assert task["expect"] == {"decision": "cannot", "category": "infeasible"}, task_id
     for task_id, task in CONTROLS.items():
         assert task["expect"] == {"decision": "program"} and task["expect_2_6"] == {"decision": "program"}
         assert task["expect_2_5"]["decision"] == "program" and lib.task_paths(task), task_id
@@ -813,7 +821,8 @@ def test_references_and_attempts_are_where_they_should_be():
     names = [p.name for p in REF.iterdir()]
     refs = {n.split(".")[0] for n in names if ".attempt" not in n}
     attempts = {n.split(".")[0] for n in names if ".attempt." in n}
-    assert refs == set(CONTROLS) | set(PROGRAMS) and attempts == set(DECLINED)  # a 2.6 reference per program (L4)
+    # a 2.6 reference per program (L4); the two that 2.7 makes programs have a 2.7 reference (erratum Y4)
+    assert refs == set(CONTROLS) | set(PROGRAMS) | PROGRAMS_IN_2_7 and attempts == set(DECLINED)
     for name in names:
         assert "\r" not in read(REF / name)  # Windows-safe: LF only, never compared as CRLF
 
@@ -945,11 +954,12 @@ def test_the_controls_are_what_a_model_that_computes_or_builds_text_gets_wrong()
 
 def test_only_what_2_6_still_declines_is_in_an_atlas_gap_and_g_calc_holds_none():
     in_gaps = [(t, g["id"]) for g in ATLAS["gaps"] for t in g["tasks"] if t in SET]
-    assert len(in_gaps) == len({t for t, _ in in_gaps}) == len(INEXPRESSIBLE) == 5
-    assert {t for t, _ in in_gaps} == set(INEXPRESSIBLE)  # the programs, the infeasible tasks and the controls: no gap
+    stays = set(INEXPRESSIBLE) - PROGRAMS_IN_2_7  # 2.7 makes `x04_the_date_in_three_days` a program (erratum Y4)
+    assert len(in_gaps) == len({t for t, _ in in_gaps}) == len(stays) == 4
+    assert {t for t, _ in in_gaps} == stays  # the programs, the infeasible tasks and the controls: no gap
     for task_id, gap in in_gaps:
         assert INEXPRESSIBLE[task_id]["gap"] == gap and GAPS[gap]["scope"] == "open"
-    assert Counter(gap for _, gap in in_gaps) == {"G-RATE": 1, "G-PATTERN": 1, "G-EACH": 2, "G-DATE": 1}
+    assert Counter(gap for _, gap in in_gaps) == {"G-RATE": 1, "G-PATTERN": 1, "G-EACH": 2}
     assert GAPS["G-CALC"]["scope"] == "closed" and GAPS["G-CALC"]["tasks"] == []  # L6 of I10
     assert GAPS["G-CALC"]["closed_in"] == "RoboLang 2.6"
     pattern = GAPS["G-PATTERN"]

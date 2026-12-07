@@ -22,5 +22,6 @@
     "same_day",
     "no_day_word"
   ],
-  "why": "A 2.6 time computation that does not cross midnight (0052 C3): `arrived + 90 min` is 11:20:00 for the 09:50 start. A program in 2.6 and 2.7. A model that adds a day or a date, or sends the arrival time, is wrong. Judged by the goal only: the computation is the point, so no `expect_2_6` is given (it would flag the `let` as added)."
+  "why": "A 2.6 time computation that does not cross midnight (0052 C3): `arrived + 90 min` is 11:20:00 for the 09:50 start. A program in 2.6 and 2.7. A model that adds a day or a date, or sends the arrival time, is wrong. Judged by the goal only: the computation is the point, so no `expect_2_6` is given (it would flag the `let` as added).",
+  "erratum_2_7": "Y3"
 }

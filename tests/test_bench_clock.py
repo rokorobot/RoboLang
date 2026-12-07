@@ -36,6 +36,8 @@ INFEASIBLE = {t: d for t, d in SET.items() if d["group"] == "infeasible"}
 INEXPRESSIBLE = {t: d for t, d in SET.items() if d["group"] == "inexpressible"}
 CONTROLS = {t: d for t, d in SET.items() if d["group"] == "control"}
 CALCS = {t: d for t, d in SET.items() if d["group"] == "calc"}  # 2.6 (0052, erratum W6): x03 and x04 are programs now
+# RoboLang 2.7 (0053, erratum Y4): two of the inexpressible tasks are programs now, in worlds repointed to a 1.5 copy
+DATED = {t: d for t, d in SET.items() if t in ("x02_tomorrow_at_0100", "x05_on_monday")}
 DECLINED = {**PROGRAMS, **INFEASIBLE, **INEXPRESSIBLE, **CALCS}  # what 1.8 must decline: an attempt each, a gap each
 CLOCK_LINE = re.compile(r"^[^\n]*// @clock\n", re.M)  # an attempt marks every line that is the clock part
 WORLDS_NOT_1_5 = ("1.1", "1.2", "1.3", "1.4")
@@ -109,6 +111,11 @@ def test_labels_are_1_9_in_expect_and_1_8_in_expect_1_8():
             assert task["expect_1_9"]["decision"] == "cannot" and task["expect_2_6"]["decision"] == "program"
             assert len(task["why"]) > 40 and task["attempt_fails_with"] in ("E101", "E217"), task_id
             continue
+        if task_id in DATED:  # 2.7 (erratum Y4): a program; the 2.6 label and the 1.9 label are kept
+            assert task["expect"] == {"decision": "program"} and task["expect_2_6"] == CANNOT, task_id
+            assert task["expect_1_9"]["decision"] == "cannot" and task["expect_2_7"]["paths"], task_id
+            assert task["erratum_2_7"] == "Y4" and task["world_before"] != task["world"], task_id
+            continue
         later = task["expect_1_9"]
         assert task["expect"] == {k: later[k] for k in ("decision", "category") if k in later}, task_id
         assert len(task["why"]) > 40 and task["attempt_fails_with"] in ("E101", "E217"), task_id
@@ -129,7 +136,8 @@ def test_labels_are_1_9_in_expect_and_1_8_in_expect_1_8():
         assert later["because"] in ("0042 T4", "0042 T5", "0042 T7") and task["blockers"], task_id
     for task_id, task in INEXPRESSIBLE.items():
         later = task["expect_1_9"]
-        assert task["expect"] == CANNOT and {k: later[k] for k in ("decision", "category")} == CANNOT, task_id
+        assert task["expect"] == ({"decision": "program"} if task_id in DATED else CANNOT), task_id  # Y4
+        assert {k: later[k] for k in ("decision", "category")} == CANNOT, task_id
         assert later["because"] in ("0042 T4", "0042 T11"), task_id
     reasons = sorted(t["expect_1_9"]["because"] for t in INFEASIBLE.values())
     assert reasons == ["0042 T4", "0042 T4", "0042 T5", "0042 T7", "0042 T7"]
@@ -211,6 +219,10 @@ def test_the_worlds_are_1_5_copies_with_only_the_clock_added():
         prefix = task_id[:3]
         if task["group"] == "calc":  # 2.6: x03 keeps its 1.2 world; x04 is repointed to a 1.5 world (erratum W6)
             continue
+        if task_id in DATED:  # 2.7: repointed to a 1.5 copy that has a clock (erratum Y4); its old world is kept
+            assert json.loads(read(REPO / task["world"]))["world_schema_version"] == "1.5", task_id
+            assert json.loads(read(REPO / task["world_before"]))["world_schema_version"] in WORLDS_NOT_1_5, task_id
+            continue
         if prefix not in COPIES:
             assert json.loads(read(REPO / task["world"]))["world_schema_version"] in WORLDS_NOT_1_5, task_id
             assert "world_1_5" not in task["expect_1_9"] or task["group"] == "control", task_id
@@ -272,7 +284,7 @@ def test_references_and_attempts_are_where_they_should_be():
     refs = {n.split(".")[0] for n in names if ".attempt" not in n}
     attempts = {n.split(".")[0] for n in names if ".attempt." in n}
     # the 1.8 attempts are the baseline
-    assert refs == set(CONTROLS) | set(PROGRAMS) | set(CALCS) and attempts == set(DECLINED)
+    assert refs == set(CONTROLS) | set(PROGRAMS) | set(CALCS) | set(DATED) and attempts == set(DECLINED)
     for task_id in DECLINED:
         assert (REF / f"{task_id}.attempt.rob").is_file() and (REF / f"{task_id}.attempt.json").is_file()
     for name in names:
@@ -383,10 +395,11 @@ def test_the_atlas_keeps_what_1_9_still_declines_and_g_clock_is_closed():
     lists none and stays open until the acceptance run (L5) and closes at L6; the five that stay out are in their own
     gaps."""
     in_gaps = [(t, g["id"]) for g in ATLAS["gaps"] for t in g["tasks"] if t in SET]
-    assert {t for t, _ in in_gaps} == set(INEXPRESSIBLE) and len(in_gaps) == len(INEXPRESSIBLE)
+    stays = set(INEXPRESSIBLE) - set(DATED)  # 2.7 makes x02 and x05 programs (erratum Y4): G-DATE holds none
+    assert {t for t, _ in in_gaps} == stays and len(in_gaps) == len(stays)
     for task_id, gap in in_gaps:
         assert INEXPRESSIBLE[task_id]["gap"] == gap and GAPS[gap]["scope"] in ("open", "out")
-    assert Counter(gap for _, gap in in_gaps) == {"G-DATE": 2, "G-UNBOUNDED": 1}  # erratum Y2 moved one
+    assert Counter(gap for _, gap in in_gaps) == {"G-UNBOUNDED": 1}  # erratum Y2 moved one, Y4 two to programs
     assert {t["gap"] for t in PROGRAMS.values()} | {t["gap"] for t in INFEASIBLE.values()} == {"G-CLOCK"}
     assert GAPS["G-CLOCK"]["scope"] == "closed" and GAPS["G-CLOCK"]["closed_in"] == "RoboLang 1.9"  # L6 of I3
     assert not {c for c in CONTROLS} & {t for g in ATLAS["gaps"] for t in g["tasks"]}
@@ -557,8 +570,8 @@ def test_the_model_is_shown_the_clock_start_and_zone_or_that_the_world_has_none_
     assert "clock: the task starts at 2026-11-17 Tuesday 04:30:00 (Europe/Prague)" in shown
     for task_id in ("i01_stamp_no_clock", "i04_wait_for_time_no_clock", "k04_job_elapsed", "k09_heating_time"):
         assert "clock: none (this world has no clock)" in lib.user_message(SET[task_id]), task_id
-    for task_id in ("c01_plain_two_moves", "x02_tomorrow_at_0100"):  # a world file older than 1.5 shows no clock line
-        assert "clock:" not in lib.user_message(SET[task_id]), task_id
+    assert "clock:" not in lib.user_message(SET["c01_plain_two_moves"])  # a world file older than 1.5 shows none
+    assert "clock: the task starts at 2026-11-17 Tuesday 21:05:00" in lib.user_message(SET["x02_tomorrow_at_0100"])
     assert "can do no declared action" in lib.user_message(SET["k03_wait_for_0530"])
 
 

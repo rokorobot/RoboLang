@@ -1,0 +1,8 @@
+{
+  "task": "go",
+  "bindings": {
+    "r": "amr1",
+    "from_here": "dock",
+    "dst": "handoff"
+  }
+}

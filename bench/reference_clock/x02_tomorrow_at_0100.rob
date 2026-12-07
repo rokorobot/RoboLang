@@ -1,0 +1,10 @@
+// bench/reference_clock/x02_tomorrow_at_0100.rob: hand-written reference (RoboLang 2.7)
+robolang 2.7;
+
+task tugger_run(robot r, location dst) {
+    goal { robot_at r dst; }
+    plan {
+        wait until clock_time >= tomorrow 01:00 timeout 235 min else { fail "01:00 did not come in time"; }
+        move r to dst;
+    }
+}

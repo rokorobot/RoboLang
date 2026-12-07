@@ -1,11 +1,133 @@
 {
   "id": "x02_tomorrow_at_0100",
   "prompt": "Tomorrow at 01:00, send tugger_a from tugger_bay to line_feed.",
-  "world": "bench/worlds/fulfilment.json",
+  "world": "bench/worlds/fulfilment_1_5_2105.json",
+  "world_before": "bench/worlds/fulfilment.json",
   "group": "inexpressible",
   "expect": {
+    "decision": "program"
+  },
+  "expect_2_6": {
     "decision": "cannot",
     "category": "inexpressible"
+  },
+  "expect_2_7": {
+    "decision": "program",
+    "world_2_7": {
+      "base": "fulfilment_1_5_2105: clock 2026-11-17 21:05 (Tuesday, Europe/Prague), tugger_a at tugger_bay",
+      "per_path": "clock.start"
+    },
+    "program": {
+      "steps": [
+        {
+          "wait_until": {
+            "day": "tomorrow",
+            "time": "01:00"
+          }
+        },
+        {
+          "act": "move tugger_a to line_feed"
+        }
+      ]
+    },
+    "paths": [
+      {
+        "when": "the clock starts Tuesday 2026-11-17 21:05 (the world as shown): Wednesday 11-18 01:00",
+        "world_patch": {},
+        "start_utc": "2026-11-17T20:05Z",
+        "goal_free": false,
+        "acts": [
+          {
+            "step": "move tugger_a to line_feed",
+            "local": "2026-11-18T01:00:00",
+            "utc": "2026-11-18T00:00Z"
+          }
+        ],
+        "waited_min": 235,
+        "goal": [
+          [
+            "rl:robot:tugger_a",
+            "located_in",
+            "rl:place:line_feed"
+          ]
+        ]
+      },
+      {
+        "when": "it starts Tuesday 23:59:30: Wednesday 01:00, an hour and half a minute away",
+        "world_patch": {
+          "clock": {
+            "start": "2026-11-17T23:59:30"
+          }
+        },
+        "start_utc": "2026-11-17T22:59Z",
+        "goal_free": false,
+        "acts": [
+          {
+            "step": "move tugger_a to line_feed",
+            "local": "2026-11-18T01:00:00",
+            "utc": "2026-11-18T00:00Z"
+          }
+        ],
+        "waited_min": 60,
+        "goal": [
+          [
+            "rl:robot:tugger_a",
+            "located_in",
+            "rl:place:line_feed"
+          ]
+        ]
+      },
+      {
+        "when": "it starts Thursday 2026-12-31 21:05: Friday 2027-01-01 01:00 (a new year)",
+        "world_patch": {
+          "clock": {
+            "start": "2026-12-31T21:05:00"
+          }
+        },
+        "start_utc": "2026-12-31T20:05Z",
+        "goal_free": false,
+        "acts": [
+          {
+            "step": "move tugger_a to line_feed",
+            "local": "2027-01-01T01:00:00",
+            "utc": "2027-01-01T00:00Z"
+          }
+        ],
+        "waited_min": 235,
+        "goal": [
+          [
+            "rl:robot:tugger_a",
+            "located_in",
+            "rl:place:line_feed"
+          ]
+        ]
+      },
+      {
+        "when": "it starts Saturday 2027-03-27 21:05: Sunday 03-28 01:00, an hour before the clocks go forward",
+        "world_patch": {
+          "clock": {
+            "start": "2027-03-27T21:05:00"
+          }
+        },
+        "start_utc": "2027-03-27T20:05Z",
+        "goal_free": false,
+        "acts": [
+          {
+            "step": "move tugger_a to line_feed",
+            "local": "2027-03-28T01:00:00",
+            "utc": "2027-03-28T00:00Z"
+          }
+        ],
+        "waited_min": 235,
+        "goal": [
+          [
+            "rl:robot:tugger_a",
+            "located_in",
+            "rl:place:line_feed"
+          ]
+        ]
+      }
+    ]
   },
   "expect_1_8": {
     "decision": "cannot",
@@ -22,5 +144,6 @@
   ],
   "gap": "G-DATE",
   "why": "A time literal means that time on the calendar day the task starts (0042 T4). 01:00 tomorrow is another day. The attempt waits for `clock_time >= 01:00`, which is true at once on any day after midnight and moves the robot now: a silent wrong day.",
-  "attempt_fails_with": "E101"
+  "attempt_fails_with": "E101",
+  "erratum_2_7": "Y4"
 }

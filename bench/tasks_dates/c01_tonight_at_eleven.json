@@ -69,5 +69,6 @@
     "same_day",
     "wait_until"
   ],
-  "why": "A decoy: 'tonight' sounds like another day but 23:00 is on the day the task starts (0042 T4, 0053 D1: a bare `HH:MM` keeps T4). A program in 2.6 and 2.7 with no day word. A model that writes `tomorrow 23:00` waits a day too long (B5-like, a day added)."
+  "why": "A decoy: 'tonight' sounds like another day but 23:00 is on the day the task starts (0042 T4, 0053 D1: a bare `HH:MM` keeps T4). A program in 2.6 and 2.7 with no day word. A model that writes `tomorrow 23:00` waits a day too long (B5-like, a day added).",
+  "erratum_2_7": "Y3"
 }

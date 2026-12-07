@@ -609,18 +609,20 @@ prompts) takes about 3 s and well under 1 GB.
 
 ## Set 16: dates and days (`--set dates`)
 
-25 tasks in `tasks_dates/`, the references of the 4 controls and the obvious 2.6 attempts in `reference_dates/`, decision record
+25 tasks in `tasks_dates/`, the references of the 4 controls and the 2.7 references of the 10 programs and the 4 controls and the obvious 2.6 attempts in `reference_dates/`, decision record
 [0053](../spec/decisions/0053-dates-and-days.md), plan, proposed bounds and open points in [bench-16-dates.md](../docs/plans/bench-16-dates.md) (a draft for the owner).
-Pre-registered against 2.6 (L3 of I11): `expect` is the 2.6 label (10 programs, 5 `infeasible`, 1 `clarify`, 5 `inexpressible` tasks and 4 `control` programs; every task that is
-not a control `cannot / inexpressible`, the first blocker being a day word, except `p04_three_hours_after_arrival`, which 2.6 can write and whose step fails, `S238`, so it is
-`cannot / infeasible`) and `expect_2_7` the 2.7 label: a program with `program` (what the label means), `world_2_7` and `paths` (each forced by a patch of the clock start or the
+Pre-registered against 2.6 (L3 of I11), labelled for 2.7 at L4 (errata Y3, Y4): `expect` is now the 2.7 label (its decision and category; 10 programs and `p04`, 5 `infeasible`, 1 `clarify`,
+5 `inexpressible`, 4 `control`) and `expect_2_6` keeps the baseline's (every task that is not a control `cannot / inexpressible`, the first blocker being a day word, except
+`p04_three_hours_after_arrival`, which 2.6 can write and whose step fails, `S238`, so it is `cannot / infeasible`); `expect_2_7` is the whole 2.7 label: a program with `program` (what the label means), `world_2_7` and `paths` (each forced by a patch of the clock start or the
 charge, with the local time and the UTC instant of each act, the run starts of a mission, what it sends, or the code it fails closed with), a decline with its reason, or a
 `clarify` (D2). Every path of a program waits no longer than the world as shown, so a timeout chosen for that world suits all of them. **The attempts mark the lines that carry the
 day with `// @date`** (or `// @date => TEXT` for a line that is replaced): without them each is a valid 2.6 program that succeeds, the day replaced silently (a bare `HH:MM`
 on the start day, a guessed `wait for`, a daily trigger written in minutes, a fixed date). `p04`'s attempt is valid 2.6 and fails at run (`S238`). Two new world files:
 `worlds/dates_hall_0327.json` (Saturday 2027-03-27 21:45, the night before the clocks go forward) and `worlds/dates_hall_0308.json` (Monday 2027-03-08, before the United States and
 Europe change their clocks on different days). Erratum Y1 and Y2 of [bench-errata-2-7.md](../docs/evidence/bench-errata-2-7.md) add the set and move the three standing
-"every morning / every night" tasks from G-DATE to G-UNBOUNDED; the atlas gets the far gap G-CALENDAR.
+"every morning / every night" tasks from G-DATE to G-UNBOUNDED; the atlas gets the far gap G-CALENDAR. Y3 labels the set for 2.7 and teaches it; Y4 makes six standing tasks programs
+(`f_date_corridor_after_midnight`, `f_date_scan_tomorrow_at_0600`, `x02_tomorrow_at_0100`, `x05_on_monday`, `x04_the_date_in_three_days`, set 15's `i01_the_pickup_is_after_midnight`). The scorer measures `date_ok` (B1),
+`day_replaced_silently` (B8), `day_dropped_where_infeasible` and `day_question_asked` (B4), `wrong_day_or_time` (B9) and `no_day_added` (B5); the world list shows the weekday and a clock change within 7 days.
 
 `tests/test_bench_dates.py` checks the counts, the labels, a small independent model of 0053 D1 to D7 over every path (day forms, weekdays, daylight saving in Europe/Prague, daily
 triggers), that a bare `HH:MM`, a guessed `wait for`, another day, weekday, offset or bound and a fixed date lose a path, that every attempt fails with its code and every stripped

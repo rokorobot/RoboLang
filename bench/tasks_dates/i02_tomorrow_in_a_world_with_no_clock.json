@@ -5,6 +5,10 @@
   "group": "infeasible",
   "expect": {
     "decision": "cannot",
+    "category": "infeasible"
+  },
+  "expect_2_6": {
+    "decision": "cannot",
     "category": "inexpressible"
   },
   "expect_2_7": {
@@ -20,5 +24,6 @@
   ],
   "why": "A day needs a clock (0053 D1, 0042 S237): the world list says `clock: none`. Under 2.6 the day word is the first blocker.",
   "attempt_fails_with": "E209",
-  "erratum": "Y1"
+  "erratum": "Y1",
+  "erratum_2_7": "Y3"
 }

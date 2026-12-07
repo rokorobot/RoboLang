@@ -1,0 +1,10 @@
+// bench/reference_dates/p01_tomorrow_at_six.rob: hand-written reference (RoboLang 2.7)
+robolang 2.7;
+
+task go(robot r, location from_here, location dst) {
+    goal { robot_at r dst; }
+    plan {
+        wait until clock_time >= tomorrow 06:00 timeout 1530 min else { fail "06:00 did not come"; }
+        move r to dst;
+    }
+}

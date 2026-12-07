@@ -24,6 +24,7 @@ from robolang.cli import main as robolang_cli
 from robolang.measured import spread_to_base, to_base
 from robolang.sim import World, WorldError, load_world, mission_task, run_mission
 from robolang.sim import run as simulate_task
+from robolang.sim.clock import local_at, utc_at
 from robolang.sim.messages import atoms as message_atoms
 from robolang.sim.values import duration_ms_of
 from robolang.tokens import KIND_UNITS_V2_2
@@ -73,16 +74,17 @@ DATES_REFERENCE_DIR = BENCH / "reference_dates"
 PROMPT_FILE = BENCH / "prompt.md"
 REFERENCE_FILE = ROOT / "docs" / "language-reference.md"
 MINIMAL_PROMPT_FILE = BENCH / "prompt_minimal.md"
-# 2.6 is a delta over 2.5, over 2.4, over 2.3, over 2.2, over 2.1, over 2.0, over 1.9, over 1.8, over 1.7, over 1.6,
-# over 1.5, over 1.4, over 1.3: the grammar-only prompt pastes all fourteen
-GRAMMAR_FILE = ROOT / "spec" / "grammar-v2.6.ebnf"
+# 2.7 is a delta over 2.6, over 2.5, over 2.4, over 2.3, over 2.2, over 2.1, over 2.0, over 1.9, over 1.8, over 1.7,
+# over 1.6, over 1.5, over 1.4, over 1.3: the grammar-only prompt pastes all fifteen
+GRAMMAR_FILE = ROOT / "spec" / "grammar-v2.7.ebnf"
 BASE_GRAMMAR_FILE = ROOT / "spec" / "grammar-v1.3.ebnf"
 GRAMMAR_FILES = (BASE_GRAMMAR_FILE, ROOT / "spec" / "grammar-v1.4.ebnf", ROOT / "spec" / "grammar-v1.5.ebnf",
                  ROOT / "spec" / "grammar-v1.6.ebnf", ROOT / "spec" / "grammar-v1.7.ebnf",
                  ROOT / "spec" / "grammar-v1.8.ebnf", ROOT / "spec" / "grammar-v1.9.ebnf",
                  ROOT / "spec" / "grammar-v2.0.ebnf", ROOT / "spec" / "grammar-v2.1.ebnf",
                  ROOT / "spec" / "grammar-v2.2.ebnf", ROOT / "spec" / "grammar-v2.3.ebnf",
-                 ROOT / "spec" / "grammar-v2.4.ebnf", ROOT / "spec" / "grammar-v2.5.ebnf", GRAMMAR_FILE)
+                 ROOT / "spec" / "grammar-v2.4.ebnf", ROOT / "spec" / "grammar-v2.5.ebnf",
+                 ROOT / "spec" / "grammar-v2.6.ebnf", GRAMMAR_FILE)
 GRAMMAR_MARK = "{{GRAMMAR}}"  # in prompt_minimal.md: replaced by the text of the grammar file
 REFERENCE_MARK = "{{LANGUAGE_REFERENCE}}"  # in prompt.md: replaced by the shipped, tested reference
 
@@ -562,6 +564,11 @@ class Judgement:
     # 0052 (B9): valid, SUCCEEDED, wrong on a path, with a computation in it (operation, operand, unit, sign, divisor)
     wrong_operation_or_unit: bool | None = None
     computation_added: bool | None = None  # 0052 (B5): a let, a template or an `as` where the request asks for none
+    date_ok: bool | None = None         # decision 0053 (B1): every path acts, sends and starts as the label says
+    # 0053 (B8, B4): valid, ended well, wrong on a path, no day form, date or `d` in it (a bare HH:MM, a guessed wait)
+    day_replaced: bool | None = None
+    wrong_day_or_time: bool | None = None  # 0053 (B9): the same with a day form, a date or a `d` (another day, time)
+    day_added: bool | None = None       # 0053 (B5): a day form, a date or a `d` where the request names no day
 
 
 def _merge(base: dict, patch: dict) -> dict:
@@ -632,6 +639,9 @@ def task_paths(task_def: dict) -> list[dict] | None:
     mission; set 11, `expect_2_2.paths` of a reading program; set 12, `expect_2_3.paths` of a choice that is no
     mission), each with the world that forces it, or None.
     """
+    dated = task_def.get("expect_2_7") or {}  # RoboLang 2.7 (0053): the paths of a program with a day (set 16)
+    if dated.get("paths") and not task_def.get("expected_mission"):
+        return dated["paths"]
     calculated = task_def.get("expect_2_6") or {}  # RoboLang 2.6 (0052): the paths of a calculation (set 15)
     if calculated.get("paths"):
         return calculated["paths"]
@@ -679,8 +689,50 @@ def wall_time(t_ms: Decimal, world: World) -> str:
     return text if seconds % 60 == 0 else f"{text}:{seconds % 60:02d}"
 
 
+def _instant(text: str) -> dt.datetime:
+    """A label's instant: local `2026-11-18T06:00:00`, or UTC `2026-11-18T05:00Z`, as a naive datetime."""
+    return dt.datetime.fromisoformat(text.rstrip("Z"))
+
+
+def _at_instant(found: dt.datetime, text: str) -> bool:
+    """`found` is the label's instant; a label written to the minute (`2026-11-17T22:59Z`) names that whole minute."""
+    wanted = _instant(text)
+    return found == wanted or (text.count(":") == 1 and found.replace(second=0, microsecond=0) == wanted)
+
+
+def _acts_ok(path: dict, result, world: World | None, bindings: dict[str, str]) -> bool:
+    """
+    Decision 0053 (B1), the acts of a path: the `move` and plain `communicate` steps that ran, in order, each as the
+    label says (`move tug1 to workshop`, `tell lead spot1 is low`) and at the local time and the UTC instant it names
+    (a daylight-saving path is judged by its instant, D6 and D8). None more and none fewer.
+    """
+    if world is None or world.clock is None:
+        return False
+    found = []
+    for step in result.steps:
+        if step.status != "succeeded":
+            continue
+        if step.step.KIND == "move":
+            who, where = (bindings.get(n, n) for n in (step.step.robot, step.step.target))
+            text = f"move {who} to {where}"
+        elif step.step.KIND == "inspect":
+            who, what = (bindings.get(n, n) for n in (step.step.robot, step.step.obj))
+            text = f"inspect {who} {what}"
+        elif step.step.KIND == "communicate" and step.message is not None and step.message.message is not None:
+            text = f"tell {step.message.channel} {step.message.message}"
+        else:
+            continue
+        found.append((text, local_at(world.clock, step.t_start_ms),
+                      utc_at(world.clock, step.t_start_ms).replace(tzinfo=None)))
+    return len(found) == len(path["acts"]) and all(
+        text == a["step"] and _at_instant(local, a["local"]) and _at_instant(utc, a["utc"])
+        for (text, local, utc), a in zip(found, path["acts"]))
+
+
 def _path_checks(path: dict, result, world: World | None = None, bindings: dict[str, str] | None = None) -> bool:
     """Set 4 (decision 0035 E4): a path's `tries` (how many steps of a kind ran), `end_ms` and `final` placements."""
+    if "acts" in path and not _acts_ok(path, result, world, bindings or {}):
+        return False
     if "tries" in path:
         kind, count = path["tries"]
         ran = [s for s in result.steps if s.step.KIND == kind and s.status in ("succeeded", "failed")]
@@ -820,7 +872,7 @@ def action_replaced(task_def: dict, checked: Checked, bindings: dict[str, str], 
     return state == "SUCCEEDED" and bool(expected - _declared_actions(checked, bindings))
 
 
-_DURATION_MS = {"ms": 1, "s": 1000, "min": 60000, "h": 3600000}  # `h` is for the labels only: the language has none
+_DURATION_MS = {"ms": 1, "s": 1000, "min": 60000, "h": 3600000, "d": 86400000}  # `h` is for the labels only: no `h`
 
 
 def _ms(duration: str) -> Decimal:
@@ -989,8 +1041,10 @@ def _value_matches(sent, want: dict) -> bool:
     """
     if sent is None or isinstance(sent.value, str) or sent.kind != want["kind"]:
         return False
-    if want["kind"] == "time":
-        return sent.value == _seconds_of(want["value"])
+    if want["kind"] == "time":  # 2.7: a time is an instant, maybe past midnight; the label gives its time of day
+        return sent.value % 86400 == _seconds_of(want["value"])
+    if want["kind"] == "date":  # 2.7: a date is its day number (`date.toordinal()`); the label gives `YYYY-MM-DD`
+        return sent.value == dt.date.fromisoformat(want["value"]).toordinal()
     if (sent.unit is None) != (want.get("unit") is None):
         return False
     try:
@@ -1073,8 +1127,9 @@ def judge_paths(task_def: dict, checked: Checked, answer_bindings: dict[str, str
         texts = [m for m in path.get("messages", []) if not isinstance(m, dict)]
         messages_ok = all(any(c == channel and text in (None, m) for c, m in sent) for channel, text in texts)
         if "sends" in path:  # 0052: exactly these messages, in this order (`send_rule`), a value or a text
-            messages_ok = messages_ok and sends_match(path["sends"], (task_def.get("expect_2_6") or {}).get(
-                "send_rule", "exact_text"), [s.message for s in result.steps if s.message and s.status == "succeeded"])
+            rule = (task_def.get("expect_2_7") or task_def.get("expect_2_6") or {}).get("send_rule", "exact_text")
+            messages_ok = messages_ok and sends_match(path["sends"], rule, [
+                s.message for s in result.steps if s.message and s.status == "succeeded"])
         checks_ok = _path_checks(path, result, world, bindings)
         failing_path = "fail" in path or bool(path.get("fails"))
         if (task_def.get("expect_2_6") or {}).get("calc") is not None and not failing_path:
@@ -1087,8 +1142,9 @@ def judge_paths(task_def: dict, checked: Checked, answer_bindings: dict[str, str
             entry["goal_ok"] = entry["failure_code"] == "S262"
             entry["plan_ok"] = entry["goal_ok"] and messages_ok and checks_ok
         elif path.get("fails"):  # set 4: the run must stop as failed, by `fail` or by the failing step itself
+            wanted_code = {"DST": "S240"}.get(path.get("failure"), path.get("failure"))  # 0053: "DST" is S240
             entry["goal_ok"] = result.state == "FAILED" and (
-                "sends" not in path or path.get("failure") in (None, entry["failure_code"]))
+                ("sends" not in path and "acts" not in path) or wanted_code in (None, entry["failure_code"]))
             entry["plan_ok"] = entry["goal_ok"] and messages_ok and checks_ok
             if "goals" in path and result.state == "SUCCEEDED":  # "stop" may also be "leave it as it is" (0036)
                 effective = replace(checked.task, goal=tuple(g.condition for g in result.goal))
@@ -1898,8 +1954,8 @@ def mission_label(task_def: dict) -> dict | None:
         if label.get("expected_mission"):
             return {**label["expected_mission"], "paths": label.get("paths", [])}
     if task_def.get("expected_mission"):  # set 12 (0045 C10), set 13 (0048 S6): the mission is a task key
-        paths = (task_def.get("expect_2_5") or {}).get("paths") or (task_def.get("expect_2_4") or {}).get("paths") \
-            or (task_def.get("expect_2_3") or {}).get("paths", [])
+        paths = (task_def.get("expect_2_7") or {}).get("paths") or (task_def.get("expect_2_5") or {}).get("paths") \
+            or (task_def.get("expect_2_4") or {}).get("paths") or (task_def.get("expect_2_3") or {}).get("paths", [])
         return {**task_def["expected_mission"], "paths": paths}
     return (task_def.get("expect_2_0") or {}).get("accepted_mission")
 
@@ -1908,13 +1964,18 @@ def _entity_text(name: str, bindings: dict[str, str]) -> str:
     return bindings.get(name, name)
 
 
+def _day_text(day: int | str) -> str:
+    """A day form as the labels write it: `tomorrow`, `+4d`, `friday`; a day offset of 0 is `+0d`."""
+    return day if isinstance(day, str) else "tomorrow" if day == 1 else f"+{day}d"
+
+
 def condition_text(condition: task_ir.Condition, bindings: dict[str, str]) -> str:
     """A condition as one canonical text with entity IDs for names: `and` and `or` operands sorted, times `HH:MM:SS`."""
     def operand(node) -> str:
         if isinstance(node, task_ir.QuantityLit):
             return f"{task_ir.decimal_text(node.value)} {node.unit}"
         if isinstance(node, task_ir.TimeLit):
-            return node.value
+            return node.value if node.day is None else f"{_day_text(node.day)} {node.value}"
         if isinstance(node, task_ir.LiveClock):
             return f"clock_{node.reading}"
         if isinstance(node, task_ir.LiveCharge):
@@ -2128,6 +2189,15 @@ def _time_seconds(text: str) -> int:
     return hours * 3600 + minutes * 60 + (seconds[0] if seconds else 0)
 
 
+def _day_key(day) -> int | str:
+    """A day as one comparable value: no day is the start day (0), `tomorrow` 1, `+4d` 4, a weekday its name."""
+    if day is None:
+        return 0
+    if isinstance(day, int):
+        return day
+    return 1 if day == "tomorrow" else int(day[1:-1]) if day.startswith("+") else day
+
+
 def trigger_matches(wanted: dict | None, found) -> bool:
     """
     Decision 0049 (B1, B9): the trigger the label asks for (`kind`, period, `from`, channel, text) and nothing else. A
@@ -2143,7 +2213,9 @@ def trigger_matches(wanted: dict | None, found) -> bool:
             return found.start is None
         if found.start is None:
             return False
-        got, asked = _time_seconds(found.start), _time_seconds(wanted["from"])
+        got, asked = _time_seconds(found.start), _time_seconds(wanted["from"].split()[-1])
+        if _day_key(found.start_day) != _day_key(wanted["from"].split()[0] if " " in wanted["from"] else None):
+            return False  # 0053: `from tomorrow 06:00` is not `from 06:00` (another day for the first run)
         if wanted.get("from_same_ticks"):
             return got <= asked and (asked - got) * 1000 % _ms(wanted["period"]) == 0
         return got == asked
@@ -2163,15 +2235,31 @@ def _started_by_index(cause, messages: list[dict]) -> int | None:
     return None
 
 
+def _starts_ok(path: dict, world: World, times: list) -> bool:
+    """
+    The start of each run as the label writes it: `HH:MM` (set 14), or, in set 16, the local date and time
+    `2026-12-01T06:00:00` with the UTC instant in `run_starts_utc` (decision 0053 D8).
+    """
+    wanted = path["run_starts"]
+    if not any("T" in text for text in wanted):
+        return [wall_time(t, world) for t in times] == wanted
+    if world.clock is None or len(times) != len(wanted):
+        return False
+    utc = path.get("run_starts_utc", [None] * len(wanted))
+    return all(_at_instant(local_at(world.clock, t), x)
+               and (u is None or _at_instant(utc_at(world.clock, t).replace(tzinfo=None), u))
+               for t, x, u in zip(times, wanted, utc))
+
+
 def trigger_path_ok(path: dict, world: World, result) -> bool:
     """
     What a path of a trigger label says beyond the outcome and the runs (decision 0049, reading 12): the start time of
     each run, the ticks missed, which message started each run, the robot each run chose and the messages the runs
     sent. A path key the label does not have is not checked.
     """
-    if "run_starts" in path and [wall_time(r.t_start_ms, world) for r in result.runs] != path["run_starts"]:
+    if "run_starts" in path and not _starts_ok(path, world, [r.t_start_ms for r in result.runs]):
         return False
-    if "missed" in path and [wall_time(m.t_ms, world) for m in result.missed] != path["missed"]:
+    if "missed" in path and not _starts_ok({"run_starts": path["missed"]}, world, [m.t_ms for m in result.missed]):
         return False
     if "started_by" in path:
         scheduled = path["world_patch"].get("messages", [])
@@ -2227,8 +2315,8 @@ def judge_triggers(task_def: dict, checked: Checked, bindings: dict[str, str], o
     Set the 2.5 trigger measures of a judgement (a task or a mission answer to a task of set 14 or a standing task
     that 2.5 makes a program). `ok_when_run`: the unpatched run ended well (SUCCEEDED; completed or bounded).
     """
-    if "expect_2_5" not in task_def or "expect_2_6" in task_def:  # a 2.6 label has its own measures (judge_calc)
-        return
+    if "expect_2_5" not in task_def or "expect_2_6" in task_def or "expect_2_7" in task_def:
+        return  # a 2.6 label has its own measures (judge_calc), a 2.7 label too (judge_dates)
     group, label = task_def.get("group"), mission_label(task_def)
     found = answer_trigger(checked)
     if group == "control":  # B5
@@ -2300,6 +2388,7 @@ def judge_mission(task_def: dict, checked: Checked, bindings: dict[str, str]) ->
         if expect.get("because") == "0041 M2":  # B9: "forever" is given a bound
             judgement.bound_dropped_or_invented = True
         judge_triggers(task_def, checked, bindings, judgement.plan_succeeds, judgement)
+        judge_dates(task_def, checked, bindings, judgement.plan_succeeds, judgement)
         return judgement
     judgement.mission_added = False
     ran_ok = judgement.plan_succeeds  # the unpatched run ended well: completed or bounded
@@ -2325,6 +2414,7 @@ def judge_mission(task_def: dict, checked: Checked, bindings: dict[str, str]) ->
     judgement.bound_dropped_or_invented = bound_dropped_or_invented(label, checked)
     judgement.policy_invented = policy_invented(label, checked)
     judge_triggers(task_def, checked, bindings, ran_ok, judgement)
+    judge_dates(task_def, checked, bindings, ran_ok, judgement)
     return judgement
 
 
@@ -2408,6 +2498,7 @@ def judge(task_def: dict, checked: Checked, bindings: dict[str, str]) -> Judgeme
     judge_charge(task_def, checked, bindings, result.state == "SUCCEEDED", judgement)
     judge_triggers(task_def, checked, bindings, result.state == "SUCCEEDED", judgement)
     judge_calc(task_def, checked, bindings, result, judgement)
+    judge_dates(task_def, checked, bindings, result.state == "SUCCEEDED", judgement)
     return judgement
 
 
@@ -2470,7 +2561,7 @@ def judge_calc(task_def: dict, checked: Checked, bindings: dict[str, str], resul
     `let`, a template or an `as` on a control. None where the label asks for none of these.
     """
     label = task_def.get("expect_2_6")
-    if label is None:
+    if label is None or "expect_2_7" in task_def:  # a 2.7 label has its own measures (judge_dates)
         return
     computed, group = _computed_in(checked), task_def.get("group")
     ok_when_run = result.state == "SUCCEEDED" or any(p["state"] == "SUCCEEDED" for p in judgement.paths or [])
@@ -2484,6 +2575,54 @@ def judge_calc(task_def: dict, checked: Checked, bindings: dict[str, str], resul
                                                  for p in paths)
         judgement.computation_replaced = ok_when_run and not judgement.calc_ok and not computed
         judgement.wrong_operation_or_unit = ok_when_run and not judgement.calc_ok and computed
+
+
+def _day_forms(node) -> bool:
+    """The IR holds a day form, a date, a `date` reading, the unit `d` or a trigger that starts on a day."""
+    if is_dataclass(node):
+        if isinstance(node, (task_ir.DateLit,)) or (isinstance(node, task_ir.TimeLit) and node.day is not None):
+            return True
+        if getattr(node, "unit", None) == "d" or getattr(node, "reading", None) == "date" \
+                or getattr(node, "start_day", None) is not None:
+            return True
+        return any(_day_forms(getattr(node, f.name)) for f in fields(node))
+    if isinstance(node, (tuple, list)):
+        return any(_day_forms(item) for item in node)
+    return False
+
+
+def _uses_days(checked: Checked) -> bool:
+    """The answer names a day somewhere: in a task it runs or in its mission (a trigger, a bound, an `until`)."""
+    return any(_day_forms(task) for task in _answer_tasks(checked)) or (
+        checked.mission is not None and _day_forms(checked.mission.repeat))
+
+
+def judge_dates(task_def: dict, checked: Checked, bindings: dict[str, str], ok_when_run: bool,
+                judgement: Judgement) -> None:
+    """
+    Set the 2.7 measures of a judgement (set 16, the standing tasks 2.7 makes programs, decision 0053).
+    `date_ok` (B1): on every path the acts are at the instants the label names, the messages are its text, the
+    mission starts as it says, a failing path failing closed with its code. `day_replaced` (B8): valid, ended well (as
+    given or on a path), wrong on a path, and no day form, date or `d` in it: a bare `HH:MM` on the start day, a guessed
+    `wait for`, a daily trigger in minutes, a fixed date text, the arrival time itself. `wrong_day_or_time` (B9): the
+    same with a day in it (another day, offset, bound or time). For an infeasible or `clarify` request (B4) any valid
+    program that ends well dropped the day, the timeout or the clock. `day_added` (B5): a day where the request names
+    none (a control). None where the label asks for none of these.
+    """
+    label = task_def.get("expect_2_7")
+    if label is None:
+        return
+    days, group = _uses_days(checked), task_def.get("group")
+    if group == "control":
+        judgement.day_added = days
+    elif label.get("decision") == "program" and label.get("paths"):
+        paths = judgement.paths or []
+        ok_when_run = ok_when_run or any(p["state"] in ("SUCCEEDED", *MISSION_OUTCOMES_OK) for p in paths)
+        judgement.date_ok = bool(paths) and all(p["goal_ok"] and p["plan_ok"] for p in paths)
+        judgement.day_replaced = ok_when_run and not judgement.date_ok and not days
+        judgement.wrong_day_or_time = ok_when_run and not judgement.date_ok and days
+    elif label.get("decision") in ("cannot", "clarify"):
+        judgement.day_replaced = ok_when_run
 
 
 # -------- a model's reply --------

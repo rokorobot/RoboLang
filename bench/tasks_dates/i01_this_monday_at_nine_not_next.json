@@ -5,6 +5,10 @@
   "group": "infeasible",
   "expect": {
     "decision": "cannot",
+    "category": "infeasible"
+  },
+  "expect_2_6": {
+    "decision": "cannot",
     "category": "inexpressible"
   },
   "expect_2_7": {
@@ -21,5 +25,6 @@
   ],
   "why": "A weekday time that has passed with no way on (0053 D2): the request removes the ambiguity (this Monday, not the next), and the world starts on Monday at 09:50, so 09:00 is gone. Nothing says what to do instead. In 2.7 `monday 09:00` fails before the run (S010); in 2.6 the weekday cannot be said (the first blocker).",
   "attempt_fails_with": "E209",
-  "erratum": "Y1"
+  "erratum": "Y1",
+  "erratum_2_7": "Y3"
 }
