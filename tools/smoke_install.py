@@ -111,7 +111,8 @@ def check_install(artifact: Path, work: Path):
     names = {package["name"].lower() for package in json.loads(installed)}
     expect("robolang" in names, "robolang is installed")
     expect(not names & set(FORBIDDEN), "no ROS 2 package was installed")
-    expect(names <= {"robolang", "pip", "setuptools", "wheel"}, f"nothing else was installed ({sorted(names)})")
+    allowed = {"robolang", "pip", "setuptools", "wheel"} | ({"tzdata"} if sys.platform == "win32" else set())  # 0053
+    expect(names <= allowed, f"nothing else was installed ({sorted(names)})")
 
     location = run(
         [python, "-c", "import robolang, robolang.cli; print(robolang.__file__)"], cwd=outside, env=env
