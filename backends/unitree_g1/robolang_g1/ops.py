@@ -959,7 +959,8 @@ class G1Operations:
     def _expect(self, pose_before: list, correction) -> None:
         """The belief after a correction, from what the table says it does (the commands' own dead reckoning uses gains
         that are right on average for a walk, and far off for a step to the side with a turn)."""
-        forward, left, _ = expected(correction, self.held is not None, self.seen, self.response_tables)  # (the heading is the IMU's)
+        # (the heading is the IMU's)
+        forward, left, _ = expected(correction, self.held is not None, self.seen, self.response_tables)
         x, y, yaw = pose_before
         self._xy = [
             x + forward * math.cos(yaw) - left * math.sin(yaw),

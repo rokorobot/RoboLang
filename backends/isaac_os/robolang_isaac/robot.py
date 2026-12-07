@@ -88,10 +88,10 @@ class IsaacRobot(Robot):
         self.lowcmd_tick = self.low_tick
 
     def controller_alive(self) -> bool:
-        """`rt/lowcmd` arrived within CONTROLLER_ALIVE_S of simulation time of the latest `rt/lowstate`. Measured against
-        the robot's own clock, not the wall's: both arrive on this process's DDS threads, so a pause of this process
-        (image processing holding the interpreter) delays both alike and is not taken for a stopped controller (phase
-        2b: a wall-clock check gave a false S503)."""
+        """`rt/lowcmd` arrived within CONTROLLER_ALIVE_S of simulation time of the latest `rt/lowstate`. Measured
+        against the robot's own clock, not the wall's: both arrive on this process's DDS threads, so a pause of this
+        process (image processing holding the interpreter) delays both alike and is not taken for a stopped controller
+        (phase 2b: a wall-clock check gave a false S503)."""
         tick = self.lowcmd_tick
         return tick is not None and self.low_tick - tick <= CONTROLLER_ALIVE_S * 1000
 
