@@ -80,8 +80,47 @@ otherwise ("the controller stopped").
 
 GPU spend per phase, estimated: phase 2 one hour, phase 3 two hours (about 2,000 Cloud Credits an hour on an RTX 4090).
 
+## K5: arm targets from outside the graph (prepared 2026-12-07)
+
+**Asked by the owner, 2026-12-07:** "go" (after phase 3, on the follow-ups). This is the test 0051 left open; `grasp` and
+`place` stay refused (S508) until it passes and their own phase is decided.
+
+**How.** The G1 backend moves the arms through Unitree's `rt/arm_sdk`: 50 Hz targets for joints 12-28 and a weight that
+blends them over the walking controller's command. Under Isaac OS the same happens inside our graph:
+
+- `ArmBlendOp` (in `wbc_g1_ros2/main.cc`) sits between the WBC and the start-up routine. On every WBC command it blends
+  the 14 arm joints (SDK 15-28) toward RoboLang's targets by the weight: position (1 - w) q_wbc + w q*, gains toward the
+  G1 backend's arm gains (200/5, wrists 60/2), velocity and torque scaled by (1 - w). **The waist and the legs stay the
+  WBC's** (the waist is part of its balance; NVIDIA's GR00T application splits the joints the same way).
+- Targets come from ROS 2 as `sensor_msgs/JointState` on `/arm_targets` (a built-in bridge converter): the 14 arm
+  joints by name and one entry `arm_weight`, stamped with ROS time. A message missing a joint, or with a weight outside
+  [0, 1], is logged and ignored. The last targets are kept at any age: when RoboLang stops, the arms hold (V8).
+- `IsaacRobot` keeps the G1 robot's arm thread, `set_arm`, `ramp_arm` and `hold_arm`; only the 50 Hz message changes.
+  The hands stay Dex3 commands on `rt/dex3/*/cmd`, which the stand-in applies as before.
+
+**Departure from 0051 V5** ("through the joint-command combiner"): NVIDIA's `JointCommandCombinerOp` replaces the
+overlay joints outright, keeps the overlay forever with no way back to the WBC's arms, and takes a `JointCommand`, so a
+converter operator would be needed in front of it anyway. One blending operator does both and keeps `rt/arm_sdk`'s
+meaning, so the G1 backend's arm code runs unchanged.
+
+**The test** (`scripts/k5.sh`, `scripts/exp_arm_reach.py`, twice on fresh sessions): the robot standing free under the
+WBC, the right arm moves through the G1 grasp's clear pose, its ready pose and a reach further forward (2 s min-jerk
+moves, the weight ramped in on the first); the targets then stop for 5 s; a 3 s walk with the arm raised (measured
+only); then back to the WBC's arms. **Passes** when every move tracks within 0.12 rad (the G1 backend's tolerance, joints
+15-28), the robot never falls, the pelvis stays within 0.10 m while standing, the arm holds through the silence, and it
+returns to within 0.15 rad of the WBC's pose. One RTX 4090, about an hour with set-up (about 2,100 Cloud Credits).
+
+**Result, 2026-12-07: K5 passes** ([evidence](../docs/evidence/isaac-backend-k5.md)): both runs within every bar
+(tracking 0.04 rad at worst, 0.8 cm of drift, the arm held through the silence and returned to the WBC's pose), but
+neither run was real-time valid (a few slow seconds).
+
+**After K5.** Now that it passes, `grasp` and `place` need their own phase: arm work in the free stance (the G1 stand-in welds
+the pelvis for it; here the WBC must balance), the waist lean the G1 grasp may use, and `e_pick_place` acceptance runs.
+
 ## Follow-ups (not blocking)
 
-- Joint states over ROS 2 (`to_ros2` stops the graph with `kInvalidArgument` in `joint_state_subscriber`).
-- K5: arm targets through the joint-command combiner, then `grasp` and `place`.
+- Joint states over ROS 2 (`to_ros2` stops the graph with `kInvalidArgument` in `joint_state_subscriber`). Not needed:
+  RoboLang reads `rt/lowstate` directly (K4 accepted as is). The cause is not visible in the source without a run; it
+  goes into the upstream report as a question.
+- After K5: `grasp` and `place`.
 - The `unitree_sim` start-up configuration error, upstream (owner).

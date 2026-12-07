@@ -117,9 +117,9 @@ def test_the_ros_check_comes_before_the_stand_in_is_asked(fake_dds, monkeypatch)
 
 
 def test_the_real_publisher_checks_the_environment_before_it_imports_rclpy(monkeypatch):
-    from robolang_isaac.robot import ros2_twist_publisher
+    from robolang_isaac.robot import ros2_publishers
 
     monkeypatch.delenv("ROS_DOMAIN_ID", raising=False)
     with pytest.raises(guard.GuardError):
-        ros2_twist_publisher()
+        ros2_publishers()
     assert "rclpy" not in sys.modules

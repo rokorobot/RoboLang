@@ -62,8 +62,9 @@ These define what the implemented tooling does. They live in the repository's `s
   [open-weight model pre-registration](evidence/open-models/models.md)
 - Physics backends: [ROS 2 / Gazebo acceptance](evidence/h3-phase4-acceptance.md),
   [Isaac OS spike](evidence/isaac-os-spike.md),
-  [Isaac OS phase 2/2b](evidence/isaac-backend-phase2.md) and
-  [Isaac OS phase 3 acceptance](evidence/isaac-backend-phase3.md)
+  [Isaac OS phase 2/2b](evidence/isaac-backend-phase2.md),
+  [Isaac OS phase 3 acceptance](evidence/isaac-backend-phase3.md) and
+  [Isaac OS K5 arm targets](evidence/isaac-backend-k5.md)
 - Bench pilot: [bench safety case](bench-pilot/bench-safety-case.md) and
   [measurement sheet template](bench-pilot/measurement-sheet-template.md)
 
