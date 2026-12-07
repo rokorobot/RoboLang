@@ -35,8 +35,8 @@ timeline
     2026-11-24 to 11-29 : 32 · I7 G-CHOOSE → 2.3 choosing at run time (0045), 0.10.0 : 33 · I8 G-SELF → 2.4 the robot's own state (0048), 0.11.0 : 34 · H4-1 G1 phase 4 accepted (0046)
     2026-11-29 : 35 · Low-energy bench pilot approved (0047), steps 1–2 (bench safety case, measurement sheet, authorization 0.2)
     2026-12-06 : 36 · I9 G-TRIGGER → 2.5 mission triggers (0049), 0.12.0 : 37 · NVIDIA Isaac OS spike go (0051) on rented RTX 4090
-    2026-12-07 : 38 · I10 G-CALC → 2.6 calculation and text (0052), 0.13.0 : 39 · I11 G-DATE → 2.7 dates and days (0053), 0.14.0 : 40 · Isaac OS backend phases 1–3 passed (10/10 RT walking runs, V8/H30) : 41 · Open-model benchmark steps 1–2 (0050: provider merged, M1–M9 approved)
-    Next : 42 · I12 G-CONC (2.8, last near gap) : 43 · Open-model pilot & M1–M9 sweep (0050 steps 3–4) : 44 · Owner standards check & bench pilot (0047 steps 3–5) : 45 · Partner pilot G7 (not authorized)
+    2026-12-07 : 38 · I10 G-CALC → 2.6 calculation and text (0052), 0.13.0 : 39 · I11 G-DATE → 2.7 dates and days (0053), 0.14.0 : 40 · Isaac OS phase 3 + K5 passed (10/10 RT walking runs, arm targets ≤ 0.04 rad) : 41 · Open-model benchmark steps 1–2 (0050: provider merged, M1–M9 approved)
+    Next : 42 · I12 G-CONC (2.8, last near gap) : 43 · Open-model pilot & M1–M9 sweep (0050 steps 3–4) : 44 · Isaac OS grasp/place phase (0051) & bench pilot (0047 steps 3–5) : 45 · Partner pilot G7 (not authorized)
 ```
 
 ## Horizons ([strategy](STRATEGY.md) section 3)
@@ -46,4 +46,4 @@ timeline
 | H1 Trust the basics | ~Nov 2026 | Nearly met: reference shipped, PyPI live; the 2026-11-16 weekly run passed but is not recorded in the strategy; the 11-23 run failed on an API error |
 | H2 Express real requests | ~Q1 2027 | Met 2026-10-30. Since then 1.5 to 2.7 built and accepted on pre-registered sets (11 of 12 near gaps closed) |
 | H3 Leave the symbolic world | ~Q2 2027 | Met 2026-11-10: Gazebo task family passes; gate 2 passed with an independent Core 0.2 implementation |
-| H4 Earn hardware | ~H2 2027 | Current horizon since 2026-11-12: safety case draft (32 hazards), 0038 steps 1–3, G1 backend accepted in MuJoCo (2026-11-29), bench pilot approved (0047 steps 1–2), Isaac OS phase 3 acceptance passed (0051), open-model M1–M9 pre-registration approved (0050). Physical mode not authorized |
+| H4 Earn hardware | ~H2 2027 | Current horizon since 2026-11-12: safety case draft (32 hazards), 0038 steps 1–3, G1 backend accepted in MuJoCo (2026-11-29), bench pilot approved (0047 steps 1–2), Isaac OS phase 3 + K5 arm targets passed (0051), open-model M1–M9 pre-registration approved (0050). Physical mode not authorized |

@@ -72,7 +72,7 @@ simulation result is not evidence that a task is safe on hardware.
 | Core 0.2 | Frozen 2026-10-30, opt-in with `--core 0.2` |
 | Gate 2 independent interoperability | Passed 2026-11-10: an independent Core 0.2 implementation passes 25/25 cases |
 | `.rob` → Core bridge (`export-goal`, `delegate`) | Delivered in simulation |
-| Physics simulation backends (ROS 2 Gazebo UR5e, Unitree G1 MuJoCo, NVIDIA Isaac OS WBC) | Optional, repository only, simulation only; Gazebo, G1 and Isaac OS phase 3 (walking) accepted |
+| Physics simulation backends (ROS 2 Gazebo UR5e, Unitree G1 MuJoCo, NVIDIA Isaac OS WBC) | Optional, repository only, simulation only; Gazebo, G1 and Isaac OS phase 3 (walking) + K5 (arm targets) passed |
 | Open-weight model benchmark (`0050`) | OpenAI-compatible provider merged; M1–M9 pre-registration approved 2026-12-07 |
 | Physical execution & bench pilot (`0038`, `0047`) | Not authorized (`A731`). Safety case draft (32 hazards) and authorization 0.2 built; OpenManipulator-X bench pilot approved (steps 1–2 done) |
 
