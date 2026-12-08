@@ -186,7 +186,10 @@
         "x05_avoid_busy_areas",
         "x01_hand_to_ana",
         "x05_nearest_person",
-        "x04_the_robot_nearest_the_caller"
+        "x04_the_robot_nearest_the_caller",
+        "f_prox_person_at_stop_b",
+        "f_prox_keep_two_metres_from_people",
+        "f_prox_wait_until_no_one_is_near"
       ]
     },
     {

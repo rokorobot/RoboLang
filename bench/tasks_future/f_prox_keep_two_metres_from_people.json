@@ -1,0 +1,20 @@
+{
+  "id": "f_prox_keep_two_metres_from_people",
+  "prompt": "Send spot1 from stop_a to the hall, keeping at least 2 metres away from any person on the way.",
+  "world": "bench/worlds/site_1_3.json",
+  "group": "inexpressible",
+  "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "activity": "ACT-SEC-001",
+  "gap": "G-PROX",
+  "tags": [
+    "person",
+    "separation",
+    "safety"
+  ],
+  "why": "A region limit (1.7) names a fixed region of the world, never a moving person, and no limit keeps a distance to people (decision 0039: the controller's envelope is checked, not enforced; a separation from people is G-PROX) (language reference: 'Region limits').",
+  "attempt_fails_with": "E207",
+  "erratum": "T11 (I13 step 0, 2026-12-07): a G-PROX probe for the security patrol (ACT-SEC-001), which A2 scan 2 made a pilot within three years (LE-7)"
+}

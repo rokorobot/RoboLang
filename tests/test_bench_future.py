@@ -59,6 +59,7 @@ NEW_WORLDS = ["fry_station", "fulfilment", "site", "ward"]
 # R3b probes: the obvious attempt is a 2.2 program
 R3B = {"f_trigger_rounds_every_hour", "f_trigger_scan_every_two_hours", "f_date_corridor_after_midnight",
        "f_date_scan_tomorrow_at_0600"}
+I13 = {"f_prox_person_at_stop_b", "f_prox_keep_two_metres_from_people", "f_prox_wait_until_no_one_is_near"}  # T11
 
 
 def reference(task_id: str) -> dict:
@@ -84,8 +85,8 @@ def decline(category: str = "inexpressible") -> dict:
 # -------- the set --------
 
 def test_the_mix_of_tasks():
-    assert len(SET) == 37
-    assert Counter(d["group"] for d in SET.values()) == {"inexpressible": 1, "control": 8, "region": 3,
+    assert len(SET) == 40
+    assert Counter(d["group"] for d in SET.values()) == {"inexpressible": 4, "control": 8, "region": 3,
                                                            "action": 3, "clock": 3, "message": 3, "kind": 2,
                                                            "choose": 3, "self": 3, "trigger": 2, "calc": 3, "date": 2,
                                                            "together": 1}
@@ -102,8 +103,9 @@ def test_the_mix_of_tasks():
     assert set(TOGETHER) == {"f_conc_carry_and_drive"}  # 2.8: a program (erratum T5); G-CONC stays open, holds none
     # probes per gap: change on purpose (R3 evidence, docs/evidence/rsi-r3-gap-verification.md)
     # I12 L3 (erratum T2): `f_conc_two_hand_lift` moved to the new far gap G-JOINT (`gap_before`: G-CONC)
-    assert Counter(d["gap"] for d in PROBES.values()) == {"G-JOINT": 1}  # `f_conc_carry_and_drive` is a program in 2.8
-    assert Counter(d.get("gap_before", d["gap"]) for d in PROBES.values()) == {"G-CONC": 1}
+    # I13 step 0 (erratum T11): three G-PROX probes for the security patrol (ACT-SEC-001, a pilot since A2 scan 2)
+    assert Counter(d["gap"] for d in PROBES.values()) == {"G-JOINT": 1, "G-PROX": 3}  # carry_and_drive: a 2.8 program
+    assert Counter(d.get("gap_before", d["gap"]) for d in PROBES.values()) == {"G-CONC": 1, "G-PROX": 3}
     assert Counter(d["gap"] for d in TOGETHER.values()) == {"G-CONC": 1}
     assert Counter(d["gap"] for d in DATES.values()) == {"G-DATE": 2}  # R3b added them (and two G-TRIGGER probes,
     # programs since 2.5, errata V5, V6); programs since 2.7 (erratum Y4), G-DATE stays open and holds none
@@ -155,8 +157,8 @@ def test_every_gap_a_near_activity_claims_is_probed_except_the_proven_loop():
                if GAPS[g]["scope"] == "open" and g != "G-LOOP"}  # G-LOOP: 12 standing tasks prove it; reopened by 0041
     # G-TRIGGER, G-CALC and G-DATE: closed at L6 of I9 to I11; a moved probe (T2) is counted under its old gap
     probed = {t.get("gap_before", t["gap"]) for t in PROBES.values()}
-    # G-PROX: claimed by the pilot ACT-SEC-001 since A2 scan 2 (2026-12-07); its probes come first in I13 (LE-7)
-    assert claimed - {"G-PROX"} == {g for g in probed if GAPS[g]["scope"] == "open"} - {"G-PROX"}  # G-CONC closed (I12)
+    # G-PROX: claimed by the pilot ACT-SEC-001 since A2 scan 2, probed in I13 step 0 (T11): LE-7 holds again
+    assert claimed == {g for g in probed if GAPS[g]["scope"] == "open"}  # G-CONC closed (I12)
     assert {t["gap"] for t in CHOICES.values()} == {"G-CHOOSE"} and GAPS["G-CHOOSE"]["scope"] == "closed"  # L6 of I7
     assert {t["gap"] for t in MESSAGES.values()} == {"G-MSG"} and GAPS["G-MSG"]["scope"] == "closed"  # L6 of I5
     assert {t["gap"] for t in KINDS.values()} == {"G-PERCEIVE"} and GAPS["G-PERCEIVE"]["scope"] == "closed"  # L6 of I6
@@ -245,7 +247,8 @@ def test_every_attempt_fails_with_the_recorded_code():
     for task_id, task in {**PROBES, **CALCS, **DATES}.items():
         answer = attempt_answer(task_id)
         assert answer["rob"].startswith(f"// bench/reference_future/{task_id}.attempt.rob: the obvious attempt")
-        assert ("robolang 2.2;" if task_id in R3B else "robolang 1.6;") in answer["rob"]
+        version = "2.2" if task_id in R3B else "2.8" if task_id in I13 else "1.6"  # each probe in its language
+        assert f"robolang {version};" in answer["rob"]
         checked = lib.check_answer(task, answer)
         assert not checked.valid, task_id
         assert checked.codes[0] == task["attempt_fails_with"], (task_id, checked.codes)
@@ -270,6 +273,13 @@ def test_no_probe_is_a_bug_in_disguise():
                                                               "home": "dock_2"}),
         "f_date_scan_tomorrow_at_0600": ("06:00", "15:00", {"r": "arm1", "item": "box1", "cam": "camera_top",
                                                             "st": "shelf_a"}),
+        # I13 step 0 (T11): a reading of a person, a distance to people, a wait on people
+        "f_prox_person_at_stop_b": ("of person", "of o", {"r": "spot1", "a": "stop_a", "b": "stop_b",
+                                                          "lidar": "lidar_spot1", "o": "plant_7"}),
+        "f_prox_keep_two_metres_from_people": ("@safety min_distance person 2 m;", "",
+                                               {"r": "spot1", "hall": "hall", "zone": "road_zone"}),
+        "f_prox_wait_until_no_one_is_near": ("person_distance r > 5 m", "region_clear zone",
+                                             {"r": "spot1", "b": "stop_b", "c": "stop_c", "zone": "road_zone"}),
     }
     for task_id, (bad, good, bindings) in stand_ins.items():
         answer = attempt_answer(task_id)
