@@ -66,7 +66,7 @@ simulation result is not evidence that a task is safe on hardware.
 
 | Area | State |
 |---|---|
-| Language 1.1 to 2.7, validator, Task IR 1.0 to 1.14, Mission IR 1.0 to 1.7 | Delivered (release 0.14.0); 1.4 to 2.7 accepted on pre-registered benchmark sets 3 to 16 (11 of 12 near-term gaps closed; I12 `G-CONC` next) |
+| Language 1.1 to 2.8, validator, Task IR 1.0 to 1.15, Mission IR 1.0 to 1.8 | Delivered (release 0.15.0); 1.4 to 2.8 accepted on pre-registered benchmark sets 3 to 17 (all 12 original near gaps closed; I13 `G-PROX` promoted to near, LE-7 probes passed) |
 | Symbolic simulation (`simulate`, `validate --world`) | Delivered |
 | Core 0.1 reference simulation | Implemented, gate 1 signed off 2026-10-27 |
 | Core 0.2 | Frozen 2026-10-30, opt-in with `--core 0.2` |
@@ -74,12 +74,12 @@ simulation result is not evidence that a task is safe on hardware.
 | `.rob` → Core bridge (`export-goal`, `delegate`) | Delivered in simulation |
 | Physics simulation backends (ROS 2 Gazebo UR5e, Unitree G1 MuJoCo, NVIDIA Isaac OS WBC) | Optional, repository only, simulation only; Gazebo, G1 and Isaac OS phase 3 (walking) + K5 (arm targets) passed |
 | Open-weight model benchmark (`0050`) | OpenAI-compatible provider merged; M1–M9 pre-registration approved 2026-12-07 |
-| Physical execution & bench pilot (`0038`, `0047`) | Not authorized (`A731`). Safety case draft (32 hazards) and authorization 0.2 built; OpenManipulator-X bench pilot approved (steps 1–2 done) |
+| Physical execution & bench pilot (`0038`, `0047`) | Not authorized (`A731`). Safety case draft (33 hazards) and authorization 0.2 built; OpenManipulator-X bench pilot approved (steps 1–2 done) |
 
 ## Where to go next
 
-- [Language reference (2.7)](language-reference.md): what `robolang reference` prints
-- [RoboLang 2.7 language specification](https://github.com/rokorobot/RoboLang/blob/main/spec/robolang-v2.7.md)
+- [Language reference (2.8)](language-reference.md): what `robolang reference` prints
+- [RoboLang 2.8 language specification](https://github.com/rokorobot/RoboLang/blob/main/spec/robolang-v2.8.md)
 - [Simulation semantics, world file and run record](https://github.com/rokorobot/RoboLang/blob/main/spec/simulation-v1.0.md)
 - [Core 0.2](https://github.com/rokorobot/RoboLang/blob/main/spec/core-v0.2.md) and
   [`delegate`](https://github.com/rokorobot/RoboLang/blob/main/spec/delegate-v0.2.md)
