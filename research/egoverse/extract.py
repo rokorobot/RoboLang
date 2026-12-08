@@ -49,6 +49,30 @@ _MOVE = re.compile(r"^move (?:the )?(?P<obj>.+?) to (?P<loc>.+)$")
 _DO = re.compile(r"^(?P<verb>open|close|turn over|flip over|rotate|press) (?:the )?(?P<obj>.+?)"
                  r"(?: (?P<prep>at|on|in) (?P<loc>.+))?$")
 _SURFACE = re.compile(r"^(?:the )?(?P<pos>.+?) of (?:the )?(?P<surface>board|table)$")
+# What a span needed that the candidate could not carry. `owner` says where the fix belongs:
+# language (RoboLang cannot express it), data (the annotation does not state it), extractor (a rule
+# is missing here), noise (not a task step at all).
+GAPS = {
+    "set_iteration": ("language", "The same steps repeat over a set of like objects. RoboLang has no 'for each', so "
+                                  "every instance is written out by name and the count is fixed."),
+    "bimanual_hold": ("language", "The demonstration holds a second object while holding the first. A RoboLang robot "
+                                  "holds one object, so a release of the first is inferred."),
+    "arm_handover": ("language", "A hand-over between the robot's own two arms. RoboLang addresses a robot, "
+                                 "not one of its arms."),
+    "arm_assignment": ("language", "The span says which arm acts. RoboLang cannot address one arm of a robot."),
+    "containment": ("language", "A container is moved with objects inside it. RoboLang locations do not move with "
+                                "objects, so the contents stay where they were."),
+    "insertion": ("language", "An insertion becomes a placement. Fit, alignment and force cannot be stated."),
+    "assumed_result": ("data", "A declared action whose end state the data never names. The result label is "
+                               "assumed by the extractor."),
+    "ungrounded_intent": ("data", "The task text states an intent that no span grounds."),
+    "location_conflict": ("data", "A span names a location that contradicts where the object was tracked."),
+    "held_at_end": ("data", "An object is still held when the recording ends. No goal can be stated for it."),
+    "no_rule": ("extractor", "No extraction rule matches the phrasing."),
+    "noise": ("noise", "Not a task step: an operator mistake, a vague adjustment, the end-of-recording reset, "
+                       "or a repeated pick-up."),
+}
+
 _EXCLUDED = {
     "mistake": "operator error marker, not a task step",
     "adjust": "unspecified adjustment, no object or result",
@@ -98,7 +122,7 @@ class Candidate:
     objects: list[str]
     locations: list[str]
     actions: list[str]
-    flags: list[str] = field(default_factory=list)
+    gaps: list[dict] = field(default_factory=list)
 
     @property
     def emitted(self) -> bool:
@@ -118,7 +142,9 @@ class _Builder:
         self.placed: set[str] = set()
         self.state: dict[str, tuple[str, str]] = {}  # instance -> (last verb, its result label)
         self.actions: dict[str, str] = {}       # declared action -> result label
-        self.flags: list[str] = []
+        self.gaps: list[dict] = []
+        self.noun_of: dict[str, str] = {}       # instance -> noun
+        self.created_at: dict[str, int] = {}    # instance -> span index that introduced it
         self.span: tuple[int, dict] | None = None
 
     # -- emission --
@@ -128,10 +154,15 @@ class _Builder:
         self.plan.append((stmt, ev))
         self.evidence.append(ev)
 
-    def skip(self, cls: str, reason: str) -> None:
+    def skip(self, cls: str, category: str, reason: str) -> None:
         i, a = self.span
         self.evidence.append(Evidence(cls, a["text"], cls, reason, i, (a["start_idx"], a["end_idx"]), a["text"]))
-        self.flags.append(f"span {i} {cls}: {reason}")
+        self.gap(category, reason)
+
+    def gap(self, category: str, detail: str, span: int | None = -1) -> None:
+        assert category in GAPS, category
+        i, a = self.span if span == -1 else (span, None)
+        self.gaps.append({"category": category, "span": i, "detail": detail})
 
     # -- world tracking --
     def new_instance(self, n: str, at: str | None) -> str:
@@ -139,6 +170,8 @@ class _Builder:
         self.count[n] = k
         inst = n if k == 1 else f"{n}_{k}"
         self.current[n] = inst
+        self.noun_of[inst] = n
+        self.created_at[inst] = self.span[0]
         if at:
             self.init[inst] = (at, "observed")
         else:
@@ -159,7 +192,7 @@ class _Builder:
                       "single-gripper model: set down the held object before taking another (bimanual hold)")
             self.loc[other], self.held = self.robot_loc, None
             self.placed.add(other)
-            self.flags.append(f"span {self.span[0]}: bimanual hold modelled as a release of {other}")
+            self.gap("bimanual_hold", f"{other} set down at {self.robot_loc} to take another object")
 
     def take(self, inst: str, cls: str, rule: str) -> None:
         if self.held == inst:
@@ -170,6 +203,10 @@ class _Builder:
         self.held, self.loc[inst] = inst, None
 
     def put(self, inst: str, at: str, cls: str, rule: str) -> None:
+        inside = ident(f"in {self.noun_of[inst]}")
+        contents = sorted(o for o, where in self.loc.items() if where == inside)
+        if contents:
+            self.gap("containment", f"{inst} moved to {at} with {', '.join(contents)} inside; they stay at {inside}")
         self.go(at, cls, rule)
         self.emit(f"place {ROBOT} {inst} at {at};", cls, rule)
         self.held, self.loc[inst] = None, at
@@ -184,16 +221,16 @@ class _Builder:
         self.span = (i, a)
         text = re.sub(r"\.$", "", a["text"].strip().lower())
         if text in _EXCLUDED:
-            return self.skip("excluded", _EXCLUDED[text])
+            return self.skip("excluded", "noise", _EXCLUDED[text])
         if text.startswith("pass "):
-            return self.skip("unsupported", "hand-over between the robot's own arms (single-robot model)")
+            return self.skip("unsupported", "arm_handover", "hand-over between the robot's own arms")
         if m := _PICK.match(text):
             n, at = noun(m["obj"]), location(m["loc"], "from") if m["loc"] else None
             if m["arm"]:
-                self.flags.append(f"span {i}: arm '{m['arm']}' named, not modelled (one robot, one gripper)")
+                self.gap("arm_assignment", f"'{m['arm']}' arm named; the candidate uses the robot as a whole")
             inst = self.current.get(n)
             if inst and self.held == inst:
-                return self.skip("excluded", "repeated pick-up of the object already held")
+                return self.skip("excluded", "noise", "repeated pick-up of the object already held")
             # A new instance only when the last one was deposited into a container ("in_*") and the
             # pick-up is from elsewhere: one more LEGO, card or pen. A singleton re-picked from a
             # differently named surface keeps its identity, at its tracked location.
@@ -201,7 +238,7 @@ class _Builder:
             if inst is None or (at is not None and here and here.startswith("in_") and here != at):
                 inst = self.new_instance(n, at)
             elif at is not None and here is not None and here != at:
-                self.flags.append(f"span {i}: {inst} picked from {at} but tracked at {here}; tracked kept")
+                self.gap("location_conflict", f"{inst} picked from {at} but tracked at {here}; tracked kept")
             return self.take(inst, "observed", "pick up X from L -> move to L; grasp X")
         if m := _PLACE.match(text) or _INSERT.match(text):
             insert = text.startswith("insert")
@@ -211,6 +248,8 @@ class _Builder:
                 self.take(inst, "inferred", "place without a preceding pick-up: grasp implied")
             rule = "insert X into Y -> place X at in_Y (insertion precision not modelled)" if insert \
                 else "place X in/on/at L -> move to L; place X at L"
+            if insert:
+                self.gap("insertion", f"{inst} into {at}: modelled as a placement")
             return self.put(inst, at, "inferred" if insert else "observed", rule)
         if m := _MOVE.match(text):
             n, at = noun(m["obj"]), location(m["loc"], "to")
@@ -235,9 +274,10 @@ class _Builder:
             self.actions[action] = label
             self.state[inst] = (verb, label)
             what = f"'{m['verb']}' on part '{part}' of {inst}" if part else f"'{m['verb']}'"
+            self.gap("assumed_result", f"do {action} {inst}: result '{label}' assumed")
             return self.emit(f"do {ROBOT} {action} {inst};", "inferred",
                              f"{what} as a declared action; result label '{label}' assumed")
-        return self.skip("unsupported", "no extraction rule matches this phrasing")
+        return self.skip("unsupported", "no_rule", "no extraction rule matches this phrasing")
 
 
 def extract(episode: dict) -> Candidate:
@@ -247,6 +287,7 @@ def extract(episode: dict) -> Candidate:
         b.span_rule(i, a)
 
     task_name = ident(f"{episode['task']} {episode['episode_hash'][:8]}")
+    b.span = None
     pre = [(f"robot_ready {ROBOT};", Evidence("pre", f"robot_ready {ROBOT};", "specified",
                                               "engineering requirement: robot ready before any motion"))]
     for inst, (at, cls) in b.init.items():
@@ -259,14 +300,22 @@ def extract(episode: dict) -> Candidate:
             c = f"object_at {inst} {b.loc[inst]};"
             goal.append((c, Evidence("goal", c, "observed", "final placement observed in the demonstration")))
         elif b.loc[inst] is None:
-            b.flags.append(f"{inst} is still held at the end: no goal stated for it")
+            b.gap("held_at_end", f"{inst} is still held at the end: no goal stated for it", None)
     for inst, (verb, label) in b.state.items():
         if verb in CHECKED_ACTIONS:
             c = f'in_state {inst} "{label}";'
             goal.append((c, Evidence("goal", c, "inferred", f"last declared action on {inst} was '{verb}'")))
+    for n, k in b.count.items():
+        if k > 1:
+            second = f"{n}_2"
+            b.gap("set_iteration", f"{k} instances of {n} written out one by one", b.created_at[second])
     if "by color" in episode.get("task_description", "").lower():
-        b.flags.append("task says 'by color': the annotations never name a colour or a per-colour container "
-                       "(unknown, not represented)")
+        b.gap("ungrounded_intent", "task says 'by color'; no span names a colour or a per-colour container", None)
+
+    for g in b.gaps:
+        a = episode["annotations"][g["span"]] if g["span"] is not None else None
+        g["text"] = a["text"] if a else None
+        g["frames"] = [a["start_idx"], a["end_idx"]] if a else None
 
     objects = list(b.init)
     locs = sorted({at for at, _ in b.init.values()} | {loc for loc in b.loc.values() if loc}
@@ -275,8 +324,7 @@ def extract(episode: dict) -> Candidate:
     evidence = [e for _, e in pre] + [e for _, e in goal] + b.evidence
     world = _world(b, objects, locs, task_name)
     if not goal or not b.plan:
-        b.flags.append("no plan or no observable goal: no program emitted")
-        return Candidate(task_name, "", world, evidence, objects, locs, sorted(b.actions), b.flags)
+        return Candidate(task_name, "", world, evidence, objects, locs, sorted(b.actions), b.gaps)
 
     params = [f"robot {ROBOT}"] + [f"object {o}" for o in objects] + [f"location {loc}" for loc in locs]
     lines = [
@@ -297,7 +345,7 @@ def extract(episode: dict) -> Candidate:
         "}",
         "",
     ]
-    return Candidate(task_name, "\n".join(lines), world, evidence, objects, locs, sorted(b.actions), b.flags)
+    return Candidate(task_name, "\n".join(lines), world, evidence, objects, locs, sorted(b.actions), b.gaps)
 
 
 def _world(b: _Builder, objects: list[str], locs: list[str], task_name: str) -> dict:

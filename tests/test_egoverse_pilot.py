@@ -3,7 +3,7 @@ import json
 
 import pytest
 
-from research.egoverse.extract import extract
+from research.egoverse.extract import GAPS, extract
 from research.egoverse.run_pilot import FIXTURE, OUT, build, evaluate
 from robolang.ir import compile_source
 from robolang.sim import load_world
@@ -92,7 +92,9 @@ def test_rules():
     assert "place r lego_2 at in_container;" in by_class["observed"]
     assert by_class["excluded"] == ["Mistake"]
     assert by_class["unsupported"] == ["Pass the lego.", "Wave at the camera."]
-    assert any("by color" in f for f in cand.flags)
+    cats = [g["category"] for g in cand.gaps]
+    assert cats.count("set_iteration") == 1 and "ungrounded_intent" in cats
+    assert cats.count("noise") == 1 and cats.count("arm_handover") == 1 and cats.count("no_rule") == 1
     r, _ = evaluate(_episode("Pick up the lego from the center of the table.", "Place the lego in the container."))
     assert r["verified"]
 
@@ -112,3 +114,32 @@ def test_insert_is_an_inferred_placement():
                             "Insert the credit card into the card holder."))
     place = next(e for e in cand.evidence if e.text.startswith("place "))
     assert (place.text, place.classification) == ("place r credit_card at in_card_holder;", "inferred")
+
+
+def test_containment_is_detected():
+    cand = extract(_episode("Pick up the credit card from the center of the table.",
+                            "Place the credit card in the storage box.",
+                            "Move the storage box to the center of the board."))
+    gap = next(g for g in cand.gaps if g["category"] == "containment")
+    assert (gap["span"], gap["frames"]) == (2, [20, 30])
+    assert "credit_card inside" in gap["detail"]
+
+
+@pytest.mark.parametrize("episode", FIX["episodes"], ids=lambda e: e["episode_hash"][:8])
+def test_every_skipped_span_has_a_gap(episode):
+    cand = extract(episode)
+    assert {g["category"] for g in cand.gaps} <= set(GAPS)
+    skipped = {e.span for e in cand.evidence if e.classification in ("excluded", "unsupported")}
+    assert skipped <= {g["span"] for g in cand.gaps}
+    assert all(g["text"] == episode["annotations"][g["span"]]["text"] for g in cand.gaps if g["span"] is not None)
+
+
+def test_gap_list_totals(built):
+    files, summary = built
+    gaps = json.loads(files["gaps.json"])
+    assert list(gaps["categories"]) == list(summary["gaps"])
+    owners = [c["owner"] for c in gaps["categories"].values()]
+    assert owners == sorted(owners, key=("language", "data", "extractor", "noise").index)
+    for c in gaps["categories"].values():
+        assert sum(c["by_task"].values()) == c["occurrences"]
+    assert "| `set_iteration` | language |" in files["gaps.md"]

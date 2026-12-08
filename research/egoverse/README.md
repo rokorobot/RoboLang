@@ -15,6 +15,7 @@ tasks. Each statement carries its evidence. Each candidate is then checked with
 | `extract.py` | Deterministic span → `.rob` + world extractor, with evidence classes |
 | `run_pilot.py` | Compile, simulate, summarise and write `outputs/` |
 | `outputs/rob/*.rob` | The 60 generated candidates |
+| `outputs/gaps.md`, `outputs/gaps.json` | **What the candidates could not carry**, by owner (language, data, extractor, noise), with evidence links |
 | `outputs/results.json` | Per-episode status, flags and evidence, plus a per-task summary |
 | `reports/` | Findings |
 

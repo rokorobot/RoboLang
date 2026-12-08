@@ -1,0 +1,552 @@
+{
+ "episodes": 60,
+ "tasks": [
+  "Sort LEGOs into containers by color",
+  "sort the stationery into containers",
+  "Put credit cards into the card holder"
+ ],
+ "categories": {
+  "insertion": {
+   "owner": "language",
+   "description": "An insertion becomes a placement. Fit, alignment and force cannot be stated.",
+   "occurrences": 84,
+   "episodes": 20,
+   "by_task": {
+    "Sort LEGOs into containers by color": 0,
+    "sort the stationery into containers": 0,
+    "Put credit cards into the card holder": 84
+   },
+   "examples": [
+    {
+     "episode_hash": "52272979-cce8-5ecb-9ed9-b2cc9f26b48a",
+     "task": "Put credit cards into the card holder",
+     "category": "insertion",
+     "span": 12,
+     "detail": "credit_card into in_card_slot: modelled as a placement",
+     "text": "Insert the credit card into the card slot.",
+     "frames": [
+      3630,
+      3738
+     ]
+    },
+    {
+     "episode_hash": "28452060-348e-5ef1-98fb-b312f06eb56d",
+     "task": "Put credit cards into the card holder",
+     "category": "insertion",
+     "span": 2,
+     "detail": "credit_card into in_card_holder: modelled as a placement",
+     "text": "Insert the credit card into the card holder.",
+     "frames": [
+      744,
+      1250
+     ]
+    },
+    {
+     "episode_hash": "c14d9a62-f4b3-56a4-8bf8-fd53cfc0d8f9",
+     "task": "Put credit cards into the card holder",
+     "category": "insertion",
+     "span": 5,
+     "detail": "credit_card into in_card_holder: modelled as a placement",
+     "text": "Insert the credit card into the card holder.",
+     "frames": [
+      1422,
+      1681
+     ]
+    }
+   ]
+  },
+  "set_iteration": {
+   "owner": "language",
+   "description": "The same steps repeat over a set of like objects. RoboLang has no 'for each', so every instance is written out by name and the count is fixed.",
+   "occurrences": 69,
+   "episodes": 57,
+   "by_task": {
+    "Sort LEGOs into containers by color": 20,
+    "sort the stationery into containers": 29,
+    "Put credit cards into the card holder": 20
+   },
+   "examples": [
+    {
+     "episode_hash": "3ee2be0a-1b7d-52ec-86c6-d69aec226259",
+     "task": "Sort LEGOs into containers by color",
+     "category": "set_iteration",
+     "span": 2,
+     "detail": "15 instances of lego written out one by one",
+     "text": "Pick up the lego from the center of the table.",
+     "frames": [
+      111,
+      169
+     ]
+    },
+    {
+     "episode_hash": "2197aaa1-be09-5071-8b1f-e24621a8e136",
+     "task": "Sort LEGOs into containers by color",
+     "category": "set_iteration",
+     "span": 3,
+     "detail": "12 instances of lego written out one by one",
+     "text": "Pick up the lego from the middle-right of the table.",
+     "frames": [
+      510,
+      656
+     ]
+    },
+    {
+     "episode_hash": "72d03a9f-d5fb-501e-abe8-ca7052b8aa3b",
+     "task": "Sort LEGOs into containers by color",
+     "category": "set_iteration",
+     "span": 2,
+     "detail": "18 instances of lego written out one by one",
+     "text": "Pick up the lego from the center of the table.",
+     "frames": [
+      399,
+      505
+     ]
+    }
+   ]
+  },
+  "bimanual_hold": {
+   "owner": "language",
+   "description": "The demonstration holds a second object while holding the first. A RoboLang robot holds one object, so a release of the first is inferred.",
+   "occurrences": 40,
+   "episodes": 22,
+   "by_task": {
+    "Sort LEGOs into containers by color": 1,
+    "sort the stationery into containers": 26,
+    "Put credit cards into the card holder": 13
+   },
+   "examples": [
+    {
+     "episode_hash": "791d40bb-248d-5391-8126-b18b21c34238",
+     "task": "Sort LEGOs into containers by color",
+     "category": "bimanual_hold",
+     "span": 1,
+     "detail": "lego set down at table_center to take another object",
+     "text": "Move the container to the top-right of the table.",
+     "frames": [
+      270,
+      358
+     ]
+    },
+    {
+     "episode_hash": "2042f2a9-ba48-4d47-ba3c-5f03995e483c",
+     "task": "sort the stationery into containers",
+     "category": "bimanual_hold",
+     "span": 1,
+     "detail": "pen set down at board_center to take another object",
+     "text": "Pick up the pen cap from the center of the board.",
+     "frames": [
+      105,
+      225
+     ]
+    },
+    {
+     "episode_hash": "05389b89-3ab6-44db-a0da-4c1241068dcb",
+     "task": "sort the stationery into containers",
+     "category": "bimanual_hold",
+     "span": 1,
+     "detail": "pen set down at board_center to take another object",
+     "text": "Move the pen cap to the center of the board.",
+     "frames": [
+      71,
+      241
+     ]
+    }
+   ]
+  },
+  "arm_assignment": {
+   "owner": "language",
+   "description": "The span says which arm acts. RoboLang cannot address one arm of a robot.",
+   "occurrences": 20,
+   "episodes": 3,
+   "by_task": {
+    "Sort LEGOs into containers by color": 0,
+    "sort the stationery into containers": 20,
+    "Put credit cards into the card holder": 0
+   },
+   "examples": [
+    {
+     "episode_hash": "751d104c-0007-4693-8fc6-d06652fb3e15",
+     "task": "sort the stationery into containers",
+     "category": "arm_assignment",
+     "span": 0,
+     "detail": "'right' arm named; the candidate uses the robot as a whole",
+     "text": "Grab a piece of stationery with the right arm",
+     "frames": [
+      0,
+      95
+     ]
+    },
+    {
+     "episode_hash": "d4561eca-5994-402e-8580-13b4f5edf142",
+     "task": "sort the stationery into containers",
+     "category": "arm_assignment",
+     "span": 0,
+     "detail": "'left' arm named; the candidate uses the robot as a whole",
+     "text": "Grab a piece of stationery with the left arm",
+     "frames": [
+      0,
+      102
+     ]
+    },
+    {
+     "episode_hash": "1dade831-c1f4-4325-b3d9-fa6c1a4eb512",
+     "task": "sort the stationery into containers",
+     "category": "arm_assignment",
+     "span": 1,
+     "detail": "'right' arm named; the candidate uses the robot as a whole",
+     "text": "Grab a piece of stationery with the right arm",
+     "frames": [
+      125,
+      192
+     ]
+    }
+   ]
+  },
+  "arm_handover": {
+   "owner": "language",
+   "description": "A hand-over between the robot's own two arms. RoboLang addresses a robot, not one of its arms.",
+   "occurrences": 11,
+   "episodes": 5,
+   "by_task": {
+    "Sort LEGOs into containers by color": 0,
+    "sort the stationery into containers": 7,
+    "Put credit cards into the card holder": 4
+   },
+   "examples": [
+    {
+     "episode_hash": "751d104c-0007-4693-8fc6-d06652fb3e15",
+     "task": "sort the stationery into containers",
+     "category": "arm_handover",
+     "span": 1,
+     "detail": "hand-over between the robot's own arms",
+     "text": "Pass the stationery from the right arm to the left",
+     "frames": [
+      95,
+      168
+     ]
+    },
+    {
+     "episode_hash": "52272979-cce8-5ecb-9ed9-b2cc9f26b48a",
+     "task": "Put credit cards into the card holder",
+     "category": "arm_handover",
+     "span": 4,
+     "detail": "hand-over between the robot's own arms",
+     "text": "Pass the card holder.",
+     "frames": [
+      539,
+      625
+     ]
+    },
+    {
+     "episode_hash": "0912e82c-f686-5ee7-a091-7fa428408890",
+     "task": "Put credit cards into the card holder",
+     "category": "arm_handover",
+     "span": 2,
+     "detail": "hand-over between the robot's own arms",
+     "text": "Pass the card holder.",
+     "frames": [
+      336,
+      422
+     ]
+    }
+   ]
+  },
+  "containment": {
+   "owner": "language",
+   "description": "A container is moved with objects inside it. RoboLang locations do not move with objects, so the contents stay where they were.",
+   "occurrences": 7,
+   "episodes": 6,
+   "by_task": {
+    "Sort LEGOs into containers by color": 0,
+    "sort the stationery into containers": 1,
+    "Put credit cards into the card holder": 6
+   },
+   "examples": [
+    {
+     "episode_hash": "20dea9b4-6741-4425-9d3d-900f11e93703",
+     "task": "sort the stationery into containers",
+     "category": "containment",
+     "span": 6,
+     "detail": "storage_box moved to board_center with stationery inside; they stay at in_storage_box",
+     "text": "Move the storage box to the center of the board.",
+     "frames": [
+      709,
+      823
+     ]
+    },
+    {
+     "episode_hash": "e0277035-e38f-5b38-9da2-002f658ecdc0",
+     "task": "Put credit cards into the card holder",
+     "category": "containment",
+     "span": 10,
+     "detail": "card_holder moved to table_bottom_center with credit_card_2 inside; they stay at in_card_holder",
+     "text": "Move the card holder to the bottom-center of the table.",
+     "frames": [
+      3342,
+      3552
+     ]
+    },
+    {
+     "episode_hash": "2d9d3edf-f974-56a5-b351-49d7025b7a2d",
+     "task": "Put credit cards into the card holder",
+     "category": "containment",
+     "span": 11,
+     "detail": "card_holder moved to board_center with credit_card inside; they stay at in_card_holder",
+     "text": "Move the card holder to the center of the board.",
+     "frames": [
+      2511,
+      2598
+     ]
+    }
+   ]
+  },
+  "assumed_result": {
+   "owner": "data",
+   "description": "A declared action whose end state the data never names. The result label is assumed by the extractor.",
+   "occurrences": 164,
+   "episodes": 38,
+   "by_task": {
+    "Sort LEGOs into containers by color": 6,
+    "sort the stationery into containers": 55,
+    "Put credit cards into the card holder": 103
+   },
+   "examples": [
+    {
+     "episode_hash": "2197aaa1-be09-5071-8b1f-e24621a8e136",
+     "task": "Sort LEGOs into containers by color",
+     "category": "assumed_result",
+     "span": 0,
+     "detail": "do rotate container: result 'rotated' assumed",
+     "text": "Rotate the container at the top-center of the table.",
+     "frames": [
+      0,
+      252
+     ]
+    },
+    {
+     "episode_hash": "72d03a9f-d5fb-501e-abe8-ca7052b8aa3b",
+     "task": "Sort LEGOs into containers by color",
+     "category": "assumed_result",
+     "span": 8,
+     "detail": "do rotate lego_4: result 'rotated' assumed",
+     "text": "Rotate the lego at the middle-left of the table.",
+     "frames": [
+      1308,
+      1419
+     ]
+    },
+    {
+     "episode_hash": "351cc11e-b8f3-5dc0-a4fc-4c37ae25b179",
+     "task": "Sort LEGOs into containers by color",
+     "category": "assumed_result",
+     "span": 11,
+     "detail": "do turn_over lego_6: result 'turned_over' assumed",
+     "text": "Turn over the lego at the center of the table.",
+     "frames": [
+      1380,
+      1386
+     ]
+    }
+   ]
+  },
+  "ungrounded_intent": {
+   "owner": "data",
+   "description": "The task text states an intent that no span grounds.",
+   "occurrences": 20,
+   "episodes": 20,
+   "by_task": {
+    "Sort LEGOs into containers by color": 20,
+    "sort the stationery into containers": 0,
+    "Put credit cards into the card holder": 0
+   },
+   "examples": [
+    {
+     "episode_hash": "3ee2be0a-1b7d-52ec-86c6-d69aec226259",
+     "task": "Sort LEGOs into containers by color",
+     "category": "ungrounded_intent",
+     "span": null,
+     "detail": "task says 'by color'; no span names a colour or a per-colour container",
+     "text": null,
+     "frames": null
+    },
+    {
+     "episode_hash": "2197aaa1-be09-5071-8b1f-e24621a8e136",
+     "task": "Sort LEGOs into containers by color",
+     "category": "ungrounded_intent",
+     "span": null,
+     "detail": "task says 'by color'; no span names a colour or a per-colour container",
+     "text": null,
+     "frames": null
+    },
+    {
+     "episode_hash": "72d03a9f-d5fb-501e-abe8-ca7052b8aa3b",
+     "task": "Sort LEGOs into containers by color",
+     "category": "ungrounded_intent",
+     "span": null,
+     "detail": "task says 'by color'; no span names a colour or a per-colour container",
+     "text": null,
+     "frames": null
+    }
+   ]
+  },
+  "location_conflict": {
+   "owner": "data",
+   "description": "A span names a location that contradicts where the object was tracked.",
+   "occurrences": 3,
+   "episodes": 2,
+   "by_task": {
+    "Sort LEGOs into containers by color": 3,
+    "sort the stationery into containers": 0,
+    "Put credit cards into the card holder": 0
+   },
+   "examples": [
+    {
+     "episode_hash": "cf50950b-68e3-56f9-bff5-0476ddc70a69",
+     "task": "Sort LEGOs into containers by color",
+     "category": "location_conflict",
+     "span": 17,
+     "detail": "lego_8 picked from table_center but tracked at table_bottom_center; tracked kept",
+     "text": "Pick up the lego from the center of the table.",
+     "frames": [
+      1898,
+      1969
+     ]
+    },
+    {
+     "episode_hash": "901beb9f-4223-5d61-9c15-152695357782",
+     "task": "Sort LEGOs into containers by color",
+     "category": "location_conflict",
+     "span": 36,
+     "detail": "lego_17 picked from table_middle_left but tracked at table_bottom_center; tracked kept",
+     "text": "Pick up the lego from the middle-left of the table.",
+     "frames": [
+      3429,
+      3505
+     ]
+    },
+    {
+     "episode_hash": "901beb9f-4223-5d61-9c15-152695357782",
+     "task": "Sort LEGOs into containers by color",
+     "category": "location_conflict",
+     "span": 45,
+     "detail": "lego_20 picked from table_middle_left but tracked at table_bottom_center; tracked kept",
+     "text": "Pick up the lego from the middle-left of the table.",
+     "frames": [
+      3983,
+      4047
+     ]
+    }
+   ]
+  },
+  "held_at_end": {
+   "owner": "data",
+   "description": "An object is still held when the recording ends. No goal can be stated for it.",
+   "occurrences": 0,
+   "episodes": 0,
+   "by_task": {
+    "Sort LEGOs into containers by color": 0,
+    "sort the stationery into containers": 0,
+    "Put credit cards into the card holder": 0
+   },
+   "examples": []
+  },
+  "no_rule": {
+   "owner": "extractor",
+   "description": "No extraction rule matches the phrasing.",
+   "occurrences": 6,
+   "episodes": 3,
+   "by_task": {
+    "Sort LEGOs into containers by color": 0,
+    "sort the stationery into containers": 0,
+    "Put credit cards into the card holder": 6
+   },
+   "examples": [
+    {
+     "episode_hash": "71d6c87f-12ce-5012-a507-1ddcb227f399",
+     "task": "Put credit cards into the card holder",
+     "category": "no_rule",
+     "span": 14,
+     "detail": "no extraction rule matches this phrasing",
+     "text": "Slide the button at the card holder.",
+     "frames": [
+      2954,
+      3106
+     ]
+    },
+    {
+     "episode_hash": "897dddab-27c5-57e7-b251-14f84ef2293d",
+     "task": "Put credit cards into the card holder",
+     "category": "no_rule",
+     "span": 7,
+     "detail": "no extraction rule matches this phrasing",
+     "text": "Adjust the card holder at the center of the board.",
+     "frames": [
+      707,
+      813
+     ]
+    },
+    {
+     "episode_hash": "eb82f46a-6b91-5dfa-ac7b-7321b46bfa8f",
+     "task": "Put credit cards into the card holder",
+     "category": "no_rule",
+     "span": 4,
+     "detail": "no extraction rule matches this phrasing",
+     "text": "Adjust the card holder at the center of the board.",
+     "frames": [
+      948,
+      1097
+     ]
+    }
+   ]
+  },
+  "noise": {
+   "owner": "noise",
+   "description": "Not a task step: an operator mistake, a vague adjustment, the end-of-recording reset, or a repeated pick-up.",
+   "occurrences": 175,
+   "episodes": 58,
+   "by_task": {
+    "Sort LEGOs into containers by color": 34,
+    "sort the stationery into containers": 43,
+    "Put credit cards into the card holder": 98
+   },
+   "examples": [
+    {
+     "episode_hash": "3ee2be0a-1b7d-52ec-86c6-d69aec226259",
+     "task": "Sort LEGOs into containers by color",
+     "category": "noise",
+     "span": 28,
+     "detail": "operator error marker, not a task step",
+     "text": "mistake",
+     "frames": [
+      1513,
+      1597
+     ]
+    },
+    {
+     "episode_hash": "2197aaa1-be09-5071-8b1f-e24621a8e136",
+     "task": "Sort LEGOs into containers by color",
+     "category": "noise",
+     "span": 25,
+     "detail": "robot reset at the end of the recording, not part of the task",
+     "text": "reset both arms",
+     "frames": [
+      4920,
+      5063
+     ]
+    },
+    {
+     "episode_hash": "72d03a9f-d5fb-501e-abe8-ca7052b8aa3b",
+     "task": "Sort LEGOs into containers by color",
+     "category": "noise",
+     "span": 37,
+     "detail": "robot reset at the end of the recording, not part of the task",
+     "text": "reset both arms",
+     "frames": [
+      5342,
+      5434
+     ]
+    }
+   ]
+  }
+ }
+}
