@@ -6,7 +6,7 @@ the checks. Results: [`isaac-backend-phase4/phase4-dev.json`](isaac-backend-phas
 and logs of every start (no camera frames): [`isaac-backend-phase4/dev-logs.tgz`](isaac-backend-phase4/dev-logs.tgz).
 
 **Result: the arms work under the WBC; walking to a station after arm work does not, yet.** 8 of 14 tasks SUCCEEDED,
-every case and every check passed, no false success, and every run was real-time valid. Four of the six failures are a
+every case and every check passed, no false success, and every task run was real-time valid. Four of the six failures are a
 `move` that ended about a metre from where the robot believed it was.
 
 ## Three starts before the arms could work
@@ -47,7 +47,7 @@ failure cases' "no arm command" stays meaningful).
 | Atoms agreeing with the oracle | ≥ 98% | 11 of 12, 92% (the one is `w_carry_hold`'s `unknown`; no wrong `true` or `false`) |
 | False successes | 0 | **0** |
 | Failure cases | 5 of 5 | **5 of 5**: object absent and moved S506 with no arm or hand command and the box unmoved; out of reach S502 at the place with the box still held and nothing detached; camera covered S517; push S516, fallen, no further command |
-| Real time | every run | **every run valid** (ratio ≥ 0.998, no stalls; this box had 16 CPUs, K5's had 8) |
+| Real time | every run | **every task run and case valid** (ratio ≥ 0.998, no stalls; this box had 16 CPUs, K5's had 8); the checks ≥ 0.995, except the carrying check, which recorded none (it read the stand-in's status before it had stopped; fixed) |
 
 | Check | Result |
 |---|---|

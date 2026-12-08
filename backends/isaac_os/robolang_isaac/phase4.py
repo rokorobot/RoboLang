@@ -77,7 +77,7 @@ def check_kill_robolang_carrying(ctx) -> dict:
         s.run(built["source"], built["task"], site_path, built["bind"], ctx.dir / name / "record.json", watch=watch)
         time.sleep(5.0)
         samples = list(s.tail.samples)
-        realtime = phase4.realtime_of(s)
+    realtime = phase4.realtime_of(s)  # (after the session: the stand-in's final status)
     final = samples[-1]
     held = state.get("object") in (final.get("attached") or {})
     moved, fallen = _moved(samples, 2.0), bool(final.get("fallen"))
