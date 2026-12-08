@@ -29,6 +29,8 @@ from .lexer import Lexer
 from .nodes import Span
 from .tokens import (
     CHARGE_KIND,
+    PERSON_KIND,
+    SEPARATION_KEY,
     CHOOSE_TYPES,
     CONDITIONS,
     CONDITIONS_V1_3,
@@ -44,6 +46,7 @@ from .tokens import (
     KIND_UNITS_V2_2,
     LET_WORD,
     LIVE_CHARGE,
+    LIVE_PERSON,
     LIVE_CLOCK,
     MAX_BRANCHES,
     MAX_DAY_OFFSET,
@@ -206,6 +209,11 @@ class _Parser:
     def _concurrent(self) -> bool:
         """True in 2.8 files: the block `together { ... } and { ... }` (decision 0054), recognised by position."""
         return self._language in since("2.8")
+
+    @property
+    def _people(self) -> bool:
+        """True in 2.9 files: `person_distance` and `@safety min_person_distance` (decision 0055), by position."""
+        return self._language in since("2.9")
 
     @property
     def _kind_units(self) -> dict[str, tuple[str, ...]]:
@@ -624,10 +632,20 @@ class _Parser:
         name = self._name("a parameter name")
         return ast.Param(ast.ParamType(token.text), name, token.span.to(name.span))
 
-    def _annotation(self) -> ast.SafetyAnnotation | ast.RegionAnnotation:
+    def _annotation(self) -> ast.SafetyAnnotation | ast.RegionAnnotation | ast.SeparationAnnotation:
         start = self._advance()
         key = self._tok
         keys = (*SAFETY_KEYS, *REGION_LIMITS) if self._regions else SAFETY_KEYS
+        keys = (*keys, SEPARATION_KEY) if self._people else keys
+        if self._people and self._at(TokenKind.IDENT) and key.text == SEPARATION_KEY:  # decision 0055 X5
+            self._advance()
+            number = self._expect(TokenKind.NUMBER, f"a distance such as '2 m' after '{key.text}'")
+            if not (self._at(TokenKind.IDENT) and self._tok.text in KIND_UNITS["distance"]):
+                self._error("E206", f"'{key.text}' takes a distance in 'm', 'cm' or 'mm', found {self._found()}")
+            unit = self._advance()
+            distance = ast.QuantityLit(Decimal(number.text), unit.text, number.span.to(unit.span))
+            end = self._semicolon("the @safety annotation")
+            return ast.SeparationAnnotation(ast.Name(key.text, key.span), distance, start.span.to(end.span))
         if self._regions and self._at_keyword(*REGION_LIMITS):
             self._advance()
             region = self._name(f"a region name after '{key.text}'")
@@ -831,6 +849,12 @@ class _Parser:
             self._advance()  # RoboLang 2.4 (decision 0048 S3): by position; `robot_charge < 5 %` is still a binding
             robot = self._name("a robot name after 'robot_charge'")
             left = ast.LiveCharge(ast.Name(token.text, token.span), robot, token.span.to(robot.span))
+        elif self._people and token.text == LIVE_PERSON and after is not None and after.kind is TokenKind.IDENT:
+            self._advance()  # RoboLang 2.9 (decision 0055 X4): by position; `person_distance < 3 m` is a binding
+            robot = self._name("a robot name after 'person_distance'")
+            self._expect_keyword("using", "after the robot name")
+            sensor = self._sensor("using")
+            left = ast.LivePerson(ast.Name(token.text, token.span), robot, sensor, token.span.to(sensor.span))
         elif live:
             left = self._live()
         elif after is not None and after.kind is TokenKind.OPERATOR:
@@ -921,6 +945,7 @@ class _Parser:
             kinds = (*self._kind_units, *(CLOCK_KINDS_V2_7 if self._dates else CLOCK_KINDS)) if self._clock \
                 else self._kind_units
             kinds = (*kinds, CHARGE_KIND) if self._charging else kinds
+            kinds = (*kinds, PERSON_KIND) if self._people else kinds
             self._error("E217", f"unknown measured kind '{token.text}'; expected one of {_listed(kinds)}")
         if not self._at(TokenKind.IDENT):
             self._error("E201", f"expected a measured kind ({_listed(self._kind_units)}), found {self._found()}")
@@ -1302,6 +1327,19 @@ class _Parser:
             binding = self._name("a binding name after 'as'")
             handler, end = self._end("the measure statement")
             return ast.MeasureCharge(robot, ast.Name(kind.text, kind.span), binding, start.span.to(end.span), handler)
+        if self._people and self._at(TokenKind.IDENT) and self._tok.text == PERSON_KIND:  # decision 0055 X2
+            kind = self._advance()
+            if self._at(TokenKind.IDENT) and self._tok.text == "of":
+                self._error("E201", "a person is never named: 'person_distance' has no 'of' (decision 0055 X1); write "
+                                    "'measure r person_distance using SENSOR as d;'")
+            self._expect_keyword("using", "after the kind: the sensor that detects people")
+            sensor = self._sensor("using")
+            self._expect_keyword("as", "after the sensor: the distance is bound to a name")
+            binding = self._name("a binding name after 'as'")
+            self._bound_kinds.setdefault(binding.text, kind.text)
+            handler, end = self._end("the measure statement")
+            return ast.MeasurePerson(robot, ast.Name(kind.text, kind.span), sensor, binding,
+                                     start.span.to(end.span), handler)
         kind = self._kind()
         self._expect_word("of", "after the kind")
         obj = self._name("an object name after 'of'")

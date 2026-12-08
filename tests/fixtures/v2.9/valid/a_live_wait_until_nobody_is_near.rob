@@ -1,0 +1,13 @@
+// RoboLang v2.9 fixture: valid
+// expect: ok
+// why: the live form in a wait until, with a timeout.
+
+robolang 2.9;
+
+task t(robot r, location a, location b, sensor lidar) {
+    goal { robot_at r a; }
+    plan {
+        wait until person_distance r using lidar > 5 m timeout 60 s else { communicate r to "ops" with "still busy"; }
+        move r to a;
+    }
+}

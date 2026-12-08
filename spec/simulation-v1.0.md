@@ -1847,3 +1847,66 @@ block's, or null) and `branches`, each with `branch`, `robot`, `first_step`, `t_
 `failed` or `stopped`), `failed_at` (the index of the step that failed), `stopped_before` (the index of the step it did not run: its
 next step boundary) and `timeline`: every step the branch started, with `index`, `path`, `kind`, `robot`, `t_start_ms` and `status`.
 Earlier sources write their records unchanged, byte for byte.
+
+## 27. RoboLang 2.9: people nearby
+
+Decision [0055](decisions/0055-people-nearby.md) (X1 to X11 and the clarifications approved 2026-12-08); language in
+[robolang-v2.9.md](robolang-v2.9.md). A task of language 1.1 to 2.8 runs exactly as before, whatever the world file's version. Core is
+unchanged.
+
+### 27.1 World file 1.10
+
+`"world_schema_version": "1.10"` is 1.9 plus three things:
+
+- a sensor's **`measures`** may list **`person_distance`**: `{ "range": { "value": "10", "unit": "m" }, "uncertainty": { "value": "0.1",
+  "unit": "m" } }`. Both are distances (`m`, `cm` or `mm`); the range is greater than zero, the uncertainty may be zero. The sensor
+  detects the nearest person within its range. Other keys are `E503`; in files 1.2 to 1.9 `person_distance` is `E512`;
+- a robot's **`honours`** may list **`min_person_distance`** (`E516` in files 1.3 to 1.9);
+- a top-level list **`people_events`**: `{ "at": { "value": "40", "unit": "s" }, "near": "stop_b", "distance": { "value": "2", "unit": "m"
+  } }`. From `at` on (`at` may be 0), the nearest person to a robot at location `near` is `distance` away. A `near` that is not a
+  declared location is `E505`. The events are sorted by time, equal times keep the file's order. **People are scheduled events, not
+  entities** (X6): there is no person, no motion and no track in the world.
+
+Files 1.0 to 1.9 are accepted and unchanged; in them `people_events` is `E503`.
+
+### 27.2 A reading
+
+`measure r person_distance using S as d;` reads, now, the distance from robot `r` to the nearest person sensor `S` detects. It fails
+with `S231` (the sensor is not declared or not on `r`), `S232` (unavailable) or `S233` (availability unknown) and `S234` (the sensor
+does not declare `person_distance`), in that order, and a failure handler takes over as for any step. The place of the reading is
+the robot's place now. **The latest `people_events` entry at that place that has begun** (`at` up to the instant of the reading, an event
+at 0 included) gives the distance; no entry is nobody. A person within the sensor's range is read as that distance `+-` the sensor's
+uncertainty; with **nobody within the range**, the reading is a **known value larger than the range** and nothing more
+(`beyond_range`; X3). A person leaves by a later event at the same place with a distance beyond the range. A comparison is the
+three-valued comparison of 1.6 V7: true if every value of the interval satisfies it, false if none does, **unknown otherwise**. A reading
+that is larger than the range is true for `>` and `>=` and false for `<` and `<=` against a limit up to the range, and **unknown against a
+limit above the range** (`S261` in an `if`). Two readings that are both larger than their ranges are unknown against each other.
+
+A reading is taken between steps, at the instant of the step; only waits take time. A reading of a person at another place is not read.
+The live form `person_distance r using S` in a `wait until` takes the same reading at every evaluation, with the events' instants and
+the clock's as the places where it can change; a reading that cannot be taken (the sensor is not working or not on the robot) is
+unknown, so the wait goes on until its timeout (`S241` or the `else`). In a mission's `until` it is read after **each `run` line**, at
+the place where the robot is after the run; an unknown value ends the mission `failed` with `S402`.
+
+### 27.3 The separation request
+
+`@safety min_person_distance D;` is checked **before the run reaches `AUTHORIZED`** and in `validate --world`, as a region limit is
+(section 15): every robot that moves in the task (a `move` on any path, handlers included) must declare `min_person_distance` in its
+`honours`, otherwise **`S003`**; a robot a `choose` binds is checked when its `move` or `place` runs. No place and no person is checked. A
+request that passes is recorded as `checked_against_world_not_enforced`. **Nothing is enforced**: the simulation has no person to keep
+away from and no route (X5, LE-13), and a person at 0.5 m changes nothing.
+
+### 27.4 Run record 1.16 (X9)
+
+A 2.9 source writes `run_record_schema_version` `1.16` (embedding Task IR 1.16) and a mission record `1.9`. A reading of a person is a
+`reading` as any (`subject` the robot, `kind` `person_distance`, `value`, `unit` `m`, `uncertainty`, `sensor`, `t_ms`); with nobody in range
+`value` is the sensor's range, `uncertainty` is `0` and `beyond_range` is `true`: the distance is larger than `value`. **The record holds only
+the distances read.** The `people_events` of the world are never written to it (no identity, image, track or position of a person is
+represented or recorded), and `events_applied` has no entry for them. `inputs.world_schema_version` is `1.10`. Earlier sources write their
+records unchanged, byte for byte.
+
+### 27.5 `delegate`, `export-goal`, the backends (X7)
+
+`delegate` refuses a library task that reads or asks about people (`people_unsupported`, right after `no_goal`) and a task of the AI with
+`X611`; `export-goal` refuses it with `X611`; the ROS 2 / Gazebo, G1 and Isaac OS backends refuse it with `S519`, before any motion and
+before any other refusal. No backend reports people yet.

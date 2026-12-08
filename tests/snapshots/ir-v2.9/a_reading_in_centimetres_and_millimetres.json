@@ -1,0 +1,105 @@
+{
+  "ir_schema": "robolang.task-ir",
+  "ir_schema_version": "1.16",
+  "language_version": "2.9",
+  "tasks": [
+    {
+      "name": "t",
+      "parameters": [
+        {
+          "name": "r",
+          "type": "robot"
+        },
+        {
+          "name": "a",
+          "type": "location"
+        },
+        {
+          "name": "b",
+          "type": "location"
+        },
+        {
+          "name": "lidar",
+          "type": "sensor"
+        }
+      ],
+      "safety": [],
+      "preconditions": [],
+      "goal": [
+        {
+          "kind": "robot_at",
+          "robot": "r",
+          "location": "a"
+        }
+      ],
+      "steps": [
+        {
+          "kind": "read_person",
+          "robot": "r",
+          "sensor": "lidar",
+          "binding": "d"
+        },
+        {
+          "kind": "if",
+          "condition": {
+            "kind": "compare",
+            "left": {
+              "kind": "binding",
+              "name": "d"
+            },
+            "op": ">=",
+            "right": {
+              "kind": "quantity",
+              "value": "250",
+              "unit": "cm"
+            }
+          },
+          "then": [
+            {
+              "kind": "communicate",
+              "robot": "r",
+              "channel": "ops",
+              "message": "clear"
+            }
+          ],
+          "else": [],
+          "goal_then": null,
+          "goal_else": null
+        },
+        {
+          "kind": "if",
+          "condition": {
+            "kind": "compare",
+            "left": {
+              "kind": "binding",
+              "name": "d"
+            },
+            "op": ">",
+            "right": {
+              "kind": "quantity",
+              "value": "1500",
+              "unit": "mm"
+            }
+          },
+          "then": [
+            {
+              "kind": "wait_for",
+              "duration": {
+                "value": "1",
+                "unit": "s"
+              }
+            }
+          ],
+          "else": [],
+          "goal_then": null,
+          "goal_else": null
+        },
+        {
+          "kind": "move",
+          "robot": "r",
+          "target": "a"
+        }
+      ]
+    }
+  ]
+}

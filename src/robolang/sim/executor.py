@@ -14,7 +14,7 @@ from fractions import Fraction
 
 from .. import ir
 from ..measured import (
-    COUNT, LABEL, TEXT, Interval, TimeOutOfDay, Val, compare_intervals,
+    COUNT, LABEL, PERSON, TEXT, Beyond, Interval, TimeOutOfDay, Val, compare_beyond, compare_intervals,
     convert, evaluate, exact_interval, expression_names, expression_text, reading_interval, shown, to_base, to_val,
 )
 from .actions import _step_problem as _action_problem, action_problems
@@ -23,7 +23,7 @@ from .choice import NO_CANDIDATE, Choice, choice_problems, choose
 from .clock import (
     DAY_S, S240, NoSuchTime, clock_problems, date_ordinal, literal_s,
 )
-from .regions import CHECKED, limit_problems
+from .regions import CHECKED, limit_problems, separation_problems
 from .messages import ReceivedMessage, message_events, message_problems, received, same_text
 from .render import render_template
 from .values import Truth, duration_ms_of
@@ -43,7 +43,7 @@ class Failure:
 
 @dataclass(frozen=True)
 class LimitResult:
-    limit: ir.SafetyLimit | ir.RegionLimit
+    limit: ir.SafetyLimit | ir.RegionLimit | ir.SeparationLimit
     # unit_unspecified_not_enforced, checked_against_profile_not_enforced (max_speed),
     # checked_against_world_not_enforced (a region limit, RoboLang 1.7), failed_check, not_checked
     status: str
@@ -83,6 +83,9 @@ class Reading:
     # RoboLang 2.6 (decision 0052 clarification 10): the exact (value, uncertainty) of a computed value whose shown
     # `value` and `uncertainty` were cut to 28 significant digits; None when what is shown is exact
     exact: tuple[Fraction, Fraction] | None = None
+    # RoboLang 2.9 (decision 0055 X3): nobody is in the sensor's range. Then `value` is the range (m) and the reading is
+    # a known value larger than it, and nothing more
+    beyond: bool = False
 
 
 @dataclass(frozen=True)
@@ -312,6 +315,7 @@ class _State:
         # world file 1.7 (decision 0044 D1): the fill and count of a location, read as an object's are
         self.props.update({k: {p.kind: p for p in world.location_properties.get(k, ())} for k in world.locations})
         self.charge = {k: v.charge for k, v in world.robots.items()}  # world file 1.9: None is an unknown charge
+        self.near: dict[str, Decimal] = {}  # world file 1.10: location -> metres to the nearest person (none: nobody)
         self.state = {k: v.state for k, v in world.objects.items()}  # world file 1.4
         self.location_state = dict(world.location_states)
         self.request: ActionRequest | None = None  # what the step just run requested (RoboLang 1.8)
@@ -326,6 +330,7 @@ class _State:
         self.message_origin = Decimal(0)  # a message counts from here: the start of the run (a mission until: its own)
         self.next_event = 0
         self.applied: list[AppliedEvent] = []
+        self.advance(Decimal(0))  # RoboLang 2.9 (decision 0055 X6): a people event at 0 is there at the first reading
 
     def advance(self, t: Decimal) -> None:
         """Set the clock to `t` and apply every event with at <= t not yet applied (4.2)."""
@@ -344,9 +349,12 @@ class _State:
                 self.props[event.target][event.value.kind] = event.value
             elif event.fact == "charge":  # world file 1.9 (decision 0048 S4): the only thing that changes a charge
                 self.charge[event.target] = event.value
+            elif event.fact == "person":  # world file 1.10 (decision 0055 X6): the latest event at a place counts
+                self.near[event.target] = event.value
             else:
                 self.available[event.target] = event.value
-            self.applied.append(AppliedEvent(event.at_ms, event.fact, event.target, event.value))
+            if event.fact != "person":  # X9: the record holds only the distances read, not where people are
+                self.applied.append(AppliedEvent(event.at_ms, event.fact, event.target, event.value))
 
     def freeze(self) -> FinalWorld:
         w = self.world
@@ -422,6 +430,28 @@ def _take(state: _State, sensor_id: str, kind: str, obj: str, robot: str | None)
         return Reading(obj, kind, prop.value, None, Decimal(0), sensor_id, state.clock)
     return Reading(obj, kind, convert(prop.value, prop.unit, measure.unit), measure.unit, measure.uncertainty,
                    sensor_id, state.clock)
+
+
+def _person_reading(state: _State, sensor_id: str, robot: str) -> Reading:
+    """
+    One reading of the distance from `robot` to the nearest person `sensor_id` detects, now (RoboLang 2.9, decision
+    0055 X2, X3). The sensor is declared and on `robot` (S231), available (S232, S233) and declares `person_distance`
+    (S234). A person who is within the sensor's range at the robot's place is read as that distance, with the sensor's
+    uncertainty; with nobody within range the reading is **beyond** it: known, larger than the range and nothing more.
+    """
+    sensor = state.world.sensors.get(sensor_id)
+    if sensor is None or sensor.robot != robot:
+        raise _StepFailed("S231")
+    available = state.available[sensor_id]
+    if available is not True:
+        raise _StepFailed("S233" if available is None else "S232")
+    measure = sensor.measure(PERSON)
+    if measure is None:
+        raise _StepFailed("S234")
+    near = state.near.get(state.location[robot])
+    if near is None or near > measure.range:
+        return Reading(robot, PERSON, measure.range, "m", Decimal(0), sensor_id, state.clock, beyond=True)
+    return Reading(robot, PERSON, near, "m", measure.uncertainty, sensor_id, state.clock)
 
 
 def _clock_reading(state: _State, kind: str, robot: str | None, dated: bool = False) -> Reading:
@@ -517,7 +547,8 @@ def _bind_message(state: _State, condition: ir.Condition) -> None:
             return
 
 
-def _side(task: ir.Task, state: _State, bound: dict[str, str], operand: ir.Operand) -> Interval | str | None:
+def _side(task: ir.Task, state: _State, bound: dict[str, str],
+          operand: ir.Operand) -> Interval | Beyond | str | None:
     """A comparison operand as an interval (a quantity) or text (a label); None when a live reading cannot be taken."""
     if isinstance(operand, ir.QuantityLit):
         point = to_base(operand.value, operand.unit)
@@ -548,13 +579,20 @@ def _side(task: ir.Task, state: _State, bound: dict[str, str], operand: ir.Opera
         except _StepFailed:
             return None
         return reading_interval(reading.value, reading.uncertainty, reading.unit)
-    if isinstance(operand, ir.LiveReading):
+    if isinstance(operand, ir.LivePerson):  # RoboLang 2.9 (decision 0055 X4): a sensor that fails is unknown
+        try:
+            reading = _person_reading(state, _sensor_id(task, bound, operand.sensor), bound[operand.robot])
+        except _StepFailed:
+            return None
+    elif isinstance(operand, ir.LiveReading):
         try:
             reading = _take(state, _sensor_id(task, bound, operand.sensor), operand.reading, bound[operand.obj], None)
         except _StepFailed:
             return None  # the reading cannot be taken now: this comparison is unknown (decision 0036 V4)
     else:
         reading = state.values[operand.name]
+    if reading.beyond:
+        return Beyond(to_base(reading.value, reading.unit))
     if isinstance(reading.value, str):
         return reading.value
     if reading.exact is not None:  # a computed value cut for display: compare it as it is, not as it is shown
@@ -569,6 +607,8 @@ def _compare(task: ir.Task, state: _State, bound: dict[str, str], condition: ir.
         return Truth.UNKNOWN
     if isinstance(left, str):  # labels are exact (V7)
         return Truth.of((left == right) == (condition.op == "=="))
+    if isinstance(left, Beyond) or isinstance(right, Beyond):  # RoboLang 2.9 (decision 0055 X3)
+        return Truth.of(compare_beyond(condition.op, left, right))
     both = (left, right)  # a computed value may be a fraction: compare every bound as one
     left, right = (Interval(Fraction(i.lo), Fraction(i.hi)) for i in both)
     return Truth.of(compare_intervals(condition.op, left, right))
@@ -644,6 +684,14 @@ def _authorize(task: ir.Task, world: World, bindings: tuple[tuple[str, str], ...
             else:
                 statuses.append(CHECKED)
             continue
+        if isinstance(limit, ir.SeparationLimit):  # RoboLang 2.9 (decision 0055 X5): a request, never enforced
+            problems = separation_problems(task, world, bound, limit)
+            if problems:
+                statuses.append("failed_check")
+                failure = Failure(problems[0].code, "authorization", None, None, index, problems[0].robot)
+            else:
+                statuses.append(CHECKED)
+            continue
         if limit.limit.unit is None:
             statuses.append("unit_unspecified_not_enforced")
             continue
@@ -678,6 +726,9 @@ def _region_guard(task: ir.Task, state: _State, bound: dict[str, str], step: ir.
     robot does not honour the limit or the place is where the limit forbids (decision 0045 C11).
     """
     world = state.world
+    for limit in task.separation_limits:  # RoboLang 2.9 (decision 0055 X5): a robot a `choose` bound
+        if step.robot not in state.params and limit.kind not in world.robots[bound[step.robot]].honours:
+            raise _StepFailed("S003")
     for limit in task.region_limits:
         region = bound[limit.region]
         if step.robot not in state.params and limit.kind not in world.robots[bound[step.robot]].honours:
@@ -755,6 +806,10 @@ def _execute(task: ir.Task, state: _State, bound: dict[str, str], step: ir.Step)
         return None, None, None, reading
     elif isinstance(step, ir.Let):  # RoboLang 2.6 (decision 0052 C1)
         return None, None, None, _let(state, step, task.dated)
+    elif isinstance(step, ir.ReadPerson):  # RoboLang 2.9 (decision 0055 X2): the robot's own surroundings
+        reading = _person_reading(state, _sensor_id(task, bound, step.sensor), bound[step.robot])
+        state.values[step.binding] = reading
+        return None, None, None, reading
     elif isinstance(step, ir.ReadCharge):  # RoboLang 2.4 (decision 0048 S1, point 4): any robot of the task
         reading = _charge_reading(state, bound[step.robot])
         state.values[step.binding] = reading
@@ -828,8 +883,10 @@ def _names(node, typed_sensors: bool) -> list[str]:
         found = [*named, *([node.order.reference] if node.order else [])]
         return found + [n for n in _names(node.where, typed_sensors) if n != node.name] if node.where else found
     if isinstance(node, ir.Compare):  # only a live reading names parameters: its object and sensor, or its robot
-        return [name for side in (node.left, node.right) if isinstance(side, (ir.LiveReading, ir.LiveCharge))
-                for name in ((side.obj, side.sensor) if isinstance(side, ir.LiveReading) else (side.robot,))]
+        return [name for side in (node.left, node.right)
+                if isinstance(side, (ir.LiveReading, ir.LiveCharge, ir.LivePerson))
+                for name in ((side.obj, side.sensor) if isinstance(side, ir.LiveReading)
+                             else (side.robot, side.sensor) if isinstance(side, ir.LivePerson) else (side.robot,))]
     if isinstance(node, (ir.WaitUntil, ir.Not)):
         return _names(node.condition, typed_sensors)
     fields = ("robot", "region", "obj", "target", "location") + (("sensor",) if typed_sensors else ())
@@ -841,7 +898,8 @@ def _nested(step: ir.Step) -> int:
     return sum(1 for _ in ir.walk((step,))) - 1
 
 
-_ACTING = (ir.Move, ir.Grasp, ir.Place, ir.Inspect, ir.Measure, ir.ReadClock, ir.ReadCharge, ir.Do, ir.Communicate)
+_ACTING = (ir.Move, ir.Grasp, ir.Place, ir.Inspect, ir.Measure, ir.ReadClock, ir.ReadCharge, ir.ReadPerson, ir.Do,
+           ir.Communicate)
 
 
 def _branch_robot(steps: tuple[ir.Step, ...]) -> str | None:

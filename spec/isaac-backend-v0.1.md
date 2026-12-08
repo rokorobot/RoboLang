@@ -66,7 +66,7 @@ say `"controller": "external"`; the G1 stand-in (its own policy) is refused, and
 
 ## Failure codes
 
-As the G1 backend. S508 also for `grasp` and `place`. S516 (fall) and S504/S517 (move timeouts, marker not found)
+As the G1 backend, which includes S519 (RoboLang 2.9: a person reading or a `min_person_distance` request; refused first of all, before S518 and the bindings). S508 also for `grasp` and `place`. S516 (fall) and S504/S517 (move timeouts, marker not found)
 unchanged; a controller that stops (no `rt/lowcmd` for 0.1 s) during a task is S516 if the robot falls and S503
 otherwise ("the controller stopped").
 

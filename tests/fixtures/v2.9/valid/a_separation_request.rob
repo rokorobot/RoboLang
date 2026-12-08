@@ -1,0 +1,13 @@
+// RoboLang v2.9 fixture: valid
+// expect: ok
+// why: a separation request of 2 m, checked and not enforced.
+
+robolang 2.9;
+
+task t(robot r, location a, location b, sensor lidar) {
+    @safety min_person_distance 2 m;
+    goal { robot_at r a; }
+    plan {
+        move r to a;
+    }
+}

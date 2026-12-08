@@ -142,9 +142,17 @@ MAX_DAY_OFFSET = 366  # `+Nd`: N from 0 to 366 (D1, D9)
 # (E203). `and` and `else` are reserved already, so there is no new reserved word.
 TOGETHER_WORD = "together"
 MAX_BRANCHES = 8  # branches of one `together` (P1)
+# RoboLang 2.9 adds people nearby (decision 0055): the kind `person_distance` (X2), read with `measure r person_distance
+# using S as N;` (no `of`) and live as `person_distance r using S` in a `wait until` and a mission's `until` (X4), and
+# the safety key `min_person_distance` (X5). All three words are recognised by position and are not reserved: a 2.8
+# program that uses them as names still parses, and in a file below 2.9 they keep their errors (E217, E204, E207).
+PERSON_KIND = "person_distance"
+LIVE_PERSON = "person_distance"
+SEPARATION_KEY = "min_person_distance"
+MIN_SEPARATION_MM = 500  # `min_person_distance` is at least 0.5 m (X5, E339)
 # Every language version, oldest first. `since("1.6")` is the versions from 1.6 on.
 VERSIONS = ("1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "2.0", "2.1", "2.2", "2.3", "2.4", "2.5",
-            "2.6", "2.7", "2.8")
+            "2.6", "2.7", "2.8", "2.9")
 
 
 def since(first: str) -> tuple[str, ...]:
@@ -158,6 +166,7 @@ RESERVED_BY_VERSION = {
     "1.7": RESERVED_V1_6, "1.8": RESERVED_V1_8, "1.9": RESERVED_V1_9, "2.0": RESERVED_V2_0,
     "2.1": RESERVED_V2_0, "2.2": RESERVED_V2_0, "2.3": RESERVED_V2_0, "2.4": RESERVED_V2_0,
     "2.5": RESERVED_V2_0, "2.6": RESERVED_V2_0, "2.7": RESERVED_V2_0, "2.8": RESERVED_V2_0,
+    "2.9": RESERVED_V2_0,
 }
 
 # Recognized only in their grammatical position; not reserved.
@@ -175,6 +184,8 @@ KIND_UNITS = {"temperature": ("degC", "K"), "mass": ("g", "kg"), "distance": ("m
 KIND_UNITS_V2_2 = {**KIND_UNITS, "fill": ("%",), "confidence": ("%",), "pressure": ("Pa", "kPa", "bar"), "count": ()}
 # RoboLang 2.4 (decision 0048 S1): the robot's own charge, in `%` (0 to 100) like fill and confidence.
 KIND_UNITS_V2_4 = {**KIND_UNITS_V2_2, CHARGE_KIND: ("%",)}
+# RoboLang 2.9 (decision 0055 X2): the distance to the nearest person, in m, cm or mm like a distance.
+KIND_UNITS_V2_9 = {**KIND_UNITS_V2_4, PERSON_KIND: ("mm", "cm", "m")}
 COMPARISON_OPERATORS = ("<", "<=", ">", ">=", "==", "!=")
 
 ESCAPES = {'"': '"', "\\": "\\", "n": "\n", "t": "\t"}

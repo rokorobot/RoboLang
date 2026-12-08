@@ -1,5 +1,5 @@
 """
-Developer commands for RoboLang 1.1 to 2.8.
+Developer commands for RoboLang 1.1 to 2.9.
 
     reference              print the shipped RoboLang 2.7 language reference
     example [DIR]          write a sample task (fetch.rob) and world (world.json) to start from
@@ -13,7 +13,7 @@ Developer commands for RoboLang 1.1 to 2.8.
                            send the task's goal to a robot that runs its own plan; print the delegate record
 
 validate, inspect, simulate, export-goal and delegate take `--ir IR` instead of FILE: a Task IR JSON
-document (schema 1.0 to 1.15) or a Mission IR document (1.0 to 1.8), read strictly and re-validated in full
+document (schema 1.0 to 1.16) or a Mission IR document (1.0 to 1.9), read strictly and re-validated in full
 (spec/ir-reader-v0.1.md). export-goal and delegate never take a mission: a robot is sent tasks only (X607).
     arch02 --scenario SCENARIO --cases CASES --case ID
                            run one case of the RFC-001 reference scenario in simulation
@@ -84,7 +84,7 @@ NOT_A_SAFETY_CHECK_IR = (
 NOTHING_EXECUTED = "This is a description only. Nothing was executed."
 
 _DESCRIPTION = f"""\
-Tools for RoboLang 1.1 to 2.8 task and mission files.
+Tools for RoboLang 1.1 to 2.9 task and mission files.
 
 reference prints the shipped 2.7 language reference. validate and inspect check and describe .rob
 files; they never execute anything.
@@ -364,6 +364,8 @@ def _value(operand: task_ir.Operand, typed: bool) -> str:
         return f"clock_{operand.reading}"
     if isinstance(operand, task_ir.LiveCharge):
         return f"robot_charge {operand.robot}"
+    if isinstance(operand, task_ir.LivePerson):  # RoboLang 2.9 (decision 0055 X4)
+        return f"person_distance {operand.robot} using {_sensor(operand.sensor, typed)}"
     return f"{operand.reading} of {operand.obj} using {_sensor(operand.sensor, typed)}"
 
 
@@ -430,6 +432,8 @@ def _step(step: task_ir.Step, typed: bool = False) -> str:
         return f"measure {step.robot} {step.reading} as {step.binding}"
     if isinstance(step, task_ir.ReadCharge):  # RoboLang 2.4 (decision 0048 S1)
         return f"measure {step.robot} charge as {step.binding}"
+    if isinstance(step, task_ir.ReadPerson):  # RoboLang 2.9 (decision 0055 X2)
+        return f"measure {step.robot} person_distance using {_sensor(step.sensor, typed)} as {step.binding}"
     if isinstance(step, task_ir.Do):
         value = "" if step.value is None else f" to {_value(step.value, typed)}"
         return f"do {step.robot} {step.action} {step.target}{value}"
@@ -1012,7 +1016,7 @@ def _input_arguments(command: argparse.ArgumentParser, what: str, note: str = ""
         "--ir",
         metavar="IR",
         help=(
-            "path to a Task IR JSON file (schema 1.0 to 1.15) instead of FILE. It is read strictly and "
+            "path to a Task IR JSON file (schema 1.0 to 1.16) instead of FILE. It is read strictly and "
             f"re-validated in full, whatever versions it claims (spec/ir-reader-v0.1.md){note}"
         ),
     )

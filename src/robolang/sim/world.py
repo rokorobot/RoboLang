@@ -1,5 +1,5 @@
 """
-World file, schemas 1.0 to 1.9 (spec/simulation-v1.0.md sections 3, 14, 15, 16, 17 and 19).
+World file, schemas 1.0 to 1.10 (spec/simulation-v1.0.md sections 3, 14, 15, 16, 17 and 19).
 
 `load_world` reads the bytes of a world file and returns a validated, immutable `World`,
 or raises `WorldError` for the first error found (codes E501 to E519, sections 3.9, 14.1, 15.1, 16.1, 17.1 and 19.1).
@@ -17,8 +17,8 @@ from decimal import Decimal
 from types import MappingProxyType
 
 from .. import ir
-from ..measured import AREA_KINDS, COUNT, KINDS, KINDS_V2_2, LABEL
-from ..tokens import KIND_UNITS_V2_2
+from ..measured import AREA_KINDS, COUNT, KINDS, KINDS_V2_2, LABEL, convert
+from ..tokens import KIND_UNITS_V2_2, PERSON_KIND, SEPARATION_KEY
 from .values import DURATION_UNITS, SPEED_UNITS, Speed, duration_ms, parse_decimal
 
 WORLD_SCHEMA = "robolang.sim.world"
@@ -26,20 +26,23 @@ WORLD_SCHEMA_VERSION = "1.0"
 # 1.1 adds `class` and `mass` to objects (3.3); 1.2 measured values (14); 1.3 region limits (15); 1.4 actions (16);
 # 1.5 the clock (17); 1.6 channels and incoming messages (19); 1.7 four more measured kinds (20); 1.8 the position of
 # a location (21, decision 0045 C5)
-WORLD_SCHEMA_VERSIONS = ("1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9")
-_MEASURED = ("1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9")  # the world files with measured values
-_REGIONS = ("1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9")  # the world files with `contains` and `honours`
-_ACTIONS = ("1.4", "1.5", "1.6", "1.7", "1.8", "1.9")  # the world files with `actions`, `state` and `location_states`
-_CLOCKS = ("1.5", "1.6", "1.7", "1.8", "1.9")  # the world files with a `clock`
-_CHANNELS = ("1.6", "1.7", "1.8", "1.9")  # the world files with `channels` and `messages`
-_KINDS = ("1.7", "1.8", "1.9")  # the world files with fill, confidence, pressure, count and `location_properties`
-_POSITIONS = ("1.8", "1.9")  # the world files whose `locations` may carry a `position`
-_CHARGES = ("1.9",)  # the world files with a robot's `charge` and the top-level `charge_events` (decision 0048 S4)
+WORLD_SCHEMA_VERSIONS = ("1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10")
+_MEASURED = ("1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10")  # the world files with measured values
+_REGIONS = ("1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10")  # the world files with `contains` and `honours`
+_ACTIONS = ("1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10")  # `actions`, `state`, `location_states`
+_CLOCKS = ("1.5", "1.6", "1.7", "1.8", "1.9", "1.10")  # the world files with a `clock`
+_CHANNELS = ("1.6", "1.7", "1.8", "1.9", "1.10")  # the world files with `channels` and `messages`
+_KINDS = ("1.7", "1.8", "1.9", "1.10")  # fill, confidence, pressure, count, `location_properties`
+_POSITIONS = ("1.8", "1.9", "1.10")  # the world files whose `locations` may carry a `position`
+_CHARGES = ("1.9", "1.10")  # a robot's `charge`, `charge_events` (0048 S4)
+_PEOPLE = ("1.10",)  # `person_distance`, `min_person_distance`, `people_events` (0055 X6)
+FACT_PERSON = "person"  # the fact of a `people_events` entry, an event like the others (decision 0055 X6)
 FACT_CHARGE = "charge"  # the fact of a `charge_events` entry, an event like the others (decision 0048 S4)
 MAX_POSITION_CHARS = 32
 SENDER = re.compile(r"rl:(agent|robot):[A-Za-z0-9][A-Za-z0-9._:@-]{0,127}")  # a sender of a message (world file 1.6)
 FACT_MESSAGE = "message"  # the fact of a `messages` entry, which is an event like the others (decision 0043 S6)
 HONOURS = ("no_go_region", "in_region")  # what a robot profile may declare it honours (world file 1.3)
+HONOURS_V1_10 = (*HONOURS, SEPARATION_KEY)  # world file 1.10 (decision 0055 X5): also `min_person_distance`
 ACTION_TARGETS = ("object", "location")  # what a declared action may act on (world file 1.4, decision 0040 A3)
 CLI_BINDINGS_SOURCE = "--bind"
 
@@ -168,6 +171,7 @@ class Measures:
     unit: str | None
     uncertainty: Decimal | None
     contact: bool  # a contact reading needs the robot at the object's location
+    range: Decimal | None = None  # world file 1.10 (decision 0055 X3): a person sensor's range, in `unit` (m)
 
 
 @dataclass(frozen=True)
@@ -200,7 +204,7 @@ class Event:
     at_ms: Decimal
     fact: str
     target: str
-    value: bool | Property | Incoming | Charge
+    value: bool | Property | Incoming | Charge | Decimal  # a Decimal (metres): the fact `person`, world file 1.10
 
 
 @dataclass(frozen=True)
@@ -421,6 +425,7 @@ class _Loader:
         top += ("channels", "messages") if self.version in _CHANNELS else ()
         top += ("location_properties",) if self.version in _KINDS else ()
         top += ("charge_events",) if self.version in _CHARGES else ()
+        top += ("people_events",) if self.version in _PEOPLE else ()
         self.obj(doc, "", top, "the world file")
         self.require(doc, "", "locations", "tasks")
         locations = self.locations(self.need(doc, "", "locations"))
@@ -449,6 +454,7 @@ class _Loader:
         channels = self.channels(doc)
         events += self.messages(doc)
         events += self.charge_events(doc)
+        events += self.people_events(doc)
         entries = {k: self.task_entry(k, v) for k, v in tasks_raw.items()}
 
         # Identity: IDs are unique across the four kinds (3.2). Duplicates inside
@@ -727,9 +733,10 @@ class _Loader:
             for i, item in enumerate(value["honours"]):
                 if not isinstance(item, str):
                     self.fail("E504", hp + _pointer(i), "an ability must be a string")
-                if item not in HONOURS:
+                abilities = HONOURS_V1_10 if self.version in _PEOPLE else HONOURS
+                if item not in abilities:
                     self.fail("E516", hp + _pointer(i), f"unknown ability '{item}'; a robot may honour "
-                                                        f"{', '.join(HONOURS)}")
+                                                        f"{', '.join(abilities)}")
                 if item in honours:
                     self.fail("E504", hp + _pointer(i), f"'{item}' is listed twice")
                 honours.append(item)
@@ -759,6 +766,43 @@ class _Loader:
             except ValueError:
                 self.fail("E504", p + _pointer("uncertainty"), "must be a decimal string such as \"1\" (zero allowed)")
         return Charge(number, spread)
+
+    def person_measure(self, value, p) -> Measures:
+        """
+        `person_distance: { "range": { "value": "10", "unit": "m" }, "uncertainty": { "value": "0.1", "unit": "m" } }`
+        (world file 1.10, decision 0055 X6): what the sensor reads of the nearest person, within `range` (X3). Both are
+        distances in m, cm or mm; they are kept in m, exactly.
+        """
+        self.obj(value, p, ("range", "uncertainty"), "a person_distance measure")
+        self.require(value, p, "range", "uncertainty")
+        distance_units = KIND_UNITS_V2_2["distance"]
+        reach, reach_unit = self.quantity(value["range"], p + _pointer("range"), distance_units, "a range")
+        spread, spread_unit = self.quantity(value["uncertainty"], p + _pointer("uncertainty"), distance_units,
+                                            "an uncertainty", zero_ok=True)
+        return Measures(PERSON_KIND, "m", convert(spread, spread_unit, "m"), False, convert(reach, reach_unit, "m"))
+
+    def people_events(self, doc) -> list[Event]:
+        """
+        `people_events: [ { "at", "near", "distance" } ]` (world file 1.10, decision 0055 X6): from `at` on, the nearest
+        person to a robot at location `near` is `distance` away (in m, cm or mm). People are not entities: nothing but
+        this distance is known. The latest event at a place that has begun is the one a reading uses; `at` may be 0.
+        """
+        if "people_events" not in doc:
+            return []
+        if not isinstance(doc["people_events"], list):
+            self.fail("E504", "/people_events", "'people_events' must be an array")
+        events = []
+        for i, value in enumerate(doc["people_events"]):
+            p = _pointer("people_events", i)
+            self.obj(value, p, ("at", "near", "distance"), "a people event")
+            self.require(value, p, "at", "near", "distance")
+            number, unit = self.quantity(value["at"], p + _pointer("at"), tuple(DURATION_UNITS), "an event time",
+                                         zero_ok=True)
+            place = self.string(value["near"], p + _pointer("near"), "location")
+            reach, reach_unit = self.quantity(value["distance"], p + _pointer("distance"),
+                                              KIND_UNITS_V2_2["distance"], "a distance")
+            events.append(Event(duration_ms(number, unit), FACT_PERSON, place, convert(reach, reach_unit, "m")))
+        return events
 
     def charge_events(self, doc) -> list[Event]:
         """
@@ -898,6 +942,9 @@ class _Loader:
         out = []
         for kind, item in raw.items():
             kp = mp + _pointer(kind)
+            if kind == PERSON_KIND and self.version in _PEOPLE:  # world file 1.10 (decision 0055 X6)
+                out.append(self.person_measure(item, kp))
+                continue
             self.kind(kind, kp)
             exact = kind in (LABEL, COUNT)  # a label has neither; a count is exact (decision 0044 D2)
             if exact:
@@ -1044,8 +1091,11 @@ class _Loader:
         for i, event in enumerate(charged):  # world file 1.9: the target is a declared robot
             if world.kind_of(event.target) != "robot":
                 self.fail("E505", _pointer("charge_events", i, "robot"), f"'{event.target}' is not a declared robot")
+        for i, event in enumerate(e for e in events if e.fact == FACT_PERSON):  # world file 1.10: a declared location
+            if world.kind_of(event.target) != "location":
+                self.fail("E505", _pointer("people_events", i, "near"), f"'{event.target}' is not a declared location")
         for i, event in enumerate(events):
-            if event.fact in (FACT_MESSAGE, FACT_CHARGE):  # a message is checked by check_channels
+            if event.fact in (FACT_MESSAGE, FACT_CHARGE, FACT_PERSON):  # a message is checked by check_channels
                 continue
             p = _pointer("events", i, "target")
             if event.fact == "property":  # the target is a declared object (E515 if it is not declared at all)

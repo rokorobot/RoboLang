@@ -279,6 +279,19 @@ def test_the_guard_runs_first_and_a_refused_guard_sends_nothing():
             {"r": "robot_1", "q": "robot_2", "a": "loc_a", "b": "loc_b"},
         ),
         (
+            "S519",
+            "robolang 2.9;\ntask t(robot r, location a, sensor lidar) {\n  goal { robot_at r a; }\n"
+            "  plan { measure r person_distance using lidar as d; move r to a; }\n}\n",
+            {"r": "robot_1", "a": "loc_a", "lidar": "l1"},
+        ),
+        (  # refused first of all: the unbound location would be S507 and the unmodelled `together` S518
+            "S519",
+            "robolang 2.9;\ntask t(robot r, robot q, location a, location b, sensor lidar) {\n"
+            "  @safety min_person_distance 2 m;\n  goal { robot_at r a; }\n"
+            "  plan { together { move r to a; } and { move q to b; } }\n}\n",
+            {"r": "robot_1", "q": "robot_2", "a": "loc_a"},
+        ),
+        (
             "S508",
             "robolang 1.3;\ntask t(robot r, object o, location a, sensor cam) {\n  goal { robot_at r a; }\n"
             "  plan { move r to a; inspect r o using cam; }\n}\n",

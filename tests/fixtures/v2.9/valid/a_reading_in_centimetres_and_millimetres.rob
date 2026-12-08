@@ -1,0 +1,15 @@
+// RoboLang v2.9 fixture: valid
+// expect: ok
+// why: units m, cm and mm are converted exactly.
+
+robolang 2.9;
+
+task t(robot r, location a, location b, sensor lidar) {
+    goal { robot_at r a; }
+    plan {
+        measure r person_distance using lidar as d;
+        if d >= 250 cm { communicate r to "ops" with "clear"; }
+        if d > 1500 mm { wait for 1 s; }
+        move r to a;
+    }
+}

@@ -2,7 +2,7 @@
 // expect: error E213 (syntax) line 5
 // why: only 1.1 to 2.8 are supported
 
-robolang 2.9;
+robolang 3.0;
 
 task t(robot r, object box, location dst, region cell, region left, region right) {
     pre {

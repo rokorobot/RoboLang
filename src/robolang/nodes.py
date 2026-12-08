@@ -230,6 +230,20 @@ class LiveCharge:
 
 
 @dataclass(frozen=True)
+class LivePerson:
+    """
+    RoboLang 2.9 (decision 0055 X4): `person_distance r using S`, the distance from robot `r` to the nearest person that
+    sensor `S` detects, read when its `wait until` (or a mission's `until`) is evaluated. `word` is the name
+    `person_distance`; it is recognised by position, not reserved.
+    """
+
+    word: Name
+    robot: Name
+    sensor: "StringLit | Name"
+    span: Span
+
+
+@dataclass(frozen=True)
 class Compare:
     """
     RoboLang 1.6: `t < 60 degC`, `batch == "LOT-7"`, `a <= b`, `temperature of pan using probe < 60 degC`
@@ -237,7 +251,7 @@ class Compare:
     adds the live clock on the left and a time of day on the right (decision 0042 T3, T6).
     """
 
-    left: Name | LiveReading | LiveClock | LiveCharge
+    left: Name | LiveReading | LiveClock | LiveCharge | LivePerson
     op: str
     right: Name | QuantityLit | StringLit | TimeLit | DateLit
     span: Span
@@ -335,6 +349,21 @@ class MeasureCharge:
 
     robot: Name
     kind: Name
+    binding: Name
+    span: Span
+    handler: Branch | None = None
+
+
+@dataclass(frozen=True)
+class MeasurePerson:
+    """
+    RoboLang 2.9 (decision 0055 X2): `measure r person_distance using S as d;`, the distance from `r` to the nearest
+    person sensor `S` detects. It has no object (no `of`): a person is never named (X1).
+    """
+
+    robot: Name
+    kind: Name
+    sensor: "StringLit | Name"
     binding: Name
     span: Span
     handler: Branch | None = None
@@ -497,10 +526,11 @@ class Together:
     handler: Branch | None = None
 
 
-Statement = Union[Move, Grasp, Place, Inspect, Measure, MeasureClock, MeasureCharge, Do, WaitFor, WaitUntil,
-                  Communicate, If, Fail, Choose, Let, Together]
+Statement = Union[Move, Grasp, Place, Inspect, Measure, MeasureClock, MeasureCharge, MeasurePerson, Do, WaitFor,
+                  WaitUntil, Communicate, If, Fail, Choose, Let, Together]
 # the statements with a failure handler
-HANDLED = (Move, Grasp, Place, Inspect, Measure, MeasureClock, MeasureCharge, Do, WaitUntil, Choose, Together)
+HANDLED = (Move, Grasp, Place, Inspect, Measure, MeasureClock, MeasureCharge, MeasurePerson, Do, WaitUntil, Choose,
+           Together)
 
 
 # -------- structure --------
@@ -527,6 +557,15 @@ class RegionAnnotation:
 
     key: Name
     region: Name
+    span: Span
+
+
+@dataclass(frozen=True)
+class SeparationAnnotation:
+    """RoboLang 2.9 (decision 0055 X5): `@safety min_person_distance D;`, a request the robot honours."""
+
+    key: Name
+    distance: "QuantityLit"
     span: Span
 
 
@@ -564,7 +603,7 @@ class PlanBlock:
 class Task:
     name: Name
     params: tuple[Param, ...]
-    annotations: tuple[SafetyAnnotation | RegionAnnotation, ...]
+    annotations: tuple[SafetyAnnotation | RegionAnnotation | SeparationAnnotation, ...]
     pre: PreBlock | None
     plan: PlanBlock
     span: Span

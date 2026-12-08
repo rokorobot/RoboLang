@@ -1,9 +1,9 @@
 # RoboLang Mission IR — schema 1.0
 
 **Schema identifier:** `robolang.mission-ir`
-**Schema version:** `1.0`, `1.1` for RoboLang 2.1, `1.2` for RoboLang 2.2, `1.3` for RoboLang 2.3, `1.4` for RoboLang 2.4, `1.5` for RoboLang 2.5, `1.6` for RoboLang 2.6, `1.7` for RoboLang 2.7 and `1.8` for RoboLang 2.8 (below)
+**Schema version:** `1.0`, `1.1` for RoboLang 2.1, `1.2` for RoboLang 2.2, `1.3` for RoboLang 2.3, `1.4` for RoboLang 2.4, `1.5` for RoboLang 2.5, `1.6` for RoboLang 2.6, `1.7` for RoboLang 2.7, `1.8` for RoboLang 2.8 and `1.9` for RoboLang 2.9 (below)
 **Produced from:** RoboLang language version `2.0` ([specification](robolang-v2.0.md)), for a file that has a mission; version
-`1.1` from `2.1` ([specification](robolang-v2.1.md)); `1.2` from `2.2` ([specification](robolang-v2.2.md)); `1.3` from `2.3` ([specification](robolang-v2.3.md)); `1.4` from `2.4` ([specification](robolang-v2.4.md)); `1.5` from `2.5` ([specification](robolang-v2.5.md)); `1.6` from `2.6` ([specification](robolang-v2.6.md)); `1.7` from `2.7` ([specification](robolang-v2.7.md)); `1.8` from `2.8` ([specification](robolang-v2.8.md))
+`1.1` from `2.1` ([specification](robolang-v2.1.md)); `1.2` from `2.2` ([specification](robolang-v2.2.md)); `1.3` from `2.3` ([specification](robolang-v2.3.md)); `1.4` from `2.4` ([specification](robolang-v2.4.md)); `1.5` from `2.5` ([specification](robolang-v2.5.md)); `1.6` from `2.6` ([specification](robolang-v2.6.md)); `1.7` from `2.7` ([specification](robolang-v2.7.md)); `1.8` from `2.8` ([specification](robolang-v2.8.md)); `1.9` from `2.9` ([specification](robolang-v2.9.md))
 **Builds on:** [Task IR schema 1.8](ir-schema-v1.8.md), unchanged: the tasks of a Mission IR document are Task IR 1.8 tasks.
 **Mission IR 1.1** is exactly this document with `"ir_schema_version": "1.1"`, `"task_ir_schema_version": "1.9"` and
 `"language_version": "2.1"`: its tasks are [Task IR 1.9](ir-schema-v1.9.md) tasks, and its `until` may hold a
@@ -26,6 +26,8 @@ hold the live `charge` operand (`robot_charge r < 30 %`, decision [0048](decisio
 **Mission IR 1.7** is the same again with `"ir_schema_version": "1.7"`, `"task_ir_schema_version": "1.14"` and `"language_version": "2.7"`: its tasks are [Task IR 1.14](ir-schema-v1.14.md) tasks, and an `every` trigger may have the period unit `d` and a `from_day` (the day of its `from`); an `until` condition's time may carry a `day` (decision [0053](decisions/0053-dates-and-days.md) D7).
 
 **Mission IR 1.8** is the same again with `"ir_schema_version": "1.8"`, `"task_ir_schema_version": "1.15"` and `"language_version": "2.8"`: its tasks are [Task IR 1.15](ir-schema-v1.15.md) tasks, and a task may have the step `together` (decision [0054](decisions/0054-robots-at-the-same-time.md)). A mission's own structure is unchanged.
+
+**Mission IR 1.9** is the same again with `"ir_schema_version": "1.9"`, `"task_ir_schema_version": "1.16"` and `"language_version": "2.9"`: its tasks are [Task IR 1.16](ir-schema-v1.16.md) tasks, and a task may have the step `read_person` and the safety kind `min_person_distance`; a mission's `until` may be `person_distance r using S OP T` (decision [0055](decisions/0055-people-nearby.md)). A mission's own structure is unchanged.
 Implemented in `src/robolang/ir.py` and read back by `src/robolang/ir_reader.py`.
 
 Task IR describes a task. A **mission** is a layer above tasks (decision [0041](decisions/0041-mission-layer.md) M1), so
@@ -35,7 +37,7 @@ is never sent a mission, only a task, and a consumer of Task IR never needs to k
 ## 1. Version
 
 - A 2.0 source **with a mission** produces a Mission IR 1.0 document, with `"language_version": "2.0"`.
-- A 2.1 source **with a mission** produces a Mission IR 1.1 document, with `"language_version": "2.1"`; a 2.2 source, Mission IR 1.2; a 2.3 source, Mission IR 1.3; a 2.4 source, Mission IR 1.4; a 2.5 source, Mission IR 1.5; a 2.6 source, Mission IR 1.6; a 2.7 source, Mission IR 1.7; a 2.8 source, Mission IR 1.8.
+- A 2.1 source **with a mission** produces a Mission IR 1.1 document, with `"language_version": "2.1"`; a 2.2 source, Mission IR 1.2; a 2.3 source, Mission IR 1.3; a 2.4 source, Mission IR 1.4; a 2.5 source, Mission IR 1.5; a 2.6 source, Mission IR 1.6; a 2.7 source, Mission IR 1.7; a 2.8 source, Mission IR 1.8; a 2.9 source, Mission IR 1.9; a 2.8 source, Mission IR 1.8.
 - A 2.0 source **with tasks only** produces a Task IR 1.8 document with `"language_version": "2.0"`: Task IR 1.8 is what
   both 1.9 and 2.0 compile a task to, so a 1.8 reader accepts `"1.9"` and `"2.0"` for it.
 - A 1.1 to 1.9 source produces schemas 1.0 to 1.8, byte-identical to before.

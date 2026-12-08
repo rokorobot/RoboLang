@@ -23,12 +23,14 @@ from pathlib import Path
 from . import nodes as ast
 from .diagnostics import MAX_ERRORS, Diagnostic, RoboLangError
 from .measured import (
-    AREA_KINDS, TEXT, Atom, EBin, EDate, ELit, ERef, ETime, Operand, Scopes, View, parse_template,
+    AREA_KINDS, TEXT, Atom, EBin, EDate, ELit, ERef, ETime, Operand, Scopes, View, parse_template, to_base,
 )
 from .nodes import ParamType, Span
 from .paths import double_grasps, goalless_path
 from .parser import ParseResult, parse_recovering
-from .tokens import CHARGE_KIND, LIVE_CLOCK, MAX_MISSION_RUNS, MAX_REGION_LIMITS, MAX_RETRIES, since
+from .tokens import (
+    CHARGE_KIND, LIVE_CLOCK, MAX_MISSION_RUNS, MAX_REGION_LIMITS, MAX_RETRIES, MIN_SEPARATION_MM, PERSON_KIND, since,
+)
 
 
 def _parts(statement: ast.Statement):
@@ -101,8 +103,8 @@ def _inside(statements: tuple[ast.Statement, ...]):
                 yield from _inside(inner)
 
 
-_ACTING = (ast.Move, ast.Grasp, ast.Place, ast.Inspect, ast.Measure, ast.MeasureClock, ast.MeasureCharge, ast.Do,
-           ast.Communicate)
+_ACTING = (ast.Move, ast.Grasp, ast.Place, ast.Inspect, ast.Measure, ast.MeasureClock, ast.MeasureCharge,
+           ast.MeasurePerson, ast.Do, ast.Communicate)
 
 
 def _waits_for(statement: ast.Statement, obj: str) -> bool:
@@ -139,6 +141,8 @@ def _operand(node) -> Operand:
         return Operand("clock", node.span, kind=LIVE_CLOCK[node.word.text])
     if isinstance(node, ast.LiveCharge):  # RoboLang 2.4
         return Operand("charge", node.span, kind=CHARGE_KIND)
+    if isinstance(node, ast.LivePerson):  # RoboLang 2.9
+        return Operand("person", node.span, kind=PERSON_KIND)
     if isinstance(node, ast.TimeLit):
         return Operand("time", node.span)
     if isinstance(node, ast.DateLit):  # RoboLang 2.7
@@ -191,7 +195,7 @@ def _view(statement: ast.Statement, calc: bool = False) -> View:
     handler = statement.handler.statements if getattr(statement, "handler", None) is not None else None
     if isinstance(statement, ast.Together):  # RoboLang 2.8 (decision 0054 P6)
         return View("together", handler=handler, branches=tuple(b.statements for b in statement.branches))
-    if isinstance(statement, (ast.Measure, ast.MeasureClock, ast.MeasureCharge)):
+    if isinstance(statement, (ast.Measure, ast.MeasureClock, ast.MeasureCharge, ast.MeasurePerson)):
         return View(handler=handler, measure=(statement.binding.text, statement.kind.text, statement.binding.span))
     if isinstance(statement, ast.WaitUntil):
         bound = _message_binding(statement.condition)
@@ -525,15 +529,32 @@ class _Validator:
 
     # -------- @safety --------
 
-    def _annotations(self, annotations: tuple[ast.SafetyAnnotation | ast.RegionAnnotation, ...]):
+    def _annotations(self, annotations: tuple[ast.SafetyAnnotation | ast.RegionAnnotation | ast.SeparationAnnotation,
+                                              ...]):
         earlier: dict[ast.SpeedUnit | None, ast.SafetyAnnotation] = {}
         regions: dict[str, ast.RegionAnnotation] = {}
+        separation: list[ast.SeparationAnnotation] = []
         for annotation in annotations:
+            if isinstance(annotation, ast.SeparationAnnotation):
+                self._checked(self._separation, annotation, separation)
+                continue
             if isinstance(annotation, ast.RegionAnnotation):
                 self._checked(self._region_limit, annotation, regions)
                 continue
             self._checked(self._annotation, annotation, earlier)
             earlier.setdefault(annotation.value.unit, annotation)  # the first declaration stands
+
+    def _separation(self, annotation: ast.SeparationAnnotation, earlier: list[ast.SeparationAnnotation]):
+        """RoboLang 2.9 (decision 0055 X5): one request, a distance of at least 0.5 m (E339); a second is E306."""
+        distance = annotation.distance
+        if earlier:
+            self._error("E306", f"duplicate {annotation.key.text} limit (first declared on line "
+                                f"{earlier[0].span.line}); a task may declare at most one", annotation.span)
+            return
+        earlier.append(annotation)
+        if to_base(distance.value, distance.unit) < MIN_SEPARATION_MM:  # the base unit of a distance is mm
+            self._error("E339", f"{annotation.key.text} is at least 0.5 m: a smaller separation is not a request "
+                                "RoboLang can make (decision 0055 X5)", distance.span)
 
     def _region_limit(self, annotation: ast.RegionAnnotation, earlier: dict[str, ast.RegionAnnotation]):
         """RoboLang 1.7 (decision 0039 P4): a region parameter (E303, E304), named once (E323), at most 8 (E324)."""
@@ -643,6 +664,9 @@ class _Validator:
                 self._live(condition.left)
             elif isinstance(condition.left, ast.LiveCharge):  # RoboLang 2.4 (decision 0048 S3): a robot parameter
                 self._use(condition.left.robot, ParamType.ROBOT, "robot_charge")
+            elif isinstance(condition.left, ast.LivePerson):  # RoboLang 2.9 (decision 0055 X4): a robot and a sensor
+                self._use(condition.left.robot, ParamType.ROBOT, "person_distance")
+                self._sensor(condition.left.sensor, "person_distance ... using")
         else:
             self._sensor(condition.sensor, "sensor_ok")
 
@@ -680,6 +704,11 @@ class _Validator:
             self._binding_is_new(statement.binding)
             self._measured.add(statement.binding.text)
             self._use(statement.robot, ParamType.ROBOT, "measure")
+        elif isinstance(statement, ast.MeasurePerson):  # RoboLang 2.9 (decision 0055 X2): a robot and its sensor
+            self._binding_is_new(statement.binding)
+            self._measured.add(statement.binding.text)
+            self._use(statement.robot, ParamType.ROBOT, "measure")
+            self._sensor(statement.sensor, "measure ... using")
         elif isinstance(statement, ast.Do):  # RoboLang 1.8 (decision 0040 A6): the action is checked against the world
             self._use(statement.robot, ParamType.ROBOT, "do")
             self._use_any(statement.target, f"do ... {statement.action.text}")

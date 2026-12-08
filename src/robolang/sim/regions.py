@@ -45,14 +45,31 @@ def _goal_atoms(task: ir.Task):
     return [c for goals in lists for c in goals if isinstance(c, ir.RobotAt)]
 
 
+def _movers(task: ir.Task, bound: dict[str, str]) -> list[str]:
+    """The robots that move on any path, handlers included (C6), in parameter order."""
+    steps = [step for _, step in ir.walk(task.steps)]
+    return [bound[p.name] for p in task.parameters
+            if p.type == "robot" and any(isinstance(s, ir.Move) and s.robot == p.name for s in steps)]
+
+
+def separation_problems(task: ir.Task, world: World, bound: dict[str, str],
+                        limit: ir.SeparationLimit) -> list[RegionProblem]:
+    """
+    RoboLang 2.9 (decision 0055 X5): a robot that moves in the task must declare that it honours
+    `min_person_distance` (S003, as a region limit). Nothing else is checked, and nothing is enforced: no person and no
+    route is modelled for the request, which the controller keeps.
+    """
+    return [RegionProblem("S003", f"robot '{robot}' moves in this task but does not declare that it honours "
+                                  f"{limit.kind} (its 'honours': {', '.join(world.robots[robot].honours) or 'none'})",
+                          robot)
+            for robot in _movers(task, bound) if limit.kind not in world.robots[robot].honours]
+
+
 def limit_problems(task: ir.Task, world: World, bound: dict[str, str], limit: ir.RegionLimit) -> list[RegionProblem]:
     """Every problem of one region limit, in the order of section 15.3: S003, S004, S005."""
     region = bound[limit.region]
     steps = [step for _, step in ir.walk(task.steps)]
-    movers = []  # the robots that move on any path, handlers included (C6), in parameter order
-    for p in task.parameters:
-        if p.type == "robot" and any(isinstance(s, ir.Move) and s.robot == p.name for s in steps):
-            movers.append(bound[p.name])
+    movers = _movers(task, bound)
     problems = []
     for robot in movers:
         if limit.kind not in world.robots[robot].honours:

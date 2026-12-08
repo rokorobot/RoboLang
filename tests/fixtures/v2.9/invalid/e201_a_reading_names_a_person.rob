@@ -1,0 +1,12 @@
+// RoboLang v2.9 fixture: invalid
+// expect: error E201 (syntax) line 10
+// why: a person is never named: `of` after person_distance.
+
+robolang 2.9;
+
+task t(robot r, location a, location b, sensor lidar) {
+    goal { robot_at r a; }
+    plan {
+        measure r person_distance of r using lidar as d;
+    }
+}

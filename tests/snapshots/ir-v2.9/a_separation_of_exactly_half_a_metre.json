@@ -1,0 +1,52 @@
+{
+  "ir_schema": "robolang.task-ir",
+  "ir_schema_version": "1.16",
+  "language_version": "2.9",
+  "tasks": [
+    {
+      "name": "t",
+      "parameters": [
+        {
+          "name": "r",
+          "type": "robot"
+        },
+        {
+          "name": "a",
+          "type": "location"
+        },
+        {
+          "name": "b",
+          "type": "location"
+        },
+        {
+          "name": "lidar",
+          "type": "sensor"
+        }
+      ],
+      "safety": [
+        {
+          "kind": "min_person_distance",
+          "limit": {
+            "value": "500",
+            "unit": "mm"
+          }
+        }
+      ],
+      "preconditions": [],
+      "goal": [
+        {
+          "kind": "robot_at",
+          "robot": "r",
+          "location": "a"
+        }
+      ],
+      "steps": [
+        {
+          "kind": "move",
+          "robot": "r",
+          "target": "a"
+        }
+      ]
+    }
+  ]
+}

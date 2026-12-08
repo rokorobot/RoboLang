@@ -15,9 +15,10 @@ from .actions import action_problems
 from .charge import charge_problems
 from .choice import choice_problems
 from .clock import clock_problems
+from ..measured import PERSON
 from .executor import _sensor_id
 from .messages import message_problems
-from .regions import limit_problems
+from .regions import limit_problems, separation_problems
 from .world import World
 
 
@@ -47,6 +48,10 @@ def check_task(task: ir.Task, world: World) -> list[Finding]:
         if isinstance(limit, ir.RegionLimit):  # section 15.3, every problem
             problems = limit_problems(task, world, bound, limit)
             findings += [Finding(p.code, p.message, ("safety", index)) for p in problems]
+            continue
+        if isinstance(limit, ir.SeparationLimit):  # RoboLang 2.9 (decision 0055 X5): S003 for a robot that moves
+            findings += [Finding(p.code, p.message, ("safety", index))
+                         for p in separation_problems(task, world, bound, limit)]
             continue
         unit = limit.limit.unit
         if unit is None:
@@ -101,7 +106,7 @@ def _step_problem(task: ir.Task, world: World, bound: dict[str, str], step: ir.S
         return None  # RoboLang 2.3: the robot is bound by a `choose`; the step is checked when it runs
     if isinstance(step, ir.Grasp) and not world.robots[bound[step.robot]].gripper:
         return "S211", f"robot '{bound[step.robot]}' has no gripper"
-    if isinstance(step, (ir.Inspect, ir.Measure)):
+    if isinstance(step, (ir.Inspect, ir.Measure, ir.ReadPerson)):
         robot, sensor_id = bound[step.robot], _sensor_id(task, bound, step.sensor)
         sensor = world.sensors.get(sensor_id)
         if sensor is None:
@@ -111,4 +116,6 @@ def _step_problem(task: ir.Task, world: World, bound: dict[str, str], step: ir.S
             return "S231", f"sensor '{sensor_id}' is {mounted}, not on robot '{robot}'"
         if isinstance(step, ir.Measure) and sensor.measure(step.reading) is None:
             return "S234", f"sensor '{sensor_id}' does not measure {step.reading} (world file 1.2 'measures')"
+        if isinstance(step, ir.ReadPerson) and sensor.measure(PERSON) is None:  # RoboLang 2.9 (decision 0055 X2)
+            return "S234", f"sensor '{sensor_id}' does not detect people (no 'person_distance' in its 'measures')"
     return None
