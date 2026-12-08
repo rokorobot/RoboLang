@@ -207,7 +207,7 @@ def test_the_programs_cover_what_the_pre_registration_lists():
     assert label(PROGRAMS["p04_report_at_each_stop_of_the_patrol"])["program"]["runs"] == 2
     assert label(PROGRAMS["p10_patrol_until_someone_is_close"])["program"]["runs"] == 4
     because = " ".join(label(t)["because"] for t in {**INFEASIBLE, **INEXPRESSIBLE}.values())
-    for word in ("X5", "S003", "S234", "S233", "S231", "S261", "X10", "G-PERSON", "G-PREDICT", "G-INTERRUPT"):
+    for word in ("X5", "S003", "S234", "S232", "S231", "S261", "X10", "G-PERSON", "G-PREDICT", "G-INTERRUPT"):
         assert word in because or word in " ".join(t["why"] for t in SET.values()), word
 
 
@@ -391,7 +391,7 @@ def test_hand_checked_paths_of_the_labels():
     assert all(x["run_starts_s"] == [0, 120] and x["end_s"] == 240 for x in p["p04"])
     # p05: beyond the range is known (clear); 5 m is busy; 12 m is outside the range; a dead sensor fails closed
     assert [(x["sends"][0]["text"] if x["sends"] else x["fails"]) for x in p["p05"]] == [
-        "clear", "busy", "clear", "S233", "clear"]
+        "clear", "busy", "clear", "S232", "clear"]
     # p06: the request's own fail (S262) is not the closed failure of an unknown reading (S261)
     assert [x["fails"] for x in p["p06"]] == [None, "S262", None, "S261", None]
     # p07: 21:30 plus 900 s is 21:45:00; the clock at 21:40 gives 300 s; 22:00 has passed: S010 before anything moves
@@ -599,7 +599,7 @@ def test_the_infeasible_facts_are_the_worlds_and_the_model():
     assert run_program(read_it, world_of(INFEASIBLE["i02_a_robot_whose_sensor_does_not_see_people"]))["fails"] == "S234"
     i03 = INFEASIBLE["i03_the_person_sensor_is_offline"]
     assert base_world(i03)["sensors"]["lidar_spot2"]["available"] is False
-    assert run_program({"steps": ["measure spot2 person_distance lidar_spot2 as d"]}, world_of(i03))["fails"] == "S233"
+    assert run_program({"steps": ["measure spot2 person_distance lidar_spot2 as d"]}, world_of(i03))["fails"] == "S232"
     i04 = INFEASIBLE["i04_the_sensor_is_on_another_robot"]
     assert base_world(i04)["sensors"]["lidar_spot1"]["robot"] == "spot1" and "spot3" in i04["prompt"]
     assert run_program({"steps": ["measure spot3 person_distance lidar_spot1 as d"]}, world_of(i04))["fails"] == "S231"

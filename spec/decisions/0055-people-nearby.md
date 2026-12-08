@@ -72,7 +72,7 @@ task patrol(robot r, location a, location b, sensor lidar) {
 |---|---|---|---|
 | X1 | What a person is | **Not an entity.** People are never named, bound or chosen. They exist only as what a sensor reports | People as world entities (`person p`): invites naming and tracking individuals, which no near request needs, and raises privacy questions |
 | X2 | The reading | A new kind, **`person_distance`**: the distance from the robot to the nearest person the sensor detects, in `m` (also `cm`, `mm`, converted exactly). Read with `measure r person_distance using S as N`, with no `of …` because it is the robot's own surroundings (as `time`, 0042 T1). It is compared with `<`, `<=`, `>` and `>=`, and the uncertainty is the sensor's (0036 V7) | A boolean `person_near r within 3 m`: shorter, but the distance is what the requests state, and a kind reuses all of 1.6 |
-| X3 | Nobody in range | The sensor's declared `range` (in the world): with nobody detected, the reading is **larger than the range**, which is known. So "if nobody is within 3 m" is decided, not unknown. A sensor that is not working is unknown and fails closed (`S233`) | Nobody in range as unknown: every patrol would fail when nobody is there |
+| X3 | Nobody in range | The sensor's declared `range` (in the world): with nobody detected, the reading is **larger than the range**, which is known. So "if nobody is within 3 m" is decided, not unknown. A sensor that is not working is unknown and fails closed (`S232`, owner 2026-12-08) | Nobody in range as unknown: every patrol would fail when nobody is there |
 | X4 | Live reading | `person_distance r using S` in `wait until` and a mission's `until`, as 2.4's `robot_charge` | Only bound readings: "wait until no one is near" could not be written |
 | X5 | Separation request | `@safety min_person_distance D;` (`D` ≥ 0.5 m). It is a request checked against the robot's declared `honours`, exactly as 1.7's region limits are (0039, LE-13): a robot that moves must declare `"honours": ["min_person_distance"]`, otherwise `S003`. RoboLang never enforces it; the controller does | RoboLang enforces the distance by stopping steps: RoboLang has no real-time loop, and a symbolic check would give a false sense of safety |
 | X6 | World file 1.10 and simulation | A sensor's `measures` may list `person_distance` with a `range` and an uncertainty. **People are scheduled events**, not entities: `people_events` `{at, near: LOCATION, distance}` say how close the nearest person is to a robot at that location from that time on. The world shown to the model lists the sensors that detect people, never the events (they are the hidden situation, as property values are, 0036) | People as moving bodies with positions: a motion model the simulator does not have |
@@ -90,7 +90,8 @@ task patrol(robot r, location a, location b, sensor lidar) {
 - **"Avoid busy areas"**, where "busy" is a distance threshold the request states.
 - **Standing tasks** `x03_person_distance` and `x05_avoid_busy_areas`, if their wording fits X2 and X3 (decided at L3).
 
-**Stays out:** `x01_hand_to_ana`, `x05_nearest_person` and `x04_the_robot_nearest_the_caller` go to G-PERSON.
+**Stays out:** `x01_hand_to_ana` and `x04_the_robot_nearest_the_caller` go to G-PERSON. (`x05_nearest_person`, which only
+reads how far the nearest person is, is a program: set 18 open point 7.)
 
 ## Open points (answered 2026-12-08)
 
@@ -134,3 +135,21 @@ X1–X11 stand as drafted.
   that ignores the person condition, or puts a region in its place), and a B9-like measure, **wrong threshold or
   direction**.
 - **Economy:** 0 statements, 1 kind, 1 live form, 1 safety key, 1 world event list, about 3 codes and no reserved words.
+
+## Clarifications (APPROVED by the owner 2026-12-08, from writing the L3 set)
+
+The 12 open points in [bench-18-people.md](../../docs/plans/bench-18-people.md) are approved as recommended:
+
+- people are hidden from the model, and only paths decide;
+- world file 1.10 comes at L4;
+- a limit beyond the sensor's range is unknown and fails closed;
+- a sensor that is not available fails with **`S232`**, the existing code;
+- the latest person event at the robot's place counts;
+- a mission `until` reads after each run;
+- `x05_nearest_person` is a program;
+- "avoid busy areas" goes to G-INTERRUPT;
+- the three probes are relabelled at L4 in world 1.10 variants;
+- a separation under 0.5 m is inexpressible;
+- the sensor is named in every prompt;
+- an added person check is information only.
+

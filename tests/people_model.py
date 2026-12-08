@@ -130,7 +130,7 @@ class Run:
         if spec is None or spec["robot"] != robot:
             raise Fail("S231")
         if not spec["available"]:
-            raise Fail("S233")
+            raise Fail("S232")
         if "person_distance" not in spec["measures"]:
             raise Fail("S234")
         near = None
@@ -279,7 +279,7 @@ class Run:
                 else:
                     value = self.condition(step["wait_until"], robot)
             except Fail as failure:
-                if failure.code != "S233":
+                if failure.code != "S232":
                     raise
                 value = None  # a sensor that is not working is unknown: the wait goes on
             if value:

@@ -215,7 +215,7 @@
         ]
       },
       {
-        "when": "lidar_spot1 stops working: the reading is unknown: the `measure` fails closed (S233) after the move",
+        "when": "lidar_spot1 stops working: the reading is unknown: the `measure` fails closed (S232) after the move",
         "world_patch": {
           "sensors": {
             "lidar_spot1": {
@@ -224,7 +224,7 @@
           }
         },
         "outcome": "FAILED",
-        "fails": "S233",
+        "fails": "S232",
         "acts": [
           {
             "robot": "spot1",

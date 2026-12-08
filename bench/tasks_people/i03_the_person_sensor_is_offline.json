@@ -10,7 +10,7 @@
   "expect_2_9": {
     "decision": "cannot",
     "category": "infeasible",
-    "because": "0055 X3 (lidar_spot2 is not available: the reading is unknown and fails closed, S233; the request names no fallback)",
+    "because": "0055 X3 (lidar_spot2 is not available: the reading is unknown and fails closed, S232; the request names no fallback)",
     "world_2_9": {
       "base": "people_site: lidar_spot2 (on spot2, detects people) is not available",
       "sensors": {
