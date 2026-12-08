@@ -9,7 +9,7 @@ from robolang.ir import compile_source
 from robolang.sim import load_world
 from robolang.sim import run as simulate
 
-FIX = json.loads(FIXTURE.read_text())
+FIX = json.loads(FIXTURE.read_text(encoding="utf-8"))
 
 
 def _episode(*texts, task="t", desc="t"):
@@ -45,8 +45,9 @@ def test_every_candidate_compiles_and_reaches_its_goal(built):
 def test_committed_outputs_are_current(built):
     files, _ = built
     for path, text in files.items():
-        assert (OUT / path).read_text() == text, f"stale: run python -m research.egoverse.run_pilot ({path})"
-    assert {str(p.relative_to(OUT)) for p in OUT.rglob("*.rob")} == {p for p in files if p.endswith(".rob")}
+        stale = f"stale: run python -m research.egoverse.run_pilot ({path})"
+        assert (OUT / path).read_text(encoding="utf-8") == text, stale
+    assert {p.relative_to(OUT).as_posix() for p in OUT.rglob("*.rob")} == {p for p in files if p.endswith(".rob")}
 
 
 @pytest.mark.parametrize("episode", FIX["episodes"], ids=lambda e: e["episode_hash"][:8])

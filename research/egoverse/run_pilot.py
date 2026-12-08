@@ -161,7 +161,7 @@ def gap_markdown(gaps: dict) -> str:
 
 
 def build(fixture_path: Path = FIXTURE) -> tuple[dict[str, str], dict]:
-    fixture = json.loads(fixture_path.read_text())
+    fixture = json.loads(fixture_path.read_text(encoding="utf-8"))
     files: dict[str, str] = {}
     results = []
     for ep in fixture["episodes"]:
@@ -187,8 +187,9 @@ def main() -> int:
     ap.add_argument("--check", action="store_true", help="fail if committed outputs differ")
     args = ap.parse_args()
     files, summary = build()
-    stale = [p for p, text in files.items() if not (OUT / p).exists() or (OUT / p).read_text() != text]
-    extra = [str(p.relative_to(OUT)) for p in OUT.rglob("*.rob") if str(p.relative_to(OUT)) not in files] \
+    stale = [p for p, text in files.items()
+             if not (OUT / p).exists() or (OUT / p).read_text(encoding="utf-8") != text]
+    extra = [p.relative_to(OUT).as_posix() for p in OUT.rglob("*.rob") if p.relative_to(OUT).as_posix() not in files] \
         if OUT.exists() else []
     if args.check:
         if stale or extra:
@@ -199,7 +200,7 @@ def main() -> int:
             (OUT / p).unlink()
         for p, text in files.items():
             (OUT / p).parent.mkdir(parents=True, exist_ok=True)
-            (OUT / p).write_text(text)
+            (OUT / p).write_text(text, encoding="utf-8")
     print(json.dumps({k: v for k, v in summary.items() if k not in ("by_task", "gaps")}))
     print("gaps:", json.dumps(summary["gaps"]))
     for task, s in summary["by_task"].items():

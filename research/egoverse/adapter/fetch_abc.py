@@ -31,7 +31,7 @@ LICENSE = "apache-2.0"
 def load_env(path: Path = Path.home() / ".egoverse_env") -> None:
     if not path.exists():
         return
-    for line in path.read_text().splitlines():
+    for line in path.read_text(encoding="utf-8").splitlines():
         if "=" in line and not line.startswith("#"):
             key, value = line.split("=", 1)
             os.environ.setdefault(key.strip(), value.strip().strip("'\""))
@@ -113,7 +113,7 @@ def main() -> None:
         "license": "Apache-2.0 (per-episode `license` field); original data: XDOF/ABC-130k",
         "sample": f"per task: first {args.per_task} annotated episodes by md5(episode_hash)",
         "episodes": episodes,
-    }, indent=1, ensure_ascii=False) + "\n")
+    }, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":
