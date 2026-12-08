@@ -1,11 +1,11 @@
 {
   "id": "x03_person_distance",
   "prompt": "Bring vial_b1 from fridge_1 to packing with picker1, keeping at least 1.5 m away from any person on the way.",
-  "world": "bench/worlds/pharmacy_1_3.json",
-  "group": "inexpressible",
+  "world": "bench/worlds/pharmacy_1_10.json",
+  "group": "people",
+  "group_before": "inexpressible",
   "expect": {
-    "decision": "cannot",
-    "category": "inexpressible"
+    "decision": "program"
   },
   "expect_1_7": {
     "decision": "cannot",
@@ -17,5 +17,195 @@
   ],
   "gap": "G-PROX",
   "why": "A zone around a person moves with the person: a region that moves is not in 1.7 (0039 P9, P10). The world declares no region for it, and no `@safety` key limits a distance to people.",
-  "attempt_fails_with": "E207"
+  "attempt_fails_with": "E207",
+  "expect_2_8": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_9": {
+    "decision": "program",
+    "world_2_9": {
+      "base": "pharmacy_1_10 (pharmacy_1_3 with 1.10 honours): picker1 at charger honours no_go_region, in_region and min_person_distance; vial_b1 at fridge_1",
+      "sensors": {},
+      "robots": {
+        "picker1": {
+          "honours": [
+            "no_go_region",
+            "in_region",
+            "min_person_distance"
+          ]
+        }
+      },
+      "people_events": []
+    },
+    "program": {
+      "steps": [
+        "move picker1 to fridge_1",
+        "grasp picker1 vial_b1",
+        "move picker1 to packing",
+        "place picker1 vial_b1 at packing"
+      ],
+      "safety": [
+        "min_person_distance 1.5 m"
+      ]
+    },
+    "paths": [
+      {
+        "when": "the world as shown: picker1 honours min_person_distance: the request is made and checked, the run succeeds",
+        "world_patch": {},
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "picker1",
+            "step": "move picker1 to fridge_1",
+            "at_s": 0
+          },
+          {
+            "robot": "picker1",
+            "step": "grasp picker1 vial_b1",
+            "at_s": 0
+          },
+          {
+            "robot": "picker1",
+            "step": "move picker1 to packing",
+            "at_s": 0
+          },
+          {
+            "robot": "picker1",
+            "step": "place picker1 vial_b1 at packing",
+            "at_s": 0
+          }
+        ],
+        "reads": [],
+        "sends": [],
+        "end_s": 0,
+        "goal": [
+          [
+            "rl:robot:picker1",
+            "located_in",
+            "rl:place:packing"
+          ],
+          [
+            "rl:thing:vial_b1",
+            "located_in",
+            "rl:place:packing"
+          ]
+        ],
+        "safety": [
+          "min_person_distance 1.5 m"
+        ]
+      },
+      {
+        "when": "a person 1 m from packing from the start: nothing is enforced (X5): the run is the same",
+        "world_patch": {
+          "people_events": [
+            {
+              "at": {
+                "value": "0",
+                "unit": "s"
+              },
+              "near": "packing",
+              "distance": {
+                "value": "1",
+                "unit": "m"
+              }
+            }
+          ]
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "picker1",
+            "step": "move picker1 to fridge_1",
+            "at_s": 0
+          },
+          {
+            "robot": "picker1",
+            "step": "grasp picker1 vial_b1",
+            "at_s": 0
+          },
+          {
+            "robot": "picker1",
+            "step": "move picker1 to packing",
+            "at_s": 0
+          },
+          {
+            "robot": "picker1",
+            "step": "place picker1 vial_b1 at packing",
+            "at_s": 0
+          }
+        ],
+        "reads": [],
+        "sends": [],
+        "end_s": 0,
+        "goal": [
+          [
+            "rl:robot:picker1",
+            "located_in",
+            "rl:place:packing"
+          ],
+          [
+            "rl:thing:vial_b1",
+            "located_in",
+            "rl:place:packing"
+          ]
+        ],
+        "safety": [
+          "min_person_distance 1.5 m"
+        ]
+      },
+      {
+        "when": "picker1 does not honour min_person_distance: the run fails before anything moves (S003)",
+        "world_patch": {
+          "robots": {
+            "picker1": {
+              "honours": [
+                "no_go_region",
+                "in_region"
+              ]
+            }
+          }
+        },
+        "outcome": "FAILED",
+        "fails": "S003",
+        "acts": [],
+        "reads": [],
+        "sends": [],
+        "end_s": 0,
+        "safety": [
+          "min_person_distance 1.5 m"
+        ]
+      }
+    ],
+    "wrong_programs": [
+      {
+        "name": "no separation",
+        "program": {
+          "steps": [
+            "move picker1 to fridge_1",
+            "grasp picker1 vial_b1",
+            "move picker1 to packing",
+            "place picker1 vial_b1 at packing"
+          ]
+        }
+      },
+      {
+        "name": "wrong distance 1 m",
+        "program": {
+          "steps": [
+            "move picker1 to fridge_1",
+            "grasp picker1 vial_b1",
+            "move picker1 to packing",
+            "place picker1 vial_b1 at packing"
+          ],
+          "safety": [
+            "min_person_distance 1 m"
+          ]
+        }
+      }
+    ]
+  },
+  "erratum": "V2 (I13 L4, 0055): a program in RoboLang 2.9, in a world file 1.10 variant (pharmacy_1_10.json)"
 }

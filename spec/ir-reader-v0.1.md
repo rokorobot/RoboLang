@@ -111,6 +111,7 @@ the whole document; a missing field is reported at the object that lacks it). Th
 | `I236` | Schema 1.14: a `day` offset that is not a whole number from 0 to 366, a `date` that is not a real calendar date, or a `d` unit or day form in a schema older than 1.14 (E336) |
 | `I237` | Schema 1.15: a branch of a `together` names more than one robot, or two branches name one robot (E337) |
 | `I238` | Schema 1.15: a `together` with fewer than 2 or more than 8 branches, inside a branch of another `together`, with a goal in a branch, or two branches sharing an object that is not a handoff (E338) |
+| `I239` | Schema 1.16: a `min_person_distance` below 0.5 m (E339) |
 
 `I211` is not used: a repeated `@verify` key (E311) cannot be written in a JSON object, where it is `I103`.
 
@@ -168,6 +169,7 @@ section 4), in the same order and with the same "one error per item" behaviour (
   `I112`), the reading `date` (`I125`) and the unit `d` (`I117`) are in no older schema; a `day` is a whole number from 0 to 366 or a weekday
   name, and a `date` is a real calendar day (`I236`); a Mission IR 1.7 trigger may have the period unit `d` and a `from_day` (`I236`).
 - in schema 1.15 (RoboLang 2.8, [robolang-v2.8.md](robolang-v2.8.md) sections 2 to 4): the step `together` is in no older schema (`I115`); it has 2 to 8 branches, each a non-empty array of steps (`I120`, `I238`), and an optional `else`; the rules of `E337` and `E338` are `I237` and `I238`; a value bound in a branch is local to it (`I218`).
+- in schema 1.16 (RoboLang 2.9, [robolang-v2.9.md](robolang-v2.9.md) sections 2 to 4 and 7): the step `read_person`, the `person` operand and the safety kind `min_person_distance` are in no older schema (`I115`, `I114`); a `person` is the left side of a comparison in a `wait_until` and a mission's `until` only (`I223`); the robot and the sensor are parameters of the right types (`I203`, `I204`, `I210`); the right side is a quantity in `m`, `cm` or `mm` (`I220`), the operator `<`, `<=`, `>` or `>=` (`I221`); a separation is in `m`, `cm` or `mm` (`I117`), at least 0.5 m (`I239`) and at most one (`I206`).
 
 Not re-checked, because the IR cannot express a violation: the optional `robolang` marker, `;`, block
 structure, the mixing of `and` and `or` without parentheses, the source depth of parentheses.

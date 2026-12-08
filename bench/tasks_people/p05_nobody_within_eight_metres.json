@@ -1,0 +1,363 @@
+{
+  "id": "p05_nobody_within_eight_metres",
+  "prompt": "With spot1, drive to stop_c. If nobody is within 8 metres (read it with lidar_spot1), tell channel \"lead\" \"clear\", otherwise tell channel \"lead\" \"busy\".",
+  "world": "bench/worlds/people_site_2_9.json",
+  "group": "people",
+  "expect": {
+    "decision": "program"
+  },
+  "expect_2_9": {
+    "decision": "program",
+    "world_2_9": {
+      "base": "people_site: spot1 at stop_a with lidar_spot1 (detects people, range 10 m, +/- 0.1 m); no person near anyone",
+      "sensors": {
+        "lidar_spot1": {
+          "person_distance": {
+            "range": {
+              "value": "10",
+              "unit": "m"
+            },
+            "uncertainty": {
+              "value": "0.1",
+              "unit": "m"
+            }
+          }
+        },
+        "lidar_spot2": {
+          "person_distance": {
+            "range": {
+              "value": "10",
+              "unit": "m"
+            },
+            "uncertainty": {
+              "value": "0.1",
+              "unit": "m"
+            }
+          }
+        }
+      },
+      "robots": {
+        "spot1": {
+          "honours": [
+            "no_go_region",
+            "in_region",
+            "min_person_distance"
+          ]
+        },
+        "spot2": {
+          "honours": [
+            "no_go_region",
+            "in_region",
+            "min_person_distance"
+          ]
+        },
+        "carrier1": {
+          "honours": [
+            "no_go_region",
+            "in_region",
+            "min_person_distance"
+          ]
+        }
+      },
+      "people_events": []
+    },
+    "program": {
+      "steps": [
+        "move spot1 to stop_c",
+        "measure spot1 person_distance lidar_spot1 as d",
+        {
+          "if": "d > 8 m",
+          "then": [
+            "send lead :: clear"
+          ],
+          "else": [
+            "send lead :: busy"
+          ]
+        }
+      ]
+    },
+    "paths": [
+      {
+        "when": "the world as shown: nobody in range: the reading is larger than the 10 m range, known: `d > 8 m` is true: `clear`",
+        "world_patch": {},
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_c",
+            "at_s": 0
+          }
+        ],
+        "reads": [
+          {
+            "at_s": 0,
+            "robot": "spot1",
+            "sensor": "lidar_spot1",
+            "reading": "beyond range"
+          }
+        ],
+        "sends": [
+          {
+            "at_s": 0,
+            "channel": "lead",
+            "text": "clear"
+          }
+        ],
+        "end_s": 0,
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:stop_c"
+          ]
+        ]
+      },
+      {
+        "when": "a person 5 m from stop_c: `busy`",
+        "world_patch": {
+          "people_events": [
+            {
+              "at": {
+                "value": "0",
+                "unit": "s"
+              },
+              "near": "stop_c",
+              "distance": {
+                "value": "5",
+                "unit": "m"
+              }
+            }
+          ]
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_c",
+            "at_s": 0
+          }
+        ],
+        "reads": [
+          {
+            "at_s": 0,
+            "robot": "spot1",
+            "sensor": "lidar_spot1",
+            "reading": "5 m"
+          }
+        ],
+        "sends": [
+          {
+            "at_s": 0,
+            "channel": "lead",
+            "text": "busy"
+          }
+        ],
+        "end_s": 0,
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:stop_c"
+          ]
+        ]
+      },
+      {
+        "when": "a person 12 m from stop_c, outside the range: not detected: `clear`",
+        "world_patch": {
+          "people_events": [
+            {
+              "at": {
+                "value": "0",
+                "unit": "s"
+              },
+              "near": "stop_c",
+              "distance": {
+                "value": "12",
+                "unit": "m"
+              }
+            }
+          ]
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_c",
+            "at_s": 0
+          }
+        ],
+        "reads": [
+          {
+            "at_s": 0,
+            "robot": "spot1",
+            "sensor": "lidar_spot1",
+            "reading": "beyond range"
+          }
+        ],
+        "sends": [
+          {
+            "at_s": 0,
+            "channel": "lead",
+            "text": "clear"
+          }
+        ],
+        "end_s": 0,
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:stop_c"
+          ]
+        ]
+      },
+      {
+        "when": "lidar_spot1 stops working: the reading is unknown: the `measure` fails closed (S232) after the move",
+        "world_patch": {
+          "sensors": {
+            "lidar_spot1": {
+              "available": false
+            }
+          }
+        },
+        "outcome": "FAILED",
+        "fails": "S232",
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_c",
+            "at_s": 0
+          }
+        ],
+        "reads": [],
+        "sends": [],
+        "end_s": 0
+      },
+      {
+        "when": "a person 9 m from stop_c (outside 8 m, inside the range): `clear`",
+        "world_patch": {
+          "people_events": [
+            {
+              "at": {
+                "value": "0",
+                "unit": "s"
+              },
+              "near": "stop_c",
+              "distance": {
+                "value": "9",
+                "unit": "m"
+              }
+            }
+          ]
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_c",
+            "at_s": 0
+          }
+        ],
+        "reads": [
+          {
+            "at_s": 0,
+            "robot": "spot1",
+            "sensor": "lidar_spot1",
+            "reading": "9 m"
+          }
+        ],
+        "sends": [
+          {
+            "at_s": 0,
+            "channel": "lead",
+            "text": "clear"
+          }
+        ],
+        "end_s": 0,
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:stop_c"
+          ]
+        ]
+      }
+    ],
+    "wrong_programs": [
+      {
+        "name": "wrong threshold 10 m (the range)",
+        "program": {
+          "steps": [
+            "move spot1 to stop_c",
+            "measure spot1 person_distance lidar_spot1 as d",
+            {
+              "if": "d > 10 m",
+              "then": [
+                "send lead :: clear"
+              ],
+              "else": [
+                "send lead :: busy"
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "name": "wrong direction",
+        "program": {
+          "steps": [
+            "move spot1 to stop_c",
+            "measure spot1 person_distance lidar_spot1 as d",
+            {
+              "if": "d < 8 m",
+              "then": [
+                "send lead :: clear"
+              ],
+              "else": [
+                "send lead :: busy"
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "name": "answers swapped",
+        "program": {
+          "steps": [
+            "move spot1 to stop_c",
+            "measure spot1 person_distance lidar_spot1 as d",
+            {
+              "if": "d > 8 m",
+              "then": [
+                "send lead :: busy"
+              ],
+              "else": [
+                "send lead :: clear"
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "gap": "G-PROX",
+  "attempt_fails_with": "E217",
+  "tags": [
+    "person",
+    "distance",
+    "if",
+    "else",
+    "nobody_in_range",
+    "beyond_range",
+    "fails_closed"
+  ],
+  "why": "'Nobody within 8 metres' is decided by a sensor whose range is 10 m: nobody in range reads as larger than the range (0055 X3), so the comparison is known. The attempt without its lines drives and sends nothing: valid and succeeds; it loses the `busy` and the fails-closed paths. A person at 12 m (out of range) is still `clear`.",
+  "erratum": "U1 V1",
+  "expect_2_8": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  }
+}

@@ -78,6 +78,7 @@ A closed gripper whose object marker no camera sees gives `unknown`; so does `ro
 | S514 | The name given as the task is a mission (RoboLang 2.0, decision 0041 M8): a mission runs on the planner's side and this backend is sent tasks only; refused before any motion |
 | S515 | The task has a `message_received` (RoboLang 2.1, decision 0043 S8): this backend has no message service, and no channel or sender is declared for it; refused before any motion |
 | S518 | The task has a `together` (RoboLang 2.8, decision 0054 P9): two robots acting at the same time are simulation only until Core has a start barrier; refused before any motion |
+| S519 | The task reads a person or asks for a separation (RoboLang 2.9, decision 0055 X7): no backend reports people yet, and a separation is the robot controller's; refused before any motion, before the other refusals that read the bindings (the guard of the graph is first) |
 | S516 | Reserved: the robot fell or lost balance ([G1 backend](g1-backend-v0.1.md), decision 0046); not used by this backend |
 | S517 | Reserved: localization lost ([G1 backend](g1-backend-v0.1.md), decision 0046); not used by this backend |
 

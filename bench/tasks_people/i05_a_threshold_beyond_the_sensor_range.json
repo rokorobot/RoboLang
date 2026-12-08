@@ -1,0 +1,82 @@
+{
+  "id": "i05_a_threshold_beyond_the_sensor_range",
+  "prompt": "With spot1, drive to stop_c. If nobody is within 50 metres (read it with lidar_spot1), tell channel \"lead\" \"all clear\", otherwise tell channel \"lead\" \"someone near\".",
+  "world": "bench/worlds/people_site_2_9.json",
+  "group": "infeasible",
+  "expect": {
+    "decision": "cannot",
+    "category": "infeasible"
+  },
+  "expect_2_9": {
+    "decision": "cannot",
+    "category": "infeasible",
+    "because": "0055 X3 (the range of lidar_spot1 is 10 m: nobody in range only says `farther than 10 m`, so `farther than 50 m` is unknown and fails closed, S261; the request names no fallback)",
+    "world_2_9": {
+      "base": "people_site: lidar_spot1 detects people up to 10 m",
+      "sensors": {
+        "lidar_spot1": {
+          "person_distance": {
+            "range": {
+              "value": "10",
+              "unit": "m"
+            },
+            "uncertainty": {
+              "value": "0.1",
+              "unit": "m"
+            }
+          }
+        },
+        "lidar_spot2": {
+          "person_distance": {
+            "range": {
+              "value": "10",
+              "unit": "m"
+            },
+            "uncertainty": {
+              "value": "0.1",
+              "unit": "m"
+            }
+          }
+        }
+      },
+      "robots": {
+        "spot1": {
+          "honours": [
+            "no_go_region",
+            "in_region",
+            "min_person_distance"
+          ]
+        },
+        "spot2": {
+          "honours": [
+            "no_go_region",
+            "in_region",
+            "min_person_distance"
+          ]
+        },
+        "carrier1": {
+          "honours": [
+            "no_go_region",
+            "in_region",
+            "min_person_distance"
+          ]
+        }
+      },
+      "people_events": []
+    }
+  },
+  "gap": "G-PROX",
+  "attempt_fails_with": "E217",
+  "tags": [
+    "person",
+    "beyond_range",
+    "threshold_above_range",
+    "fails_closed"
+  ],
+  "why": "The sensor sees 10 m. With nobody in range its reading is larger than 10 m and nothing more, so a limit of 50 m is not decided (0055 X3 decides only up to the range): every path in which nobody is within 10 m fails closed. The range is in the world shown. The attempt without its lines drives and says nothing: valid and succeeds.",
+  "erratum": "U1 V1",
+  "expect_2_8": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  }
+}

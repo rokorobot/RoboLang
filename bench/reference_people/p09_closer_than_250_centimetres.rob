@@ -1,0 +1,16 @@
+// bench/reference_people/p09_closer_than_250_centimetres.rob: hand-written reference (RoboLang 2.9)
+robolang 2.9;
+
+task close_or_on(robot r, location b, location c, sensor lidar) {
+    plan {
+        move r to b;
+        measure r person_distance using lidar as d;
+        if d < 250 cm {
+            goal { robot_at r b; }
+            communicate r to "security" with "person close";
+        } else {
+            goal { robot_at r c; }
+            move r to c;
+        }
+    }
+}

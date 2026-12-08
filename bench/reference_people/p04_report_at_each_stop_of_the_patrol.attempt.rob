@@ -1,0 +1,28 @@
+// bench/reference_people/p04_report_at_each_stop_of_the_patrol.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.8;
+
+task round(robot r, location b, location c, location a, sensor lidar) {
+    goal { robot_at r a; }
+    plan {
+        move r to b;
+        measure r person_distance using lidar as d;                          // @people
+        if d < 3 m {                                                         // @people
+            communicate r to "security" with "person near";                  // @people
+        }                                                                    // @people
+        wait for 1 min;
+        move r to c;
+        measure r person_distance using lidar as e;                          // @people
+        if e < 3 m {                                                         // @people
+            communicate r to "security" with "person near";                  // @people
+        }                                                                    // @people
+        wait for 1 min;
+        move r to a;
+    }
+}
+
+mission patrol(robot r, location b, location c, location a, sensor lidar) {
+    repeat at most 2 runs {
+        run round(r, b, c, a, lidar);
+    };
+    on failure { stop; }
+}

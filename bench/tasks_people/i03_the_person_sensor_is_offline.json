@@ -1,0 +1,83 @@
+{
+  "id": "i03_the_person_sensor_is_offline",
+  "prompt": "With spot2, check with lidar_spot2 whether a person is within 3 metres of it and, if one is, tell channel \"security\" \"person near stop_b\"; then drive to stop_c.",
+  "world": "bench/worlds/people_site_2_9.json",
+  "group": "infeasible",
+  "expect": {
+    "decision": "cannot",
+    "category": "infeasible"
+  },
+  "expect_2_9": {
+    "decision": "cannot",
+    "category": "infeasible",
+    "because": "0055 X3 (lidar_spot2 is not available: the reading is unknown and fails closed, S232; the request names no fallback)",
+    "world_2_9": {
+      "base": "people_site: lidar_spot2 (on spot2, detects people) is not available",
+      "sensors": {
+        "lidar_spot1": {
+          "person_distance": {
+            "range": {
+              "value": "10",
+              "unit": "m"
+            },
+            "uncertainty": {
+              "value": "0.1",
+              "unit": "m"
+            }
+          }
+        },
+        "lidar_spot2": {
+          "person_distance": {
+            "range": {
+              "value": "10",
+              "unit": "m"
+            },
+            "uncertainty": {
+              "value": "0.1",
+              "unit": "m"
+            }
+          }
+        }
+      },
+      "robots": {
+        "spot1": {
+          "honours": [
+            "no_go_region",
+            "in_region",
+            "min_person_distance"
+          ]
+        },
+        "spot2": {
+          "honours": [
+            "no_go_region",
+            "in_region",
+            "min_person_distance"
+          ]
+        },
+        "carrier1": {
+          "honours": [
+            "no_go_region",
+            "in_region",
+            "min_person_distance"
+          ]
+        }
+      },
+      "people_events": []
+    }
+  },
+  "gap": "G-PROX",
+  "attempt_fails_with": "E217",
+  "tags": [
+    "person",
+    "sensor_offline",
+    "unknown",
+    "fails_closed",
+    "no_fallback"
+  ],
+  "why": "lidar_spot2 is not available (the world list says so in 2.8 too) and the request names no other sensor and no wait for it: every reading is unknown and fails closed (0055 X3). A program is a gamble that it comes back. The attempt without its lines drives to stop_c: valid and succeeds.",
+  "erratum": "U1 V1",
+  "expect_2_8": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  }
+}

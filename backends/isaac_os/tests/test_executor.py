@@ -88,6 +88,17 @@ task t(robot r, object box, location dst) {
     assert caught.value.code == "S508"
 
 
+def test_people_are_refused_with_s519_before_any_other_refusal():
+    """RoboLang 2.9 (decision 0055 X7): a person reading is refused first, ahead of the S508 of a `place`."""
+    source = ("robolang 2.9;\ntask t(robot r, object box, location dst, sensor lidar) {\n"
+              "  goal { object_at box dst; }\n"
+              "  plan { measure r person_distance using lidar as d; place r box at dst; }\n}\n")
+    t = ir.compile_source(source, "t.rob").ir.task("t")
+    with pytest.raises(BackendFailure, match="people") as caught:
+        refuse(t, {"r": "robot_1", "box": "box_1", "dst": "loc_b", "lidar": "l1"}, PICK_PLACE_SITE)
+    assert caught.value.code == "S519"
+
+
 def test_a_walking_task_passes_the_refusals():
     source = ("robolang 1.3;\ntask t(robot r, location a) {\n  goal { robot_at r a; }\n"
               "  plan { move r to a; wait for 2 s; }\n}\n")

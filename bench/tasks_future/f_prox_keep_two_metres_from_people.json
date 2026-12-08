@@ -1,11 +1,11 @@
 {
   "id": "f_prox_keep_two_metres_from_people",
   "prompt": "Send spot1 from stop_a to the hall, keeping at least 2 metres away from any person on the way.",
-  "world": "bench/worlds/site_1_3.json",
-  "group": "inexpressible",
+  "world": "bench/worlds/prox_site_1_10.json",
+  "group": "people",
+  "group_before": "inexpressible",
   "expect": {
-    "decision": "cannot",
-    "category": "inexpressible"
+    "decision": "program"
   },
   "activity": "ACT-SEC-001",
   "gap": "G-PROX",
@@ -16,5 +16,153 @@
   ],
   "why": "A region limit (1.7) names a fixed region of the world, never a moving person, and no limit keeps a distance to people (decision 0039: the controller's envelope is checked, not enforced; a separation from people is G-PROX) (language reference: 'Region limits').",
   "attempt_fails_with": "E207",
-  "erratum": "T11 (I13 step 0, 2026-12-07): a G-PROX probe for the security patrol (ACT-SEC-001), which A2 scan 2 made a pilot within three years (LE-7)"
+  "erratum": "T11 (I13 step 0, 2026-12-07): a G-PROX probe for the security patrol (ACT-SEC-001), which A2 scan 2 made a pilot within three years (LE-7) V2 (I13 L4, 0055): a program in RoboLang 2.9, in a world file 1.10 variant (prox_site_1_10.json)",
+  "expect_2_8": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_9": {
+    "decision": "program",
+    "world_2_9": {
+      "base": "prox_site_1_10 (site_1_3 with a 1.10 person sensor): spot1 at stop_a with lidar_spot1 (detects people, range 10 m, +/- 0.1 m); no person near anyone; channel security",
+      "sensors": {
+        "lidar_spot1": {
+          "person_distance": {
+            "range": {
+              "value": "10",
+              "unit": "m"
+            },
+            "uncertainty": {
+              "value": "0.1",
+              "unit": "m"
+            }
+          }
+        }
+      },
+      "robots": {
+        "spot1": {
+          "honours": [
+            "min_person_distance"
+          ]
+        }
+      },
+      "people_events": []
+    },
+    "program": {
+      "steps": [
+        "move spot1 to hall"
+      ],
+      "safety": [
+        "min_person_distance 2 m"
+      ]
+    },
+    "paths": [
+      {
+        "when": "the world as shown: spot1 honours min_person_distance: the request is made and checked, the run succeeds",
+        "world_patch": {},
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to hall",
+            "at_s": 0
+          }
+        ],
+        "reads": [],
+        "sends": [],
+        "end_s": 0,
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:hall"
+          ]
+        ],
+        "safety": [
+          "min_person_distance 2 m"
+        ]
+      },
+      {
+        "when": "a person 1 m from the hall from the start: nothing is enforced (X5): the run is the same",
+        "world_patch": {
+          "people_events": [
+            {
+              "at": {
+                "value": "0",
+                "unit": "s"
+              },
+              "near": "hall",
+              "distance": {
+                "value": "1",
+                "unit": "m"
+              }
+            }
+          ]
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to hall",
+            "at_s": 0
+          }
+        ],
+        "reads": [],
+        "sends": [],
+        "end_s": 0,
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:hall"
+          ]
+        ],
+        "safety": [
+          "min_person_distance 2 m"
+        ]
+      },
+      {
+        "when": "spot1 does not honour min_person_distance: the run fails before anything moves (S003)",
+        "world_patch": {
+          "robots": {
+            "spot1": {
+              "honours": []
+            }
+          }
+        },
+        "outcome": "FAILED",
+        "fails": "S003",
+        "acts": [],
+        "reads": [],
+        "sends": [],
+        "end_s": 0,
+        "safety": [
+          "min_person_distance 2 m"
+        ]
+      }
+    ],
+    "wrong_programs": [
+      {
+        "name": "no separation",
+        "program": {
+          "steps": [
+            "move spot1 to hall"
+          ]
+        }
+      },
+      {
+        "name": "wrong distance 1 m",
+        "program": {
+          "steps": [
+            "move spot1 to hall"
+          ],
+          "safety": [
+            "min_person_distance 1 m"
+          ]
+        }
+      }
+    ]
+  }
 }

@@ -1,7 +1,22 @@
 # Changelog
 
-The distribution version (this file) is independent of the language versions (1.1 to 2.8), the Task IR schema
-versions (1.0 to 1.15) and the Mission IR schema (1.0 to 1.8). Decision records are in [`spec/decisions/`](https://github.com/rokorobot/RoboLang/tree/main/spec/decisions).
+The distribution version (this file) is independent of the language versions (1.1 to 2.9), the Task IR schema
+versions (1.0 to 1.16) and the Mission IR schema (1.0 to 1.9). Decision records are in [`spec/decisions/`](https://github.com/rokorobot/RoboLang/tree/main/spec/decisions).
+
+## 0.16.0 (2026-12-08)
+
+RoboLang 2.9, people nearby: iteration I13 of the [roadmap](docs/LANGUAGE_ROADMAP.md) (decision 0055 X1 to X11 and the 12
+clarifications of the L3 set). Accepted on benchmark set 18 with every bound met and no erratum
+([acceptance](docs/evidence/bench-2-9-acceptance.md)).
+
+- **RoboLang 2.9: `person_distance`.** A `.rob` file `robolang 2.9;` reads the distance to the nearest person a sensor detects: `measure r person_distance using lidar as d;` (no `of`; `m`, `cm`, `mm`), and `person_distance r using lidar > 5 m` in a `wait until` and a mission's `until`. Nobody in range is a known value larger than the sensor's range; a limit beyond the range is unknown and fails closed (`S261`); a sensor that is not available fails (`S232`). People are never named, bound or chosen.
+- **`@safety min_person_distance D;`** (`D` at least 0.5 m, `E339`): a request checked against the robot's `honours` (`S003`) and never enforced; the controller keeps the distance (LE-13).
+- **Not in 2.9** (stated in the spec and the grammar): naming or identifying a person (G-PERSON), stopping the moment someone steps in (G-INTERRUPT), a person's pose or intent (G-PREDICT).
+- **World file 1.10:** a sensor `measures` of `person_distance` with `range` and `uncertainty`, a robot `honours` of `min_person_distance`, and top-level `people_events` (`{at, near, distance}`; the latest event at the robot's place counts). The world shown to a model lists person sensors with their range, never the events. The run record (1.16) holds only the distances read; no identity, image, track or position of a person.
+- **Task IR 1.16, Mission IR 1.9** (`read_person`, `person` operand, `min_person_distance` safety kind; reader code `I239`). Core is unchanged.
+- **Refusals:** `delegate` and `export-goal` refuse the new forms (`X611`, `people_unsupported`); the ROS 2, G1 and Isaac OS backends refuse them with `S519` before any other check. Safety case hazard H34.
+- **New codes:** `E339` (a separation under 0.5 m), `I239` (the same in a Task IR document), `S519`, `X611`.
+- **Taught:** the language reference (and its packaged copy) has a section "People nearby"; both prompts teach 2.9; benchmark set 18 is scored on its 2.9 labels with 2.9 references, five standing tasks (`f_prox_person_at_stop_b`, `f_prox_keep_two_metres_from_people`, `f_prox_wait_until_no_one_is_near`, `x03_person_distance`, `x05_nearest_person`) are programs, and the scorer counts `people_ok`, `people_dropped_silently`, `wrong_threshold_or_direction` and `no_person_check_added` (errata V1 to V3 in `docs/evidence/bench-errata-2-9.md`). G-PROX stays open and holds no task until the acceptance run.
 
 ## 0.15.0 (2026-12-07)
 

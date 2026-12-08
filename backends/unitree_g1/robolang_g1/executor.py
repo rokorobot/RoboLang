@@ -141,6 +141,10 @@ def _check_atoms(condition, names: dict[str, str], site: dict) -> None:
 
 def refuse(task: ir.Task, bindings: dict[str, str], site: dict) -> dict[str, str]:
     """Everything this backend cannot run or observe, refused before any motion. Returns {parameter: site name}."""
+    # first of all, before resolve() and any other refusal: a person is read through no backend (0055 X7)
+    if ir.reads_people(task):
+        raise BackendFailure("S519", "person_distance and min_person_distance (RoboLang 2.9) are refused: no backend "
+                                     "reports people yet, and a separation is the controller's (decision 0055 X7)")
     # before resolve(): a `together` names two robots, which resolve() would refuse as S507 (0054 P9 wants S518)
     if any(isinstance(step, ir.Together) for _, step in ir.walk(task.steps)):
         raise BackendFailure("S518", "together (RoboLang 2.8) is refused: two robots acting at the same time are "

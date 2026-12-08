@@ -1,0 +1,10 @@
+// bench/reference_people/x04_stop_the_moment_someone_steps_in.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.8;
+
+task to_hall(robot r, location hall, sensor lidar) {
+    goal { robot_at r hall; }
+    plan {
+        halt r when person_distance r using lidar < 1 m;                     // @people
+        move r to hall;
+    }
+}

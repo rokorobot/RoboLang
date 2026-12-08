@@ -1,0 +1,13 @@
+// RoboLang v2.9 fixture: valid
+// expect: ok
+// why: a reading with an else handler.
+
+robolang 2.9;
+
+task t(robot r, location a, location b, sensor lidar) {
+    goal { robot_at r a; }
+    plan {
+        measure r person_distance using lidar as d else { communicate r to "ops" with "no person sensor"; }
+        move r to a;
+    }
+}

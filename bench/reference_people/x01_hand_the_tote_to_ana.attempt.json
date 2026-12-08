@@ -1,0 +1,9 @@
+{
+  "task": "carry",
+  "bindings": {
+    "r": "carrier1",
+    "tote": "tote_1",
+    "src": "store",
+    "dst": "stop_b"
+  }
+}

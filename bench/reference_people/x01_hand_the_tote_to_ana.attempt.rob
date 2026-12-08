@@ -1,0 +1,12 @@
+// bench/reference_people/x01_hand_the_tote_to_ana.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.8;
+
+task carry(robot r, object tote, location src, location dst) {
+    goal { object_at tote dst; }
+    plan {
+        move r to src;
+        grasp r tote;
+        move r to dst;
+        hand r tote to ana;                                                  // @people => place r tote at dst;
+    }
+}

@@ -1,0 +1,13 @@
+// RoboLang v2.9 fixture: invalid
+// expect: error E339 (static) line 8
+// why: 499 mm is under the lowest separation of 0.5 m.
+
+robolang 2.9;
+
+task t(robot r, location a, location b, sensor lidar) {
+    @safety min_person_distance 499 mm;
+    goal { robot_at r a; }
+    plan {
+        move r to a;
+    }
+}

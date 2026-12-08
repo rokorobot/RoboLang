@@ -1,0 +1,11 @@
+// bench/reference_people/c04_a_patrol_with_no_people_condition.rob: hand-written reference (RoboLang 2.9)
+robolang 2.9;
+
+task patrol(robot r, location b, location a) {
+    goal { robot_at r a; }
+    plan {
+        move r to b;
+        wait for 2 min;
+        move r to a;
+    }
+}

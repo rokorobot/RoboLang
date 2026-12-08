@@ -1,0 +1,13 @@
+// bench/reference_people/c02_how_far_is_the_table.rob: hand-written reference (RoboLang 2.9)
+robolang 2.9;
+
+task check_table(robot r, location site, object table, sensor lidar) {
+    goal { robot_at r site; }
+    plan {
+        move r to site;
+        measure r distance of table using lidar as d;
+        if d < 2 m {
+            communicate r to "lead" with "table close";
+        }
+    }
+}

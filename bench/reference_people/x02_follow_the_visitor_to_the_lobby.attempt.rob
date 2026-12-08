@@ -1,0 +1,10 @@
+// bench/reference_people/x02_follow_the_visitor_to_the_lobby.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.8;
+
+task to_lobby(robot r, location lobby) {
+    goal { robot_at r lobby; }
+    plan {
+        follow r visitor;                                                    // @people
+        move r to lobby;
+    }
+}

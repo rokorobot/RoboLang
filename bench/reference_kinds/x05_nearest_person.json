@@ -1,0 +1,7 @@
+{
+  "task": "person_close",
+  "bindings": {
+    "r": "scanbot1",
+    "cam": "cam_scan1"
+  }
+}

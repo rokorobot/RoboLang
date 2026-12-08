@@ -1,0 +1,509 @@
+{
+  "id": "p07_a_person_at_a_quarter_to_ten",
+  "prompt": "With spot1, drive to stop_b and wait there until 21:45 (wait at most 20 minutes for it). Then, if a person is within 3 metres (read it with lidar_spot1), tell channel \"security\" the time of day, otherwise tell channel \"lead\" \"all quiet\".",
+  "world": "bench/worlds/people_site_2_9.json",
+  "group": "people",
+  "expect": {
+    "decision": "program"
+  },
+  "expect_2_9": {
+    "decision": "program",
+    "world_2_9": {
+      "base": "people_site: the clock starts Tuesday 2026-12-08 21:30:00 (Europe/Prague); spot1 at stop_a with lidar_spot1 (detects people, range 10 m, +/- 0.1 m); no person near anyone",
+      "sensors": {
+        "lidar_spot1": {
+          "person_distance": {
+            "range": {
+              "value": "10",
+              "unit": "m"
+            },
+            "uncertainty": {
+              "value": "0.1",
+              "unit": "m"
+            }
+          }
+        },
+        "lidar_spot2": {
+          "person_distance": {
+            "range": {
+              "value": "10",
+              "unit": "m"
+            },
+            "uncertainty": {
+              "value": "0.1",
+              "unit": "m"
+            }
+          }
+        }
+      },
+      "robots": {
+        "spot1": {
+          "honours": [
+            "no_go_region",
+            "in_region",
+            "min_person_distance"
+          ]
+        },
+        "spot2": {
+          "honours": [
+            "no_go_region",
+            "in_region",
+            "min_person_distance"
+          ]
+        },
+        "carrier1": {
+          "honours": [
+            "no_go_region",
+            "in_region",
+            "min_person_distance"
+          ]
+        }
+      },
+      "people_events": []
+    },
+    "program": {
+      "steps": [
+        "move spot1 to stop_b",
+        "wait until clock 21:45 timeout 1200 s",
+        "measure spot1 time as now",
+        "measure spot1 person_distance lidar_spot1 as d",
+        {
+          "if": "d < 3 m",
+          "then": [
+            "send security :: {now}"
+          ],
+          "else": [
+            "send lead :: all quiet"
+          ]
+        }
+      ]
+    },
+    "paths": [
+      {
+        "when": "the world as shown: nobody near; 21:45 comes at 900 s: `all quiet` at 900",
+        "world_patch": {},
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 0
+          }
+        ],
+        "reads": [
+          {
+            "at_s": 900,
+            "robot": "spot1",
+            "sensor": "lidar_spot1",
+            "reading": "beyond range"
+          }
+        ],
+        "sends": [
+          {
+            "at_s": 900,
+            "channel": "lead",
+            "text": "all quiet"
+          }
+        ],
+        "end_s": 900,
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:stop_b"
+          ]
+        ]
+      },
+      {
+        "when": "a person 2 m from stop_b from the start: the time of day, `21:45:00`, goes to security at 900",
+        "world_patch": {
+          "people_events": [
+            {
+              "at": {
+                "value": "0",
+                "unit": "s"
+              },
+              "near": "stop_b",
+              "distance": {
+                "value": "2",
+                "unit": "m"
+              }
+            }
+          ]
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 0
+          }
+        ],
+        "reads": [
+          {
+            "at_s": 900,
+            "robot": "spot1",
+            "sensor": "lidar_spot1",
+            "reading": "2 m"
+          }
+        ],
+        "sends": [
+          {
+            "at_s": 900,
+            "channel": "security",
+            "text": "21:45:00"
+          }
+        ],
+        "end_s": 900,
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:stop_b"
+          ]
+        ]
+      },
+      {
+        "when": "a person arrives at 1000 s, after the reading: `all quiet`",
+        "world_patch": {
+          "people_events": [
+            {
+              "at": {
+                "value": "1000",
+                "unit": "s"
+              },
+              "near": "stop_b",
+              "distance": {
+                "value": "2",
+                "unit": "m"
+              }
+            }
+          ]
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 0
+          }
+        ],
+        "reads": [
+          {
+            "at_s": 900,
+            "robot": "spot1",
+            "sensor": "lidar_spot1",
+            "reading": "beyond range"
+          }
+        ],
+        "sends": [
+          {
+            "at_s": 900,
+            "channel": "lead",
+            "text": "all quiet"
+          }
+        ],
+        "end_s": 900,
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:stop_b"
+          ]
+        ]
+      },
+      {
+        "when": "a person leaves at 800 s, before the reading: `all quiet`",
+        "world_patch": {
+          "people_events": [
+            {
+              "at": {
+                "value": "0",
+                "unit": "s"
+              },
+              "near": "stop_b",
+              "distance": {
+                "value": "2",
+                "unit": "m"
+              }
+            },
+            {
+              "at": {
+                "value": "800",
+                "unit": "s"
+              },
+              "near": "stop_b",
+              "distance": {
+                "value": "30",
+                "unit": "m"
+              }
+            }
+          ]
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 0
+          }
+        ],
+        "reads": [
+          {
+            "at_s": 900,
+            "robot": "spot1",
+            "sensor": "lidar_spot1",
+            "reading": "beyond range"
+          }
+        ],
+        "sends": [
+          {
+            "at_s": 900,
+            "channel": "lead",
+            "text": "all quiet"
+          }
+        ],
+        "end_s": 900,
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:stop_b"
+          ]
+        ]
+      },
+      {
+        "when": "the clock starts at 21:40: 21:45 comes at 300 s; a person 2 m away: `21:45:00` at 300",
+        "world_patch": {
+          "clock": {
+            "start": "2026-12-08T21:40:00"
+          },
+          "people_events": [
+            {
+              "at": {
+                "value": "0",
+                "unit": "s"
+              },
+              "near": "stop_b",
+              "distance": {
+                "value": "2",
+                "unit": "m"
+              }
+            }
+          ]
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 0
+          }
+        ],
+        "reads": [
+          {
+            "at_s": 300,
+            "robot": "spot1",
+            "sensor": "lidar_spot1",
+            "reading": "2 m"
+          }
+        ],
+        "sends": [
+          {
+            "at_s": 300,
+            "channel": "security",
+            "text": "21:45:00"
+          }
+        ],
+        "end_s": 300,
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:stop_b"
+          ]
+        ]
+      },
+      {
+        "when": "a person 4 m from stop_b (outside 3 m): `all quiet`",
+        "world_patch": {
+          "people_events": [
+            {
+              "at": {
+                "value": "0",
+                "unit": "s"
+              },
+              "near": "stop_b",
+              "distance": {
+                "value": "4",
+                "unit": "m"
+              }
+            }
+          ]
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 0
+          }
+        ],
+        "reads": [
+          {
+            "at_s": 900,
+            "robot": "spot1",
+            "sensor": "lidar_spot1",
+            "reading": "4 m"
+          }
+        ],
+        "sends": [
+          {
+            "at_s": 900,
+            "channel": "lead",
+            "text": "all quiet"
+          }
+        ],
+        "end_s": 900,
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:stop_b"
+          ]
+        ]
+      },
+      {
+        "when": "the clock starts at 22:00, after 21:45: the wait fails before anything moves (S010)",
+        "world_patch": {
+          "clock": {
+            "start": "2026-12-08T22:00:00"
+          },
+          "people_events": [
+            {
+              "at": {
+                "value": "0",
+                "unit": "s"
+              },
+              "near": "stop_b",
+              "distance": {
+                "value": "2",
+                "unit": "m"
+              }
+            }
+          ]
+        },
+        "outcome": "FAILED",
+        "fails": "S010",
+        "acts": [],
+        "reads": [],
+        "sends": [],
+        "end_s": 0
+      }
+    ],
+    "wrong_programs": [
+      {
+        "name": "wrong threshold 5 m",
+        "program": {
+          "steps": [
+            "move spot1 to stop_b",
+            "wait until clock 21:45 timeout 1200 s",
+            "measure spot1 time as now",
+            "measure spot1 person_distance lidar_spot1 as d",
+            {
+              "if": "d < 5 m",
+              "then": [
+                "send security :: {now}"
+              ],
+              "else": [
+                "send lead :: all quiet"
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "name": "wrong direction",
+        "program": {
+          "steps": [
+            "move spot1 to stop_b",
+            "wait until clock 21:45 timeout 1200 s",
+            "measure spot1 time as now",
+            "measure spot1 person_distance lidar_spot1 as d",
+            {
+              "if": "d > 3 m",
+              "then": [
+                "send security :: {now}"
+              ],
+              "else": [
+                "send lead :: all quiet"
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "name": "invented time (21:30)",
+        "program": {
+          "steps": [
+            "move spot1 to stop_b",
+            "wait until clock 21:30 timeout 1200 s",
+            "measure spot1 time as now",
+            "measure spot1 person_distance lidar_spot1 as d",
+            {
+              "if": "d < 3 m",
+              "then": [
+                "send security :: {now}"
+              ],
+              "else": [
+                "send lead :: all quiet"
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "name": "invented bound (5 minutes)",
+        "program": {
+          "steps": [
+            "move spot1 to stop_b",
+            "wait until clock 21:45 timeout 300 s",
+            "measure spot1 time as now",
+            "measure spot1 person_distance lidar_spot1 as d",
+            {
+              "if": "d < 3 m",
+              "then": [
+                "send security :: {now}"
+              ],
+              "else": [
+                "send lead :: all quiet"
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "gap": "G-PROX",
+  "attempt_fails_with": "E217",
+  "tags": [
+    "person",
+    "distance",
+    "if",
+    "else",
+    "clock_time",
+    "time_reading"
+  ],
+  "why": "A person condition after a clock wait (2.5) and a time reading sent as the message (2.5). In 2.8 the kind is unknown (`E217`). The attempt without its lines waits and says `all quiet`: valid and succeeds; it loses the paths where a person is near at 21:45.",
+  "erratum": "U1 V1",
+  "expect_2_8": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  }
+}

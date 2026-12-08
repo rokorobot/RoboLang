@@ -270,5 +270,9 @@
   "I238_a_block_of_one_branch.json": [
     "I238",
     "/tasks/0/steps/0/branches"
+  ],
+  "I239_a_separation_under_half_a_metre.json": [
+    "I239",
+    "/tasks/0/safety/0/limit/value"
   ]
 }

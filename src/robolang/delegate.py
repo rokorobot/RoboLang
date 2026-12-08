@@ -134,6 +134,8 @@ def _consider(plan: Plan, task: ir.Task, robot_world: bytes, world_name: str, ro
     """How one library task relates to the proposed goal, and the match if it is one."""
     if task.goal is None:
         return "no_goal", None
+    if ir.reads_people(task):
+        return "people_unsupported", None  # no backend reports people, and Core has no form (RoboLang 2.9, 0055 X7)
     if any(isinstance(step, ir.Together) for _, step in ir.walk(task.steps)):
         return "together_unsupported", None  # no start barrier in Core: "at the same time" would not hold (0054 P9)
     if any(isinstance(step, ir.Choose) for _, step in ir.walk(task.steps)):

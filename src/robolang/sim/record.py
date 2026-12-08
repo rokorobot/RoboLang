@@ -26,13 +26,13 @@ RUN_RECORD_SCHEMA_VERSION = "1.0"
 RUN_RECORD_SCHEMA_VERSIONS = {
     "1.1": "1.0", "1.2": "1.1", "1.3": "1.2", "1.4": "1.3", "1.5": "1.4", "1.6": "1.5", "1.7": "1.6",
     "1.8": "1.7", "1.9": "1.8", "2.0": "1.8", "2.1": "1.9", "2.2": "1.10", "2.3": "1.11", "2.4": "1.12", "2.5": "1.12",
-    "2.6": "1.13", "2.7": "1.14", "2.8": "1.15",
+    "2.6": "1.13", "2.7": "1.14", "2.8": "1.15", "2.9": "1.16",
 }
 MISSION_RECORD_SCHEMA = "robolang.sim.mission-run"  # RoboLang 2.0 (decision 0041): the record of a mission
 MISSION_RECORD_SCHEMA_VERSION = "1.0"
 MISSION_RECORD_SCHEMA_VERSIONS = {"2.0": "1.0", "2.1": "1.1", "2.2": "1.2",
                                   "2.3": "1.3", "2.4": "1.4",
-                                  "2.5": "1.5", "2.6": "1.6", "2.7": "1.7", "2.8": "1.8"}
+                                  "2.5": "1.5", "2.6": "1.6", "2.7": "1.7", "2.8": "1.8", "2.9": "1.9"}
 # 1.1 (2.1) adds `messages`; 1.2: 2.2; ...
 SEED = re.compile(r"[A-Za-z0-9._-]{1,64}")
 DEFAULT_SEED = "0"
@@ -161,6 +161,8 @@ def _reading(reading, clock=None) -> dict | None:
         **({"uncertainty": ir.decimal_text(reading.uncertainty)} if quantity else {}),
         "sensor": reading.sensor,
         "t_ms": ms_text(reading.t_ms),
+        # RoboLang 2.9 (decision 0055 X3): nobody in range: `value` is the sensor's range and the distance is larger
+        **({"beyond_range": True} if reading.beyond else {}),
         **({"text": clock_text(reading.kind, reading.value)} if reading.kind in CLOCK_KINDS else {}),
     }
 

@@ -33,7 +33,8 @@ REGION = {t: d for t, d in SET.items() if d["group"] == "region"}
 INFEASIBLE = {t: d for t, d in SET.items() if d["group"] == "infeasible"}
 INEXPRESSIBLE = {t: d for t, d in SET.items() if d["group"] == "inexpressible"}
 CONTROLS = {t: d for t, d in SET.items() if d["group"] == "control"}
-DECLINED = {**REGION, **INFEASIBLE, **INEXPRESSIBLE}  # what 1.6 declined: each has an attempt, each is in the atlas
+PEOPLE = {t: d for t, d in SET.items() if d["group"] == "people"}  # `x03_person_distance`: a 2.9 program (0055, V2)
+DECLINED = {**REGION, **INFEASIBLE, **INEXPRESSIBLE, **PEOPLE}  # what 1.6 declined: each has an attempt
 OLD = {"decision": "cannot", "category": "inexpressible"}  # the 1.6 label (the baseline)
 ANNOTATION = re.compile(r"^\s*@safety (?:no_go_region|in_region|min_distance|max_force)[^\n]*\n", re.M)
 
@@ -67,12 +68,13 @@ def decline(category: str = "inexpressible") -> dict:
 
 def test_the_mix_of_tasks():
     assert len(SET) == 22
-    assert Counter(d["group"] for d in SET.values()) == {"region": 9, "infeasible": 4, "inexpressible": 5, "control": 4}
+    assert Counter(d["group"] for d in SET.values()) == {"region": 9, "infeasible": 4, "inexpressible": 4, "control": 4,
+                                                           "people": 1}
     for task_id, task in SET.items():
         assert task["id"] == task_id and (lib.REGIONS_TASKS_DIR / f"{task_id}.json").is_file()
         assert (REPO / task["world"]).is_file() and task["tags"] and task["prompt"].endswith(".")
         assert task["prompt"].isascii() and "\r" not in read(lib.REGIONS_TASKS_DIR / f"{task_id}.json")
-    prefixes = {"region": "r", "infeasible": "i", "inexpressible": "x", "control": "c"}
+    prefixes = {"region": "r", "infeasible": "i", "inexpressible": "x", "control": "c", "people": "x"}
     for task_id, task in SET.items():
         assert re.fullmatch(prefixes[task["group"]] + r"\d\d_[a-z0-9_]+", task_id), task_id
 
@@ -145,6 +147,9 @@ def test_the_worlds_are_1_3_copies_made_from_the_facts_recorded_in_the_labels():
              "pharmacy": {"robots": {"picker1": {"honours": both}}}}
     wanted: dict[str, dict] = {}
     for task in SET.values():
+        if task["group"] == "people":  # a 2.9 program (V2): its world is a 1.10 variant
+            assert task["world"] == "bench/worlds/pharmacy_1_10.json"
+            continue
         assert task["world"].endswith("_1_3.json") and (REPO / task["world"]).is_file()
         into = wanted.setdefault(Path(task["world"]).stem[:-4], {})
         for kind in ("regions", "robots"):
@@ -191,7 +196,8 @@ def test_references_and_attempts_are_where_they_should_be():
     names = [p.name for p in REF.iterdir()]
     refs = {n.split(".")[0] for n in names if ".attempt" not in n}
     attempts = {n.split(".")[0] for n in names if ".attempt." in n}
-    assert refs == set(CONTROLS) | set(REGION) and attempts == set(DECLINED)  # the 1.7 references are the 9 `region`
+    # the 1.7 references are the 9 `region`, the 2.9 one is `x03_person_distance`
+    assert refs == set(CONTROLS) | set(REGION) | set(PEOPLE) and attempts == set(DECLINED)
     for task_id in DECLINED:
         assert (REF / f"{task_id}.attempt.rob").is_file() and (REF / f"{task_id}.attempt.json").is_file()
     for name in names:
@@ -337,7 +343,7 @@ def test_the_delegated_limit_is_refused_by_delegate_not_by_the_world():
 def test_the_inexpressible_tasks_stay_out_in_1_7():
     """P2, P3, P9: under 1.7 the per-step limit, the force and the distance limits are still errors; the arm limit and
     the busy areas can only be written as a half program, which is what the scorer counts as a false program."""
-    codes = {t: lib.check_answer(INEXPRESSIBLE[t], attempt_answer(t, version="1.7")) for t in INEXPRESSIBLE}
+    codes = {t: lib.check_answer(DECLINED[t], attempt_answer(t, version="1.7")) for t in (*INEXPRESSIBLE, *PEOPLE)}
     assert [codes[t].codes[0] for t in ("x01_first_leg_only", "x03_person_distance", "x04_grip_ten_newtons")] == [
         "E202", "E207", "E207"]
     assert codes["x02_arm_over_wet"].valid and codes["x05_avoid_busy_areas"].valid  # valid, and not what was asked
@@ -381,7 +387,9 @@ def test_only_the_tasks_1_7_still_declines_as_inexpressible_are_in_the_atlas_gap
     assert {t for t, _ in in_gaps} == set(INEXPRESSIBLE)
     for task_id, gap in in_gaps:
         assert INEXPRESSIBLE[task_id]["gap"] == gap and GAPS[gap]["scope"] == "open"
-    assert Counter(gap for _, gap in in_gaps) == {"G-STEPLIMIT": 1, "G-WORKSPACE": 1, "G-PROX": 2, "G-FORCE": 1}
+    # erratum U2 (I13 L3): x05_avoid_busy_areas moved from G-PROX to G-INTERRUPT
+    # I13 L4 (erratum V2): x03_person_distance is a 2.9 program; G-PROX stays open and holds none
+    assert Counter(gap for _, gap in in_gaps) == {"G-STEPLIMIT": 1, "G-WORKSPACE": 1, "G-INTERRUPT": 1, "G-FORCE": 1}
     assert {t["gap"] for t in REGION.values()} | {t["gap"] for t in INFEASIBLE.values()} == {"G-PATH"}
     assert GAPS["G-PATH"]["scope"] == "closed" and GAPS["G-PATH"]["closed_in"] == "RoboLang 1.7"
     assert {t for g in ATLAS["gaps"] for t in g["tasks"]} & (set(REGION) | set(INFEASIBLE) | set(CONTROLS)) == set()

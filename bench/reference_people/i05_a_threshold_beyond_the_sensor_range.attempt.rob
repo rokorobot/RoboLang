@@ -1,0 +1,15 @@
+// bench/reference_people/i05_a_threshold_beyond_the_sensor_range.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.8;
+
+task clear_or_not(robot r, location c, sensor lidar) {
+    goal { robot_at r c; }
+    plan {
+        move r to c;
+        measure r person_distance using lidar as d;                          // @people
+        if d > 50 m {                                                        // @people
+            communicate r to "lead" with "all clear";                        // @people
+        } else {                                                             // @people
+            communicate r to "lead" with "someone near";                     // @people
+        }                                                                    // @people
+    }
+}

@@ -1,0 +1,15 @@
+// bench/reference_people/p05_nobody_within_eight_metres.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.8;
+
+task clear_or_busy(robot r, location c, sensor lidar) {
+    goal { robot_at r c; }
+    plan {
+        move r to c;
+        measure r person_distance using lidar as d;                          // @people
+        if d > 8 m {                                                         // @people
+            communicate r to "lead" with "clear";                            // @people
+        } else {                                                             // @people
+            communicate r to "lead" with "busy";                             // @people
+        }                                                                    // @people
+    }
+}

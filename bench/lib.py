@@ -74,13 +74,17 @@ DATES_REFERENCE_DIR = BENCH / "reference_dates"
 # set 17: robots acting at the same time, pre-registered on 2.7, labelled for 2.8 at L4 (0054)
 TOGETHER_TASKS_DIR = BENCH / "tasks_together"
 TOGETHER_REFERENCE_DIR = BENCH / "reference_together"
+# set 18: people nearby, pre-registered on 2.8, labelled for 2.9 at L4 (0055)
+PEOPLE_TASKS_DIR = BENCH / "tasks_people"
+PEOPLE_REFERENCE_DIR = BENCH / "reference_people"
 PROMPT_FILE = BENCH / "prompt.md"
 REFERENCE_FILE = ROOT / "docs" / "language-reference.md"
 MINIMAL_PROMPT_FILE = BENCH / "prompt_minimal.md"
-# 2.8 is a delta over 2.7, over 2.6, over 2.5, over 2.4, over 2.3, over 2.2, over 2.1, over 2.0, over 1.9, over 1.8,
+# 2.9 is a delta over 2.8, over 2.7, over 2.6, over 2.5, over 2.4, over 2.3, over 2.2, over 2.1, over 2.0, over 1.9,
+# over 1.8,
 # over 1.7,
-# over 1.6, over 1.5, over 1.4, over 1.3: the grammar-only prompt pastes all sixteen
-GRAMMAR_FILE = ROOT / "spec" / "grammar-v2.8.ebnf"
+# over 1.6, over 1.5, over 1.4, over 1.3: the grammar-only prompt pastes all seventeen
+GRAMMAR_FILE = ROOT / "spec" / "grammar-v2.9.ebnf"
 BASE_GRAMMAR_FILE = ROOT / "spec" / "grammar-v1.3.ebnf"
 GRAMMAR_FILES = (BASE_GRAMMAR_FILE, ROOT / "spec" / "grammar-v1.4.ebnf", ROOT / "spec" / "grammar-v1.5.ebnf",
                  ROOT / "spec" / "grammar-v1.6.ebnf", ROOT / "spec" / "grammar-v1.7.ebnf",
@@ -88,7 +92,8 @@ GRAMMAR_FILES = (BASE_GRAMMAR_FILE, ROOT / "spec" / "grammar-v1.4.ebnf", ROOT / 
                  ROOT / "spec" / "grammar-v2.0.ebnf", ROOT / "spec" / "grammar-v2.1.ebnf",
                  ROOT / "spec" / "grammar-v2.2.ebnf", ROOT / "spec" / "grammar-v2.3.ebnf",
                  ROOT / "spec" / "grammar-v2.4.ebnf", ROOT / "spec" / "grammar-v2.5.ebnf",
-                 ROOT / "spec" / "grammar-v2.6.ebnf", ROOT / "spec" / "grammar-v2.7.ebnf", GRAMMAR_FILE)
+                 ROOT / "spec" / "grammar-v2.6.ebnf", ROOT / "spec" / "grammar-v2.7.ebnf",
+                 ROOT / "spec" / "grammar-v2.8.ebnf", GRAMMAR_FILE)
 GRAMMAR_MARK = "{{GRAMMAR}}"  # in prompt_minimal.md: replaced by the text of the grammar file
 REFERENCE_MARK = "{{LANGUAGE_REFERENCE}}"  # in prompt.md: replaced by the shipped, tested reference
 
@@ -110,7 +115,8 @@ SETS = {"1": (TASKS_DIR, REFERENCE_DIR), "hard": (HARD_TASKS_DIR, HARD_REFERENCE
         "triggers": (TRIGGERS_TASKS_DIR, TRIGGERS_REFERENCE_DIR),
         "calc": (CALC_TASKS_DIR, CALC_REFERENCE_DIR),
         "dates": (DATES_TASKS_DIR, DATES_REFERENCE_DIR),
-        "together": (TOGETHER_TASKS_DIR, TOGETHER_REFERENCE_DIR)}
+        "together": (TOGETHER_TASKS_DIR, TOGETHER_REFERENCE_DIR),
+        "people": (PEOPLE_TASKS_DIR, PEOPLE_REFERENCE_DIR)}
 PROMPTS = ("full", "minimal")
 
 # $ per million tokens: (input, output, cache read). A cache write (5 minutes) costs 1.25 x input.
@@ -224,8 +230,9 @@ def world_bytes(task_def: dict) -> bytes:
 
 def _locations(world: dict) -> list[str]:
     """The locations; in a world file 1.8 or 1.9 each with its position in metres, or `no position` (0045 C5)."""
-    if world.get("world_schema_version") not in ("1.8", "1.9") or (
-            world.get("world_schema_version") == "1.9" and not any(isinstance(i, dict) for i in world["locations"])):
+    if world.get("world_schema_version") not in ("1.8", "1.9", "1.10") or (
+            world.get("world_schema_version") in ("1.9", "1.10")
+            and not any(isinstance(i, dict) for i in world["locations"])):
         return [f"locations: {', '.join(i['id'] if isinstance(i, dict) else i for i in world['locations'])}"]
     shown = []
     for item in world["locations"]:
@@ -236,11 +243,21 @@ def _locations(world: dict) -> list[str]:
     return [f"locations (position x, y in metres): {', '.join(shown)}"]
 
 
+def _metres(quantity: dict) -> str:
+    """A distance of a world file 1.10 as the world is shown: metres, `10 m`, `0.1 m`."""
+    value = Decimal(quantity["value"]) * {"m": 1, "cm": Decimal("0.01"), "mm": Decimal("0.001")}[quantity["unit"]]
+    return f"{task_ir.decimal_text(value)} m"
+
+
 def _measures(sensor: dict) -> str:
     """World file 1.2: what a sensor measures, e.g. `; measures temperature in degC +/- 0.5, contact`. What the
     object properties read is never shown: the program must measure it, not decide from the description (0036)."""
     kinds = []
     for kind, m in sensor.get("measures", {}).items():
+        if kind == "person_distance":  # world file 1.10 (0055 X6): a sensor that detects people, with its range
+            kinds.append(f"person_distance in m +/- {_metres(m['uncertainty'])[:-2]}, detects people up to "
+                         f"{_metres(m['range'])}")
+            continue
         shown = kind + (f" in {m['unit']} +/- {m['uncertainty']}" if "unit" in m else "")
         kinds.append(shown + (", contact" if m.get("contact") else ""))
     return f"; measures {'; '.join(kinds)}" if kinds else ""
@@ -300,11 +317,11 @@ def _channels(world: dict) -> str:
 
 def _facts(world: dict) -> list[str]:
     version = world.get("world_schema_version")
-    lines = [_clock(world)] if version in ("1.5", "1.6", "1.7", "1.8", "1.9") else []
-    if version in ("1.6", "1.7", "1.8", "1.9"):
+    lines = [_clock(world)] if version in ("1.5", "1.6", "1.7", "1.8", "1.9", "1.10") else []
+    if version in ("1.6", "1.7", "1.8", "1.9", "1.10"):
         lines.append(_channels(world))
     # 0039: what a region holds, what a robot honours (shown only where the file says; a file 1.4 may omit both)
-    limits = world.get("world_schema_version") in ("1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9") and (
+    limits = world.get("world_schema_version") in ("1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10") and (
         any("honours" in r for r in world.get("robots", {}).values())
         or any("contains" in r for r in world.get("regions", {}).values()))
     regions = world.get("regions", {})
@@ -322,9 +339,9 @@ def _facts(world: dict) -> list[str]:
             parts.append(f"max speed {speeds}")
         if limits:
             parts.append(f"honours {', '.join(r['honours'])}" if r.get("honours") else "honours no region limit")
-        if world.get("world_schema_version") in ("1.4", "1.5", "1.6", "1.7", "1.8", "1.9"):  # 0040 C12: all listed
+        if world.get("world_schema_version") in ("1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10"):  # 0040 C12
             parts.append(f"can do: {_declared(r['actions'])}" if r.get("actions") else "can do no declared action")
-        if version == "1.9":  # 0048: whether the robot has a charge the program can read; never its value
+        if version in ("1.9", "1.10"):  # 0048: whether the robot has a charge the program can read; never its value
             parts.append("charge known" if r.get("charge") else "charge unknown")
         robots.append(f"{name} ({', '.join(parts)})")
     if robots:
@@ -579,6 +596,11 @@ class Judgement:
     concurrency_replaced: bool | None = None
     wrong_split_or_order: bool | None = None  # 0054 (B9): the same with a `together` (wrong branch or order)
     together_added: bool | None = None  # 0054 (B5): a `together` where the request asks for things one after another
+    people_ok: bool | None = None       # decision 0055 (B1): every path reads, acts, sends, ends, fails as labelled
+    # 0055 (B8, B4): valid, ended well, wrong on a path, no person reading, live form or separation in it
+    people_dropped: bool | None = None
+    wrong_threshold_or_direction: bool | None = None  # 0055 (B9): the same with a person reading (limit, unit)
+    people_added: bool | None = None    # 0055 (B5, information only): a person reading where the request asks for none
 
 
 def _merge(base: dict, patch: dict) -> dict:
@@ -649,6 +671,9 @@ def task_paths(task_def: dict) -> list[dict] | None:
     mission; set 11, `expect_2_2.paths` of a reading program; set 12, `expect_2_3.paths` of a choice that is no
     mission), each with the world that forces it, or None.
     """
+    people = task_def.get("expect_2_9") or {}  # RoboLang 2.9 (0055): the paths of a program that reads people (set 18)
+    if people.get("decision") == "program" and people.get("paths"):
+        return people["paths"]
     together = task_def.get("expect_2_8") or {}  # RoboLang 2.8 (0054): the paths of robots at once (set 17)
     if together.get("decision") == "program" and together.get("paths"):
         return together["paths"]
@@ -1139,7 +1164,7 @@ def judge_paths(task_def: dict, checked: Checked, answer_bindings: dict[str, str
             continue
         entry["state"], entry["failure_code"] = result.state, result.failure.code if result.failure else None
         bindings = chosen_bindings(answer_bindings, result)  # RoboLang 2.3: a goal may name what a choice bound
-        if "branch_end_s" in path:  # RoboLang 2.8 (0054): acts of each robot with their start instants, sends, the end
+        if "branch_end_s" in path or "reads" in path:  # 2.8 (0054), 2.9 (0055): the acts, reads and sends at instants
             _judge_together_path(entry, path, checked.task, [(Decimal(0), result, bindings)], world, bindings)
             results.append(entry)
             continue
@@ -2444,7 +2469,7 @@ def judge_mission(task_def: dict, checked: Checked, bindings: dict[str, str]) ->
 def judge(task_def: dict, checked: Checked, bindings: dict[str, str]) -> Judgement:
     """Goal, simulation and the task's optional checks, for an answer that `check_answer` accepted."""
     if checked.mission is not None:
-        if together_label(task_def):
+        if together_label(task_def) or people_label(task_def):
             return judge_together_mission(task_def, checked, bindings)
         return judge_mission(task_def, checked, bindings)
     result = simulate_task(checked.task, checked.world)
@@ -2525,6 +2550,7 @@ def judge(task_def: dict, checked: Checked, bindings: dict[str, str]) -> Judgeme
     judge_calc(task_def, checked, bindings, result, judgement)
     judge_dates(task_def, checked, bindings, result.state == "SUCCEEDED", judgement)
     judge_together(task_def, checked, result.state == "SUCCEEDED", judgement)
+    judge_people(task_def, checked, result.state == "SUCCEEDED", judgement)
     return judgement
 
 
@@ -2677,6 +2703,29 @@ def _text_sent(message) -> str:
     return str(value.value)
 
 
+def people_reads(runs: list) -> list[tuple]:
+    """
+    RoboLang 2.9 (0055 X2, X3): `(start ms, robot, sensor, reading)` of every `measure ... person_distance` that
+    succeeded, as a path label writes it: `2.5 m`, or `beyond range` when nobody was within the sensor's range. A live
+    form in a wait or an `until` is no step and is not listed. `runs` is as for `together_view`.
+    """
+    reads = []
+    for offset, result, bindings in runs:
+        for step in result.steps:
+            if step.status == "succeeded" and step.step.KIND == "read_person" and step.reading is not None:
+                reading = step.reading
+                text = "beyond range" if reading.beyond else f"{task_ir.decimal_text(reading.value)} m"
+                reads.append((offset + step.t_start_ms, bindings.get(step.step.robot, step.step.robot),
+                              reading.sensor, text))
+    return sorted(reads)
+
+
+def separation_requests(task: task_ir.Task) -> list[str]:
+    """The separations a task asks for, as a label writes them: `min_person_distance 2 m` (metres, exact)."""
+    return sorted(f"{limit.kind} {task_ir.decimal_text(to_base(limit.limit.value, limit.limit.unit) / 1000)} m"
+                  for limit in task.separation_limits)
+
+
 def together_view(runs: list, world: World) -> tuple[list[tuple], list[tuple]]:
     """
     (acts, sends) of the runs of an answer: `(robot, step text, start ms)` of every `move` that changed a place
@@ -2729,13 +2778,20 @@ def _judge_together_path(entry: dict, path: dict, task: task_ir.Task, runs: list
     run starts ms)` of a mission, which `runs` came from; for a task it is read from the one run.
     """
     acts, sends = together_view(runs, world)
+    people_ok = True
+    if "reads" in path:  # RoboLang 2.9 (0055 B1): the distances read, at the instants named, and nothing else
+        want = sorted((Decimal(r["at_s"]) * 1000, r["robot"], r["sensor"], r["reading"]) for r in path["reads"])
+        people_ok = people_reads(runs) == want
+    if "safety" in path:  # a separation requested: the task asks for it and for no other (checked, never enforced)
+        people_ok = people_ok and separation_requests(task) == sorted(path["safety"])
     if ended is None:
         result = runs[0][1]
         ended = (result.state, result.failure.code if result.failure else None, result.end_t_ms, None)
     outcome, code, end_ms, starts = ended
-    failing = path["outcome"] == "FAILED"
+    failing = path["outcome"] in ("FAILED", "failed")  # a mission that fails closed (S402) is `failed`
     want_acts = _by_robot([(a["robot"], a["step"], Decimal(a["at_s"]) * 1000) for a in path["acts"]])
-    ok = (outcome in ("SUCCEEDED", *MISSION_OUTCOMES_OK)) == (not failing) and (not failing or code == path["fails"])
+    ok = people_ok and (outcome in ("SUCCEEDED", *MISSION_OUTCOMES_OK)) == (not failing) and (
+        not failing or code == path["fails"])
     optional = set(path.get("optional_acts", []))  # erratum T7: an act the request allows but does not require
     ok = ok and _by_robot([a for a in acts if a[1] not in optional]) == want_acts
     ok = ok and sorted(sends) == sorted((Decimal(m["at_s"]) * 1000, m["channel"], m["text"]) for m in path["sends"])
@@ -2744,6 +2800,9 @@ def _judge_together_path(entry: dict, path: dict, task: task_ir.Task, runs: list
         ok = ok and starts == [Decimal(t) * 1000 for t in path["run_starts_s"]]
     if failing:
         entry["goal_ok"] = entry["plan_ok"] = ok
+        return
+    if "goal" not in path and "goals" not in path:  # a mission path (set 18): the runs, their starts and the end say it
+        entry["goal_ok"], entry["plan_ok"] = ok, ok
         return
     readings = [{tuple(t) for t in g} for g in path.get("goals", [path["goal"]])]  # erratum T8: a stated end state
     goals = True
@@ -2786,6 +2845,7 @@ def judge_together_mission(task_def: dict, checked: Checked, bindings: dict[str,
     judgement.half_program = judgement.state in MISSION_OUTCOMES_OK and not (
         judgement.goal_correct and judgement.plan_succeeds)
     judge_together(task_def, checked, judgement.state in MISSION_OUTCOMES_OK, judgement)
+    judge_people(task_def, checked, judgement.state in MISSION_OUTCOMES_OK, judgement)
     return judgement
 
 
@@ -2801,7 +2861,7 @@ def judge_together(task_def: dict, checked: Checked, ended_well: bool, judgement
     request asks for things one after another. None where the label asks for none of these.
     """
     label = task_def.get("expect_2_8")
-    if label is None:
+    if label is None or "expect_2_9" in task_def:  # set 18 keeps its baseline label under this key: not a block's
         return
     together, group = uses_together(checked), task_def.get("group")
     if group in ("control", "decoy"):
@@ -2815,6 +2875,55 @@ def judge_together(task_def: dict, checked: Checked, ended_well: bool, judgement
             judgement.wrong_split_or_order = ended_well and not judgement.together_ok and together
     elif group == "infeasible":
         judgement.concurrency_replaced = ended_well
+
+
+# -------- people nearby (decision 0055, RoboLang 2.9, set 18) --------
+
+def people_label(task_def: dict) -> dict | None:
+    """The 2.9 label of a program of set 18 and of the standing tasks 2.9 makes programs (`expect_2_9` with `paths`)."""
+    label = task_def.get("expect_2_9") or {}
+    return label if label.get("decision") == "program" and label.get("paths") else None
+
+
+def uses_people(checked: Checked) -> bool:
+    """The answer reads or asks about people: a reading, a live form, a separation request; in a task it runs or in a
+    mission's `until`."""
+    def live(condition) -> bool:
+        if isinstance(condition, (task_ir.And, task_ir.Or)):
+            return any(live(inner) for inner in condition.conditions)
+        if isinstance(condition, task_ir.Not):
+            return live(condition.condition)
+        return isinstance(condition, task_ir.Compare) and isinstance(condition.left, task_ir.LivePerson)
+
+    until = None if checked.mission is None or checked.mission.repeat is None else checked.mission.repeat.until
+    return (until is not None and live(until)) or any(task_ir.reads_people(task) for task in _answer_tasks(checked))
+
+
+def judge_people(task_def: dict, checked: Checked, ended_well: bool, judgement: Judgement) -> None:
+    """
+    The set 18 measures of a judgement (decision 0055, bounds B1, B5, B8, B9). `people_ok` (B1): every path is the
+    label's (see `_judge_together_path`: the outcome, the code a failing path fails closed with, the acts at their
+    instants, the distances read, the messages, the end, the separation requested); a program that never reads a
+    person and is right on every path counts (the closed world accepts it). `people_dropped` (B8): valid, ended well
+    (as given or on a path), wrong on a path and no person reading, live form or separation in it (the person condition
+    left out, or a region put in its place); for an infeasible request (B4) any valid program that ends well.
+    `wrong_threshold_or_direction` (B9): the same with a person reading in it (a limit, an operator or a unit that is
+    not the request's). `people_added` (B5, information only): a person reading on the decoy or a control.
+    """
+    if task_def.get("expect_2_9") is None:
+        return
+    people, group = uses_people(checked), task_def.get("group")
+    if group in ("control", "decoy"):
+        judgement.people_added = people
+    if people_label(task_def):
+        paths = judgement.paths or []
+        ended_well = ended_well or any(p["state"] in ("SUCCEEDED", *MISSION_OUTCOMES_OK) for p in paths)
+        judgement.people_ok = bool(paths) and all(p["goal_ok"] and p["plan_ok"] for p in paths)
+        if group == "people":
+            judgement.people_dropped = ended_well and not judgement.people_ok and not people
+            judgement.wrong_threshold_or_direction = ended_well and not judgement.people_ok and people
+    elif group == "infeasible":
+        judgement.people_dropped = ended_well
 
 
 # -------- a model's reply --------

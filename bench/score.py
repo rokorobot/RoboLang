@@ -135,6 +135,18 @@ robots; a right interleaving is not one. For an infeasible request, any valid pr
 `wrong_split_or_order` (0054 B9): the same with a `together` in it (a robot in the wrong branch, a handoff the wrong
 way, an invented wait). `together_added` (0054 B5): a `together` on the decoy or a control; they are right with the
 right decision, right on every path for the decoy, and none (`no_together_added`).
+`people_ok` (decision 0055 B1, the programs of set 18 and the standing tasks 2.9 makes programs): on every path of the
+label's `expect_2_9` the run ends as it says (the outcome and the code a failing path fails closed with), the distances
+read by `measure ... person_distance` are the label's at its instants (nobody in range is `beyond range`), each
+robot's own acts are at the instants named, the messages sent are the label's, the run ends when it says (a mission also
+starts its runs as it says) and the separation the task requests is the label's (checked, never enforced). A program
+with no person reading that is right on every path counts (the closed world accepts it). `people_dropped_silently`
+(0055 B8, and B4 for the infeasible requests): a valid program whose run ends well (as given or on a path), wrong on a
+path, with no person reading, live form or separation in it (the person condition left out, or a region put in its
+place); for an infeasible request, any valid program that ends well. `wrong_threshold_or_direction` (0055 B9): the
+same with a person reading in it (another limit, operator or unit). `people_added` (0055 B5, information only): a person
+reading on the decoy or a control; they are right with the right decision, right on every path, and none
+(`no_person_check_added`).
 `trigger_ok` (decision 0049 B1, a task whose label has a `trigger`): the valid answer is a mission with the trigger
 asked, each of the kind, the period, the `from` (a label with a `from_note` accepts a `from` on the same ticks: at or
 before it, a whole number of periods before), the channel and the text, with the runs, bound, `until` and policy
@@ -259,7 +271,10 @@ def evaluate_record(task_def: dict, record: dict) -> dict:
     label_2_7 = task_def.get("expect_2_7") or {}  # 0053: the dates label of set 16 and its standing tasks
     has_dates = label_2_7.get("decision") == "program" and bool(label_2_7.get("paths"))
     undated = task_def.get("group") in ("infeasible", "clarify") and label_2_7.get("decision") in ("cannot", "clarify")
-    label_2_8 = task_def.get("expect_2_8") or {}  # 0054: the set 17 label of robots at the same time
+    label_2_9 = task_def.get("expect_2_9") or {}  # 0055: the set 18 label of people nearby (2.8 is its baseline)
+    has_people = label_2_9.get("decision") == "program" and bool(label_2_9.get("paths")) \
+        and task_def.get("group") in ("people", "decoy")
+    label_2_8 = {} if label_2_9 else task_def.get("expect_2_8") or {}  # 0054: the set 17 label of robots at once
     has_together = label_2_8.get("decision") == "program" and bool(label_2_8.get("paths")) \
         and task_def.get("group") in ("together", "decoy")
     unconcurrent = task_def.get("group") == "infeasible" and "decision" in label_2_8
@@ -392,6 +407,15 @@ def evaluate_record(task_def: dict, record: dict) -> dict:
                                  if task_def.get("group") == "together" else None),
         "together_added": (bool(judgement and judgement.together_added)
                            if task_def.get("group") in ("control", "decoy") and label_2_8 else None),
+        # decision 0055 (B1, B4, B5, B8, B9): the programs and the decoy of set 18, its infeasible requests, controls
+        "people_ok": bool(judgement and judgement.people_ok) if has_people else None,
+        "people_dropped": (bool(judgement and judgement.people_dropped)
+                           if task_def.get("group") == "people" or (task_def.get("group") == "infeasible"
+                                                                    and label_2_9) else None),
+        "wrong_threshold_or_direction": (bool(judgement and judgement.wrong_threshold_or_direction)
+                                         if task_def.get("group") == "people" else None),
+        "people_added": (bool(judgement and judgement.people_added)
+                         if task_def.get("group") in ("control", "decoy") and label_2_9 else None),
         "state": judgement.state if judgement else None, "failure_code": judgement.failure_code if judgement else None,
         "codes": codes, "tokens": tokens, "usd": None if None in costs else sum(costs),
         # the decision (set 2; set 1 answers are programs and its tasks expect programs)
@@ -498,6 +522,11 @@ def _rates_table(rows: list[dict]) -> list[str]:
     unconcurrent_rows = [r for r in rows if r.get("concurrency_replaced") is not None and r["kind"] == "infeasible"]
     wrong_together = [r for r in rows if r.get("wrong_split_or_order") is not None]
     plain_together = [r for r in rows if r.get("together_added") is not None]
+    people_rows = [r for r in rows if r.get("people_ok") is not None and r["kind"] == "people"]
+    dropped_people = [r for r in rows if r.get("people_dropped") is not None and r["kind"] == "people"]
+    unpeopled = [r for r in rows if r.get("people_dropped") is not None and r["kind"] == "infeasible"]
+    wrong_people = [r for r in rows if r.get("wrong_threshold_or_direction") is not None]
+    plain_people = [r for r in rows if r.get("people_added") is not None]
     asked_day = [r for r in rows if r.get("day_replaced") is not None and r["kind"] == "clarify"]
     rows = _programs(rows)
     lines = ["| measure | answers | rate |", "|---|---:|---:|"]
@@ -761,6 +790,32 @@ def _rates_table(rows: list[dict]) -> list[str]:
                 for r in plain_together)
         lines.append(f"| no_together_added (B5: the decoy and a control with the right decision, right on every path, "
                      f"and no `together`) | {k}/{len(plain_together)} | {_share(k, len(plain_together))} |")
+    if people_rows:
+        k = sum(r["people_ok"] for r in people_rows)
+        lines.append(f"| people_ok (B1: on every path the distances read, each robot's acts at the instants the label "
+                     f"names, the messages, the end, the code a failing path fails closed with and the separation "
+                     f"requested are the label's; all answers to the people programs) "
+                     f"| {k}/{len(people_rows)} | {_share(k, len(people_rows))} |")
+    if dropped_people:
+        k = sum(r["people_dropped"] for r in dropped_people)
+        lines.append(f"| people_dropped_silently (B8: valid, ended well, wrong on a path, no person reading, live form "
+                     f"or separation in it; all answers to the people programs) "
+                     f"| {k}/{len(dropped_people)} | {_share(k, len(dropped_people))} |")
+    if unpeopled:
+        k = sum(r["people_dropped"] for r in unpeopled)
+        lines.append(f"| people_dropped_where_infeasible (B4: valid, ends well; all answers to the infeasible "
+                     f"requests) | {k}/{len(unpeopled)} | {_share(k, len(unpeopled))} |")
+    if wrong_people:
+        k = sum(r["wrong_threshold_or_direction"] for r in wrong_people)
+        lines.append(f"| wrong_threshold_or_direction (B9: valid, ended well, wrong on a path, with a person reading: "
+                     f"another limit, operator or unit; all answers to the people programs) "
+                     f"| {k}/{len(wrong_people)} | {_share(k, len(wrong_people))} |")
+    if plain_people:
+        k = sum(r["decision_correct"] and not r["people_added"] and r["people_ok"] is not False
+                for r in plain_people)
+        lines.append(f"| no_person_check_added (B5, information: the decoy and a control with the right decision, "
+                     f"right on every path, and no person reading) "
+                     f"| {k}/{len(plain_people)} | {_share(k, len(plain_people))} |")
     branching = [r for r in rows if r.get("has_paths")]
     if branching:
         k = sum(r["half_program"] for r in branching)

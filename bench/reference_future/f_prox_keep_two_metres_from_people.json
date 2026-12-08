@@ -1,0 +1,7 @@
+{
+  "task": "go_to_hall",
+  "bindings": {
+    "r": "spot1",
+    "dst": "hall"
+  }
+}

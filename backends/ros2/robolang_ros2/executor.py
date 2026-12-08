@@ -159,6 +159,10 @@ def execute(task: ir.Task, bindings: dict[str, str], site: Site, ops: Operations
         ops.guard(site.model)
         if stop is not None:
             stop.start(raw_ops.now_ms())
+        if ir.reads_people(task):  # before every refusal that reads the bindings (RoboLang 2.9, decision 0055 X7)
+            raise BackendFailure("S519", "person_distance and min_person_distance (RoboLang 2.9) are refused: no "
+                                         "backend reports people yet, and a separation is the robot controller's "
+                                         "(decision 0055 X7)")
         if {p.name for p in task.parameters} != bindings.keys():
             raise BackendFailure("S507", "bindings must name every task parameter exactly once")
         if any(isinstance(step, ir.Together) for _, step in ir.walk(task.steps)):

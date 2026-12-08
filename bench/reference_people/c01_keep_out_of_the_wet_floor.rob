@@ -1,0 +1,8 @@
+// bench/reference_people/c01_keep_out_of_the_wet_floor.rob: hand-written reference (RoboLang 2.9)
+robolang 2.9;
+
+task to_lobby(robot r, location lobby, region wet) {
+    @safety no_go_region wet;
+    goal { robot_at r lobby; }
+    plan { move r to lobby; }
+}

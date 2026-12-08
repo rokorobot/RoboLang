@@ -1,0 +1,12 @@
+// RoboLang v2.9 fixture: invalid
+// expect: error E217 (syntax) line 10
+// why: in a file below 2.9 person_distance is an unknown measured kind.
+
+robolang 2.8;
+
+task t(robot r, location a, sensor lidar) {
+    goal { robot_at r a; }
+    plan {
+        measure r person_distance using lidar as d;
+    }
+}

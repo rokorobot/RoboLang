@@ -1,0 +1,15 @@
+// bench/reference_people/p05_nobody_within_eight_metres.rob: hand-written reference (RoboLang 2.9)
+robolang 2.9;
+
+task clear_or_busy(robot r, location c, sensor lidar) {
+    goal { robot_at r c; }
+    plan {
+        move r to c;
+        measure r person_distance using lidar as d;
+        if d > 8 m {
+            communicate r to "lead" with "clear";
+        } else {
+            communicate r to "lead" with "busy";
+        }
+    }
+}
