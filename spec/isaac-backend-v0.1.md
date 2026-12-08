@@ -134,6 +134,16 @@ the G1 executor and operations run them, with three changes for this backend:
    `rt/arm_sdk` count. Here the arms are in `rt/lowcmd`: the stand-in counts an `rt/lowcmd` in the free stance whose
    arm gains are not the WBC's own as an `arm_sdk` command.
 
+**Decided by the owner, 2026-12-08:** "b, as recommended": `w_pick_from_table` leaves this backend's family (its place
+needs the waist lean; blending the waist pitch is not done now). The acceptance run has 13 tasks × 3, and records the
+task left out and why (`robolang_isaac.phase4.LEFT_OUT`). The development runs also changed two things:
+
+- **The WBC holds its arms in the G1 policy's pose** (`default_joint_positions` in the graph configuration). With the
+  arms at 0 they hung straight, the hands under a table's edge, and no arm path cleared the table.
+- **The motion model is measured with those arms**, three repeats, with four longer forward bursts added to the servo's
+  table (the WBC barely steps for the G1's short forward burst with the arms forward). `scripts/phase4c.sh` measures
+  it, runs `l_vial_to_fridge` once, and starts the acceptance run only if that SUCCEEDED.
+
 Carrying uses the WBC's walking model measured without a load (`wbc_motion.json`), as the G1 backend uses one table
 for both.
 

@@ -43,6 +43,12 @@ from .phase3 import (
     check_stop,
 )
 
+# Tasks that leave this backend's family, and why (the owner's decision, 2026-12-08: "b, as recommended").
+LEFT_OUT = {
+    "w_pick_from_table": "its place needs the waist lean (S502 without it), and the waist is the WBC's: blending the "
+                         "waist pitch would move the centre of mass under the WBC's policy (docs/evidence/"
+                         "isaac-backend-phase4-dev.md)",
+}
 G1_CASES = ("fail_object_absent", "fail_object_moved", "fail_out_of_reach", "fail_camera_covered")
 
 
@@ -103,8 +109,9 @@ def main(argv=None) -> int:
     ctx = phase4.Ctx(Path(args.run_dir) if args.run_dir else out.with_suffix(".run"), "supported")
     ctx.dir.mkdir(parents=True, exist_ok=True)
     only = set(filter(None, args.only.split(",")))
-    family = list(scenes.TASKS)
-    result: dict = {"versions": assets.versions(), "visibility": {}, "tasks": {}, "cases": {}, "checks": {}}
+    family = [t for t in scenes.TASKS if t not in LEFT_OUT]
+    result: dict = {"versions": assets.versions(), "left_out": LEFT_OUT, "visibility": {}, "tasks": {}, "cases": {},
+                    "checks": {}}
     t0 = time.perf_counter()
 
     def write():
