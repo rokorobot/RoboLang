@@ -1,7 +1,9 @@
 # Decision record 0055: People nearby (I13, G-PROX, RoboLang 2.9)
 
 **Date:** 2026-12-08
-**Status:** **PROPOSED, for the owner.** This is step L2 of iteration I13 in the
+**Status:** **APPROVED by the owner, 2026-12-08**: open points 1–4 as recommended. People are read as a distance kind
+(X2); nobody in range is known (X3); the separation is a checked request (X5); G-PERSON is split off (X10). The other
+decisions stand as drafted. This is step L2 of iteration I13 in the
 [language roadmap](../../docs/LANGUAGE_ROADMAP.md). L1 is done: G-PROX became near in A2 scan 2, and the probes of step 0
 confirmed it ([evidence](../../docs/evidence/rsi-i13-prox-probes.md); both models declined all three).
 **Applies to (when decided):**
@@ -90,7 +92,7 @@ task patrol(robot r, location a, location b, sensor lidar) {
 
 **Stays out:** `x01_hand_to_ana`, `x05_nearest_person` and `x04_the_robot_nearest_the_caller` go to G-PERSON.
 
-## Open points for the owner
+## Open points (answered 2026-12-08)
 
 1. **A distance kind, not a boolean (X2):** I recommend the kind, because it is the 1.6 machinery and the requests state
    distances.
@@ -99,6 +101,17 @@ task patrol(robot r, location a, location b, sensor lidar) {
    real-time loop.
 4. **New far gap G-PERSON (X10):** people as individuals (naming, following, handing to). I recommend splitting it off,
    so that G-PROX can close at L6.
+
+## Owner's answers (2026-12-08)
+
+The owner approved open points 1–4 as recommended:
+
+1. `person_distance` is a kind.
+2. Nobody in range is a known value.
+3. `min_person_distance` is a request checked against `honours`.
+4. G-PERSON is a new far gap.
+
+X1–X11 stand as drafted.
 
 ## Pre-registration (L3), before any code
 
