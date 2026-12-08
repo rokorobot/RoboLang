@@ -75,3 +75,41 @@ station, so the next leg starts with a large turn. `IsaacSession` now writes `tr
 2. The waist lean (`w_pick_from_table`): blend the waist pitch too, or leave that place out of reach. A decision for
    the owner after step 1.
 3. Then the acceptance run.
+
+# Second development run (2026-12-08)
+
+One RTX 4090 with 16 CPUs and 40 GB, 58 minutes, 3,400 Cloud Credits. `scripts/phase4b.sh`: set-up, the WBC's motion
+model measured again (`exp_wbc_response.py`, 6.3 minutes), then the five tasks that failed for other reasons than the
+waist (`w_pick_from_table` left out), each with its pelvis track. Results:
+[`isaac-backend-phase4/phase4-dev2.json`](isaac-backend-phase4/phase4-dev2.json); logs, tracks and both motion models:
+[`isaac-backend-phase4/dev2-logs.tgz`](isaac-backend-phase4/dev2-logs.tgz).
+
+**The arms change how the WBC walks.** With the arms in the G1 pose, a forward leg of 0.5 m/s for 2 s went 0.72 m,
+0.19 m to the right, and turned 0.23 rad to the right (3 s: 1.07 m, 0.18 m, 0.19 rad). With the arms hanging straight
+(phase 2b) the same legs turned by under 0.09 rad, either way. The walk gains went from (0.87, 0.72, 0.68) to (0.715,
+0.83, 0.64). One repeat each, so the numbers are rough.
+
+| Task | First run (phase 2b model) | Now (model measured with the new arms) |
+|---|---|---|
+| `a_sort_three` | S517 | **SUCCEEDED** |
+| `l_vial_hold` | S517 | **SUCCEEDED** |
+| `l_vial_to_fridge` | S504 | S504 |
+| `w_split_boxes` | S517 | **SUCCEEDED** |
+| `w_carry_hold` | S302 | **SUCCEEDED** |
+
+All five runs were real-time valid, with no false success. `wbc_motion.json` is now this model.
+
+**`l_vial_to_fridge` (S504):** the belief was right (the end of the track 2 mm from the belief); the robot stood 5.2–6.3
+cm short of the station for its last 14 looks, against a tolerance of 5 cm, and five bursts were banned as "blocked". The
+new table says a short forward burst (0.4 m/s for 0.4 s) moves the WBC 1.1 cm (phase 2b: 13.4 cm): with the arms forward
+the WBC seems not to start a step for so short a command, and the servo's table has no longer forward burst to close 5 cm.
+
+## Where phase 4 stands
+
+Of the 14 tasks, 12 have now succeeded once. Two are open:
+
+- `l_vial_to_fridge`: the last few centimetres forward. Measure longer forward bursts for this backend's table, with
+  three repeats (one repeat is rough).
+- `w_pick_from_table`: S502 without the waist lean. The G1 bar allows 4 failures in 42 runs, and this task alone would
+  be 3. **Owner's decision:** blend the waist pitch as well (more work, and it moves the centre of mass under the WBC's
+  policy), or leave the task out of the family with the reason recorded (the G1 run has a `--leave-out` for this).
