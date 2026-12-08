@@ -1,0 +1,41 @@
+robolang 2.8;
+// Candidate extracted from EgoVerse episode 3e95ad0c-f35d-45db-8e82-51d7fdfd2a8f (apache-2.0).
+// Task: sort the stationery into containers. Evidence: [class #span]. Not a reviewed program.
+
+task sort_the_stationery_into_containers_3e95ad0c(robot r, object stationery, object scissors, object pen, object pen_2, object pen_3, location board_center, location in_storage_box) {
+    pre {
+        robot_ready r; // [specified]
+        object_at stationery board_center; // [observed]
+        object_at scissors board_center; // [observed]
+        object_at pen board_center; // [observed]
+        object_at pen_2 board_center; // [observed]
+        object_at pen_3 board_center; // [observed]
+    }
+    goal {
+        object_at stationery board_center; // [observed]
+        object_at scissors in_storage_box; // [observed]
+        object_at pen in_storage_box; // [observed]
+        object_at pen_2 in_storage_box; // [observed]
+        object_at pen_3 in_storage_box; // [observed]
+    }
+    plan {
+        move r to board_center; // [observed #0]
+        grasp r stationery; // [observed #0]
+        place r stationery at board_center; // [observed #1]
+        grasp r scissors; // [observed #2]
+        move r to in_storage_box; // [observed #3]
+        place r scissors at in_storage_box; // [observed #3]
+        move r to board_center; // [observed #4]
+        grasp r pen; // [observed #4]
+        move r to in_storage_box; // [observed #5]
+        place r pen at in_storage_box; // [observed #5]
+        move r to board_center; // [observed #6]
+        grasp r pen_2; // [observed #6]
+        move r to in_storage_box; // [observed #7]
+        place r pen_2 at in_storage_box; // [observed #7]
+        move r to board_center; // [observed #8]
+        grasp r pen_3; // [observed #8]
+        move r to in_storage_box; // [observed #9]
+        place r pen_3 at in_storage_box; // [observed #9]
+    }
+}
