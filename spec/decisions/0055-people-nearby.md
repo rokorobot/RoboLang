@@ -153,3 +153,25 @@ The 12 open points in [bench-18-people.md](../../docs/plans/bench-18-people.md) 
 - the sensor is named in every prompt;
 - an added person check is information only.
 
+## Implementation readings (L4, APPROVED by the owner 2026-12-08)
+
+Built in PR #229. The owner accepted:
+
+- **The `p08` correction.** Three of its paths now end with spot1 at `stop_b`, as the real simulator shows. The
+  independent model in `tests/people_model.py` had let one `together` branch overwrite the other's move.
+- **The build's other readings:**
+  - the decoy also accepts the tote alone at the dock;
+  - "at most 10 minutes", with nothing said about after, ends in `fail`;
+  - `x05_nearest_person` is `goal_free`;
+  - mission paths are judged by runs, starts and end;
+  - set 17's measures are guarded when `expect_2_9` is present.
+
+New codes:
+- `E339`: a separation under 0.5 m;
+- `I239`: the IR reader's form of `E339`;
+- `S519`: the backends refuse, before any other check;
+- `X611`: `export-goal` and `delegate` refuse;
+- the `delegate` reason `people_unsupported`.
+
+The hazard is H34.
+
