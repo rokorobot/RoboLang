@@ -142,7 +142,7 @@ G-PROX after the pre-registration: 5 standing + 15 of this set (the 10 programs 
 | `p02`, `p08` | `busy_zone` (contains stop_b) clears after 90 s: the region stand-in | - |
 | infeasible tasks | the facts each states (honours, the sensor's measures, `available`, the sensor's robot, the range) | - |
 
-## Acceptance bounds (PLACEHOLDERS, to fix with the baseline in hand, rule 6)
+## Acceptance bounds (APPROVED by the owner 2026-12-08, with the baseline in hand, rule 6)
 
 Placeholders in the style of set 17's B1-B9; the baseline column is a placeholder until a baseline is run on demand (`set_only: people`).
 

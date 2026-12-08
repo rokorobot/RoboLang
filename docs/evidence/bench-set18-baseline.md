@@ -20,7 +20,7 @@ and no wrong control.
 Unlike set 17, no model wrote a 2.8 program for a people task. With people hidden and no reading of a person, there is
 nothing to interleave or stand in for, and the models said so.
 
-## Proposed bounds (rule 6, for the owner)
+## Bounds (APPROVED by the owner 2026-12-08, rule 6)
 
 The plan's B1–B9 are kept:
 
