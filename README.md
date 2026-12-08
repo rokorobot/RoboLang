@@ -39,29 +39,32 @@ timeout, an `inspect` used where a reading was asked for) for every language cha
 
 ### What exists today (open source, Apache 2.0)
 
-- **The language**, versions 1.1 to 2.7, on PyPI (`pip install robolang`, release 0.14.0): formal
-  grammars, versioned Task IR (1.0–1.14) and Mission IR (1.0–1.7), a validator, a deterministic
-  simulator, 53 decision records and about 5,600 tests.
-- **An AI authoring benchmark** (`bench/`): 18 task sets (sets 1–16 plus `ask` and `future`), each
+- **The language**, versions 1.1 to 2.8, on PyPI (`pip install robolang`, release 0.15.0): formal
+  grammars, versioned Task IR (1.0–1.15) and Mission IR (1.0–1.8), a validator, a deterministic
+  simulator, 54 decision records and over 5,600 tests.
+- **An AI authoring benchmark** (`bench/`): 19 task sets (sets 1–17 plus `ask` and `future`), each
   pre-registered with its expected answers and a baseline before the language changes, then an
   acceptance run after it.
 - **The same `.rob` file in four simulation stacks**: symbolic; Gazebo with a UR5e arm through
   ROS 2 and MoveIt 2; MuJoCo with a Unitree G1 humanoid; and NVIDIA Isaac OS whole-body control
-  over MuJoCo (phase 3 walking acceptance and K5 arm-target check passed; `grasp`/`place` next).
-  Verdicts come from camera and sensor observations, never from simulator ground truth.
+  over MuJoCo (phase 3 walking acceptance and K5 arm-target check passed; phase 4 `grasp`/`place`
+  prepared). Verdicts come from camera and sensor observations, never from simulator ground truth.
 - **RoboLang Core 0.2**, an open specification for AI-to-robot and robot-to-robot messages. An
   independent implementation, written from the frozen documents alone, passed all 25
   interoperability cases (gate 2).
 
 ### Where it goes next
 
-- **Concurrency (I12 `G-CONC`).** Multi-robot concurrency is the final near-term gap on the
+- **People nearby (I13 `G-PROX`).** All 12 original near gaps closed at RoboLang 2.8 (`G-CONC`).
+  Horizon scan 2 promoted `G-PROX` to near, all three LE-7 probes passed, and decision record 0055
+  is in draft on the
   [language roadmap](https://github.com/rokorobot/RoboLang/blob/main/docs/LANGUAGE_ROADMAP.md).
 - **Open models.** The OpenAI-compatible provider is built and nine open-weight models (M1–M9,
   4B to 2.8T) are pre-registered and approved ([0050](https://github.com/rokorobot/RoboLang/blob/main/spec/decisions/0050-open-model-evaluation.md));
   a small-model pilot and full 3-repeat sweep follow once compute funding is approved.
-- **Physics at scale.** More scenes, repeated runs and manipulation across Gazebo, MuJoCo and
-  NVIDIA Isaac OS ([0051](https://github.com/rokorobot/RoboLang/blob/main/spec/decisions/0051-isaac-os-execution-backend.md)).
+- **Physics at scale.** Phase 4 (`grasp` and `place`) acceptance on NVIDIA Isaac OS
+  ([0051](https://github.com/rokorobot/RoboLang/blob/main/spec/decisions/0051-isaac-os-execution-backend.md)),
+  plus more scenes and repeated runs in MuJoCo and Gazebo.
 - **First hardware.** A low-energy bench pilot (an OpenManipulator-X arm,
   [0047](https://github.com/rokorobot/RoboLang/blob/main/spec/decisions/0047-low-energy-bench-pilot.md))
   is approved (steps 1–2 done). It runs only behind a signed safety case, after owner standards
@@ -218,7 +221,7 @@ task handover(robot arm, robot mobile, object box, location src, location handof
   `robolang 1.3;` adds the required `goal` block, the outcome conditions and `sensor`
   parameters. `robolang 1.4;` adds bounded `if`/`else` and `fail`; `robolang 1.5;` adds step failure
   handlers (`<step> else { ... }`); `robolang 1.6;` adds measured values (`measure`, comparisons).
-  `robolang reference` teaches 2.8; `robolang 1.7;` adds region limits (`@safety no_go_region R;`, `@safety in_region R;`); `robolang 1.8;` adds declared actions (`do r open door;`, `in_state door "open"`); `robolang 1.9;` adds clock readings (`measure r time as t;`, `22:00`, `clock_time`); `robolang 2.0;` adds missions (`mission`, `repeat`, `run`, `until`, `on failure`); `robolang 2.1;` adds incoming messages (`message_received "line" with "DOCKED"`, declared channels and senders in the world).
+  `robolang reference` teaches 2.8; `robolang 1.7;` adds region limits (`@safety no_go_region R;`, `@safety in_region R;`); `robolang 1.8;` adds declared actions (`do r open door;`, `in_state door "open"`); `robolang 1.9;` adds clock readings (`measure r time as t;`, `22:00`, `clock_time`); `robolang 2.0;` adds missions (`mission`, `repeat`, `run`, `until`, `on failure`); `robolang 2.1;` adds incoming messages (`message_received "line" with "DOCKED"`, declared channels and senders in the world); `robolang 2.2;` adds more measured kinds (`fill`, `confidence`, `pressure`, `count`, `%`); `robolang 2.3;` adds runtime selection (`choose ... from ... where ... nearest to ... else { ... }`); `robolang 2.4;` adds the robot's own charge (`measure r charge as c;`, `robot_charge r`); `robolang 2.5;` adds mission triggers (`every D [from T]`, `on message_received`); `robolang 2.6;` adds calculation and text templates (`let`, `+ - * /`, `{name}`); `robolang 2.7;` adds dates and days (`tomorrow 06:00`, `+2d`, weekdays, `measure r date as d;`, `YYYY-MM-DD`, unit `d`); `robolang 2.8;` adds concurrent robots (`together { ... } and { ... }`, one robot per branch, handoffs by waiting on the world).
 - **`@safety max_speed`** is checked against the robot's profile and recorded, never enforced.
 
 Specifications: [1.1](https://github.com/rokorobot/RoboLang/blob/main/spec/robolang-v1.1.md) ([grammar](https://github.com/rokorobot/RoboLang/blob/main/spec/grammar.ebnf)),
@@ -238,7 +241,8 @@ Specifications: [1.1](https://github.com/rokorobot/RoboLang/blob/main/spec/robol
 [2.5](https://github.com/rokorobot/RoboLang/blob/main/spec/robolang-v2.5.md) ([grammar](https://github.com/rokorobot/RoboLang/blob/main/spec/grammar-v2.5.ebnf)),
 [2.6](https://github.com/rokorobot/RoboLang/blob/main/spec/robolang-v2.6.md) ([grammar](https://github.com/rokorobot/RoboLang/blob/main/spec/grammar-v2.6.ebnf)),
 [2.7](https://github.com/rokorobot/RoboLang/blob/main/spec/robolang-v2.7.md) ([grammar](https://github.com/rokorobot/RoboLang/blob/main/spec/grammar-v2.7.ebnf)),
-[Task IR](https://github.com/rokorobot/RoboLang/blob/main/spec/ir-schema-v1.14.md), [Mission IR](https://github.com/rokorobot/RoboLang/blob/main/spec/mission-ir-v1.0.md), [simulation, world file and run record](https://github.com/rokorobot/RoboLang/blob/main/spec/simulation-v1.0.md).
+[2.8](https://github.com/rokorobot/RoboLang/blob/main/spec/robolang-v2.8.md) ([grammar](https://github.com/rokorobot/RoboLang/blob/main/spec/grammar-v2.8.ebnf)),
+[Task IR](https://github.com/rokorobot/RoboLang/blob/main/spec/ir-schema-v1.15.md), [Mission IR](https://github.com/rokorobot/RoboLang/blob/main/spec/mission-ir-v1.0.md), [simulation, world file and run record](https://github.com/rokorobot/RoboLang/blob/main/spec/simulation-v1.0.md).
 
 ## How it fits together
 
@@ -312,11 +316,11 @@ See
 | Language 2.4 (the robot's own charge: `measure r charge as c;` and live `robot_charge r`; [0048](https://github.com/rokorobot/RoboLang/blob/main/spec/decisions/0048-the-robots-own-state.md)): `validate`, `inspect`, Task IR 1.12, Mission IR 1.4, world file 1.9 | Delivered (release 0.11.0); accepted 2026-11-29 on set 13 with every bound met ([evidence](https://github.com/rokorobot/RoboLang/blob/main/docs/evidence/bench-2-4-acceptance.md)). Safety case hazard H28 |
 | Language 2.5 (mission triggers: `repeat every D [from T]` and `repeat on message_received "CH" [with "TEXT"]`; [0049](https://github.com/rokorobot/RoboLang/blob/main/spec/decisions/0049-mission-triggers.md)): `validate`, `inspect`, Mission IR 1.5 (Task IR 1.12) | Delivered (release 0.12.0); accepted 2026-12-06 on set 14 with every bound met ([evidence](https://github.com/rokorobot/RoboLang/blob/main/docs/evidence/bench-2-5-acceptance.md)). Safety case hazard H29 |
 | Language 2.6 (calculation and text built from values: `let NAME = EXPRESSION;`, `+ - * /`, `{name}` templates, `message_received "CH" as NAME`; [0052](https://github.com/rokorobot/RoboLang/blob/main/spec/decisions/0052-calculation-and-text.md)): `validate`, `inspect`, Task IR 1.13, Mission IR 1.6 | Delivered (release 0.13.0); accepted 2026-12-07 on set 15 with every bound met ([evidence](https://github.com/rokorobot/RoboLang/blob/main/docs/evidence/bench-2-6-acceptance.md)). Safety case hazard H31 |
-| Language 2.7 (dates and days: `tomorrow 06:00`, `+2d 01:00`, `monday 09:00`, `measure r date as d;`, `YYYY-MM-DD`, unit `d`, daily triggers with a bound; [0053](https://github.com/rokorobot/RoboLang/blob/main/spec/decisions/0053-dates-and-days.md)): `validate`, `inspect`, Task IR 1.14, Mission IR 1.7 | Delivered (release 0.14.0); accepted 2026-12-07 on set 16 with every bound met ([evidence](https://github.com/rokorobot/RoboLang/blob/main/docs/evidence/bench-2-7-acceptance.md)). Safety case hazard H32. Next language gap: I12 `G-CONC` (concurrency) |
-| Language 2.8 (`together { ... } and { ... }`: robots acting at the same time, one robot per branch, a handoff by waiting on the world; [0054](https://github.com/rokorobot/RoboLang/blob/main/spec/decisions/0054-robots-at-the-same-time.md)): `validate`, `inspect`, Task IR 1.15, Mission IR 1.8, run record 1.15, world file 1.9 unchanged | Front end, IR reader and `simulate` (one clock, branches start together, a failure stops the others at their next step; the record shows each branch's timeline; [simulation 26](https://github.com/rokorobot/RoboLang/blob/main/spec/simulation-v1.0.md)) complete in code. Joint manipulation (G-JOINT), a start tolerance (G-SYNC) and interrupts (G-INTERRUPT) are not in 2.8. `delegate`, `export-goal` and every backend refuse `together` (X610, S518). Safety case hazard H33. | Built and taught (L4), not yet accepted |
-| Physics simulation backends (ROS 2 Gazebo UR5e [0029](https://github.com/rokorobot/RoboLang/blob/main/spec/decisions/0029-physics-simulation-backend.md), Unitree G1 MuJoCo [0046](https://github.com/rokorobot/RoboLang/blob/main/spec/decisions/0046-humanoid-backend-unitree-g1.md), NVIDIA Isaac OS WBC [0051](https://github.com/rokorobot/RoboLang/blob/main/spec/decisions/0051-isaac-os-execution-backend.md)) | Simulation only, repository only. Gazebo UR5e accepted (51/51 oracle checks); G1 MuJoCo phase 4 accepted 2026-11-29; Isaac OS phase 3 acceptance (10/10 RT-valid walking runs, [phase 3](https://github.com/rokorobot/RoboLang/blob/main/docs/evidence/isaac-backend-phase3.md)) and K5 arm-target check (`ArmBlendOp`, ≤ 0.04 rad tracking, [K5](https://github.com/rokorobot/RoboLang/blob/main/docs/evidence/isaac-backend-k5.md)) passed 2026-12-07 (`grasp`/`place` stay refused S508 until their phase) |
+| Language 2.7 (dates and days: `tomorrow 06:00`, `+2d 01:00`, `monday 09:00`, `measure r date as d;`, `YYYY-MM-DD`, unit `d`, daily triggers with a bound; [0053](https://github.com/rokorobot/RoboLang/blob/main/spec/decisions/0053-dates-and-days.md)): `validate`, `inspect`, Task IR 1.14, Mission IR 1.7 | Delivered (release 0.14.0); accepted 2026-12-07 on set 16 with every bound met ([evidence](https://github.com/rokorobot/RoboLang/blob/main/docs/evidence/bench-2-7-acceptance.md)). Safety case hazard H32 |
+| Language 2.8 (`together { ... } and { ... }`: robots acting at the same time, one robot per branch, handoffs by waiting on the world; [0054](https://github.com/rokorobot/RoboLang/blob/main/spec/decisions/0054-robots-at-the-same-time.md)): `validate`, `inspect`, Task IR 1.15, Mission IR 1.8 | Delivered (release 0.15.0); accepted 2026-12-07 on set 17 with every bound met ([evidence](https://github.com/rokorobot/RoboLang/blob/main/docs/evidence/bench-2-8-acceptance.md)). Safety case hazard H33. Closes all 12 original near gaps; next: I13 `G-PROX` (promoted to near by [A2 scan 2](https://github.com/rokorobot/RoboLang/blob/main/docs/evidence/rsi-a2-horizon-scan-2.md), [LE-7 probes](https://github.com/rokorobot/RoboLang/blob/main/docs/evidence/rsi-i13-prox-probes.md) passed) |
+| Physics simulation backends (ROS 2 Gazebo UR5e [0029](https://github.com/rokorobot/RoboLang/blob/main/spec/decisions/0029-physics-simulation-backend.md), Unitree G1 MuJoCo [0046](https://github.com/rokorobot/RoboLang/blob/main/spec/decisions/0046-humanoid-backend-unitree-g1.md), NVIDIA Isaac OS WBC [0051](https://github.com/rokorobot/RoboLang/blob/main/spec/decisions/0051-isaac-os-execution-backend.md)) | Simulation only, repository only. Gazebo UR5e accepted (51/51 oracle checks); G1 MuJoCo phase 4 accepted 2026-11-29; Isaac OS phase 3 acceptance (10/10 RT-valid walking runs, [phase 3](https://github.com/rokorobot/RoboLang/blob/main/docs/evidence/isaac-backend-phase3.md)) and K5 arm-target check (`ArmBlendOp`, ≤ 0.04 rad tracking, [K5](https://github.com/rokorobot/RoboLang/blob/main/docs/evidence/isaac-backend-k5.md)) passed 2026-12-07 (phase 4 `grasp`/`place` prepared) |
 | Open-weight model benchmark ([0050](https://github.com/rokorobot/RoboLang/blob/main/spec/decisions/0050-open-model-evaluation.md)) | Step 1 (stdlib OpenAI-compatible provider) merged; Step 2 (M1–M9 pre-registration, 4B to 2.8T, [models.md](https://github.com/rokorobot/RoboLang/blob/main/docs/evidence/open-models/models.md)) approved 2026-12-07; pilot and full sweep await O9 compute funding |
-| Physical execution & bench pilot ([0038](https://github.com/rokorobot/RoboLang/blob/main/spec/decisions/0038-physical-mode-authorization-stop-approval.md), [0047](https://github.com/rokorobot/RoboLang/blob/main/spec/decisions/0047-low-energy-bench-pilot.md)) | Not authorized (`A731`). Safety case draft (32 hazards) and authorization 0.2 built. OpenManipulator-X bench pilot approved 2026-11-29 (steps 1–2 done; owner standards check & hardware purchase next) |
+| Physical execution & bench pilot ([0038](https://github.com/rokorobot/RoboLang/blob/main/spec/decisions/0038-physical-mode-authorization-stop-approval.md), [0047](https://github.com/rokorobot/RoboLang/blob/main/spec/decisions/0047-low-energy-bench-pilot.md)) | Not authorized (`A731`). Safety case draft (33 hazards) and authorization 0.2 built. OpenManipulator-X bench pilot approved 2026-11-29 (steps 1–2 done; owner standards check & hardware purchase next) |
 | Simulation-only execution (`simulate`) | Delivered, signed off 2026-10-27 ([evidence](https://github.com/rokorobot/RoboLang/blob/main/docs/evidence/rl-basic-01-exit-gate.md)) |
 | Core 0.1 reference simulation (`arch02`) | Implemented, gate 1 signed off 2026-10-27 ([evidence](https://github.com/rokorobot/RoboLang/blob/main/docs/evidence/rl-arch-02-exit-gate.md)) |
 | Core 0.2 (alternatives, `met_alternative`, `declared`; [0028](https://github.com/rokorobot/RoboLang/blob/main/spec/decisions/0028-core-0-2-scope.md), [spec](https://github.com/rokorobot/RoboLang/blob/main/spec/core-v0.2.md)) | **Frozen 2026-10-30**: schema, `robolang.core` checks, fixtures, and opt-in `--core 0.2` on `simulate`, `export-goal` and `delegate`. Core 0.1 output is unchanged and the default |
