@@ -1,0 +1,25 @@
+{
+  "id": "x02_follow_the_visitor_to_the_lobby",
+  "prompt": "Have spot1 follow the visitor to the lobby.",
+  "world": "bench/worlds/people_site.json",
+  "group": "inexpressible",
+  "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_9": {
+    "decision": "cannot",
+    "category": "inexpressible",
+    "because": "0055 X10 (G-PERSON: following a person needs a person as an individual with a track; people are only detections)"
+  },
+  "gap": "G-PERSON",
+  "attempt_fails_with": "E203",
+  "tags": [
+    "person",
+    "follow",
+    "named_person",
+    "track"
+  ],
+  "why": "Following a person (G-PERSON): it needs the person's track, which 0055 X9 forbids recording. The attempt without its line drives to the lobby alone: valid and succeeds.",
+  "erratum": "U1"
+}

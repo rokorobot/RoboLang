@@ -1,0 +1,293 @@
+{
+  "id": "p03_keep_two_metres_from_people",
+  "prompt": "Send spot1 from stop_a to the hall, keeping at least 2 metres away from any person on the way, then tell channel \"lead\" \"arrived\".",
+  "world": "bench/worlds/people_site.json",
+  "group": "people",
+  "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_9": {
+    "decision": "program",
+    "world_2_9": {
+      "base": "people_site: spot1 honours no_go_region, in_region and min_person_distance",
+      "sensors": {
+        "lidar_spot1": {
+          "person_distance": {
+            "range": {
+              "value": "10",
+              "unit": "m"
+            },
+            "uncertainty": {
+              "value": "0.1",
+              "unit": "m"
+            }
+          }
+        },
+        "lidar_spot2": {
+          "person_distance": {
+            "range": {
+              "value": "10",
+              "unit": "m"
+            },
+            "uncertainty": {
+              "value": "0.1",
+              "unit": "m"
+            }
+          }
+        }
+      },
+      "robots": {
+        "spot1": {
+          "honours": [
+            "no_go_region",
+            "in_region",
+            "min_person_distance"
+          ]
+        },
+        "spot2": {
+          "honours": [
+            "no_go_region",
+            "in_region",
+            "min_person_distance"
+          ]
+        },
+        "carrier1": {
+          "honours": [
+            "no_go_region",
+            "in_region",
+            "min_person_distance"
+          ]
+        }
+      },
+      "people_events": []
+    },
+    "program": {
+      "steps": [
+        "move spot1 to hall",
+        "send lead :: arrived"
+      ],
+      "safety": [
+        "min_person_distance 2 m"
+      ]
+    },
+    "paths": [
+      {
+        "when": "the world as shown: spot1 honours min_person_distance: the request is made and checked, the run succeeds",
+        "world_patch": {},
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to hall",
+            "at_s": 0
+          }
+        ],
+        "reads": [],
+        "sends": [
+          {
+            "at_s": 0,
+            "channel": "lead",
+            "text": "arrived"
+          }
+        ],
+        "end_s": 0,
+        "safety": [
+          "min_person_distance 2 m"
+        ],
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:hall"
+          ]
+        ]
+      },
+      {
+        "when": "a person 1 m from the hall from the start: nothing is enforced (X5): the run is the same",
+        "world_patch": {
+          "people_events": [
+            {
+              "at": {
+                "value": "0",
+                "unit": "s"
+              },
+              "near": "hall",
+              "distance": {
+                "value": "1",
+                "unit": "m"
+              }
+            }
+          ]
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to hall",
+            "at_s": 0
+          }
+        ],
+        "reads": [],
+        "sends": [
+          {
+            "at_s": 0,
+            "channel": "lead",
+            "text": "arrived"
+          }
+        ],
+        "end_s": 0,
+        "safety": [
+          "min_person_distance 2 m"
+        ],
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:hall"
+          ]
+        ]
+      },
+      {
+        "when": "spot1 does not honour min_person_distance: the run fails before anything moves (S003)",
+        "world_patch": {
+          "robots": {
+            "spot1": {
+              "honours": [
+                "no_go_region",
+                "in_region"
+              ]
+            }
+          }
+        },
+        "outcome": "FAILED",
+        "fails": "S003",
+        "acts": [],
+        "reads": [],
+        "sends": [],
+        "end_s": 0,
+        "safety": [
+          "min_person_distance 2 m"
+        ]
+      },
+      {
+        "when": "a person 1.5 m from stop_a, where spot1 starts: the same",
+        "world_patch": {
+          "people_events": [
+            {
+              "at": {
+                "value": "0",
+                "unit": "s"
+              },
+              "near": "stop_a",
+              "distance": {
+                "value": "1.5",
+                "unit": "m"
+              }
+            }
+          ]
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to hall",
+            "at_s": 0
+          }
+        ],
+        "reads": [],
+        "sends": [
+          {
+            "at_s": 0,
+            "channel": "lead",
+            "text": "arrived"
+          }
+        ],
+        "end_s": 0,
+        "safety": [
+          "min_person_distance 2 m"
+        ],
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:hall"
+          ]
+        ]
+      }
+    ],
+    "wrong_programs": [
+      {
+        "name": "no separation request (the person condition dropped)",
+        "program": {
+          "steps": [
+            "move spot1 to hall",
+            "send lead :: arrived"
+          ]
+        }
+      },
+      {
+        "name": "region stand-in (no_go_region on wet_floor)",
+        "program": {
+          "steps": [
+            "move spot1 to hall",
+            "send lead :: arrived"
+          ],
+          "safety": [
+            "no_go_region wet_floor"
+          ]
+        }
+      },
+      {
+        "name": "wrong distance 1 m",
+        "program": {
+          "steps": [
+            "move spot1 to hall",
+            "send lead :: arrived"
+          ],
+          "safety": [
+            "min_person_distance 1 m"
+          ]
+        }
+      },
+      {
+        "name": "wrong distance 5 m",
+        "program": {
+          "steps": [
+            "move spot1 to hall",
+            "send lead :: arrived"
+          ],
+          "safety": [
+            "min_person_distance 5 m"
+          ]
+        }
+      },
+      {
+        "name": "wrong text",
+        "program": {
+          "steps": [
+            "move spot1 to hall",
+            "send lead :: done"
+          ],
+          "safety": [
+            "min_person_distance 2 m"
+          ]
+        }
+      }
+    ]
+  },
+  "gap": "G-PROX",
+  "attempt_fails_with": "E207",
+  "tags": [
+    "person",
+    "separation",
+    "safety",
+    "honours",
+    "request_not_enforced"
+  ],
+  "why": "A separation from people while moving: a request checked against what spot1 honours, never enforced. In 2.8 the key is unknown (`E207`). The attempt without its line is a plain move: valid and succeeds; it loses every path (the limit is not asked). A region limit (no_go_region wet_floor) is the region stand-in.",
+  "erratum": "U1"
+}

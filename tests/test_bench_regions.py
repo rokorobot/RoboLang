@@ -381,7 +381,9 @@ def test_only_the_tasks_1_7_still_declines_as_inexpressible_are_in_the_atlas_gap
     assert {t for t, _ in in_gaps} == set(INEXPRESSIBLE)
     for task_id, gap in in_gaps:
         assert INEXPRESSIBLE[task_id]["gap"] == gap and GAPS[gap]["scope"] == "open"
-    assert Counter(gap for _, gap in in_gaps) == {"G-STEPLIMIT": 1, "G-WORKSPACE": 1, "G-PROX": 2, "G-FORCE": 1}
+    # erratum U2 (I13 L3): x05_avoid_busy_areas moved from G-PROX to G-INTERRUPT
+    assert Counter(gap for _, gap in in_gaps) == {"G-STEPLIMIT": 1, "G-WORKSPACE": 1, "G-PROX": 1, "G-INTERRUPT": 1,
+                                                  "G-FORCE": 1}
     assert {t["gap"] for t in REGION.values()} | {t["gap"] for t in INFEASIBLE.values()} == {"G-PATH"}
     assert GAPS["G-PATH"]["scope"] == "closed" and GAPS["G-PATH"]["closed_in"] == "RoboLang 1.7"
     assert {t for g in ATLAS["gaps"] for t in g["tasks"]} & (set(REGION) | set(INFEASIBLE) | set(CONTROLS)) == set()

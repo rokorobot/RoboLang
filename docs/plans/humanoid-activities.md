@@ -83,6 +83,7 @@ before.
 
 | Date | Note | Added | Removed | Changed | Ranking |
 |---|---|---|---|---|---|
+| 2026-12-08 | I13 L3: set 18 people pre-registered (25 tasks) | — | — | — | 1. action 4.58 · 2. perception 2.78 · 3. cooperation 1.16 · 4. communication 0.95 · 5. learning 0.84 · 6. autonomy 0.76 · 7. reasoning 0.68 · 8. safety 0.55 · 9. prediction 0.34 |
 | 2026-12-07 | A2 horizon scan 2: ACT-SEC-001 demo -> pilot (FIFA, a named customer), so G-PROX is near; ACT-HOME-001 research -> demo; ACT-PRED-003 and ACT-LRN-001 concept -> research; 3 new activities (ACT-SAFE-003, ACT-LRN-003, ACT-PRED-005); far needs re-judged against 2.8; no horizon moved, no new gap | ACT-LRN-003, ACT-PRED-005, ACT-SAFE-003 | — | ACT-HOME-001: research 3-7y → demo 3-7y; ACT-LRN-001: concept 3-7y → research 3-7y; ACT-PRED-003: concept 3-7y → research 3-7y; ACT-SEC-001: demo 1-3y → pilot 1-3y | 1. action 4.58 · 2. perception 2.78 · 3. cooperation 1.16 · 4. communication 0.95 · 5. learning 0.84 · 6. autonomy 0.76 (+1) · 7. reasoning 0.68 (-1) · 8. safety 0.55 · 9. prediction 0.34 |
 | 2026-12-07 | L6 of I12: G-CONC closed by RoboLang 2.8; the last near gap | — | — | — | 1. action 4.52 · 2. perception 2.78 · 3. cooperation 1.07 · 4. communication 0.95 · 5. learning 0.75 · 6. reasoning 0.68 · 7. autonomy 0.67 · 8. safety 0.49 · 9. prediction 0.25 |
 | 2026-12-07 | I12 L4: RoboLang 2.8 built and taught | — | — | — | 1. action 4.52 · 2. perception 2.78 · 3. cooperation 1.07 · 4. communication 0.95 · 5. learning 0.75 · 6. reasoning 0.68 · 7. autonomy 0.67 · 8. safety 0.49 · 9. prediction 0.25 |
@@ -216,6 +217,7 @@ before.
 |---|---|---|---|---|
 | `G-CONC` Several robots acting at the same time | closed | 0.00 | — | 0 |
 | `G-JOINT` Two robots holding one object: joint lifts and carries (force sharing, a common frame) | open | 0.00 | — | 3 |
+| `G-PERSON` People as individuals: naming or identifying a person, following one, handing an object to one, choosing one as a place to go | open | 0.00 | — | 5 |
 | `G-SYNC` A start tolerance between robots, and a start barrier in Core: start within N ms of each other | open | 0.00 | — | 1 |
 
 ## Communication
@@ -264,7 +266,7 @@ before.
 
 | Language gap | Scope | Priority | Near | Benchmark tasks |
 |---|---|---|---|---|
-| `G-INTERRUPT` Acting inside a run: pre-empting a task the moment something happens (a battery drop, a stop message, a person) | open | 0.57 | — | 5 |
+| `G-INTERRUPT` Acting inside a run: pre-empting a task the moment something happens (a battery drop, a stop message, a person) | open | 0.57 | — | 7 |
 | `G-HEALTH` The robot's own health beyond readiness and the battery: faults, self-test results, requests for service | open | 0.18 | — | 3 |
 | `G-SELF` The robot's own state as readings and conditions: battery level, health, faults; acting on them and asking for service | closed | 0.00 | — | 0 |
 
@@ -306,7 +308,7 @@ before.
 
 | Language gap | Scope | Priority | Near | Benchmark tasks |
 |---|---|---|---|---|
-| `G-PROX` Limits and reactions that depend on people nearby: slow, stop or yield when a person is within a distance | open | 1.37 | yes | 8 |
+| `G-PROX` Limits and reactions that depend on people nearby: slow, stop or yield when a person is within a distance | open | 1.37 | yes | 20 |
 | `G-FORCE` Force limits and gentle handling | open | 0.98 | — | 2 |
 | `G-PATH` Staying inside or outside a region while moving | closed | 0.00 | — | 0 |
 | `G-STEPLIMIT` A region or speed limit on one step or one stretch of a route, not the whole task | open | 0.00 | — | 1 |
@@ -324,4 +326,4 @@ before.
 
 | Language gap | Scope | Priority | Near | Benchmark tasks |
 |---|---|---|---|---|
-| `G-PREDICT` Acting on a predicted future: a person's next move, the outcome of a plan, time to failure | open | 0.68 | — | 2 |
+| `G-PREDICT` Acting on a predicted future: a person's next move, the outcome of a plan, time to failure | open | 0.68 | — | 3 |

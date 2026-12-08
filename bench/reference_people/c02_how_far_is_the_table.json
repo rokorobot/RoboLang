@@ -1,0 +1,9 @@
+{
+  "task": "check_table",
+  "bindings": {
+    "r": "spot1",
+    "site": "stop_c",
+    "table": "table_14",
+    "lidar": "lidar_spot1"
+  }
+}

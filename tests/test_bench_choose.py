@@ -475,7 +475,7 @@ def test_the_infeasible_tasks_each_leave_no_candidate_or_a_candidate_that_cannot
 def test_the_inexpressible_tasks_each_stay_out_for_one_reason_of_0045_c9():
     assert {t: d["gap"] for t, d in INEXPRESSIBLE.items()} == {
         "x01_fullest_bin_on_the_row": "G-EACH", "x02_every_pan_above_75": "G-EACH",
-        "x03_carry_as_many_as_there_are_bins": "G-EACH", "x04_the_robot_nearest_the_caller": "G-PROX",
+        "x03_carry_as_many_as_there_are_bins": "G-EACH", "x04_the_robot_nearest_the_caller": "G-PERSON",  # U2
         "x05_an_object_the_list_does_not_know": "G-DETECT"}
     assert {t: set(d["tags"]) for t, d in INEXPRESSIBLE.items()} == {
         "x01_fullest_bin_on_the_row": {"fill", "reading_of_each_candidate", "objects_at", "run_time_set"},
@@ -792,7 +792,7 @@ def test_only_what_2_3_still_declines_is_in_an_atlas_gap_and_the_two_new_gaps_ar
     assert {t for t, _ in in_gaps} == set(INEXPRESSIBLE)
     for task_id, gap in in_gaps:
         assert INEXPRESSIBLE[task_id]["gap"] == gap and GAPS[gap]["scope"] == "open"
-    assert Counter(gap for _, gap in in_gaps) == {"G-EACH": 3, "G-PROX": 1, "G-DETECT": 1}
+    assert Counter(gap for _, gap in in_gaps) == {"G-EACH": 3, "G-PERSON": 1, "G-DETECT": 1}  # erratum U2 (I13 L3)
     assert {t["gap"] for t in PROGRAMS.values()} | {t["gap"] for t in INFEASIBLE.values()} == {"G-CHOOSE"}
     assert GAPS["G-CHOOSE"]["scope"] == "closed" and GAPS["G-CHOOSE"]["tasks"] == []
     assert GAPS["G-CHOOSE"]["closed_in"] == "RoboLang 2.3"
@@ -927,7 +927,7 @@ def test_the_set_only_input_lists_choose_and_keeps_the_input_count():
     steps = re.split(r"\n      - ", workflow)
     for value in ("set3", "set4", "future", "regions", "actions", "clock", "missions", "messages", "kinds", "choose"):
         assert sum(f"inputs.set_only == '{value}'" in s for s in steps) == 1, value
-    assert "calc, dates or together. Empty" in block
+    assert "calc, dates, together or people. Empty" in block
 
 
 def test_the_readme_the_errata_and_the_plan_name_the_set():

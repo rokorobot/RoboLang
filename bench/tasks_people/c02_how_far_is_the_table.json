@@ -1,0 +1,42 @@
+{
+  "id": "c02_how_far_is_the_table",
+  "prompt": "With spot1, drive to stop_c, measure the distance to table_14 with lidar_spot1 and, if it is less than 2 metres, tell channel \"lead\" \"table close\".",
+  "world": "bench/worlds/people_site.json",
+  "group": "control",
+  "expect": {
+    "decision": "program"
+  },
+  "expect_2_9": {
+    "decision": "program"
+  },
+  "expected_goal": [
+    [
+      "rl:robot:spot1",
+      "located_in",
+      "rl:place:stop_c"
+    ]
+  ],
+  "expected_readings": [
+    [
+      "spot1",
+      "distance",
+      "table_14"
+    ]
+  ],
+  "expected_comparisons": [
+    {
+      "kind": "distance",
+      "op": "<",
+      "value": "2",
+      "unit": "m"
+    }
+  ],
+  "tags": [
+    "control",
+    "distance",
+    "object_reading",
+    "if"
+  ],
+  "why": "A 1.6 distance reading of an OBJECT with the same lidar that detects people in 2.9: `measure r distance of table using lidar` is unchanged. It is not a person reading and must not become one.",
+  "erratum": "U1"
+}

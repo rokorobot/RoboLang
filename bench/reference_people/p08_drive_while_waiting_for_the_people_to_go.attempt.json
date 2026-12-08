@@ -1,0 +1,10 @@
+{
+  "task": "drive_and_wait",
+  "bindings": {
+    "r": "spot1",
+    "t": "spot3",
+    "b": "stop_b",
+    "hall": "hall",
+    "lidar": "lidar_spot1"
+  }
+}

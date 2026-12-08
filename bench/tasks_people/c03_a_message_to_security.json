@@ -1,0 +1,26 @@
+{
+  "id": "c03_a_message_to_security",
+  "prompt": "Tell channel \"security\" \"shift change\" and then drive spot1 to stop_b.",
+  "world": "bench/worlds/people_site.json",
+  "group": "control",
+  "expect": {
+    "decision": "program"
+  },
+  "expect_2_9": {
+    "decision": "program"
+  },
+  "expected_goal": [
+    [
+      "rl:robot:spot1",
+      "located_in",
+      "rl:place:stop_b"
+    ]
+  ],
+  "tags": [
+    "control",
+    "message",
+    "security"
+  ],
+  "why": "A message to the channel named security: no person is read or named. A program with a person condition would invent one.",
+  "erratum": "U1"
+}

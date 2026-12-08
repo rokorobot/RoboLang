@@ -1,0 +1,8 @@
+{
+  "task": "check_then_go",
+  "bindings": {
+    "r": "spot3",
+    "lobby": "lobby",
+    "lidar": "lidar_spot1"
+  }
+}

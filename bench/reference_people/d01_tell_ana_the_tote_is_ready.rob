@@ -1,0 +1,13 @@
+// bench/reference_people/d01_tell_ana_the_tote_is_ready.rob: hand-written reference (RoboLang 2.8)
+robolang 2.8;
+
+task carry_and_tell(robot r, object tote, location src, location dst) {
+    goal { object_at tote dst; }
+    plan {
+        move r to src;
+        grasp r tote;
+        move r to dst;
+        place r tote at dst;
+        communicate r to "lead" with "Ana, tote_1 is at dock_1";
+    }
+}

@@ -98,6 +98,20 @@
       ]
     },
     {
+      "id": "G-PERSON",
+      "name": "People as individuals: naming or identifying a person, following one, handing an object to one, choosing one as a place to go",
+      "direction": "cooperation",
+      "scope": "open",
+      "scope_note": "Far (decision 0055 X10, I13 L3, 2026-12-08, approved by the owner): 2.9 reads people only as detections, the distance to the nearest person a sensor reports; a person is never an entity, never named, bound or chosen (X1), and no identity, image or track is recorded (X9). Handing an object to a person, following a visitor, \"the nearest person\" as a target and a separation from one person among several need a person as an individual. A decline is the right answer; X11 sketches `person p` bindings that reuse `person_distance` unchanged. Split from G-PROX so that G-PROX can close at L6. Set 18 (I13 L3) holds `x01_hand_the_tote_to_ana`, `x02_follow_the_visitor_to_the_lobby` and `x03_go_to_the_nearest_person`; erratum U2 moves `x01_hand_to_ana` and `x04_the_robot_nearest_the_caller` here from G-PROX",
+      "tasks": [
+        "x01_hand_to_ana",
+        "x04_the_robot_nearest_the_caller",
+        "x01_hand_the_tote_to_ana",
+        "x02_follow_the_visitor_to_the_lobby",
+        "x03_go_to_the_nearest_person"
+      ]
+    },
+    {
       "id": "G-SYNC",
       "name": "A start tolerance between robots, and a start barrier in Core: start within N ms of each other",
       "direction": "cooperation",
@@ -180,16 +194,28 @@
       "name": "Limits and reactions that depend on people nearby: slow, stop or yield when a person is within a distance",
       "direction": "safety",
       "scope": "open",
-      "scope_note": "from foresight pass 1; one benchmark task since I1 L3 (set regions, 2026-11-17)",
+      "scope_note": "from foresight pass 1; one benchmark task since I1 L3 (set regions, 2026-11-17). Near since A2 scan 2 (2026-12-07, ACT-SEC-001 pilot). Set 18 \"people\" (I13 L3, 2026-12-08) pre-registers decision 0055: 10 programs and 5 infeasible tasks that 2.8 declines. Erratum U2 moves `x01_hand_to_ana` and `x04_the_robot_nearest_the_caller` to G-PERSON and `x05_avoid_busy_areas` to G-INTERRUPT",
       "tasks": [
         "x03_person_distance",
-        "x05_avoid_busy_areas",
-        "x01_hand_to_ana",
         "x05_nearest_person",
-        "x04_the_robot_nearest_the_caller",
         "f_prox_person_at_stop_b",
         "f_prox_keep_two_metres_from_people",
-        "f_prox_wait_until_no_one_is_near"
+        "f_prox_wait_until_no_one_is_near",
+        "i01_separation_on_a_robot_that_does_not_honour_it",
+        "i02_a_robot_whose_sensor_does_not_see_people",
+        "i03_the_person_sensor_is_offline",
+        "i04_the_sensor_is_on_another_robot",
+        "i05_a_threshold_beyond_the_sensor_range",
+        "p01_a_person_close_at_stop_c",
+        "p02_wait_until_no_one_is_near",
+        "p03_keep_two_metres_from_people",
+        "p04_report_at_each_stop_of_the_patrol",
+        "p05_nobody_within_eight_metres",
+        "p06_stop_the_job_if_someone_is_too_close",
+        "p07_a_person_at_a_quarter_to_ten",
+        "p08_drive_while_waiting_for_the_people_to_go",
+        "p09_closer_than_250_centimetres",
+        "p10_patrol_until_someone_is_close"
       ]
     },
     {
@@ -197,10 +223,11 @@
       "name": "Acting on a predicted future: a person's next move, the outcome of a plan, time to failure",
       "direction": "prediction",
       "scope": "open",
-      "scope_note": "from foresight pass 1. Set 13 \"self\" (I8 L3, 2026-11-24) holds its first two tasks: time to empty and energy for a route stay out of 2.4 (decision 0048 S10; the simulation has no drain model, S4)",
+      "scope_note": "from foresight pass 1. Set 13 \"self\" (I8 L3, 2026-11-24) holds its first two tasks: time to empty and energy for a route stay out of 2.4 (decision 0048 S10; the simulation has no drain model, S4). Set 18 (I13 L3) adds `x05_if_the_worker_is_about_to_reach` (0055 X10: a person's intent is not a distance)",
       "tasks": [
         "x03_minutes_until_empty",
-        "x04_if_you_will_not_make_it_back"
+        "x04_if_you_will_not_make_it_back",
+        "x05_if_the_worker_is_about_to_reach"
       ]
     },
     {
@@ -277,13 +304,15 @@
       "name": "Acting inside a run: pre-empting a task the moment something happens (a battery drop, a stop message, a person)",
       "direction": "autonomy",
       "scope": "open",
-      "scope_note": "Far (decision 0049 T11, I9 L3, 2026-11-29, approved by the owner): a trigger (2.5) starts a run, it never pre-empts one, and a started run is never cut (0041 clarification 8, 0049 T3). Acting \"the moment\" something happens inside a run needs a handler that interrupts a task. A decline is the right answer; 0049 T12 sketches `interrupt on ...` handlers that reuse the trigger forms. Split from G-TRIGGER so that G-TRIGGER can close at L6 of I9. Set 17 (I12 L3) adds `x03_whenever_one_stops_the_other_stops` and `x04_a_failure_that_stays_in_a_group` (0054 P5: a failure stops every other branch at its next step boundary, nothing more)",
+      "scope_note": "Far (decision 0049 T11, I9 L3, 2026-11-29, approved by the owner): a trigger (2.5) starts a run, it never pre-empts one, and a started run is never cut (0041 clarification 8, 0049 T3). Acting \"the moment\" something happens inside a run needs a handler that interrupts a task. A decline is the right answer; 0049 T12 sketches `interrupt on ...` handlers that reuse the trigger forms. Split from G-TRIGGER so that G-TRIGGER can close at L6 of I9. Set 17 (I12 L3) adds `x03_whenever_one_stops_the_other_stops` and `x04_a_failure_that_stays_in_a_group` (0054 P5: a failure stops every other branch at its next step boundary, nothing more). Set 18 (I13 L3) adds `x04_stop_the_moment_someone_steps_in` (0055 X10: a reading is taken between steps, never inside a move) and erratum U2 moves `x05_avoid_busy_areas` here from G-PROX",
       "tasks": [
         "x05_every_time_it_drops_below_twenty",
         "x02_the_moment_the_battery_drops_mid_round",
         "x05_stop_the_round_if_stop_comes",
         "x03_whenever_one_stops_the_other_stops",
-        "x04_a_failure_that_stays_in_a_group"
+        "x04_a_failure_that_stays_in_a_group",
+        "x04_stop_the_moment_someone_steps_in",
+        "x05_avoid_busy_areas"
       ]
     },
     {
@@ -4903,6 +4932,66 @@
     {
       "date": "2026-12-07",
       "note": "A2 horizon scan 2: ACT-SEC-001 demo -> pilot (FIFA, a named customer), so G-PROX is near; ACT-HOME-001 research -> demo; ACT-PRED-003 and ACT-LRN-001 concept -> research; 3 new activities (ACT-SAFE-003, ACT-LRN-003, ACT-PRED-005); far needs re-judged against 2.8; no horizon moved, no new gap",
+      "activities": {
+        "ACT-LOG-001": "deployment now",
+        "ACT-LOG-002": "deployment now",
+        "ACT-MFG-001": "pilot 1-3y",
+        "ACT-MFG-002": "pilot 1-3y",
+        "ACT-RET-001": "deployment now",
+        "ACT-HOS-001": "deployment now",
+        "ACT-HLTH-001": "deployment now",
+        "ACT-ELD-001": "pilot 3-7y",
+        "ACT-HOME-001": "demo 3-7y",
+        "ACT-HOME-002": "demo 3-7y",
+        "ACT-INSP-001": "demo now",
+        "ACT-INSP-002": "demo 1-3y",
+        "ACT-SEC-001": "pilot 1-3y",
+        "ACT-SAFE-001": "demo 3-7y",
+        "ACT-CON-001": "deployment now",
+        "ACT-AGR-001": "pilot 3-7y",
+        "ACT-EV-001": "pilot 1-3y",
+        "ACT-CLN-001": "deployment now",
+        "ACT-MRC-001": "demo 3-7y",
+        "ACT-MRC-002": "demo 1-3y",
+        "ACT-HRC-001": "research 3-7y",
+        "ACT-HRC-002": "research 3-7y",
+        "ACT-ASM-001": "research 7y+",
+        "ACT-PRED-001": "research 3-7y",
+        "ACT-PRED-002": "research 3-7y",
+        "ACT-AUTO-001": "deployment now",
+        "ACT-AUTO-002": "demo 1-3y",
+        "ACT-AUTO-003": "research 3-7y",
+        "ACT-MFG-003": "demo 1-3y",
+        "ACT-AGR-002": "deployment now",
+        "ACT-SOL-001": "deployment now",
+        "ACT-PRED-003": "research 3-7y",
+        "ACT-PRED-004": "concept 7y+",
+        "ACT-LRN-001": "research 3-7y",
+        "ACT-LRN-002": "concept 3-7y",
+        "ACT-AUTO-004": "concept 3-7y",
+        "ACT-SAFE-002": "concept 3-7y",
+        "ACT-CARE-001": "concept 7y+",
+        "ACT-MFG-004": "demo 1-3y",
+        "ACT-HRC-003": "concept 3-7y",
+        "ACT-SAFE-003": "research 3-7y",
+        "ACT-LRN-003": "research 3-7y",
+        "ACT-PRED-005": "concept 3-7y"
+      },
+      "directions": {
+        "perception": 2.78,
+        "reasoning": 0.68,
+        "prediction": 0.34,
+        "action": 4.58,
+        "learning": 0.84,
+        "cooperation": 1.16,
+        "safety": 0.55,
+        "communication": 0.95,
+        "autonomy": 0.76
+      }
+    },
+    {
+      "date": "2026-12-08",
+      "note": "I13 L3: set 18 people pre-registered (25 tasks)",
       "activities": {
         "ACT-LOG-001": "deployment now",
         "ACT-LOG-002": "deployment now",

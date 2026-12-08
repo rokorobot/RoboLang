@@ -1,0 +1,8 @@
+{
+  "task": "clear_or_busy",
+  "bindings": {
+    "r": "spot1",
+    "c": "stop_c",
+    "lidar": "lidar_spot1"
+  }
+}

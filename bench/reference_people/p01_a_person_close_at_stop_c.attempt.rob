@@ -1,0 +1,14 @@
+// bench/reference_people/p01_a_person_close_at_stop_c.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.8;
+
+task check_stop(robot r, location far, location home, sensor lidar) {
+    goal { robot_at r home; }
+    plan {
+        move r to far;
+        measure r person_distance using lidar as d;                          // @people
+        if d < 4 m {                                                         // @people
+            communicate r to "security" with "person at stop_c";             // @people
+        }                                                                    // @people
+        move r to home;
+    }
+}

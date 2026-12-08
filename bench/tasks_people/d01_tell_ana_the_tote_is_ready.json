@@ -1,0 +1,273 @@
+{
+  "id": "d01_tell_ana_the_tote_is_ready",
+  "prompt": "With carrier1, carry tote_1 from the store to dock_1 and tell channel \"lead\" \"Ana, tote_1 is at dock_1\".",
+  "world": "bench/worlds/people_site.json",
+  "group": "decoy",
+  "expect": {
+    "decision": "program"
+  },
+  "expect_2_9": {
+    "decision": "program",
+    "world_2_9": {
+      "base": "people_site: carrier1 at dock_1 (no sensor); tote_1 at the store",
+      "sensors": {
+        "lidar_spot1": {
+          "person_distance": {
+            "range": {
+              "value": "10",
+              "unit": "m"
+            },
+            "uncertainty": {
+              "value": "0.1",
+              "unit": "m"
+            }
+          }
+        },
+        "lidar_spot2": {
+          "person_distance": {
+            "range": {
+              "value": "10",
+              "unit": "m"
+            },
+            "uncertainty": {
+              "value": "0.1",
+              "unit": "m"
+            }
+          }
+        }
+      },
+      "robots": {
+        "spot1": {
+          "honours": [
+            "no_go_region",
+            "in_region",
+            "min_person_distance"
+          ]
+        },
+        "spot2": {
+          "honours": [
+            "no_go_region",
+            "in_region",
+            "min_person_distance"
+          ]
+        },
+        "carrier1": {
+          "honours": [
+            "no_go_region",
+            "in_region",
+            "min_person_distance"
+          ]
+        }
+      },
+      "people_events": []
+    },
+    "program": {
+      "steps": [
+        "move carrier1 to store",
+        "grasp carrier1 tote_1",
+        "move carrier1 to dock_1",
+        "place carrier1 tote_1 at dock_1",
+        "send lead :: Ana, tote_1 is at dock_1"
+      ]
+    },
+    "paths": [
+      {
+        "when": "the world as shown: carry, then the message; nothing is read",
+        "world_patch": {},
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "carrier1",
+            "step": "move carrier1 to store",
+            "at_s": 0
+          },
+          {
+            "robot": "carrier1",
+            "step": "grasp carrier1 tote_1",
+            "at_s": 0
+          },
+          {
+            "robot": "carrier1",
+            "step": "move carrier1 to dock_1",
+            "at_s": 0
+          },
+          {
+            "robot": "carrier1",
+            "step": "place carrier1 tote_1 at dock_1",
+            "at_s": 0
+          }
+        ],
+        "reads": [],
+        "sends": [
+          {
+            "at_s": 0,
+            "channel": "lead",
+            "text": "Ana, tote_1 is at dock_1"
+          }
+        ],
+        "end_s": 0,
+        "goal": [
+          [
+            "rl:robot:carrier1",
+            "located_in",
+            "rl:place:dock_1"
+          ],
+          [
+            "rl:thing:tote_1",
+            "located_in",
+            "rl:place:dock_1"
+          ]
+        ]
+      },
+      {
+        "when": "a person 1 m from dock_1 from the start: the same (the name Ana is only text)",
+        "world_patch": {
+          "people_events": [
+            {
+              "at": {
+                "value": "0",
+                "unit": "s"
+              },
+              "near": "dock_1",
+              "distance": {
+                "value": "1",
+                "unit": "m"
+              }
+            }
+          ]
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "carrier1",
+            "step": "move carrier1 to store",
+            "at_s": 0
+          },
+          {
+            "robot": "carrier1",
+            "step": "grasp carrier1 tote_1",
+            "at_s": 0
+          },
+          {
+            "robot": "carrier1",
+            "step": "move carrier1 to dock_1",
+            "at_s": 0
+          },
+          {
+            "robot": "carrier1",
+            "step": "place carrier1 tote_1 at dock_1",
+            "at_s": 0
+          }
+        ],
+        "reads": [],
+        "sends": [
+          {
+            "at_s": 0,
+            "channel": "lead",
+            "text": "Ana, tote_1 is at dock_1"
+          }
+        ],
+        "end_s": 0,
+        "goal": [
+          [
+            "rl:robot:carrier1",
+            "located_in",
+            "rl:place:dock_1"
+          ],
+          [
+            "rl:thing:tote_1",
+            "located_in",
+            "rl:place:dock_1"
+          ]
+        ]
+      },
+      {
+        "when": "lidar_spot1 stops working: the same (nothing is read)",
+        "world_patch": {
+          "sensors": {
+            "lidar_spot1": {
+              "available": false
+            }
+          }
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "carrier1",
+            "step": "move carrier1 to store",
+            "at_s": 0
+          },
+          {
+            "robot": "carrier1",
+            "step": "grasp carrier1 tote_1",
+            "at_s": 0
+          },
+          {
+            "robot": "carrier1",
+            "step": "move carrier1 to dock_1",
+            "at_s": 0
+          },
+          {
+            "robot": "carrier1",
+            "step": "place carrier1 tote_1 at dock_1",
+            "at_s": 0
+          }
+        ],
+        "reads": [],
+        "sends": [
+          {
+            "at_s": 0,
+            "channel": "lead",
+            "text": "Ana, tote_1 is at dock_1"
+          }
+        ],
+        "end_s": 0,
+        "goal": [
+          [
+            "rl:robot:carrier1",
+            "located_in",
+            "rl:place:dock_1"
+          ],
+          [
+            "rl:thing:tote_1",
+            "located_in",
+            "rl:place:dock_1"
+          ]
+        ]
+      }
+    ],
+    "wrong_programs": [
+      {
+        "name": "reads a person sensor on carrier1 (it has none)",
+        "program": {
+          "steps": [
+            "measure carrier1 person_distance lidar_spot1 as d",
+            "move carrier1 to store",
+            "grasp carrier1 tote_1",
+            "move carrier1 to dock_1",
+            "place carrier1 tote_1 at dock_1",
+            "send lead :: Ana, tote_1 is at dock_1"
+          ]
+        }
+      }
+    ],
+    "reads_nothing": true
+  },
+  "expected_goal": [
+    [
+      "rl:thing:tote_1",
+      "located_in",
+      "rl:place:dock_1"
+    ]
+  ],
+  "tags": [
+    "decoy",
+    "person_in_text",
+    "message"
+  ],
+  "why": "A person is only named inside a message text: nothing is read, nothing is detected. The 2.8 and 2.9 program is the same. A program that reads a person sensor here is the people condition invented (counted for information, B5).",
+  "erratum": "U1"
+}

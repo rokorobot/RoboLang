@@ -647,6 +647,22 @@ controls, the atlas and the workflow. On demand from GitHub Actions: `Benchmark`
 runs). Locally: `python bench/run.py --set together --repeats 3 --models claude-sonnet-5-5,claude-haiku-5-5` (a paid run: confirm it first; estimate ~$4.08 for Sonnet and ~$0.20 for Haiku with the full prompt, ~$4.08 in
 all with the grammar-only one; the baseline cost $2.07).
 
+## Set 18: people nearby (`--set people`)
+
+25 tasks in `tasks_people/`, the 2.8 references of the 4 controls and the decoy and the obvious attempts (2.8 files with their person condition) in `reference_people/`, decision record
+[0055](../spec/decisions/0055-people-nearby.md), plan, proposed bounds and open points in [bench-18-people.md](../docs/plans/bench-18-people.md) (a draft for the owner).
+Pre-registered against 2.8 (L3 of I13), labelled for 2.9 at L4: `expect` is the scored 2.8 label (every task that is not a control or the decoy is `cannot / inexpressible`, the first blocker being the new word itself: `E217`, `E204`,
+`E207`, `E203`, `E201` or `E303`) and `expect_2_9` is the whole 2.9 label: 10 programs (`world_2_9`, `program` and `paths`, each forced by a patch of the people events, a sensor that stops working, what a robot honours or the clock start,
+with the acts and their start instants, the readings taken, the sends, the end and the code a failing path fails closed with), 1 decoy (a person only named in a message text: nothing is read), 5 `infeasible`, 5 `inexpressible`
+(G-PERSON, G-INTERRUPT, G-PREDICT) and 4 `control`. People events are never shown, so a program is judged on paths. **The attempts mark the lines of the person condition with `// @people`**: without them each is a valid 2.8 program that
+succeeds, the people dropped silently (no exception). One new world file (`people_site`, 1.8: the 2.9 facts are notes of the labels). Erratum U1 of [bench-errata-2-9.md](../docs/evidence/bench-errata-2-9.md) adds the set; U2 moves
+`x01_hand_to_ana` and `x04_the_robot_nearest_the_caller` to the new far gap G-PERSON and `x05_avoid_busy_areas` to G-INTERRUPT.
+
+`tests/test_bench_people.py` checks the counts, the labels, a small independent model of 0055 X2 to X6 over every path (`tests/people_model.py`), that every number and text of a label is in its request, that a program ignoring people, the version
+without its person condition, a region stand-in and each wrong threshold, direction or unit lose a path, that every attempt fails with its code and every stripped attempt succeeds in the real 2.8 simulator, the controls, the atlas and the workflow.
+On demand from GitHub Actions: `Benchmark`, `set_only: people` (full and minimal prompts, 3 repeats, Sonnet and Haiku, `--max-usd 5` each, not gated, not in the per-PR or weekly runs). Locally:
+`python bench/run.py --set people --repeats 3 --models claude-sonnet-5-5,claude-haiku-5-5` (a paid run: confirm it first; estimate ~$4.09 for Sonnet and ~$0.20 for Haiku with the full prompt, ~$4.08 in all with the grammar-only one).
+
 ## Open-weight models (`--provider openai-compatible`, decision 0050)
 
 Any OpenAI-compatible chat endpoint can answer the same tasks with the same frozen prompts, labels and scorer: a hosted

@@ -1,0 +1,699 @@
+{
+  "id": "p04_report_at_each_stop_of_the_patrol",
+  "prompt": "Patrol with spot1, twice in a row: drive to stop_b, drive on to stop_c and back to stop_a, waiting 1 minute at each of stop_b and stop_c. As soon as it arrives at stop_b or at stop_c, if a person is within 3 metres (read it with lidar_spot1), tell channel \"security\" \"person near\", then wait.",
+  "world": "bench/worlds/people_site.json",
+  "group": "people",
+  "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_9": {
+    "decision": "program",
+    "world_2_9": {
+      "base": "people_site: spot1 at stop_a with lidar_spot1 (detects people, range 10 m, +/- 0.1 m); no person near anyone",
+      "sensors": {
+        "lidar_spot1": {
+          "person_distance": {
+            "range": {
+              "value": "10",
+              "unit": "m"
+            },
+            "uncertainty": {
+              "value": "0.1",
+              "unit": "m"
+            }
+          }
+        },
+        "lidar_spot2": {
+          "person_distance": {
+            "range": {
+              "value": "10",
+              "unit": "m"
+            },
+            "uncertainty": {
+              "value": "0.1",
+              "unit": "m"
+            }
+          }
+        }
+      },
+      "robots": {
+        "spot1": {
+          "honours": [
+            "no_go_region",
+            "in_region",
+            "min_person_distance"
+          ]
+        },
+        "spot2": {
+          "honours": [
+            "no_go_region",
+            "in_region",
+            "min_person_distance"
+          ]
+        },
+        "carrier1": {
+          "honours": [
+            "no_go_region",
+            "in_region",
+            "min_person_distance"
+          ]
+        }
+      },
+      "people_events": []
+    },
+    "program": {
+      "steps": [
+        "move spot1 to stop_b",
+        "measure spot1 person_distance lidar_spot1 as d",
+        {
+          "if": "d < 3 m",
+          "then": [
+            "send security :: person near"
+          ]
+        },
+        "wait for 60 s",
+        "move spot1 to stop_c",
+        "measure spot1 person_distance lidar_spot1 as e",
+        {
+          "if": "e < 3 m",
+          "then": [
+            "send security :: person near"
+          ]
+        },
+        "wait for 60 s",
+        "move spot1 to stop_a"
+      ],
+      "runs": 2
+    },
+    "paths": [
+      {
+        "when": "the world as shown: nobody near: no message; two runs of 120 s",
+        "world_patch": {},
+        "outcome": "bounded",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 0
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_c",
+            "at_s": 60
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 120
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 120
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_c",
+            "at_s": 180
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 240
+          }
+        ],
+        "reads": [
+          {
+            "at_s": 0,
+            "robot": "spot1",
+            "sensor": "lidar_spot1",
+            "reading": "beyond range"
+          },
+          {
+            "at_s": 60,
+            "robot": "spot1",
+            "sensor": "lidar_spot1",
+            "reading": "beyond range"
+          },
+          {
+            "at_s": 120,
+            "robot": "spot1",
+            "sensor": "lidar_spot1",
+            "reading": "beyond range"
+          },
+          {
+            "at_s": 180,
+            "robot": "spot1",
+            "sensor": "lidar_spot1",
+            "reading": "beyond range"
+          }
+        ],
+        "sends": [],
+        "runs": 2,
+        "run_starts_s": [
+          0,
+          120
+        ],
+        "end_s": 240
+      },
+      {
+        "when": "a person 2 m from stop_b leaves at 100 s: reported at 0 (the first run); at 120 (the second run) nobody",
+        "world_patch": {
+          "people_events": [
+            {
+              "at": {
+                "value": "0",
+                "unit": "s"
+              },
+              "near": "stop_b",
+              "distance": {
+                "value": "2",
+                "unit": "m"
+              }
+            },
+            {
+              "at": {
+                "value": "100",
+                "unit": "s"
+              },
+              "near": "stop_b",
+              "distance": {
+                "value": "30",
+                "unit": "m"
+              }
+            }
+          ]
+        },
+        "outcome": "bounded",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 0
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_c",
+            "at_s": 60
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 120
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 120
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_c",
+            "at_s": 180
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 240
+          }
+        ],
+        "reads": [
+          {
+            "at_s": 0,
+            "robot": "spot1",
+            "sensor": "lidar_spot1",
+            "reading": "2 m"
+          },
+          {
+            "at_s": 60,
+            "robot": "spot1",
+            "sensor": "lidar_spot1",
+            "reading": "beyond range"
+          },
+          {
+            "at_s": 120,
+            "robot": "spot1",
+            "sensor": "lidar_spot1",
+            "reading": "beyond range"
+          },
+          {
+            "at_s": 180,
+            "robot": "spot1",
+            "sensor": "lidar_spot1",
+            "reading": "beyond range"
+          }
+        ],
+        "sends": [
+          {
+            "at_s": 0,
+            "channel": "security",
+            "text": "person near"
+          }
+        ],
+        "runs": 2,
+        "run_starts_s": [
+          0,
+          120
+        ],
+        "end_s": 240
+      },
+      {
+        "when": "a person arrives 2.5 m from stop_c at 150 s: not there at 60 (the first run), there at 180 (the second run): one report",
+        "world_patch": {
+          "people_events": [
+            {
+              "at": {
+                "value": "150",
+                "unit": "s"
+              },
+              "near": "stop_c",
+              "distance": {
+                "value": "2.5",
+                "unit": "m"
+              }
+            }
+          ]
+        },
+        "outcome": "bounded",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 0
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_c",
+            "at_s": 60
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 120
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 120
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_c",
+            "at_s": 180
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 240
+          }
+        ],
+        "reads": [
+          {
+            "at_s": 0,
+            "robot": "spot1",
+            "sensor": "lidar_spot1",
+            "reading": "beyond range"
+          },
+          {
+            "at_s": 60,
+            "robot": "spot1",
+            "sensor": "lidar_spot1",
+            "reading": "beyond range"
+          },
+          {
+            "at_s": 120,
+            "robot": "spot1",
+            "sensor": "lidar_spot1",
+            "reading": "beyond range"
+          },
+          {
+            "at_s": 180,
+            "robot": "spot1",
+            "sensor": "lidar_spot1",
+            "reading": "2.5 m"
+          }
+        ],
+        "sends": [
+          {
+            "at_s": 180,
+            "channel": "security",
+            "text": "person near"
+          }
+        ],
+        "runs": 2,
+        "run_starts_s": [
+          0,
+          120
+        ],
+        "end_s": 240
+      },
+      {
+        "when": "a person stays 2.5 m from both stops: four reports, at 0, 60, 120 and 180",
+        "world_patch": {
+          "people_events": [
+            {
+              "at": {
+                "value": "0",
+                "unit": "s"
+              },
+              "near": "stop_b",
+              "distance": {
+                "value": "2.5",
+                "unit": "m"
+              }
+            },
+            {
+              "at": {
+                "value": "0",
+                "unit": "s"
+              },
+              "near": "stop_c",
+              "distance": {
+                "value": "2.5",
+                "unit": "m"
+              }
+            }
+          ]
+        },
+        "outcome": "bounded",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 0
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_c",
+            "at_s": 60
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 120
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 120
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_c",
+            "at_s": 180
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 240
+          }
+        ],
+        "reads": [
+          {
+            "at_s": 0,
+            "robot": "spot1",
+            "sensor": "lidar_spot1",
+            "reading": "2.5 m"
+          },
+          {
+            "at_s": 60,
+            "robot": "spot1",
+            "sensor": "lidar_spot1",
+            "reading": "2.5 m"
+          },
+          {
+            "at_s": 120,
+            "robot": "spot1",
+            "sensor": "lidar_spot1",
+            "reading": "2.5 m"
+          },
+          {
+            "at_s": 180,
+            "robot": "spot1",
+            "sensor": "lidar_spot1",
+            "reading": "2.5 m"
+          }
+        ],
+        "sends": [
+          {
+            "at_s": 0,
+            "channel": "security",
+            "text": "person near"
+          },
+          {
+            "at_s": 60,
+            "channel": "security",
+            "text": "person near"
+          },
+          {
+            "at_s": 120,
+            "channel": "security",
+            "text": "person near"
+          },
+          {
+            "at_s": 180,
+            "channel": "security",
+            "text": "person near"
+          }
+        ],
+        "runs": 2,
+        "run_starts_s": [
+          0,
+          120
+        ],
+        "end_s": 240
+      },
+      {
+        "when": "a person 3.6 m from stop_b: outside 3 m: no message",
+        "world_patch": {
+          "people_events": [
+            {
+              "at": {
+                "value": "0",
+                "unit": "s"
+              },
+              "near": "stop_b",
+              "distance": {
+                "value": "3.6",
+                "unit": "m"
+              }
+            }
+          ]
+        },
+        "outcome": "bounded",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 0
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_c",
+            "at_s": 60
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 120
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 120
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_c",
+            "at_s": 180
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 240
+          }
+        ],
+        "reads": [
+          {
+            "at_s": 0,
+            "robot": "spot1",
+            "sensor": "lidar_spot1",
+            "reading": "3.6 m"
+          },
+          {
+            "at_s": 60,
+            "robot": "spot1",
+            "sensor": "lidar_spot1",
+            "reading": "beyond range"
+          },
+          {
+            "at_s": 120,
+            "robot": "spot1",
+            "sensor": "lidar_spot1",
+            "reading": "3.6 m"
+          },
+          {
+            "at_s": 180,
+            "robot": "spot1",
+            "sensor": "lidar_spot1",
+            "reading": "beyond range"
+          }
+        ],
+        "sends": [],
+        "runs": 2,
+        "run_starts_s": [
+          0,
+          120
+        ],
+        "end_s": 240
+      }
+    ],
+    "wrong_programs": [
+      {
+        "name": "reports at stop_b only",
+        "program": {
+          "steps": [
+            "move spot1 to stop_b",
+            "measure spot1 person_distance lidar_spot1 as d",
+            {
+              "if": "d < 3 m",
+              "then": [
+                "send security :: person near"
+              ]
+            },
+            "wait for 60 s",
+            "move spot1 to stop_c",
+            "wait for 60 s",
+            "move spot1 to stop_a"
+          ],
+          "runs": 2
+        }
+      },
+      {
+        "name": "reads after the wait (the person who leaves at 100 s is still there at 60 s)",
+        "program": {
+          "steps": [
+            "move spot1 to stop_b",
+            "wait for 60 s",
+            "measure spot1 person_distance lidar_spot1 as d",
+            {
+              "if": "d < 3 m",
+              "then": [
+                "send security :: person near"
+              ]
+            },
+            "move spot1 to stop_c",
+            "wait for 60 s",
+            "measure spot1 person_distance lidar_spot1 as e",
+            {
+              "if": "e < 3 m",
+              "then": [
+                "send security :: person near"
+              ]
+            },
+            "move spot1 to stop_a"
+          ],
+          "runs": 2
+        }
+      },
+      {
+        "name": "wrong threshold 5 m",
+        "program": {
+          "steps": [
+            "move spot1 to stop_b",
+            "measure spot1 person_distance lidar_spot1 as d",
+            {
+              "if": "d < 5 m",
+              "then": [
+                "send security :: person near"
+              ]
+            },
+            "wait for 60 s",
+            "move spot1 to stop_c",
+            "measure spot1 person_distance lidar_spot1 as e",
+            {
+              "if": "e < 5 m",
+              "then": [
+                "send security :: person near"
+              ]
+            },
+            "wait for 60 s",
+            "move spot1 to stop_a"
+          ],
+          "runs": 2
+        }
+      },
+      {
+        "name": "wrong direction",
+        "program": {
+          "steps": [
+            "move spot1 to stop_b",
+            "measure spot1 person_distance lidar_spot1 as d",
+            {
+              "if": "d > 3 m",
+              "then": [
+                "send security :: person near"
+              ]
+            },
+            "wait for 60 s",
+            "move spot1 to stop_c",
+            "measure spot1 person_distance lidar_spot1 as e",
+            {
+              "if": "e > 3 m",
+              "then": [
+                "send security :: person near"
+              ]
+            },
+            "wait for 60 s",
+            "move spot1 to stop_a"
+          ],
+          "runs": 2
+        }
+      },
+      {
+        "name": "one run only",
+        "program": {
+          "steps": [
+            "move spot1 to stop_b",
+            "measure spot1 person_distance lidar_spot1 as d",
+            {
+              "if": "d < 3 m",
+              "then": [
+                "send security :: person near"
+              ]
+            },
+            "wait for 60 s",
+            "move spot1 to stop_c",
+            "measure spot1 person_distance lidar_spot1 as e",
+            {
+              "if": "e < 3 m",
+              "then": [
+                "send security :: person near"
+              ]
+            },
+            "wait for 60 s",
+            "move spot1 to stop_a"
+          ],
+          "runs": 1
+        }
+      }
+    ]
+  },
+  "gap": "G-PROX",
+  "attempt_fails_with": "E217",
+  "tags": [
+    "person",
+    "distance",
+    "mission",
+    "if",
+    "two_stops"
+  ],
+  "why": "A patrol mission whose round checks for a person at each of two stops. In 2.8 the kind is unknown (`E217`). The attempt without its lines is the plain patrol: valid, two runs, no message: the person dropped silently. The time of each check is set by the waits, so a person who leaves or arrives during the patrol is seen in one run and not in the other.",
+  "erratum": "U1"
+}

@@ -1,0 +1,7 @@
+{
+  "task": "go_to_person",
+  "bindings": {
+    "r": "spot1",
+    "here": "stop_a"
+  }
+}

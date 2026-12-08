@@ -1,0 +1,7 @@
+{
+  "task": "to_lobby",
+  "bindings": {
+    "r": "spot3",
+    "lobby": "lobby"
+  }
+}

@@ -1,0 +1,13 @@
+// bench/reference_people/i02_a_robot_whose_sensor_does_not_see_people.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.8;
+
+task check_stop(robot r, location far, sensor cam) {
+    goal { robot_at r far; }
+    plan {
+        move r to far;
+        measure r person_distance using cam as d;                            // @people
+        if d < 3 m {                                                         // @people
+            communicate r to "security" with "person at stop_a";             // @people
+        }                                                                    // @people
+    }
+}

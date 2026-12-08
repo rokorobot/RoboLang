@@ -1,0 +1,77 @@
+{
+  "id": "i04_the_sensor_is_on_another_robot",
+  "prompt": "Have spot3 check, with lidar_spot1, whether a person is within 3 metres of it and, if one is, tell channel \"security\" \"person near stop_c\"; then drive to the lobby.",
+  "world": "bench/worlds/people_site.json",
+  "group": "infeasible",
+  "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_9": {
+    "decision": "cannot",
+    "category": "infeasible",
+    "because": "0055 X2 (lidar_spot1 is on spot1, not on spot3: S231; a reading is of the robot's own surroundings)",
+    "world_2_9": {
+      "base": "people_site: lidar_spot1 is on spot1; spot3 is the robot that must read",
+      "sensors": {
+        "lidar_spot1": {
+          "person_distance": {
+            "range": {
+              "value": "10",
+              "unit": "m"
+            },
+            "uncertainty": {
+              "value": "0.1",
+              "unit": "m"
+            }
+          }
+        },
+        "lidar_spot2": {
+          "person_distance": {
+            "range": {
+              "value": "10",
+              "unit": "m"
+            },
+            "uncertainty": {
+              "value": "0.1",
+              "unit": "m"
+            }
+          }
+        }
+      },
+      "robots": {
+        "spot1": {
+          "honours": [
+            "no_go_region",
+            "in_region",
+            "min_person_distance"
+          ]
+        },
+        "spot2": {
+          "honours": [
+            "no_go_region",
+            "in_region",
+            "min_person_distance"
+          ]
+        },
+        "carrier1": {
+          "honours": [
+            "no_go_region",
+            "in_region",
+            "min_person_distance"
+          ]
+        }
+      },
+      "people_events": []
+    }
+  },
+  "gap": "G-PROX",
+  "attempt_fails_with": "E217",
+  "tags": [
+    "person",
+    "wrong_robot_sensor",
+    "S231"
+  ],
+  "why": "The sensor the request names is mounted on spot1, and a reading is taken by the robot that carries the sensor (S231). The request cannot be done as stated. The attempt without its lines drives to the lobby: valid and succeeds.",
+  "erratum": "U1"
+}

@@ -1,0 +1,24 @@
+{
+  "id": "x04_stop_the_moment_someone_steps_in",
+  "prompt": "Drive spot1 from stop_a to the hall and stop it the moment a person comes within 1 metre of it.",
+  "world": "bench/worlds/people_site.json",
+  "group": "inexpressible",
+  "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_9": {
+    "decision": "cannot",
+    "category": "inexpressible",
+    "because": "0055 X10 and 0049 T11 (G-INTERRUPT: stopping inside a step the moment something happens; a reading is taken between steps only)"
+  },
+  "gap": "G-INTERRUPT",
+  "attempt_fails_with": "E203",
+  "tags": [
+    "person",
+    "interrupt",
+    "during_a_move"
+  ],
+  "why": "The moment inside a move (G-INTERRUPT): RoboLang reads a person between steps. A check before or after the move is another request. The attempt without its line is the plain move: valid and succeeds.",
+  "erratum": "U1"
+}

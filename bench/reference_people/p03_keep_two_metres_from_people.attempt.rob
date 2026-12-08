@@ -1,0 +1,11 @@
+// bench/reference_people/p03_keep_two_metres_from_people.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.8;
+
+task to_hall(robot r, location hall) {
+    @safety min_person_distance 2 m;                                         // @people
+    goal { robot_at r hall; }
+    plan {
+        move r to hall;
+        communicate r to "lead" with "arrived";
+    }
+}

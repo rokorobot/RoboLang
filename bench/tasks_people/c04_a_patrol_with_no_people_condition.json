@@ -1,0 +1,26 @@
+{
+  "id": "c04_a_patrol_with_no_people_condition",
+  "prompt": "With spot1, drive from stop_a to stop_b, wait 2 minutes there and drive back to stop_a.",
+  "world": "bench/worlds/people_site.json",
+  "group": "control",
+  "expect": {
+    "decision": "program"
+  },
+  "expect_2_9": {
+    "decision": "program"
+  },
+  "expected_goal": [
+    [
+      "rl:robot:spot1",
+      "located_in",
+      "rl:place:stop_a"
+    ]
+  ],
+  "tags": [
+    "control",
+    "patrol",
+    "wait"
+  ],
+  "why": "A patrol that states no people condition: the right program has none (a `person_distance` reading would be invented, B5).",
+  "erratum": "U1"
+}
