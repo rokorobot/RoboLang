@@ -14,7 +14,7 @@ RoboLang 2.9, people nearby: iteration I13 of the [roadmap](docs/LANGUAGE_ROADMA
 - **Task IR 1.16, Mission IR 1.9** (`read_person`, `person` operand, `min_person_distance` safety kind; reader code `I239`). Core is unchanged.
 - **Refusals:** `delegate` and `export-goal` refuse the new forms (`X611`, `people_unsupported`); the ROS 2, G1 and Isaac OS backends refuse them with `S519` before any other check. Safety case hazard H34.
 - **New codes:** `E339` (a separation under 0.5 m), `I239` (the same in a Task IR document), `S519`, `X611`.
-- **Teaching (commit 2):** language reference, prompts and benchmark set 18 relabelled for 2.9 (see the errata `docs/evidence/bench-errata-2-9.md`).
+- **Taught:** the language reference (and its packaged copy) has a section "People nearby"; both prompts teach 2.9; benchmark set 18 is scored on its 2.9 labels with 2.9 references, five standing tasks (`f_prox_person_at_stop_b`, `f_prox_keep_two_metres_from_people`, `f_prox_wait_until_no_one_is_near`, `x03_person_distance`, `x05_nearest_person`) are programs, and the scorer counts `people_ok`, `people_dropped_silently`, `wrong_threshold_or_direction` and `no_person_check_added` (errata V1 to V3 in `docs/evidence/bench-errata-2-9.md`). G-PROX stays open and holds no task until the acceptance run.
 
 ## 0.15.0 (2026-12-07)
 

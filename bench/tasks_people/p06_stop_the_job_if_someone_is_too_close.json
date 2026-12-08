@@ -1,11 +1,10 @@
 {
   "id": "p06_stop_the_job_if_someone_is_too_close",
   "prompt": "With spot1, drive to stop_b. If a person is within 2 metres of it (read it with lidar_spot1), stop the job as failed; otherwise drive on to stop_c and tell channel \"lead\" \"passed\".",
-  "world": "bench/worlds/people_site.json",
+  "world": "bench/worlds/people_site_2_9.json",
   "group": "people",
   "expect": {
-    "decision": "cannot",
-    "category": "inexpressible"
+    "decision": "program"
   },
   "expect_2_9": {
     "decision": "program",
@@ -377,5 +376,9 @@
     "fails_closed"
   ],
   "why": "A person within 2 metres stops the job; a reading too close to the limit to tell is not a pass either: it fails closed (S261), a different failure from the request's own `fail` (S262). The attempt without its lines is `move on and say passed`: valid and succeeds; it passes when a person is close.",
-  "erratum": "U1"
+  "erratum": "U1 V1",
+  "expect_2_8": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  }
 }

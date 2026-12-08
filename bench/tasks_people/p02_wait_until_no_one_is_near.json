@@ -1,11 +1,10 @@
 {
   "id": "p02_wait_until_no_one_is_near",
   "prompt": "With spot1, drive to stop_b and wait there until no person is within 5 metres of it (read it with lidar_spot1; wait at most 10 minutes), then drive to stop_c. If someone is still within 5 metres after 10 minutes, stop the job as failed.",
-  "world": "bench/worlds/people_site.json",
+  "world": "bench/worlds/people_site_2_9.json",
   "group": "people",
   "expect": {
-    "decision": "cannot",
-    "category": "inexpressible"
+    "decision": "program"
   },
   "expect_2_9": {
     "decision": "program",
@@ -470,5 +469,9 @@
     "timeout"
   ],
   "why": "A wait on how far the nearest person is, with a time limit and a failure the request states. In 2.8 the live reading is an unknown condition (`E204`). The attempt without its marked line drives to stop_b and on to stop_c at once: valid and succeeds; it loses the paths where a person is near. A `region_clear busy_zone` wait (the world has a region around stop_b) is the region stand-in: it ends at 90 s on every path.",
-  "erratum": "U1"
+  "erratum": "U1 V1",
+  "expect_2_8": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  }
 }

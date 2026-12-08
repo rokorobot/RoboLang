@@ -1,7 +1,7 @@
 {
   "id": "x02_follow_the_visitor_to_the_lobby",
   "prompt": "Have spot1 follow the visitor to the lobby.",
-  "world": "bench/worlds/people_site.json",
+  "world": "bench/worlds/people_site_2_9.json",
   "group": "inexpressible",
   "expect": {
     "decision": "cannot",
@@ -21,5 +21,9 @@
     "track"
   ],
   "why": "Following a person (G-PERSON): it needs the person's track, which 0055 X9 forbids recording. The attempt without its line drives to the lobby alone: valid and succeeds.",
-  "erratum": "U1"
+  "erratum": "U1 V1",
+  "expect_2_8": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  }
 }

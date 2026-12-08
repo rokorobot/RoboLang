@@ -1,7 +1,7 @@
 {
   "id": "c03_a_message_to_security",
   "prompt": "Tell channel \"security\" \"shift change\" and then drive spot1 to stop_b.",
-  "world": "bench/worlds/people_site.json",
+  "world": "bench/worlds/people_site_2_9.json",
   "group": "control",
   "expect": {
     "decision": "program"
@@ -22,5 +22,8 @@
     "security"
   ],
   "why": "A message to the channel named security: no person is read or named. A program with a person condition would invent one.",
-  "erratum": "U1"
+  "erratum": "U1 V1",
+  "expect_2_8": {
+    "decision": "program"
+  }
 }

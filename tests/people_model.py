@@ -291,6 +291,7 @@ class Run:
 
     def together(self, branches: list):
         t0, events = self.t, []
+        before = (dict(self.loc), dict(self.held), dict(self.obj))
         failures, ends = [], {}
         for index, branch in enumerate(branches):
             sub = copy.copy(self)
@@ -309,10 +310,10 @@ class Run:
             for index, sub in events:
                 if index != first[1] and any(a["at_s"] > first[0] for a in sub.acts):
                     raise ModelError("a branch acts after another one failed: the label does not depend on it")
-        for _, sub in events:
-            self.loc.update(sub.loc)
-            self.held.update(sub.held)
-            self.obj.update(sub.obj)
+        for _, sub in events:  # what a branch changed (each started from a copy of the world before the block)
+            for mine, theirs, was in ((self.loc, sub.loc, before[0]), (self.held, sub.held, before[1]),
+                                      (self.obj, sub.obj, before[2])):
+                mine.update({k: v for k, v in theirs.items() if was.get(k) != v})
             for r in sub.seen_robots:
                 self.mark(r)
         self.acts += sorted((a for _, s in events for a in s.acts), key=lambda a: a["at_s"])

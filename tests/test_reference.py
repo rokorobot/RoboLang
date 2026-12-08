@@ -35,7 +35,7 @@ def test_every_complete_rob_example_compiles():
     assert examples
     for index, source in enumerate(examples, start=1):
         result = compile_source(source, f"language-reference-example-{index}.rob")
-        assert result.ir.language_version == "2.8"
+        assert result.ir.language_version == "2.9"
 
 
 def test_reference_names_every_reserved_word_and_annotation_key():
@@ -55,7 +55,7 @@ def test_every_diagnostic_code_in_the_reference_exists_in_the_implementation():
 
 def test_reference_is_2_3_and_teaches_branching_handlers_missions_and_what_stays_out():
     text = reference()
-    assert text.startswith("# RoboLang 2.8 language reference")
+    assert text.startswith("# RoboLang 2.9 language reference")
     for old in ("robolang 1.3;", "robolang 1.4;", "robolang 1.5;", "robolang 1.6;", "robolang 1.7;", "robolang 1.9;"):
         assert old not in text, old
     for new in ("`if", "`else if", "fail \"", "E216", "E307", "E309", "E313", "S261", "S262",
@@ -99,7 +99,7 @@ def test_reference_teaches_measured_values():
                    "**The value is read when the program runs.**", "Never settle a comparison from a description",
                    "choosing an object by a reading of each candidate"):
         assert phrase in text, phrase
-    assert "robolang 2.8;" in text and "measure r" in text
+    assert "robolang 2.9;" in text and "measure r" in text
 
 
 def test_reference_teaches_that_a_run_time_condition_is_decided_by_an_if_never_by_the_description():
@@ -110,16 +110,16 @@ def test_reference_teaches_that_a_run_time_condition_is_decided_by_an_if_never_b
         assert phrase in text, phrase
 
 
-def test_the_prompts_are_for_2_8():
+def test_the_prompts_are_for_2_9():
     full, minimal = bench.load_prompt("full"), bench.load_prompt("minimal")
     for prompt in (full, minimal):
-        assert prompt.startswith("You write RoboLang 2.8 programs.") and "RoboLang 2.2 programs" not in prompt
-        assert "RoboLang 2.2 cannot say it" not in prompt and "RoboLang 2.8 cannot say it" in prompt
+        assert prompt.startswith("You write RoboLang 2.9 programs.") and "RoboLang 2.2 programs" not in prompt
+        assert "RoboLang 2.2 cannot say it" not in prompt and "RoboLang 2.9 cannot say it" in prompt
         assert '"mission": "<name of the mission>"' in prompt and "needs no mission, and no decline" in prompt
-    assert "measure" in full and "robolang 2.8;" in full and "robolang 2.2;" not in full and "robolang 1.4;" not in full
-    # 2.8 is a delta over 2.7 and every grammar below it down to 1.3: the grammar-only prompt pastes sixteen
-    assert "spec/grammar-v2.8.ebnf" in minimal and "spec/grammar-v2.7.ebnf" in minimal
-    assert "The sixteen files" in minimal
+    assert "measure" in full and "robolang 2.9;" in full and "robolang 2.2;" not in full and "robolang 1.4;" not in full
+    # 2.8 is a delta over 2.7 and every grammar below it down to 1.3: the grammar-only prompt pastes seventeen
+    assert "spec/grammar-v2.9.ebnf" in minimal and "spec/grammar-v2.7.ebnf" in minimal
+    assert "The seventeen files" in minimal
     assert "robolang 2.3;" not in full and "robolang 2.3;" not in minimal
     assert '"choose"' in minimal and "E329" in minimal and "E330" in minimal and "MUST END IN fail" in minimal
     assert "choosing by a reading of each candidate" in minimal and "choosing a person" in minimal
@@ -139,7 +139,7 @@ def test_the_prompts_are_for_2_8():
                                                      "grammar-v1.9.ebnf", "grammar-v2.0.ebnf", "grammar-v2.1.ebnf",
                                                      "grammar-v2.2.ebnf", "grammar-v2.3.ebnf", "grammar-v2.4.ebnf",
                                                      "grammar-v2.5.ebnf", "grammar-v2.6.ebnf", "grammar-v2.7.ebnf",
-                                                     "grammar-v2.8.ebnf"]
+                                                     "grammar-v2.8.ebnf", "grammar-v2.9.ebnf"]
     texts = [f.read_text(encoding="utf-8").strip() for f in bench.GRAMMAR_FILES]
     assert all(t in minimal for t in texts)
     assert [minimal.index(t) for t in texts] == sorted(minimal.index(t) for t in texts)
@@ -276,7 +276,7 @@ def test_reference_teaches_choosing_at_run_time_2_3():
                    'never "for some entity"', "`E331`", "`E302`", "**`choose` never reads a value.**",
                    "compare the names in an `if`", "**A choice that uses only world facts may come first**",
                    "can be sent to a robot", "**In a mission, each run chooses afresh.**", "no longer there",
-                   "**`choose` is not a loop:**", "**Not in 2.8**", "by a **reading** of each candidate",
+                   "**`choose` is not a loop:**", "**Not in 2.9**", "by a **reading** of each candidate",
                    "acting on **each** candidate", "detecting objects the world does not list",
                    "**choosing a person**", "several choices that depend on each other",
                    "Do not replace a choice"):
@@ -300,7 +300,7 @@ def test_reference_teaches_the_robots_own_charge_2_4():
                    "a `wait for` of a guessed time", "`S013`", "**In a mission**", "**not a bound**", "**In a choice**",
                    "where robot_charge t >= 50 %", "**The robot's own low-battery protection always comes first.**",
                    "never overrides the robot's controller", "**Do not replace a charge check.**", "`robot_ready`",
-                   "**Not in 2.8**", "a self-test and its result", "its faults", "a charge cannot be predicted",
+                   "**Not in 2.9**", "a self-test and its result", "its faults", "a charge cannot be predicted",
                    "**an interrupt**", "never what it may send"):
         assert phrase in text, phrase
     for word in ("charge", "robot_charge"):
@@ -352,7 +352,7 @@ def test_reference_teaches_mission_triggers_and_what_stays_out_0049_l4():
                    "**A run still going at the next tick is not cut.**", "there is no catch-up", "`missed`",
                    "so \"until 13:00\" never starts a run at 13:00", "**A channel that says nothing is not an error.**",
                    "`S011`", "`S237`", "`S403`", "`S401`", "**Do not replace a trigger, and do not add one.**",
-                   '**"Wait 60 minutes between rounds" is not**', "`wait for 60 min`", "**Not in 2.8**",
+                   '**"Wait 60 minutes between rounds" is not**', "`wait for 60 min`", "**Not in 2.9**",
                    "**interrupts**",
                    "**no bound**"):
         assert phrase in text, phrase
@@ -370,7 +370,7 @@ def test_every_example_of_the_trigger_section_shows_only_what_its_request_states
     assert "Do this 3 times" in section  # the request states the channel, the text and the count of the second
     for example in (first, second):
         assert "on failure" not in example and "for at most" not in example  # no policy and no duration invented
-    assert "robolang 2.8;" in first and "robolang 2.8;" in second
+    assert "robolang 2.9;" in first and "robolang 2.9;" in second
 
 
 def test_the_prompts_say_when_a_trigger_belongs_in_a_mission_and_that_a_wait_between_rounds_is_not_one():
@@ -395,7 +395,7 @@ def test_reference_teaches_calculation_and_text_and_what_stays_out_0052_l4():
                    "**The unit comes with the value: write `{w}`, never `{w} kg`**", "`14 kg kg`", "`E334`", "`E335`",
                    "message_received \"ops\" as note timeout 10 min", "never compared and never read as a number",
                    "A text with braces in it is passed on as it is", "**Do not add one the request did not ask for.**",
-                   "**Not in 2.8**", "**rate or a product of two readings**", "**a pattern**",
+                   "**Not in 2.9**", "**rate or a product of two readings**", "**a pattern**",
                    "**a number read out of a text**", "**rounding or another format**",
                    "a total, an average or a maximum over a set known only at run time"):
         assert phrase in flat, phrase
@@ -414,7 +414,7 @@ def test_every_example_of_the_calculation_section_shows_only_what_its_request_st
     assert "message_received \"ops\" as note timeout 10 min" in second and '"ops says: {note}"' in second
     assert "Wait up to 10 minutes for a message from ops" in section  # the request states the channel and the timeout
     for example in (first, second):
-        assert "robolang 2.8;" in example and "/ " not in example and "round" not in example
+        assert "robolang 2.9;" in example and "/ " not in example and "round" not in example
         assert "kg\"" not in example  # the unit comes with the value: no `{w} kg`
 
 
@@ -442,7 +442,7 @@ def test_reference_teaches_dates_and_days_and_what_stays_out_0053_l4():
                    "**fails closed**", "`S240`", "its first occurrence", "**Daily triggers.**",
                    "`every 1 d from 06:00`",
                    "`for at most 7 d`", "`S403`", "**Do not replace a day, and do not add one.**", "`every 1440 min`",
-                   "**Not in 2.8**", "**calendars**", "working day", "**a time zone for one task**",
+                   "**Not in 2.9**", "**calendars**", "working day", "**a time zone for one task**",
                    "**a repeat with no end**"):
         assert phrase in flat, phrase
     assert section.isascii() and reference().isascii()
@@ -463,7 +463,7 @@ def test_every_example_of_the_dates_section_shows_only_what_its_request_states_z
     assert "let back = today + 10 d;" in date and "{back}" in date and "ten days from now" in section
     assert "every 1 d from tomorrow 06:00" in mission and "for at most 7 d" in mission and "for a week" in section
     for example in (morning, night, date, mission):
-        assert "robolang 2.8;" in example
+        assert "robolang 2.9;" in example
         # no day the request lacks
         assert "monday" not in example and "date +" not in example and "2026-" not in example
     for example in (morning, night, mission):
@@ -498,7 +498,7 @@ def test_reference_teaches_together_and_what_stays_out_0054_l4():
                    "**A failure stops the others.**", "**stop at their next step boundary**", "never cut",
                    "**Names are local to a branch.**", "**No goal inside a branch, no `together` inside a branch.**",
                    "`E201`", "`E208`", "**Never delegated, never on a robot.**", "`X610`", "`E203`",
-                   "**Not in 2.8**", "**two robots holding one object**", "**a start tolerance**",
+                   "**Not in 2.9**", "**two robots holding one object**", "**a start tolerance**",
                    "**\"whenever one stops, the other stops too\"**", "interrupt",
                    "\"first A, then B\" is **sequential**"):
         assert phrase in flat, phrase
@@ -510,7 +510,7 @@ def test_reference_teaches_together_and_what_stays_out_0054_l4():
 def test_every_example_of_the_together_section_shows_only_what_its_request_states_z1():
     """Lesson Z1: each example is the program for the request printed after it, with nothing added."""
     text = reference()
-    section = text[text.index("## Robots at the same time"):text.index("## What symbolic simulation requires")]
+    section = text[text.index("## Robots at the same time"):text.index("## People nearby")]
     docks, handoff, fallback = re.findall(r"```rob\n(.*?)```", section, flags=re.DOTALL)
     assert docks.count("together {") == 1 and docks.count("} and {") == 1 and "wait for 3 min" in docks
     assert "wait for 4 min" in docks and "measure" not in docks and "communicate" not in docks
@@ -518,7 +518,7 @@ def test_every_example_of_the_together_section_shows_only_what_its_request_state
     assert "else {" not in handoff.split("} and {")[0]  # no handler the request does not state
     assert "} else {" in fallback and 'communicate a to "ops" with "one robot failed"' in fallback
     for example in (docks, handoff, fallback):
-        assert "robolang 2.8;" in example and "mission" not in example and "choose" not in example
+        assert "robolang 2.9;" in example and "mission" not in example and "choose" not in example
 
 
 def test_the_prompts_teach_together_and_say_not_to_add_it_to_a_sequence():
@@ -533,3 +533,47 @@ def test_the_prompts_teach_together_and_say_not_to_add_it_to_a_sequence():
                        "one wait serving two robots", "the others stop at their next step",
                        "is `infeasible`", "a start tolerance", "\"whenever one stops, the other stops\""):
             assert phrase in text, (name, phrase)
+
+
+def test_reference_teaches_people_nearby_and_what_stays_out_0055_l4():
+    text = reference()
+    section = text[text.index("## People nearby"):text.index("## What symbolic simulation requires")]
+    for phrase in ("A person is **never an entity**", "`measure r person_distance using lidar as d;` has **no `of`**",
+                   "**nearest** person", "**nobody within the sensor's range**",
+                   "a **known value larger than the range**",
+                   "**live form**", "`@safety min_person_distance D;` is a **request to the robot's controller**",
+                   "**RoboLang never enforces", "`E339`", "`S003`", "`S261`", "`S232`", "`S231`", "`S234`",
+                   "**People are hidden.**", "**Only what the request asks.**", "**Privacy.**",
+                   "**Never delegated, never on a robot.**", "`X611`", "**Not in 2.9**",
+                   "**naming or identifying a person**",
+                   "**choosing a person**", "**reacting the moment**", "**a person's pose or intent**"):
+        assert phrase in section, phrase
+    assert "**people nearby**" in text and text.startswith("# RoboLang 2.9 language reference")
+
+
+def test_every_example_of_the_people_section_shows_only_what_its_request_states_z1():
+    """Lessons Z1, Z2: each example is the program for the request printed after it, with nothing added."""
+    text = reference()
+    section = text[text.index("## People nearby"):text.index("## What symbolic simulation requires")]
+    check, wait, keep, patrol = re.findall(r"```rob\n(.*?)```", section, flags=re.DOTALL)
+    assert "if d < 2 m" in check and 'communicate r to "security" with "person at the gate"' in check
+    assert "@safety" not in check and "wait until" not in check
+    assert "person_distance r using lidar > 6 m timeout 8 min" in wait and "measure" not in wait
+    assert 'fail "someone stayed within 6 m"' in wait and "@safety" not in wait
+    assert "@safety min_person_distance 1.5 m;" in keep and "measure" not in keep and "wait" not in keep
+    assert "until person_distance r using lidar < 1 m" in patrol and "at most 5 runs" in patrol
+    for example in (check, wait, keep, patrol):
+        assert "robolang 2.9;" in example and "choose" not in example and "together" not in example
+
+
+def test_the_prompts_teach_people_nearby_and_say_not_to_add_a_person_check():
+    for prompt in (bench.load_prompt("full"), bench.load_prompt("minimal")):
+        for phrase in ("People nearby are in the language", "`measure r person_distance using SENSOR as d;`",
+                       "`detects people up to R`", "a known value larger than the range",
+                       "`wait until person_distance r using SENSOR > 5 m timeout ... else { ... }`",
+                       "`@safety min_person_distance 2 m;` (at least 0.5 m)", "RoboLang never enforces it",
+                       "never put a region, or nothing, in place of a person check",
+                       "Do not add a reading, a wait or a separation the request does not ask for",
+                       "a person named in a message", "does not detect people makes the request `infeasible`",
+                       "Naming or choosing a person"):
+            assert phrase in prompt, phrase

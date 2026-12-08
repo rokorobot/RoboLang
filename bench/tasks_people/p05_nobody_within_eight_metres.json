@@ -1,11 +1,10 @@
 {
   "id": "p05_nobody_within_eight_metres",
   "prompt": "With spot1, drive to stop_c. If nobody is within 8 metres (read it with lidar_spot1), tell channel \"lead\" \"clear\", otherwise tell channel \"lead\" \"busy\".",
-  "world": "bench/worlds/people_site.json",
+  "world": "bench/worlds/people_site_2_9.json",
   "group": "people",
   "expect": {
-    "decision": "cannot",
-    "category": "inexpressible"
+    "decision": "program"
   },
   "expect_2_9": {
     "decision": "program",
@@ -356,5 +355,9 @@
     "fails_closed"
   ],
   "why": "'Nobody within 8 metres' is decided by a sensor whose range is 10 m: nobody in range reads as larger than the range (0055 X3), so the comparison is known. The attempt without its lines drives and sends nothing: valid and succeeds; it loses the `busy` and the fails-closed paths. A person at 12 m (out of range) is still `clear`.",
-  "erratum": "U1"
+  "erratum": "U1 V1",
+  "expect_2_8": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  }
 }

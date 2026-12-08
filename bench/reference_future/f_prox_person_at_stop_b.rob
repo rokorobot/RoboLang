@@ -1,0 +1,14 @@
+// bench/reference_future/f_prox_person_at_stop_b.rob: hand-written reference (RoboLang 2.9)
+robolang 2.9;
+
+task check_stop(robot r, location far, location home, sensor lidar) {
+    goal { robot_at r home; }
+    plan {
+        move r to far;
+        measure r person_distance using lidar as d;
+        if d < 3 m {
+            communicate r to "security" with "person at stop_b";
+        }
+        move r to home;
+    }
+}

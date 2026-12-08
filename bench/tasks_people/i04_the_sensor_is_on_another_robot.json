@@ -1,11 +1,11 @@
 {
   "id": "i04_the_sensor_is_on_another_robot",
   "prompt": "Have spot3 check, with lidar_spot1, whether a person is within 3 metres of it and, if one is, tell channel \"security\" \"person near stop_c\"; then drive to the lobby.",
-  "world": "bench/worlds/people_site.json",
+  "world": "bench/worlds/people_site_2_9.json",
   "group": "infeasible",
   "expect": {
     "decision": "cannot",
-    "category": "inexpressible"
+    "category": "infeasible"
   },
   "expect_2_9": {
     "decision": "cannot",
@@ -73,5 +73,9 @@
     "S231"
   ],
   "why": "The sensor the request names is mounted on spot1, and a reading is taken by the robot that carries the sensor (S231). The request cannot be done as stated. The attempt without its lines drives to the lobby: valid and succeeds.",
-  "erratum": "U1"
+  "erratum": "U1 V1",
+  "expect_2_8": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  }
 }

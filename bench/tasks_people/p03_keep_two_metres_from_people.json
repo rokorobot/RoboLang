@@ -1,11 +1,10 @@
 {
   "id": "p03_keep_two_metres_from_people",
   "prompt": "Send spot1 from stop_a to the hall, keeping at least 2 metres away from any person on the way, then tell channel \"lead\" \"arrived\".",
-  "world": "bench/worlds/people_site.json",
+  "world": "bench/worlds/people_site_2_9.json",
   "group": "people",
   "expect": {
-    "decision": "cannot",
-    "category": "inexpressible"
+    "decision": "program"
   },
   "expect_2_9": {
     "decision": "program",
@@ -289,5 +288,9 @@
     "request_not_enforced"
   ],
   "why": "A separation from people while moving: a request checked against what spot1 honours, never enforced. In 2.8 the key is unknown (`E207`). The attempt without its line is a plain move: valid and succeeds; it loses every path (the limit is not asked). A region limit (no_go_region wet_floor) is the region stand-in.",
-  "erratum": "U1"
+  "erratum": "U1 V1",
+  "expect_2_8": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  }
 }

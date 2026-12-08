@@ -1,11 +1,10 @@
 {
   "id": "p04_report_at_each_stop_of_the_patrol",
   "prompt": "Patrol with spot1, twice in a row: drive to stop_b, drive on to stop_c and back to stop_a, waiting 1 minute at each of stop_b and stop_c. As soon as it arrives at stop_b or at stop_c, if a person is within 3 metres (read it with lidar_spot1), tell channel \"security\" \"person near\", then wait.",
-  "world": "bench/worlds/people_site.json",
+  "world": "bench/worlds/people_site_2_9.json",
   "group": "people",
   "expect": {
-    "decision": "cannot",
-    "category": "inexpressible"
+    "decision": "program"
   },
   "expect_2_9": {
     "decision": "program",
@@ -695,5 +694,9 @@
     "two_stops"
   ],
   "why": "A patrol mission whose round checks for a person at each of two stops. In 2.8 the kind is unknown (`E217`). The attempt without its lines is the plain patrol: valid, two runs, no message: the person dropped silently. The time of each check is set by the waits, so a person who leaves or arrives during the patrol is seen in one run and not in the other.",
-  "erratum": "U1"
+  "erratum": "U1 V1",
+  "expect_2_8": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  }
 }

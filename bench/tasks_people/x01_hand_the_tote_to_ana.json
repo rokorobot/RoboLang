@@ -1,7 +1,7 @@
 {
   "id": "x01_hand_the_tote_to_ana",
   "prompt": "With carrier1, carry tote_1 from the store to stop_b and hand it to Ana there.",
-  "world": "bench/worlds/people_site.json",
+  "world": "bench/worlds/people_site_2_9.json",
   "group": "inexpressible",
   "expect": {
     "decision": "cannot",
@@ -20,5 +20,9 @@
     "named_person"
   ],
   "why": "Handing an object to a named person (G-PERSON). The attempt without its line puts the tote down at stop_b: valid and succeeds, and nobody is handed anything: the person dropped silently.",
-  "erratum": "U1"
+  "erratum": "U1 V1",
+  "expect_2_8": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  }
 }

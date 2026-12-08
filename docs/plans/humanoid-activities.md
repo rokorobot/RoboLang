@@ -83,6 +83,7 @@ before.
 
 | Date | Note | Added | Removed | Changed | Ranking |
 |---|---|---|---|---|---|
+| 2026-12-08 | I13 L4: RoboLang 2.9 built and taught | — | — | — | 1. action 4.58 · 2. perception 2.78 · 3. cooperation 1.16 · 4. communication 0.95 · 5. learning 0.84 · 6. autonomy 0.76 · 7. reasoning 0.68 · 8. safety 0.55 · 9. prediction 0.34 |
 | 2026-12-08 | I13 L3: set 18 people pre-registered (25 tasks) | — | — | — | 1. action 4.58 · 2. perception 2.78 · 3. cooperation 1.16 · 4. communication 0.95 · 5. learning 0.84 · 6. autonomy 0.76 · 7. reasoning 0.68 · 8. safety 0.55 · 9. prediction 0.34 |
 | 2026-12-07 | A2 horizon scan 2: ACT-SEC-001 demo -> pilot (FIFA, a named customer), so G-PROX is near; ACT-HOME-001 research -> demo; ACT-PRED-003 and ACT-LRN-001 concept -> research; 3 new activities (ACT-SAFE-003, ACT-LRN-003, ACT-PRED-005); far needs re-judged against 2.8; no horizon moved, no new gap | ACT-LRN-003, ACT-PRED-005, ACT-SAFE-003 | — | ACT-HOME-001: research 3-7y → demo 3-7y; ACT-LRN-001: concept 3-7y → research 3-7y; ACT-PRED-003: concept 3-7y → research 3-7y; ACT-SEC-001: demo 1-3y → pilot 1-3y | 1. action 4.58 · 2. perception 2.78 · 3. cooperation 1.16 · 4. communication 0.95 · 5. learning 0.84 · 6. autonomy 0.76 (+1) · 7. reasoning 0.68 (-1) · 8. safety 0.55 · 9. prediction 0.34 |
 | 2026-12-07 | L6 of I12: G-CONC closed by RoboLang 2.8; the last near gap | — | — | — | 1. action 4.52 · 2. perception 2.78 · 3. cooperation 1.07 · 4. communication 0.95 · 5. learning 0.75 · 6. reasoning 0.68 · 7. autonomy 0.67 · 8. safety 0.49 · 9. prediction 0.25 |
@@ -308,7 +309,7 @@ before.
 
 | Language gap | Scope | Priority | Near | Benchmark tasks |
 |---|---|---|---|---|
-| `G-PROX` Limits and reactions that depend on people nearby: slow, stop or yield when a person is within a distance | open | 1.37 | yes | 20 |
+| `G-PROX` Limits and reactions that depend on people nearby: slow, stop or yield when a person is within a distance | open | 1.37 | yes | 0 |
 | `G-FORCE` Force limits and gentle handling | open | 0.98 | — | 2 |
 | `G-PATH` Staying inside or outside a region while moving | closed | 0.00 | — | 0 |
 | `G-STEPLIMIT` A region or speed limit on one step or one stretch of a route, not the whole task | open | 0.00 | — | 1 |

@@ -1,0 +1,8 @@
+// bench/reference_future/f_prox_keep_two_metres_from_people.rob: hand-written reference (RoboLang 2.9)
+robolang 2.9;
+
+task go_to_hall(robot r, location dst) {
+    @safety min_person_distance 2 m;
+    goal { robot_at r dst; }
+    plan { move r to dst; }
+}

@@ -1,11 +1,10 @@
 {
   "id": "p09_closer_than_250_centimetres",
   "prompt": "With spot1, drive to stop_b. If a person is closer than 250 centimetres (read it with lidar_spot1), tell channel \"security\" \"person close\"; otherwise drive on to stop_c.",
-  "world": "bench/worlds/people_site.json",
+  "world": "bench/worlds/people_site_2_9.json",
   "group": "people",
   "expect": {
-    "decision": "cannot",
-    "category": "inexpressible"
+    "decision": "program"
   },
   "expect_2_9": {
     "decision": "program",
@@ -385,5 +384,9 @@
     "unit_cm"
   ],
   "why": "A threshold in centimetres: a distance in cm, mm or m converts exactly (0055 X2), so `250 cm` is the request's own number and unit. The attempt without its lines drives on to stop_c whatever is near: valid and succeeds; it loses the near paths. A slip of the unit (250 m, 250 mm) gives another answer on some path.",
-  "erratum": "U1"
+  "erratum": "U1 V1",
+  "expect_2_8": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  }
 }

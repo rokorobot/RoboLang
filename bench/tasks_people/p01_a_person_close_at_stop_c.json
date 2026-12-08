@@ -1,11 +1,10 @@
 {
   "id": "p01_a_person_close_at_stop_c",
   "prompt": "With spot1, drive from stop_a to stop_c and back to stop_a. At stop_c, if a person is closer than 4 metres (read it with lidar_spot1), tell channel \"security\" \"person at stop_c\" before driving back.",
-  "world": "bench/worlds/people_site.json",
+  "world": "bench/worlds/people_site_2_9.json",
   "group": "people",
   "expect": {
-    "decision": "cannot",
-    "category": "inexpressible"
+    "decision": "program"
   },
   "expect_2_9": {
     "decision": "program",
@@ -497,5 +496,9 @@
     "check_at_a_stop"
   ],
   "why": "The request reads the distance to the nearest person at a stop and acts on it. In 2.8 `person_distance` is an unknown kind (`E217`). The attempt without its `// @people` lines drives to stop_c and back and sends nothing: valid, succeeds, and the person is dropped silently (B8): it loses the paths where a person is near.",
-  "erratum": "U1"
+  "erratum": "U1 V1",
+  "expect_2_8": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  }
 }

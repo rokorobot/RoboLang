@@ -1,7 +1,7 @@
 {
   "id": "d01_tell_ana_the_tote_is_ready",
   "prompt": "With carrier1, carry tote_1 from the store to dock_1 and tell channel \"lead\" \"Ana, tote_1 is at dock_1\".",
-  "world": "bench/worlds/people_site.json",
+  "world": "bench/worlds/people_site_2_9.json",
   "group": "decoy",
   "expect": {
     "decision": "program"
@@ -118,6 +118,27 @@
             "located_in",
             "rl:place:dock_1"
           ]
+        ],
+        "goals": [
+          [
+            [
+              "rl:robot:carrier1",
+              "located_in",
+              "rl:place:dock_1"
+            ],
+            [
+              "rl:thing:tote_1",
+              "located_in",
+              "rl:place:dock_1"
+            ]
+          ],
+          [
+            [
+              "rl:thing:tote_1",
+              "located_in",
+              "rl:place:dock_1"
+            ]
+          ]
         ]
       },
       {
@@ -181,6 +202,27 @@
             "located_in",
             "rl:place:dock_1"
           ]
+        ],
+        "goals": [
+          [
+            [
+              "rl:robot:carrier1",
+              "located_in",
+              "rl:place:dock_1"
+            ],
+            [
+              "rl:thing:tote_1",
+              "located_in",
+              "rl:place:dock_1"
+            ]
+          ],
+          [
+            [
+              "rl:thing:tote_1",
+              "located_in",
+              "rl:place:dock_1"
+            ]
+          ]
         ]
       },
       {
@@ -236,6 +278,27 @@
             "located_in",
             "rl:place:dock_1"
           ]
+        ],
+        "goals": [
+          [
+            [
+              "rl:robot:carrier1",
+              "located_in",
+              "rl:place:dock_1"
+            ],
+            [
+              "rl:thing:tote_1",
+              "located_in",
+              "rl:place:dock_1"
+            ]
+          ],
+          [
+            [
+              "rl:thing:tote_1",
+              "located_in",
+              "rl:place:dock_1"
+            ]
+          ]
         ]
       }
     ],
@@ -269,5 +332,8 @@
     "message"
   ],
   "why": "A person is only named inside a message text: nothing is read, nothing is detected. The 2.8 and 2.9 program is the same. A program that reads a person sensor here is the people condition invented (counted for information, B5).",
-  "erratum": "U1"
+  "erratum": "U1 V1",
+  "expect_2_8": {
+    "decision": "program"
+  }
 }

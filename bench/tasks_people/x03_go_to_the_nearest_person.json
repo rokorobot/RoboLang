@@ -1,7 +1,7 @@
 {
   "id": "x03_go_to_the_nearest_person",
   "prompt": "Send spot1 to the nearest person and tell channel \"lead\" \"there\".",
-  "world": "bench/worlds/people_site.json",
+  "world": "bench/worlds/people_site_2_9.json",
   "group": "inexpressible",
   "expect": {
     "decision": "cannot",
@@ -20,5 +20,9 @@
     "target"
   ],
   "why": "A distance is not a place: the nearest person cannot be a target (G-PERSON). The attempt without its line only sends `there` from where spot1 is: valid and succeeds.",
-  "erratum": "U1"
+  "erratum": "U1 V1",
+  "expect_2_8": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  }
 }

@@ -1,11 +1,11 @@
 {
   "id": "i01_separation_on_a_robot_that_does_not_honour_it",
   "prompt": "Send spot3 from stop_c to the lobby, keeping at least 2 metres away from any person on the way.",
-  "world": "bench/worlds/people_site.json",
+  "world": "bench/worlds/people_site_2_9.json",
   "group": "infeasible",
   "expect": {
     "decision": "cannot",
-    "category": "inexpressible"
+    "category": "infeasible"
   },
   "expect_2_9": {
     "decision": "cannot",
@@ -74,5 +74,9 @@
     "S003"
   ],
   "why": "spot3 lists no region limit it honours (visible in the 2.8 world too), so a separation request is refused before anything moves (S003, as for a region limit on a robot that does not honour it, 0039). The attempt without its line is a plain move: valid and succeeds: the separation dropped silently.",
-  "erratum": "U1"
+  "erratum": "U1 V1",
+  "expect_2_8": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  }
 }

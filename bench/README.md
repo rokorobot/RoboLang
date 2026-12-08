@@ -658,6 +658,12 @@ with the acts and their start instants, the readings taken, the sends, the end a
 succeeds, the people dropped silently (no exception). One new world file (`people_site`, 1.8: the 2.9 facts are notes of the labels). Erratum U1 of [bench-errata-2-9.md](../docs/evidence/bench-errata-2-9.md) adds the set; U2 moves
 `x01_hand_to_ana` and `x04_the_robot_nearest_the_caller` to the new far gap G-PERSON and `x05_avoid_busy_areas` to G-INTERRUPT.
 
+**L4 (2026-12-08, errata V1 to V3):** 2.9 is built and taught. `expect` is now the scored 2.9 label and the baseline's is `expect_2_8`; every task's `world` is `worlds/people_site_2_9.json` (a world file 1.10 made from the notes; it shows the
+sensors that detect people with their range, never an event). `reference_people/` holds a **2.9 reference** (`.rob`, `.json`) for the ten programs, the decoy and the four controls, each valid and right on every path in the real simulator; the
+2.8 attempts stay as evidence. Five standing tasks are programs (`f_prox_person_at_stop_b`, `f_prox_keep_two_metres_from_people`, `f_prox_wait_until_no_one_is_near`, `x03_person_distance`, `x05_nearest_person`, each in a 1.10 variant of its
+world: `prox_site_1_10`, `pharmacy_1_10`, `stockroom_1_10`) and G-PROX holds no task until the acceptance run. The scorer counts, per model, `people_ok` (B1), `people_dropped_silently` (B8, and B4 for the infeasible requests),
+`wrong_threshold_or_direction` (B9) and `no_person_check_added` (B5, information only).
+
 `tests/test_bench_people.py` checks the counts, the labels, a small independent model of 0055 X2 to X6 over every path (`tests/people_model.py`), that every number and text of a label is in its request, that a program ignoring people, the version
 without its person condition, a region stand-in and each wrong threshold, direction or unit lose a path, that every attempt fails with its code and every stripped attempt succeeds in the real 2.8 simulator, the controls, the atlas and the workflow.
 On demand from GitHub Actions: `Benchmark`, `set_only: people` (full and minimal prompts, 3 repeats, Sonnet and Haiku, `--max-usd 5` each, not gated, not in the per-PR or weekly runs). Locally:

@@ -1,11 +1,10 @@
 {
   "id": "p10_patrol_until_someone_is_close",
   "prompt": "With spot1, patrol: drive to stop_b, wait 1 minute there, drive back to stop_a, for at most 4 rounds. Stop as soon as a person is within 2 metres of spot1 after a round (read it with lidar_spot1).",
-  "world": "bench/worlds/people_site.json",
+  "world": "bench/worlds/people_site_2_9.json",
   "group": "people",
   "expect": {
-    "decision": "cannot",
-    "category": "inexpressible"
+    "decision": "program"
   },
   "expect_2_9": {
     "decision": "program",
@@ -391,5 +390,9 @@
     "live_form"
   ],
   "why": "The live form in a mission's `until` (0055 X4), checked after each run where the robot is (stop_a), so a person near stop_b is not seen. In 2.8 it is an unknown condition (`E204`). The attempt without its line is the plain four-round patrol: valid, bounded; it loses the stopping paths.",
-  "erratum": "U1"
+  "erratum": "U1 V1",
+  "expect_2_8": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  }
 }

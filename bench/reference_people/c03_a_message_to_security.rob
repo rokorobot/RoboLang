@@ -1,5 +1,5 @@
-// bench/reference_people/c03_a_message_to_security.rob: hand-written reference (RoboLang 2.8)
-robolang 2.8;
+// bench/reference_people/c03_a_message_to_security.rob: hand-written reference (RoboLang 2.9)
+robolang 2.9;
 
 task tell_and_go(robot r, location b) {
     goal { robot_at r b; }

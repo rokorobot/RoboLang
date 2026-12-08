@@ -1,11 +1,10 @@
 {
   "id": "p08_drive_while_waiting_for_the_people_to_go",
   "prompt": "Have spot1 drive to stop_b and wait there until no person is within 4 metres of it (read it with lidar_spot1; wait at most 5 minutes) while, at the same time, spot3 drives to the hall. If someone is still within 4 metres after 5 minutes, stop the job as failed; otherwise tell channel \"lead\" \"both there\".",
-  "world": "bench/worlds/people_site.json",
+  "world": "bench/worlds/people_site_2_9.json",
   "group": "people",
   "expect": {
-    "decision": "cannot",
-    "category": "inexpressible"
+    "decision": "program"
   },
   "expect_2_9": {
     "decision": "program",
@@ -125,7 +124,7 @@
           [
             "rl:robot:spot1",
             "located_in",
-            "rl:place:stop_a"
+            "rl:place:stop_b"
           ],
           [
             "rl:robot:spot3",
@@ -193,7 +192,7 @@
           [
             "rl:robot:spot1",
             "located_in",
-            "rl:place:stop_a"
+            "rl:place:stop_b"
           ],
           [
             "rl:robot:spot3",
@@ -300,7 +299,7 @@
           [
             "rl:robot:spot1",
             "located_in",
-            "rl:place:stop_a"
+            "rl:place:stop_b"
           ],
           [
             "rl:robot:spot3",
@@ -402,5 +401,9 @@
     "failure"
   ],
   "why": "A person wait inside one branch of a `together` block (2.8) while another robot drives. In 2.8 the live reading is an unknown condition (`E204`, listed after `E201`, which the parser reports first for the block). The attempt without its marked line is the block without the wait: valid and succeeds at 0. Written one after another the second robot drives late: the version without `together` loses a path too.",
-  "erratum": "U1"
+  "erratum": "U1 V1",
+  "expect_2_8": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  }
 }

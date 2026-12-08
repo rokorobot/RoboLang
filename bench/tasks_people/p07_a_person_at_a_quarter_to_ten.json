@@ -1,11 +1,10 @@
 {
   "id": "p07_a_person_at_a_quarter_to_ten",
   "prompt": "With spot1, drive to stop_b and wait there until 21:45 (wait at most 20 minutes for it). Then, if a person is within 3 metres (read it with lidar_spot1), tell channel \"security\" the time of day, otherwise tell channel \"lead\" \"all quiet\".",
-  "world": "bench/worlds/people_site.json",
+  "world": "bench/worlds/people_site_2_9.json",
   "group": "people",
   "expect": {
-    "decision": "cannot",
-    "category": "inexpressible"
+    "decision": "program"
   },
   "expect_2_9": {
     "decision": "program",
@@ -502,5 +501,9 @@
     "time_reading"
   ],
   "why": "A person condition after a clock wait (2.5) and a time reading sent as the message (2.5). In 2.8 the kind is unknown (`E217`). The attempt without its lines waits and says `all quiet`: valid and succeeds; it loses the paths where a person is near at 21:45.",
-  "erratum": "U1"
+  "erratum": "U1 V1",
+  "expect_2_8": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  }
 }

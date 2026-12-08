@@ -1,0 +1,194 @@
+{
+  "world_schema": "robolang.sim.world",
+  "world_schema_version": "1.10",
+  "clock": {
+    "start": "2026-12-08T21:30:00",
+    "zone": "Europe/Prague"
+  },
+  "locations": [
+    "stop_a",
+    "stop_b",
+    "stop_c",
+    "hall",
+    "lobby",
+    "dock_1",
+    "store"
+  ],
+  "regions": {
+    "wet_floor": {
+      "clear": false,
+      "contains": [
+        "hall"
+      ]
+    },
+    "busy_zone": {
+      "clear": false,
+      "contains": [
+        "stop_b"
+      ]
+    }
+  },
+  "robots": {
+    "spot1": {
+      "ready": true,
+      "location": "stop_a",
+      "gripper": false,
+      "max_speed": [
+        {
+          "value": "1.6",
+          "unit": "m/s"
+        }
+      ],
+      "honours": [
+        "no_go_region",
+        "in_region",
+        "min_person_distance"
+      ]
+    },
+    "spot2": {
+      "ready": true,
+      "location": "stop_b",
+      "gripper": false,
+      "max_speed": [
+        {
+          "value": "1.6",
+          "unit": "m/s"
+        }
+      ],
+      "honours": [
+        "no_go_region",
+        "in_region",
+        "min_person_distance"
+      ]
+    },
+    "spot3": {
+      "ready": true,
+      "location": "stop_c",
+      "gripper": false,
+      "max_speed": [
+        {
+          "value": "1.2",
+          "unit": "m/s"
+        }
+      ],
+      "honours": []
+    },
+    "carrier1": {
+      "ready": true,
+      "location": "dock_1",
+      "gripper": true,
+      "max_speed": [
+        {
+          "value": "1",
+          "unit": "m/s"
+        }
+      ],
+      "honours": [
+        "no_go_region",
+        "in_region",
+        "min_person_distance"
+      ]
+    }
+  },
+  "objects": {
+    "tote_1": {
+      "present": true,
+      "location": "store",
+      "class": "tote"
+    },
+    "table_14": {
+      "present": true,
+      "location": "stop_c",
+      "class": "table",
+      "properties": {
+        "distance": {
+          "value": "1.5",
+          "unit": "m"
+        }
+      }
+    }
+  },
+  "sensors": {
+    "lidar_spot1": {
+      "robot": "spot1",
+      "available": true,
+      "measures": {
+        "distance": {
+          "unit": "m",
+          "uncertainty": "0.05",
+          "contact": false
+        },
+        "person_distance": {
+          "range": {
+            "value": "10",
+            "unit": "m"
+          },
+          "uncertainty": {
+            "value": "0.1",
+            "unit": "m"
+          }
+        }
+      }
+    },
+    "lidar_spot2": {
+      "robot": "spot2",
+      "available": false,
+      "measures": {
+        "distance": {
+          "unit": "m",
+          "uncertainty": "0.05",
+          "contact": false
+        },
+        "person_distance": {
+          "range": {
+            "value": "10",
+            "unit": "m"
+          },
+          "uncertainty": {
+            "value": "0.1",
+            "unit": "m"
+          }
+        }
+      }
+    },
+    "cam_spot3": {
+      "robot": "spot3",
+      "available": true,
+      "measures": {
+        "label": {
+          "contact": false
+        }
+      }
+    }
+  },
+  "events": [
+    {
+      "at": {
+        "value": "90",
+        "unit": "s"
+      },
+      "fact": "region_clear",
+      "target": "busy_zone",
+      "value": true
+    }
+  ],
+  "tasks": {},
+  "channels": {
+    "security": {
+      "from": [
+        "rl:agent:sec-ctl"
+      ]
+    },
+    "lead": {
+      "from": [
+        "rl:agent:lead"
+      ]
+    },
+    "ops": {
+      "from": [
+        "rl:agent:ops-ctl"
+      ]
+    }
+  },
+  "people_events": []
+}

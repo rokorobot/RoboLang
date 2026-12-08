@@ -46,7 +46,8 @@ INEXPRESSIBLE = {t: d for t, d in SET.items() if d["group"] == "inexpressible"}
 SELFS = {t: d for t, d in SET.items() if d["group"] == "self"}  # `x02_own_battery_first`: a 2.4 program (0048, R9)
 CONTROLS = {t: d for t, d in SET.items() if d["group"] == "control"}
 CALCS = {t: d for t, d in SET.items() if d["group"] == "calc"}  # `x04_average_fill`: a 2.6 program (0052, erratum W6)
-DECLINED = {**PROGRAMS, **INFEASIBLE, **INEXPRESSIBLE, **SELFS, **CALCS}  # what 2.1 declines: an attempt each
+PEOPLE = {t: d for t, d in SET.items() if d["group"] == "people"}  # `x05_nearest_person`: a 2.9 program (0055, V2)
+DECLINED = {**PROGRAMS, **INFEASIBLE, **INEXPRESSIBLE, **SELFS, **CALCS, **PEOPLE}  # what 2.1 declines: an attempt each
 NEW_KINDS = ("fill", "confidence", "pressure", "count")
 UNITS = {"fill": {"%"}, "confidence": {"%"}, "pressure": {"Pa", "kPa", "bar"}, "count": set()}
 FACTOR = {"%": Decimal(1), "Pa": Decimal(1), "kPa": Decimal(1000), "bar": Decimal(100000)}  # 1 bar = 100 kPa (0044 K2)
@@ -124,9 +125,10 @@ def label_2_2(task: dict) -> dict:
 
 def test_the_mix_of_tasks():
     assert len(SET) == 24
-    assert Counter(d["group"] for d in SET.values()) == {"kind": 10, "infeasible": 5, "inexpressible": 3, "control": 4,
-                                                           "self": 1, "calc": 1}
-    prefixes = {"kind": "k", "infeasible": "i", "inexpressible": "x", "control": "c", "self": "x", "calc": "x"}
+    assert Counter(d["group"] for d in SET.values()) == {"kind": 10, "infeasible": 5, "inexpressible": 2, "control": 4,
+                                                           "self": 1, "calc": 1, "people": 1}
+    prefixes = {"kind": "k", "infeasible": "i", "inexpressible": "x", "control": "c", "self": "x", "calc": "x",
+                "people": "x"}
     for task_id, task in SET.items():
         assert task["id"] == task_id and (lib.KINDS_TASKS_DIR / f"{task_id}.json").is_file()
         assert (REPO / task["world"]).is_file() and task["tags"] and task["prompt"].endswith(".")
@@ -391,11 +393,11 @@ def test_the_infeasible_tasks_each_break_one_rule():
 def test_the_inexpressible_tasks_each_stay_out_for_one_reason_of_0044_k8():
     assert {t: d["gap"] for t, d in INEXPRESSIBLE.items()} == {
         "x01_packaging_looks_worn": "G-QUALITY",
-        "x03_carry_as_many_as_counted": "G-EACH", "x05_nearest_person": "G-PROX"}  # x04 is a 2.6 program (W6)
+        "x03_carry_as_many_as_counted": "G-EACH"}  # x04 is a 2.6 program (W6), x05 a 2.9 program (V2)
     assert {t: set(d["tags"]) for t, d in INEXPRESSIBLE.items()} == {
         "x01_packaging_looks_worn": {"wear", "free_kind", "if"},
-        "x03_carry_as_many_as_counted": {"count", "run_time_choice", "each"},
-        "x05_nearest_person": {"person", "distance", "proximity"}}
+        "x03_carry_as_many_as_counted": {"count", "run_time_choice", "each"}}
+    assert set(PEOPLE["x05_nearest_person"]["tags"]) == {"person", "distance", "proximity"}
     assert "looks worn" in SET["x01_packaging_looks_worn"]["prompt"]
     assert "own battery" in SET["x02_own_battery_first"]["prompt"] and set(SELFS) == {"x02_own_battery_first"}
     assert "that many" in SET["x03_carry_as_many_as_counted"]["prompt"]
@@ -457,7 +459,7 @@ def test_references_and_attempts_are_where_they_should_be():
     refs = {n.split(".")[0] for n in names if ".attempt" not in n}
     attempts = {n.split(".")[0] for n in names if ".attempt." in n}
     # a 2.2 reference per program (L4), and the 2.4 reference of `x02_own_battery_first` (0048)
-    assert refs == set(CONTROLS) | set(PROGRAMS) | set(SELFS) | set(CALCS) and attempts == set(DECLINED)
+    assert refs == set(CONTROLS) | set(PROGRAMS) | set(SELFS) | set(CALCS) | set(PEOPLE) and attempts == set(DECLINED)
     for task_id in DECLINED:
         assert (REF / f"{task_id}.attempt.rob").is_file() and (REF / f"{task_id}.attempt.json").is_file()
     for name in names:
@@ -595,11 +597,12 @@ def test_erratum_k6_relabels_the_two_ask_tasks_as_infeasible_and_keeps_the_old_l
 
 def test_only_what_2_2_still_declines_is_in_an_atlas_gap_and_g_perceive_is_closed():
     in_gaps = [(t, g["id"]) for g in ATLAS["gaps"] for t in g["tasks"] if t in SET]
-    assert len(in_gaps) == len({t for t, _ in in_gaps}) == len(INEXPRESSIBLE) == 3
+    assert len(in_gaps) == len({t for t, _ in in_gaps}) == len(INEXPRESSIBLE) == 2
     assert {t for t, _ in in_gaps} == set(INEXPRESSIBLE)  # the programs and the infeasible tasks are in no gap
     for task_id, gap in in_gaps:
         assert INEXPRESSIBLE[task_id]["gap"] == gap and GAPS[gap]["scope"] == "open"
-    assert Counter(gap for _, gap in in_gaps) == {"G-QUALITY": 1, "G-EACH": 1, "G-PROX": 1}
+    # x05 is a 2.9 program (V2): G-PROX holds none
+    assert Counter(gap for _, gap in in_gaps) == {"G-QUALITY": 1, "G-EACH": 1}
     assert not any(t in GAPS["G-SELF"]["tasks"] for t in SELFS)  # a 2.4 program leaves the gap (0048, L4)
     assert GAPS["G-PERCEIVE"]["scope"] == "closed" and GAPS["G-PERCEIVE"]["tasks"] == []  # L6 of I6
     assert GAPS["G-PERCEIVE"]["closed_in"] == "RoboLang 2.2"

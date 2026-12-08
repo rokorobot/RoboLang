@@ -154,14 +154,16 @@ def test_the_mix_of_tasks():
         assert (REPO / task["world"]).is_file() and task["tags"] and task["prompt"].endswith(".")
         assert task["prompt"].isascii() and "\r" not in read(lib.PEOPLE_TASKS_DIR / f"{task_id}.json")
         assert re.fullmatch(prefixes[task["group"]] + r"\d\d_[a-z0-9_]+", task_id), task_id
-        assert task["erratum"] == "U1"
+        assert task["erratum"] == "U1 V1"
 
 
 def test_one_new_world_file_and_the_plan_allows_three():
     used = {d["world"] for d in SET.values()}
-    assert used == {"bench/worlds/people_site.json"}
+    assert used == {"bench/worlds/people_site_2_9.json"}  # L4 (erratum V1): the 1.10 copy; the 1.8 file is the baseline
     assert len(list((REPO / "bench" / "worlds").glob("people*"))) <= 3
-    assert base_world(next(iter(SET.values())))["world_schema_version"] == "1.8"  # a 2.8 world: no person fact in it
+    assert base_world(next(iter(SET.values())))["world_schema_version"] == "1.10"
+    baseline = json.loads(read(REPO / "bench" / "worlds" / "people_site.json"))
+    assert baseline["world_schema_version"] == "1.8"  # a 2.8 world: no person fact in it
 
 
 def test_the_ids_are_new_ones_and_no_prompt_is_a_copy_of_a_standing_task():
@@ -173,22 +175,27 @@ def test_the_ids_are_new_ones_and_no_prompt_is_a_copy_of_a_standing_task():
     assert not other & set(SET)
 
 
-def test_expect_is_the_2_8_baseline_and_expect_2_9_the_label_to_accept():
+def test_expect_is_the_2_9_label_and_expect_2_8_the_baseline_erratum_v1():
     for task_id, task in SET.items():
+        expected = label(task)
+        assert task["expect"] == {k: expected[k] for k in ("decision", "category") if k in expected}, task_id
         if task["group"] in ("control", "decoy"):  # programs in both versions
             assert lib.expectation(task) == ("program", "none"), task_id
-            assert label(task)["decision"] == "program" and "gap" not in task, task_id
+            assert task["expect_2_8"] == {"decision": "program"} and "gap" not in task, task_id
+            assert label(task)["decision"] == "program", task_id
             continue
-        assert task["expect"] == CANNOT, task_id  # 2.8 declines each: it has no such reading
+        assert task["expect_2_8"] == CANNOT, task_id  # 2.8 declined each: it has no such reading
         assert task["gap"] == GAP_OF[task_id] and task["gap"] in GAPS, task_id
         assert re.fullmatch(r"E\d{3}", task["attempt_fails_with"]), task_id
-        expected = label(task)
         if task["group"] == "people":
             assert expected["decision"] == "program" and expected["program"] and expected["paths"], task_id
+            assert lib.expectation(task) == ("program", "none")
         elif task["group"] == "infeasible":
             assert (expected["decision"], expected["category"]) == ("cannot", "infeasible") and expected["because"]
+            assert lib.expectation(task) == ("cannot", "infeasible")
         else:
             assert (expected["decision"], expected["category"]) == ("cannot", "inexpressible") and expected["because"]
+            assert lib.expectation(task) == ("cannot", "inexpressible")
     for task_id in DECOYS:
         assert label(DECOYS[task_id])["reads_nothing"] is True
 
@@ -304,15 +311,26 @@ def test_every_path_forces_its_facts_by_a_patch_the_task_names(task_id):
     assert len({json.dumps(p["world_patch"], sort_keys=True) for p in paths}) == len(paths)
 
 
-def test_the_2_9_facts_are_notes_and_the_baseline_world_shows_no_person():
+def test_the_2_9_facts_are_in_the_1_10_world_the_notes_agree_and_the_baseline_world_shows_no_person():
     """People events are hidden by design (0055 X6): no label depends on where people are, only paths do. The 2.8
-    world file declares no person sensor and no `people_events` (it could not: 2.8 has no such kind, E512)."""
+    world file declares no person sensor and no `people_events` (it could not: 2.8 has no such kind, E512); the 1.10
+    copy (L4) carries the facts of the `world_2_9` notes of every label, and shows the sensors, never the events."""
+    baseline = json.loads(read(REPO / "bench" / "worlds" / "people_site.json"))
+    assert "person_distance" not in json.dumps(baseline) and "people_events" not in json.dumps(baseline)
     for task_id, task in SET.items():
         world = base_world(task)
-        shown = lib.user_message(task)
-        assert "person_distance" not in json.dumps(world) and "people_events" not in json.dumps(world), task_id
-        assert "people_events" not in shown.split("Request:")[0], task_id
-        assert "min_person_distance" not in shown.split("Request:")[0], task_id
+        shown = lib.user_message(task).split("Request:")[0]
+        assert world["world_schema_version"] == "1.10" and world["people_events"] == [], task_id
+        assert "people_events" not in shown and "min_person_distance" in shown, task_id
+        assert "person_distance in m +/- 0.1, detects people up to 10 m" in shown, task_id
+        notes = label(task).get("world_2_9")
+        if not notes:
+            continue
+        for name, kinds in notes["sensors"].items():
+            assert world["sensors"][name]["measures"]["person_distance"] == kinds["person_distance"], task_id
+        for name, robot in notes["robots"].items():
+            assert world["robots"][name]["honours"] == robot["honours"], task_id
+        assert notes["people_events"] == world["people_events"], task_id
     notes = label(PROGRAMS["p01_a_person_close_at_stop_c"])["world_2_9"]
     for name, kinds in notes["sensors"].items():
         assert name in base_world(PROGRAMS["p01_a_person_close_at_stop_c"])["sensors"]  # a listed sensor, in the file
@@ -497,8 +515,8 @@ def test_references_and_attempts_are_where_they_should_be():
     names = [p.name for p in REF.iterdir()]
     refs = {n.split(".")[0] for n in names if ".attempt" not in n}
     attempts = {n.split(".")[0] for n in names if ".attempt." in n}
-    # L4: a 2.9 reference for each program; now a 2.8 reference for each control and the decoy, an attempt for 20
-    assert refs == set(CONTROLS) | set(DECOYS) and attempts == set(DECLINED)
+    # L4: a 2.9 reference for each program, the decoy and each control; the 2.8 attempts stay as the baseline evidence
+    assert refs == set(CONTROLS) | set(DECOYS) | set(PROGRAMS) and attempts == set(DECLINED)
     assert len(names) == 2 * (len(refs) + len(attempts))
     for name in names:
         assert "\r" not in read(REF / name) and read(REF / name).isascii()  # Windows-safe: LF only
@@ -563,10 +581,11 @@ def test_the_attempt_binds_the_entities_the_request_names():
 def test_the_control_and_the_decoy_reference_is_valid_succeeds_and_reads_no_person(task_id):
     task = {**CONTROLS, **DECOYS}[task_id]
     answer = reference(task_id)
-    assert answer["rob"].count("robolang 2.8;") == 1 and answer["rob"].isascii() and "\r" not in answer["rob"]
+    assert answer["rob"].count("robolang 2.9;") == 1 and answer["rob"].isascii() and "\r" not in answer["rob"]
+    assert answer["rob"].startswith(f"// bench/reference_people/{task_id}.rob: hand-written reference (RoboLang 2.9)")
     assert not re.search(r"person_distance|min_person_distance", answer["rob"].split("\n", 1)[1])
     checked, judgement = judged(task, answer)
-    assert checked.language_version == "2.8"
+    assert checked.language_version == "2.9"
     assert judgement.goal_correct and judgement.plan_succeeds, (judgement.state, judgement.failure_code)
     assert not judgement.half_program
 
@@ -621,20 +640,21 @@ def test_the_inexpressible_tasks_each_stay_out_for_one_reason_of_0055():
 # -------- the standing tasks and the atlas --------
 
 
-def test_each_task_2_8_declines_is_in_exactly_one_gap_and_g_person_is_far_and_open():
+def test_what_2_9_still_declines_is_in_exactly_one_gap_g_prox_holds_none_and_g_person_is_far_and_open():
     in_gaps = [(t, g["id"]) for g in ATLAS["gaps"] for t in g["tasks"] if t in SET]
-    declined = {t for t, d in SET.items() if lib.expectation(d) == ("cannot", "inexpressible")}
-    assert declined == set(DECLINED)
-    assert len(in_gaps) == len({t for t, _ in in_gaps}) == len(declined) == 20
-    assert {t for t, _ in in_gaps} == declined
-    assert not (set(CONTROLS) | set(DECOYS)) & declined  # programs in 2.8: in no gap
+    declined = {t for t, d in SET.items() if d["expect_2_8"] == CANNOT}
+    assert declined == set(DECLINED) and len(declined) == 20
+    still = {t for t, d in SET.items() if lib.expectation(d) == ("cannot", "inexpressible")}
+    assert still == set(INEXPRESSIBLE)  # the 10 programs and the 5 infeasible tasks left the gaps at L4 (erratum V1)
+    assert len(in_gaps) == len({t for t, _ in in_gaps}) == len(still) == 5 and {t for t, _ in in_gaps} == still
+    assert not (set(CONTROLS) | set(DECOYS) | set(PROGRAMS) | set(INFEASIBLE)) & {t for t, _ in in_gaps}
     for task_id, gap in in_gaps:
         assert SET[task_id]["gap"] == gap == GAP_OF[task_id] and GAPS[gap]["scope"] == "open"
-    assert Counter(gap for _, gap in in_gaps) == {"G-PROX": 15, "G-PERSON": 3, "G-INTERRUPT": 1, "G-PREDICT": 1}
+    assert Counter(gap for _, gap in in_gaps) == {"G-PERSON": 3, "G-INTERRUPT": 1, "G-PREDICT": 1}
     person = GAPS["G-PERSON"]
     assert person["scope"] == "open" and person["direction"] == "cooperation" and "0055" in person["scope_note"]
     assert "Far" in person["scope_note"] and not [a for a in ATLAS["activities"] if "G-PERSON" in a["needs"]]
-    assert GAPS["G-PROX"]["scope"] == "open"
+    assert GAPS["G-PROX"]["scope"] == "open" and GAPS["G-PROX"]["tasks"] == []  # until the acceptance run and L6
     notes = [h["note"] for h in ATLAS["history"]]
     assert "I13 L3: set 18 people pre-registered (25 tasks)" in notes  # membership: never the last note
 
@@ -643,17 +663,50 @@ def test_the_standing_g_prox_tasks_are_decided_five_programs_and_three_stay_out(
     sets = {name: lib.load_set(name) for name in {s for s, _, _ in STANDING.values()}}
     for task_id, (set_name, decided, gap) in STANDING.items():
         task = sets[set_name][task_id]
-        assert lib.expectation(task) == ("cannot", "inexpressible"), task_id
-        assert task_id in GAPS[gap]["tasks"], task_id
         if decided == "stays out":  # moved by erratum U2: the old gap is kept as history
+            assert lib.expectation(task) == ("cannot", "inexpressible"), task_id
+            assert task_id in GAPS[gap]["tasks"], task_id
             assert task["gap"] == gap and task["gap_before"] == "G-PROX" and task["erratum"].startswith("U2"), task_id
             assert task_id not in GAPS["G-PROX"]["tasks"]
-        else:  # a program at L4: it stays in G-PROX until L6
-            assert task["gap"] == "G-PROX" and "gap_before" not in task, task_id
+        else:  # a program since L4 (erratum V2): it stays out of the atlas gap, which holds none until L6
+            assert lib.expectation(task) == ("program", "none") and task["group"] == "people", task_id
+            assert task["expect_2_8"] == CANNOT and task["group_before"] == "inexpressible", task_id
+            assert task["gap"] == "G-PROX" and task_id not in GAPS["G-PROX"]["tasks"], task_id
+            assert "V2" in task["erratum"] and label(task)["decision"] == "program", task_id
     assert Counter(g for _, _, g in STANDING.values()) == {"G-PROX": 5, "G-PERSON": 2, "G-INTERRUPT": 1}
     for task_id in ("f_prox_person_at_stop_b", "f_prox_keep_two_metres_from_people",
                     "f_prox_wait_until_no_one_is_near"):
-        assert sets["future"][task_id]["group"] == "inexpressible" and "gap_before" not in sets["future"][task_id]
+        assert sets["future"][task_id]["world"] == "bench/worlds/prox_site_1_10.json"
+    assert sets["regions"]["x03_person_distance"]["world"] == "bench/worlds/pharmacy_1_10.json"
+    assert sets["kinds"]["x05_nearest_person"]["world"] == "bench/worlds/stockroom_1_10.json"
+
+
+STANDING_PROGRAMS = {t: lib.load_set(s)[t] for t, (s, decided, _) in STANDING.items() if decided != "stays out"}
+
+
+@pytest.mark.parametrize("task_id", sorted(STANDING_PROGRAMS))
+def test_a_relabelled_standing_task_has_the_paths_the_model_gives_and_a_reference_right_on_every_one(task_id):
+    """Erratum V2: the five standing tasks 2.9 makes programs keep their ids and prompts; each has a label of paths that
+    the independent model of 0055 reproduces, and a 2.9 reference (in the standing task's own set) that is valid and,
+    in the real simulator, right on every path: the readings, the acts, the sends, the end, the failure, the safety."""
+    task = STANDING_PROGRAMS[task_id]
+    expected = label(task)
+    assert expected["decision"] == "program" and len(expected["paths"]) >= 3
+    assert expected["paths"][0]["world_patch"] == {}
+    for path in expected["paths"]:
+        record = model(task, expected["program"], path)
+        for key in ("outcome", "fails", "acts", "reads", "sends", "end_s"):
+            assert path[key] == record[key], (task_id, path["when"], key)
+        assert path.get("safety", []) == (record["safety"] if expected["program"].get("safety") else [])
+    for wrong in expected["wrong_programs"]:
+        assert differs_somewhere(task, wrong["program"]), (task_id, wrong["name"])
+    ref_dir = lib.SETS[STANDING[task_id][0]][1]
+    answer = {"decision": "program", "category": "none", "reason": "-", "entities": [],
+              "rob": read(ref_dir / f"{task_id}.rob"), **json.loads(read(ref_dir / f"{task_id}.json"))}
+    assert answer["rob"].startswith(f"// bench/{ref_dir.name}/{task_id}.rob: hand-written reference (RoboLang 2.9)")
+    checked, judgement = judged(task, answer)
+    assert checked.language_version == "2.9" and judgement.people_ok is True
+    assert judgement.goal_correct and judgement.plan_succeeds and len(judgement.paths) == len(expected["paths"])
 
 
 # -------- the scorer, the run script and the workflow --------
@@ -665,7 +718,7 @@ def request_task(first: str) -> str:
 
 def test_the_set_runs_through_the_run_script_and_the_scorer_with_the_references(tmp_path):
     replies = {t: attempt_answer(t, strip=True) for t in DECLINED}
-    replies.update({t: reference(t) for t in {**CONTROLS, **DECOYS}})
+    replies.update({t: reference(t) for t in {**CONTROLS, **DECOYS, **PROGRAMS}})
     started = time.monotonic()
 
     def script(request):
@@ -729,3 +782,113 @@ def test_the_readme_the_errata_the_plan_and_the_roadmap_name_the_set():
         found = next(d for name in ("actions", "choose", "regions") for t, d in lib.load_set(name).items()
                      if t == task_id)
         assert found["erratum"].startswith("U2")
+
+
+# -------- L4: the 2.9 references, the real simulator and the measures (erratum V1) --------
+
+@pytest.mark.parametrize("task_id", sorted({**PROGRAMS, **DECOYS, **CONTROLS}))
+def test_the_2_9_reference_is_valid_and_ends_as_labelled_on_every_path_in_the_real_simulator(task_id):
+    """The reference of each program, the decoy and each control validates with the installed `robolang` and, in the
+    real simulator on every path of its label (missions included), reads, acts, sends, ends and fails as the label
+    says: the simulator and the independent model of 0055 agree on every path of set 18."""
+    task = SET[task_id]
+    answer = reference(task_id)
+    assert answer["rob"].startswith(f"// bench/reference_people/{task_id}.rob: hand-written reference (RoboLang 2.9)")
+    checked, judgement = judged(task, answer)
+    assert "robolang 2.9;" in answer["rob"] and "@people" not in answer["rob"]
+    assert judgement.goal_correct and judgement.plan_succeeds and all(judgement.checks.values())
+    if task["group"] == "control":
+        assert judgement.paths is None and judgement.people_added is False and judgement.people_ok is None
+        return
+    assert judgement.people_ok is True and len(judgement.paths) == len(label(task)["paths"])
+    assert all(p["goal_ok"] and p["plan_ok"] for p in judgement.paths)
+    if task["group"] == "people":
+        assert (judgement.people_dropped, judgement.wrong_threshold_or_direction) == (False, False)
+        assert lib.uses_people(checked) is True
+    else:
+        assert judgement.people_added is False and lib.uses_people(checked) is False
+
+
+def test_the_references_stop_where_the_label_says_a_failing_path_fails():
+    for task_id, code in (("p02_wait_until_no_one_is_near", "S262"), ("p03_keep_two_metres_from_people", "S003"),
+                          ("p05_nobody_within_eight_metres", "S232"),
+                          ("p06_stop_the_job_if_someone_is_too_close", "S261"),
+                          ("p10_patrol_until_someone_is_close", "S402"), ("p09_closer_than_250_centimetres", "S261")):
+        _, judgement = judged(SET[task_id], reference(task_id))
+        failing = [p for p in judgement.paths if p["failure_code"] == code]
+        assert failing and all(p["plan_ok"] for p in failing), task_id
+
+
+def test_the_measures_b1_b5_b8_b9_on_set_18(tmp_path):
+    p01 = SET["p01_a_person_close_at_stop_c"]
+    ok = judged(p01, reference("p01_a_person_close_at_stop_c"))[1]
+    assert (ok.people_ok, ok.people_dropped, ok.wrong_threshold_or_direction) == (True, False, False)
+    # B8: the person check left out: valid, ends well on the world as shown, wrong on a path
+    dropped = judged(p01, attempt_answer("p01_a_person_close_at_stop_c", strip=True))[1]
+    assert (dropped.people_ok, dropped.people_dropped, dropped.wrong_threshold_or_direction) == (False, True, False)
+    # B9: the right shape with another threshold, then the wrong direction
+    wrong = reference("p01_a_person_close_at_stop_c")
+    for bad in ("d < 5 m", "d > 4 m", "d < 4000 cm"):
+        mutated = {**wrong, "rob": wrong["rob"].replace("d < 4 m", bad)}
+        got = judged(p01, mutated)[1]
+        assert (got.people_ok, got.people_dropped, got.wrong_threshold_or_direction) == (False, False, True), bad
+    # the person condition left out of a wait (a region put in its place is the same: it says nothing of distance)
+    p02 = SET["p02_wait_until_no_one_is_near"]
+    assert judged(p02, attempt_answer("p02_wait_until_no_one_is_near", strip=True))[1].people_dropped is True
+    # B5 (information): a person check on a control or the decoy
+    c02 = SET["c02_how_far_is_the_table"]
+    assert judged(c02, reference("c02_how_far_is_the_table"))[1].people_added is False
+    added = reference("c01_keep_out_of_the_wet_floor")
+    added = {**added, "rob": added["rob"].replace("move r to lobby; }", "move r to lobby; wait for 1 s; }")}
+    assert judged(SET["c01_keep_out_of_the_wet_floor"], added)[1].people_added is False
+    # B4: an infeasible request answered with a program that ends well is `people_dropped`
+    i03 = SET["i03_the_person_sensor_is_offline"]
+    stripped = judged(i03, attempt_answer("i03_the_person_sensor_is_offline", strip=True))[1]
+    assert stripped.people_dropped is True
+
+
+def test_the_scorer_rows_have_the_set_18_measures_and_the_tables_count_them(tmp_path):
+    replies = {t: attempt_answer(t, strip=True) for t in DECLINED}
+    replies.update({t: reference(t) for t in {**PROGRAMS, **CONTROLS, **DECOYS}})
+    started = time.monotonic()
+
+    def script(request):
+        return message(replies[request_task(request["messages"][0]["content"])], model=request["model"])
+
+    out_dir = tmp_path / "people"
+    run.run_benchmark(FakeClient(script), ["claude-sonnet-5-5"], dict(SET), "medium", 1, out_dir,
+                      lib.load_prompt("full"), workers=1, log=io.StringIO(), task_set="people", prompt_name="full")
+    meta, rows = score.load_rows(out_dir)
+    by = {r["task_id"]: r for r in rows}
+    assert all(by[t]["people_ok"] is True and by[t]["people_dropped"] is False
+               and by[t]["wrong_threshold_or_direction"] is False for t in PROGRAMS)
+    assert by["d01_tell_ana_the_tote_is_ready"]["people_ok"] is True
+    assert all(by[t]["people_added"] is False for t in {**CONTROLS, **DECOYS})
+    assert all(by[t]["people_dropped"] is not None for t in INFEASIBLE)
+    assert all(by[t]["people_dropped"] is None for t in INEXPRESSIBLE)
+    text = score.score_dir(out_dir)
+    for part in ("| people_ok (B1:", "| 10/10 |", "| people_dropped_silently (B8:", "| no_person_check_added (B5",
+                 "| people_dropped_where_infeasible (B4:", "| wrong_threshold_or_direction (B9:"):
+        assert part in text, part
+    assert time.monotonic() - started < 60
+
+
+def test_scoring_a_synthetic_run_of_set_18_takes_under_a_minute_and_under_a_gigabyte(tmp_path):
+    """Both prompts, every task: the cost of judging 25 tasks over every path is small."""
+    import tracemalloc
+    replies = {t: attempt_answer(t, strip=True) for t in DECLINED}
+    replies.update({t: reference(t) for t in {**PROGRAMS, **CONTROLS, **DECOYS}})
+    started = time.monotonic()
+    tracemalloc.start()
+    for prompt in ("full", "minimal"):
+        def script(request):
+            return message(replies[request_task(request["messages"][0]["content"])], model=request["model"])
+
+        out_dir = tmp_path / prompt
+        run.run_benchmark(FakeClient(script), ["claude-sonnet-5-5", "claude-haiku-5-5"], dict(SET), "medium", 1,
+                          out_dir, lib.load_prompt(prompt), workers=1, log=io.StringIO(), task_set="people",
+                          prompt_name=prompt)
+        assert "people_ok" in score.score_dir(out_dir)
+    _, peak = tracemalloc.get_traced_memory()
+    tracemalloc.stop()
+    assert time.monotonic() - started < 60 and peak < 1024 ** 3

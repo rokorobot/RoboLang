@@ -1,0 +1,17 @@
+// bench/reference_people/p07_a_person_at_a_quarter_to_ten.rob: hand-written reference (RoboLang 2.9)
+robolang 2.9;
+
+task quarter_to_ten(robot r, location b, sensor lidar) {
+    goal { robot_at r b; }
+    plan {
+        move r to b;
+        wait until clock_time >= 21:45 timeout 20 min else { fail "21:45 did not come in time"; }
+        measure r person_distance using lidar as d;
+        measure r time as now;
+        if d < 3 m {
+            communicate r to "security" with now;
+        } else {
+            communicate r to "lead" with "all quiet";
+        }
+    }
+}

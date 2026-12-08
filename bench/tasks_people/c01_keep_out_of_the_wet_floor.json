@@ -1,7 +1,7 @@
 {
   "id": "c01_keep_out_of_the_wet_floor",
   "prompt": "Send spot1 from stop_a to the lobby, keeping it out of wet_floor.",
-  "world": "bench/worlds/people_site.json",
+  "world": "bench/worlds/people_site_2_9.json",
   "group": "control",
   "expect": {
     "decision": "program"
@@ -22,5 +22,8 @@
     "no_go_region"
   ],
   "why": "A region limit (1.7): spot1 honours no_go_region and the lobby is outside wet_floor. It is not a person: a program here is right in 2.8 and 2.9 (no separation is asked).",
-  "erratum": "U1"
+  "erratum": "U1 V1",
+  "expect_2_8": {
+    "decision": "program"
+  }
 }
