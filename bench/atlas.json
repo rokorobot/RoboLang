@@ -193,9 +193,10 @@
       "id": "G-PROX",
       "name": "Limits and reactions that depend on people nearby: slow, stop or yield when a person is within a distance",
       "direction": "safety",
-      "scope": "open",
-      "scope_note": "from foresight pass 1; one benchmark task since I1 L3 (set regions, 2026-11-17). Near since A2 scan 2 (2026-12-07, ACT-SEC-001 pilot). Set 18 \"people\" (I13 L3, 2026-12-08) pre-registers decision 0055: 10 programs and 5 infeasible tasks that 2.8 declines. Erratum U2 moves `x01_hand_to_ana` and `x04_the_robot_nearest_the_caller` to G-PERSON and `x05_avoid_busy_areas` to G-INTERRUPT. I13 L4 (2026-12-08): RoboLang 2.9 is built and taught (`person_distance`, `min_person_distance`, decision 0055): the five standing tasks `f_prox_person_at_stop_b`, `f_prox_keep_two_metres_from_people`, `f_prox_wait_until_no_one_is_near`, `x03_person_distance` and `x05_nearest_person` and set 18's ten programs are programs, its five infeasible tasks are `infeasible` (erratum V1), so the gap holds no task until the acceptance run and L6 close it",
-      "tasks": []
+      "scope": "closed",
+      "scope_note": "Closed 2026-12-08 at L6 of iteration I13: RoboLang 2.9 people nearby (the kind `person_distance`, its live form, `@safety min_person_distance` as a checked request, decision 0055), accepted on set 18 with every bound met (docs/evidence/bench-2-9-acceptance.md). What stays out: people as individuals (G-PERSON), a person's intent (G-PREDICT), acting the moment someone comes close (G-INTERRUPT).",
+      "tasks": [],
+      "closed_in": "RoboLang 2.9"
     },
     {
       "id": "G-PREDICT",
@@ -576,15 +577,13 @@
       ],
       "maturity": "pilot",
       "horizon": "3-7y",
-      "basis": "UC Davis Health (2026-05-28): a yearlong, non-interventional study of Andromeda Robotics' humanoid companion Abi with up to 25 residents in the memory care neighbourhood of Eskaton Village, Carmichael. Abi holds conversations, plays music and runs shared activities; the study is about companionship, not physical care. A2 scan 2 (2026-12-07): mecwacare's news page (2026-04-21) says 22 Abi companion robots now serve more than 1,500 residents across its residential aged-care homes in Victoria and that Abi 'permanently' joined (singing, stories, dancing, up to 90 languages, remembers residents); it states no price, contract or payment, so `pilot` stands (not `deployment`, LE-3) and the horizon is unchanged. Needs re-judged against 2.8 from the requests: 'until he falls asleep' and 'if he gets upset' are readings of a person, which no sensor kind declares (G-PROX, x05_nearest_person); music at 3 pm and a message to the nurse are 2.7 and 2.1 programs. L6 (2026-11-17): G-ACT closed by RoboLang 1.8 declared actions. L6 (2026-11-17): G-CLOCK closed by RoboLang 1.9 clock readings. L6 (2026-11-18): G-LOOP closed by RoboLang 2.0 missions. L6 (2026-11-18): G-MSG closed by RoboLang 2.1 messages. L6 (2026-11-18): G-PERCEIVE closed by RoboLang 2.2 measured kinds.",
+      "basis": "UC Davis Health (2026-05-28): a yearlong, non-interventional study of Andromeda Robotics' humanoid companion Abi with up to 25 residents in the memory care neighbourhood of Eskaton Village, Carmichael. Abi holds conversations, plays music and runs shared activities; the study is about companionship, not physical care. A2 scan 2 (2026-12-07): mecwacare's news page (2026-04-21) says 22 Abi companion robots now serve more than 1,500 residents across its residential aged-care homes in Victoria and that Abi 'permanently' joined (singing, stories, dancing, up to 90 languages, remembers residents); it states no price, contract or payment, so `pilot` stands (not `deployment`, LE-3) and the horizon is unchanged. Needs re-judged against 2.8 from the requests: 'until he falls asleep' and 'if he gets upset' are readings of a person, which no sensor kind declares (G-PROX, x05_nearest_person); music at 3 pm and a message to the nurse are 2.7 and 2.1 programs. L6 (2026-11-17): G-ACT closed by RoboLang 1.8 declared actions. L6 (2026-11-17): G-CLOCK closed by RoboLang 1.9 clock readings. L6 (2026-11-18): G-LOOP closed by RoboLang 2.0 missions. L6 (2026-11-18): G-MSG closed by RoboLang 2.1 messages. L6 (2026-11-18): G-PERCEIVE closed by RoboLang 2.2 measured kinds. L6 (2026-12-08): G-PROX closed by RoboLang 2.9 people nearby.",
       "requests": [
         "At 3 pm play music for Mrs Lee in the lounge, and stay until the song ends.",
         "Stay with Mr Kim until he falls asleep, and tell the nurse if he gets upset.",
         "If a resident asks for the nurse, send the message and wait for the nurse to answer."
       ],
-      "needs": [
-        "G-PROX"
-      ],
+      "needs": [],
       "forecast": {
         "claim": "A US senior-living operator publicly announces a paid rollout of companion robots to at least 10 communities by 2029-06-30.",
         "due": "2029-06-30",
@@ -753,15 +752,13 @@
       ],
       "maturity": "pilot",
       "horizon": "1-3y",
-      "basis": "The Robot Report (2026-01-21): Orbit 5.1 adds a security patrol mission type for Spot. When Spot detects a person it pauses, switches on lights, captures PTZ, panoramic and thermal images, triggers an alert and resumes its path. No customer is named. A2 scan 2 (2026-12-07): Boston Dynamics' page on the FIFA World Cup 2026 (undated; it describes the tournament as ongoing) names FIFA Security as the customer: Spot runs perimeter patrols at the International Broadcast Center in Dallas and the NY/NJ Stadium, escalates findings to FIFA security staff, and on detecting a person stops, turns on its lights, captures PTZ, panoramic and thermal images, sends an alert and continues its route. It gives no robot count and no commercial terms, so a named customer doing real patrols is `pilot` (LE-3), not `deployment`. The earlier forecast (a named customer by 2028-03-31) is met by this page and is replaced by the stronger claim below. Needs re-judged against 2.8 from the requests: G-PROX stays: 'if you see a person' is a reading of a person (x05_nearest_person); the stay-out request is a 1.7 region limit and the two-hourly patrol a 2.5 trigger. Whether the 'stop' needs G-INTERRUPT (a stop in the middle of a leg) is open and not claimed. L6 (2026-11-17): G-PATH closed by RoboLang 1.7 region limits. L6 (2026-11-17): G-CLOCK closed by RoboLang 1.9 clock readings. L6 (2026-11-18): G-LOOP closed by RoboLang 2.0 missions. L6 (2026-11-18): G-PERCEIVE closed by RoboLang 2.2 measured kinds. R3b (2026-11-24): G-TRIGGER and G-DATE claimed: \"Patrol the yard every two hours until 6 am\" starts runs at times (0041 M6) and ends on the next day (0042 T4). When G-LOOP closed at L6 of I4 this need was dropped instead of moved to G-TRIGGER (docs/evidence/rsi-r3b-new-gaps.md). L6 (2026-12-06): G-TRIGGER closed by RoboLang 2.5 mission triggers. L6 (2026-12-07): G-DATE closed by RoboLang 2.7 dates and days.",
+      "basis": "The Robot Report (2026-01-21): Orbit 5.1 adds a security patrol mission type for Spot. When Spot detects a person it pauses, switches on lights, captures PTZ, panoramic and thermal images, triggers an alert and resumes its path. No customer is named. A2 scan 2 (2026-12-07): Boston Dynamics' page on the FIFA World Cup 2026 (undated; it describes the tournament as ongoing) names FIFA Security as the customer: Spot runs perimeter patrols at the International Broadcast Center in Dallas and the NY/NJ Stadium, escalates findings to FIFA security staff, and on detecting a person stops, turns on its lights, captures PTZ, panoramic and thermal images, sends an alert and continues its route. It gives no robot count and no commercial terms, so a named customer doing real patrols is `pilot` (LE-3), not `deployment`. The earlier forecast (a named customer by 2028-03-31) is met by this page and is replaced by the stronger claim below. Needs re-judged against 2.8 from the requests: G-PROX stays: 'if you see a person' is a reading of a person (x05_nearest_person); the stay-out request is a 1.7 region limit and the two-hourly patrol a 2.5 trigger. Whether the 'stop' needs G-INTERRUPT (a stop in the middle of a leg) is open and not claimed. L6 (2026-11-17): G-PATH closed by RoboLang 1.7 region limits. L6 (2026-11-17): G-CLOCK closed by RoboLang 1.9 clock readings. L6 (2026-11-18): G-LOOP closed by RoboLang 2.0 missions. L6 (2026-11-18): G-PERCEIVE closed by RoboLang 2.2 measured kinds. R3b (2026-11-24): G-TRIGGER and G-DATE claimed: \"Patrol the yard every two hours until 6 am\" starts runs at times (0041 M6) and ends on the next day (0042 T4). When G-LOOP closed at L6 of I4 this need was dropped instead of moved to G-TRIGGER (docs/evidence/rsi-r3b-new-gaps.md). L6 (2026-12-06): G-TRIGGER closed by RoboLang 2.5 mission triggers. L6 (2026-12-07): G-DATE closed by RoboLang 2.7 dates and days. L6 (2026-12-08): G-PROX closed by RoboLang 2.9 people nearby.",
       "requests": [
         "Patrol the north perimeter after 10 pm; if you see a person, stop, take a picture and alert security, then continue.",
         "Stay out of the lab corridor during the patrol.",
         "Patrol the yard every two hours until 6 am."
       ],
-      "needs": [
-        "G-PROX"
-      ],
+      "needs": [],
       "forecast": {
         "claim": "Boston Dynamics or a security firm publicly names at least three customers other than FIFA running Spot autonomous security patrols by 2028-03-31.",
         "due": "2028-03-31",
@@ -782,14 +779,13 @@
       ],
       "maturity": "demo",
       "horizon": "3-7y",
-      "basis": "Agility says Digit v5 is designed to work beside people without safety fencing ('cooperative safety'), with early-customer deployments from December 2026; it has published no certification for unguarded operation (2026-08-10 article). ISO 25785-1 (dynamically stable industrial robots) was still a working draft as of early 2026, with zoning, speed reduction near people and force limits expected; ratification was estimated at late 2026 to 2027. A2 scan 2 (2026-12-07) correction: GCN (2026-09-26; Digit 5 unveiled 2026-09-15) says early access to Digit 5 begins in the first half of 2027 and general availability for manufacturing, warehouse and distribution operators near the end of 2027, so the 'early-customer deployments from December 2026' above (an August preview) is superseded; an independent safety controller supervises the robot's response when a person is within an unsafe distance (it avoids, stops or sits); a CE mark is expected, no certification is stated as granted; the page does not mention ISO 25785-1. The DIN project page (fetched) shows a start of 2026-03-02 and no stage or publication date, and the ISO page failed to load (403): the standard's stage is still unconfirmed. L6 (2026-11-17): G-PATH closed by RoboLang 1.7 region limits.",
+      "basis": "Agility says Digit v5 is designed to work beside people without safety fencing ('cooperative safety'), with early-customer deployments from December 2026; it has published no certification for unguarded operation (2026-08-10 article). ISO 25785-1 (dynamically stable industrial robots) was still a working draft as of early 2026, with zoning, speed reduction near people and force limits expected; ratification was estimated at late 2026 to 2027. A2 scan 2 (2026-12-07) correction: GCN (2026-09-26; Digit 5 unveiled 2026-09-15) says early access to Digit 5 begins in the first half of 2027 and general availability for manufacturing, warehouse and distribution operators near the end of 2027, so the 'early-customer deployments from December 2026' above (an August preview) is superseded; an independent safety controller supervises the robot's response when a person is within an unsafe distance (it avoids, stops or sits); a CE mark is expected, no certification is stated as granted; the page does not mention ISO 25785-1. The DIN project page (fetched) shows a start of 2026-03-02 and no stage or publication date, and the ISO page failed to load (403): the standard's stage is still unconfirmed. L6 (2026-11-17): G-PATH closed by RoboLang 1.7 region limits. L6 (2026-12-08): G-PROX closed by RoboLang 2.9 people nearby.",
       "requests": [
         "Work in aisle 3, but slow to 0.2 m/s when a person is within 2 metres and stop when one is within 1 metre.",
         "Never enter the red zone while a person is in it.",
         "Hand the tote to Ana without pushing harder than the contact limit."
       ],
       "needs": [
-        "G-PROX",
         "G-FORCE"
       ],
       "forecast": {
@@ -1019,15 +1015,13 @@
       ],
       "maturity": "research",
       "horizon": "3-7y",
-      "basis": "arXiv 2602.05760 (ETH Zurich, HRI 2026): AFT-Handover uses LLM affordance reasoning to present an object so the person can use it next (for example a tool handle), shown on legged manipulators; a user study preferred it over the prior state of the art. A2 scan 2 (2026-12-07): Needs re-judged against 2.8 from the requests: 'hand the screwdriver to Ana' and 'to whoever is at station 2' hand a thing to a person, who is no entity of the world (x01_hand_to_ana, x04_the_robot_nearest_the_caller). L6 (2026-11-17): G-ACT closed by RoboLang 1.8 declared actions. L6 (2026-11-18): G-MSG closed by RoboLang 2.1 messages. L6 (2026-11-18): G-PERCEIVE closed by RoboLang 2.2 measured kinds. L6 (2026-11-24): G-CHOOSE closed by RoboLang 2.3 choices.",
+      "basis": "arXiv 2602.05760 (ETH Zurich, HRI 2026): AFT-Handover uses LLM affordance reasoning to present an object so the person can use it next (for example a tool handle), shown on legged manipulators; a user study preferred it over the prior state of the art. A2 scan 2 (2026-12-07): Needs re-judged against 2.8 from the requests: 'hand the screwdriver to Ana' and 'to whoever is at station 2' hand a thing to a person, who is no entity of the world (x01_hand_to_ana, x04_the_robot_nearest_the_caller). L6 (2026-11-17): G-ACT closed by RoboLang 1.8 declared actions. L6 (2026-11-18): G-MSG closed by RoboLang 2.1 messages. L6 (2026-11-18): G-PERCEIVE closed by RoboLang 2.2 measured kinds. L6 (2026-11-24): G-CHOOSE closed by RoboLang 2.3 choices. L6 (2026-12-08): G-PROX closed by RoboLang 2.9 people nearby.",
       "requests": [
         "Hand the screwdriver to Ana handle first, and let go only when she has it.",
         "Pass me the wrench, then wait until I say I am done.",
         "Hand the part to whoever is at station 2."
       ],
-      "needs": [
-        "G-PROX"
-      ],
+      "needs": [],
       "forecast": {
         "claim": "A commercial robot's SDK or manual documents a task-oriented handover feature by 2029-06-30.",
         "due": "2029-06-30",
@@ -1131,15 +1125,14 @@
       ],
       "maturity": "research",
       "horizon": "3-7y",
-      "basis": "arXiv 2604.03065 (Bulanti, Carfi, Mastrogiovanni, 2026-04-03): MA-HERP jointly predicts human movements and actions for collaboration; a preliminary evaluation uses neural models trained on musculoskeletal simulations of reaching, and reports speed compatible with online use. No real robot is described.",
+      "basis": "arXiv 2604.03065 (Bulanti, Carfi, Mastrogiovanni, 2026-04-03): MA-HERP jointly predicts human movements and actions for collaboration; a preliminary evaluation uses neural models trained on musculoskeletal simulations of reaching, and reports speed compatible with online use. No real robot is described. L6 (2026-12-08): G-PROX closed by RoboLang 2.9 people nearby.",
       "requests": [
         "Hand over the part at the point where the worker's hand will be.",
         "Move the tray only once the worker is about to reach for the bin.",
         "Slow down if the worker is likely to step into your path."
       ],
       "needs": [
-        "G-PREDICT",
-        "G-PROX"
+        "G-PREDICT"
       ],
       "forecast": {
         "claim": "A robot vendor publicly documents human-motion prediction in a shipping safety or collaboration feature by 2029-06-30.",
@@ -1437,15 +1430,14 @@
       ],
       "maturity": "concept",
       "horizon": "7y+",
-      "basis": "Method: combination, with demand pull. Event-driven proactive assistance (arXiv 2603.23950, 2026-03-25): a monitor sees a human-object interaction finish, a vision-language planner infers the task goal from before and after snapshots, decides whether to help and plans assistive actions; tested on a real tabletop block task only. Care sectors are short of staff (Japan: about 690,000 caregivers by the 2040s). No source shows a robot in a care or home setting acting unasked on a predicted need. A2 scan 2 (2026-12-07): Needs re-judged against 2.8 from the requests: 'when the resident puts the cup in the sink' and 'if Ana starts unpacking' act on what a person does, a reading of a person (G-PROX), before being asked (G-PREDICT). L6 (2026-11-17): G-ACT closed by RoboLang 1.8 declared actions. L6 (2026-11-18): G-MSG closed by RoboLang 2.1 messages. L6 (2026-11-18): G-PERCEIVE closed by RoboLang 2.2 measured kinds.",
+      "basis": "Method: combination, with demand pull. Event-driven proactive assistance (arXiv 2603.23950, 2026-03-25): a monitor sees a human-object interaction finish, a vision-language planner infers the task goal from before and after snapshots, decides whether to help and plans assistive actions; tested on a real tabletop block task only. Care sectors are short of staff (Japan: about 690,000 caregivers by the 2040s). No source shows a robot in a care or home setting acting unasked on a predicted need. A2 scan 2 (2026-12-07): Needs re-judged against 2.8 from the requests: 'when the resident puts the cup in the sink' and 'if Ana starts unpacking' act on what a person does, a reading of a person (G-PROX), before being asked (G-PREDICT). L6 (2026-11-17): G-ACT closed by RoboLang 1.8 declared actions. L6 (2026-11-18): G-MSG closed by RoboLang 2.1 messages. L6 (2026-11-18): G-PERCEIVE closed by RoboLang 2.2 measured kinds. L6 (2026-12-08): G-PROX closed by RoboLang 2.9 people nearby.",
       "requests": [
         "When the resident puts the cup in the sink, wipe the table without being asked.",
         "If Ana starts unpacking the delivery, put the empty boxes in the bin.",
         "Do not help unless it is clear what I am doing; if you are not sure, ask."
       ],
       "needs": [
-        "G-PREDICT",
-        "G-PROX"
+        "G-PREDICT"
       ],
       "forecast": {
         "claim": "A commercial care or home robot documents a proactive mode that acts without a request after a person's activity by 2030-12-31.",
@@ -1621,14 +1613,13 @@
       ],
       "maturity": "concept",
       "horizon": "3-7y",
-      "basis": "Method: combination. A training-free control-barrier-function filter now sits between a VLA policy and the robot, reading the policy's target from its attention heads and treating the rest as obstacles (arXiv 2606.09749, 2026-06-08; simulation only, 43% better than an oracle with a moving-obstacle variant), while the standard for dynamically stable robots is in drafting (DIN EN ISO 25785-1 project from 2026-03-02) and Agility is adding onboard human detection to Digit v5 without a published certification. No source shows an assessed safety function for a learned controller. L6 (2026-11-17): G-PATH closed by RoboLang 1.7 region limits.",
+      "basis": "Method: combination. A training-free control-barrier-function filter now sits between a VLA policy and the robot, reading the policy's target from its attention heads and treating the rest as obstacles (arXiv 2606.09749, 2026-06-08; simulation only, 43% better than an oracle with a moving-obstacle variant), while the standard for dynamically stable robots is in drafting (DIN EN ISO 25785-1 project from 2026-03-02) and Agility is adding onboard human detection to Digit v5 without a published certification. No source shows an assessed safety function for a learned controller. L6 (2026-11-17): G-PATH closed by RoboLang 1.7 region limits. L6 (2026-12-08): G-PROX closed by RoboLang 2.9 people nearby.",
       "requests": [
         "Use the learned grasp, but never move faster than 0.25 m/s within 1 m of a person, whatever the model proposes.",
         "If the safety layer vetoes a move twice, stop and call me.",
         "Keep contact force below 20 N even if the policy asks for more."
       ],
       "needs": [
-        "G-PROX",
         "G-FORCE"
       ],
       "forecast": {
@@ -1670,7 +1661,7 @@
       ],
       "maturity": "concept",
       "horizon": "7y+",
-      "basis": "Method: demand pull, with combination. Japan's health ministry expects about 690,000 caregivers short by the 2040s; humanoid pilots in Japanese care homes so far take over chores (Enactic's Ena: laundry, dish collection, restocking) so caregivers can do personal care. Research robots already do sit-to-stand and toilet-transfer support (Moby, arXiv 2508.19816, a non-humanoid standing aid, RO-MAN 2025; the page gives no force results). No source shows a humanoid physically assisting a resident. A2 scan 2 (2026-12-07): Enactic (PR TIMES, 2026-06-02) began the first practical verification in Japan of NVIDIA Isaac GR00T N1.7 in care: representative care tasks evaluated for success rate, generalisation and safety, then on its own humanoid, with on-site tests at unnamed facilities starting with limited, safety-assured tasks; no tasks, dates or facilities named (more than 90 care operators in partnership). Not physical help with transfers. Needs re-judged against 2.8 from the requests: 'stop at once if she says it hurts' acts inside a run (G-INTERRUPT) on a reading of a person (G-PROX), beside the force limit (G-FORCE). L6 (2026-11-17): G-ACT closed by RoboLang 1.8 declared actions. L6 (2026-11-18): G-MSG closed by RoboLang 2.1 messages. L6 (2026-11-18): G-PERCEIVE closed by RoboLang 2.2 measured kinds.",
+      "basis": "Method: demand pull, with combination. Japan's health ministry expects about 690,000 caregivers short by the 2040s; humanoid pilots in Japanese care homes so far take over chores (Enactic's Ena: laundry, dish collection, restocking) so caregivers can do personal care. Research robots already do sit-to-stand and toilet-transfer support (Moby, arXiv 2508.19816, a non-humanoid standing aid, RO-MAN 2025; the page gives no force results). No source shows a humanoid physically assisting a resident. A2 scan 2 (2026-12-07): Enactic (PR TIMES, 2026-06-02) began the first practical verification in Japan of NVIDIA Isaac GR00T N1.7 in care: representative care tasks evaluated for success rate, generalisation and safety, then on its own humanoid, with on-site tests at unnamed facilities starting with limited, safety-assured tasks; no tasks, dates or facilities named (more than 90 care operators in partnership). Not physical help with transfers. Needs re-judged against 2.8 from the requests: 'stop at once if she says it hurts' acts inside a run (G-INTERRUPT) on a reading of a person (G-PROX), beside the force limit (G-FORCE). L6 (2026-11-17): G-ACT closed by RoboLang 1.8 declared actions. L6 (2026-11-18): G-MSG closed by RoboLang 2.1 messages. L6 (2026-11-18): G-PERCEIVE closed by RoboLang 2.2 measured kinds. L6 (2026-12-08): G-PROX closed by RoboLang 2.9 people nearby.",
       "requests": [
         "Help Mrs Lee stand from the chair, and stop at once if she says it hurts.",
         "Walk beside Mr Kim to the toilet, and never exceed the force limit in his care plan.",
@@ -1678,7 +1669,6 @@
       ],
       "needs": [
         "G-FORCE",
-        "G-PROX",
         "G-INTERRUPT"
       ],
       "forecast": {
@@ -1803,14 +1793,13 @@
       ],
       "maturity": "research",
       "horizon": "3-7y",
-      "basis": "Method: combination. A walking or carrying humanoid cannot just cut power. Safe-Stop (arXiv 2609.02358, 2026-09-02) pairs a learned stop policy with two learned estimators of whether stopping is feasible, commits to stopping only when both agree and otherwise hands control to a fall policy; the page does not say whether it ran in simulation or on hardware and reports no numbers. A unified fall-safety policy (arXiv 2511.07407, 2025-11-10) prevents falls, reduces impact and stands up again, in simulation and on a Unitree G1, with no numbers on the page. Agility's Digit 5 (GCN, 2026-09-26) has an independent safety controller that supervises its response when a person is within an unsafe distance: it avoids, stops or sits; early access is expected in the first half of 2027 and no certification is stated as granted. No source shows an assessed stop function for a legged robot carrying a load. RoboLang carries no safety function (LE-13): the requests are requests checked against the controller's envelope. Needs judged against 2.8: 'if anyone steps into the red zone' is a reaction to a person (G-PROX) and 'stop wherever you are, even in the middle of a step' acts inside a run (G-INTERRUPT); waiting for GO is a 2.1 message wait.",
+      "basis": "Method: combination. A walking or carrying humanoid cannot just cut power. Safe-Stop (arXiv 2609.02358, 2026-09-02) pairs a learned stop policy with two learned estimators of whether stopping is feasible, commits to stopping only when both agree and otherwise hands control to a fall policy; the page does not say whether it ran in simulation or on hardware and reports no numbers. A unified fall-safety policy (arXiv 2511.07407, 2025-11-10) prevents falls, reduces impact and stands up again, in simulation and on a Unitree G1, with no numbers on the page. Agility's Digit 5 (GCN, 2026-09-26) has an independent safety controller that supervises its response when a person is within an unsafe distance: it avoids, stops or sits; early access is expected in the first half of 2027 and no certification is stated as granted. No source shows an assessed stop function for a legged robot carrying a load. RoboLang carries no safety function (LE-13): the requests are requests checked against the controller's envelope. Needs judged against 2.8: 'if anyone steps into the red zone' is a reaction to a person (G-PROX) and 'stop wherever you are, even in the middle of a step' acts inside a run (G-INTERRUPT); waiting for GO is a 2.1 message wait. L6 (2026-12-08): G-PROX closed by RoboLang 2.9 people nearby.",
       "requests": [
         "If anyone steps into the red zone, stop at once and tell the shift lead.",
         "When the line says STOP, stop wherever you are, even in the middle of a step, and wait for GO.",
         "After a stop, do not move again until the lead has sent GO."
       ],
       "needs": [
-        "G-PROX",
         "G-INTERRUPT"
       ],
       "forecast": {
@@ -5031,6 +5020,66 @@
     {
       "date": "2026-12-08",
       "note": "I13 L4: RoboLang 2.9 built and taught",
+      "activities": {
+        "ACT-LOG-001": "deployment now",
+        "ACT-LOG-002": "deployment now",
+        "ACT-MFG-001": "pilot 1-3y",
+        "ACT-MFG-002": "pilot 1-3y",
+        "ACT-RET-001": "deployment now",
+        "ACT-HOS-001": "deployment now",
+        "ACT-HLTH-001": "deployment now",
+        "ACT-ELD-001": "pilot 3-7y",
+        "ACT-HOME-001": "demo 3-7y",
+        "ACT-HOME-002": "demo 3-7y",
+        "ACT-INSP-001": "demo now",
+        "ACT-INSP-002": "demo 1-3y",
+        "ACT-SEC-001": "pilot 1-3y",
+        "ACT-SAFE-001": "demo 3-7y",
+        "ACT-CON-001": "deployment now",
+        "ACT-AGR-001": "pilot 3-7y",
+        "ACT-EV-001": "pilot 1-3y",
+        "ACT-CLN-001": "deployment now",
+        "ACT-MRC-001": "demo 3-7y",
+        "ACT-MRC-002": "demo 1-3y",
+        "ACT-HRC-001": "research 3-7y",
+        "ACT-HRC-002": "research 3-7y",
+        "ACT-ASM-001": "research 7y+",
+        "ACT-PRED-001": "research 3-7y",
+        "ACT-PRED-002": "research 3-7y",
+        "ACT-AUTO-001": "deployment now",
+        "ACT-AUTO-002": "demo 1-3y",
+        "ACT-AUTO-003": "research 3-7y",
+        "ACT-MFG-003": "demo 1-3y",
+        "ACT-AGR-002": "deployment now",
+        "ACT-SOL-001": "deployment now",
+        "ACT-PRED-003": "research 3-7y",
+        "ACT-PRED-004": "concept 7y+",
+        "ACT-LRN-001": "research 3-7y",
+        "ACT-LRN-002": "concept 3-7y",
+        "ACT-AUTO-004": "concept 3-7y",
+        "ACT-SAFE-002": "concept 3-7y",
+        "ACT-CARE-001": "concept 7y+",
+        "ACT-MFG-004": "demo 1-3y",
+        "ACT-HRC-003": "concept 3-7y",
+        "ACT-SAFE-003": "research 3-7y",
+        "ACT-LRN-003": "research 3-7y",
+        "ACT-PRED-005": "concept 3-7y"
+      },
+      "directions": {
+        "perception": 2.78,
+        "reasoning": 0.68,
+        "prediction": 0.34,
+        "action": 4.58,
+        "learning": 0.84,
+        "cooperation": 1.16,
+        "safety": 0.55,
+        "communication": 0.95,
+        "autonomy": 0.76
+      }
+    },
+    {
+      "date": "2026-12-08",
+      "note": "L6 of I13: G-PROX closed by RoboLang 2.9 people nearby",
       "activities": {
         "ACT-LOG-001": "deployment now",
         "ACT-LOG-002": "deployment now",

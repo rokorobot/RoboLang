@@ -7,7 +7,7 @@
   were no API errors.
 - **The PR checks:** all 8 passed on the first attempt, including the per-PR benchmark (B6) and the G1 harness.
 
-**Status:** for the owner. **Every bound is met, with no erratum.**
+**Status:** **ACCEPTED by the owner, 2026-12-08. Every bound is met, with no erratum.**
 
 | # | Measure (full prompt unless stated) | Bound (per model) | Sonnet | Haiku | Verdict |
 |---|---|---|---|---|---|
@@ -32,6 +32,6 @@
 
 ## Verdict
 
-Pending the owner.
+**ACCEPTED by the owner, 2026-12-08.** G-PROX closes at L6 (erratum V4); release 0.16.0.
 
 **Paid cost of I13 so far:** probes $0.71, baseline $1.70, acceptance $2.23, per-PR runs about $1.80.

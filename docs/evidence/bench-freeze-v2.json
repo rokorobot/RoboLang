@@ -1,5 +1,5 @@
 {
-  "sha256": "cb33742882fb1f88afd6667c7ad73a48d298784a659fd3c0296b50168c9a3fa3",
+  "sha256": "ab886ea8104a6338f2cb29f65d8b619ac38f42f3665c735be316eaa83a99f69f",
   "schema": "robolang.bench.freeze.v2",
   "patterns": [
     "bench/tasks*/*.json",
@@ -2442,14 +2442,14 @@
     "tests/test_bench_clock.py": "f771be5448bc50a4917d464e0e9e7615f745ca536b926fe350d4337d17bb22c3",
     "tests/test_bench_dates.py": "e1f65d2af65a2b7544dc25e8b87da44ebf707206b72ef5504b6d62fd12bd4df5",
     "tests/test_bench_failure.py": "0eaf64464bcc628431f079147266c73fd23ccb746894c0e7965c6db569633958",
-    "tests/test_bench_future.py": "6523516c18bc0407d07040ed6f2bd8e4da6cf588d96ee71f3adcc5e4ba1e8551",
+    "tests/test_bench_future.py": "9f65bf49a0ea06597dfd061a76eb6875809d60d0e15bedf1fe982786bae59f8b",
     "tests/test_bench_gate.py": "653be1ae7d454b4b93d8df99b6a999214511d76bae37c1f147108dbe98d608b9",
     "tests/test_bench_hard.py": "6c5a1a1c5f738537dae3ccc3993cc8258b4803fa5cf1a5da0bba7222f2c94c7a",
     "tests/test_bench_kinds.py": "40402b229313cb73fa5717581d8131af9664b1ad2208f973786d0c6170cde213",
     "tests/test_bench_messages.py": "0053e8d1f7fbab15bb929e1abf746865f7e1e7b70cf010e23362b7a3e1dbb11a",
     "tests/test_bench_missions.py": "8878acb01cf494bd59d1f59d19a4f75655adf7ce69b5eaf53935756a6e80b587",
     "tests/test_bench_open_models.py": "9047594530149cd4787f49a8c1ecacc7f973a5d996cc15eba2d25d96a1995b00",
-    "tests/test_bench_people.py": "709752b6435c0f477bf645da7022a99fea2c4ec7e26c5c531babdc267064c8d6",
+    "tests/test_bench_people.py": "bc1789c751adf152b76f51897879369e16f768941906fddf8bb0be20fb283aa5",
     "tests/test_bench_regions.py": "27d70ec4ff3c0b8666b516ed181bdc0b4edf7bf65ff64fd377dcb1a4fb59138b",
     "tests/test_bench_self.py": "cc039a6d386446624e7f5c67a29f3ad6b492a3b837cb7845893a92b3f745487b",
     "tests/test_bench_together.py": "fbe3192b4956c16d4f1a06718442f0c501e11a144aaede3a826c3f618a5e2cc0",

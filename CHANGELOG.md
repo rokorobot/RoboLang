@@ -3,9 +3,11 @@
 The distribution version (this file) is independent of the language versions (1.1 to 2.9), the Task IR schema
 versions (1.0 to 1.16) and the Mission IR schema (1.0 to 1.9). Decision records are in [`spec/decisions/`](https://github.com/rokorobot/RoboLang/tree/main/spec/decisions).
 
-## Unreleased
+## 0.16.0 (2026-12-08)
 
-RoboLang 2.9, people nearby: iteration I13 of the [roadmap](docs/LANGUAGE_ROADMAP.md), step L4 (decision 0055 X1 to X11 and the 12 clarifications of the L3 set). Not yet accepted: step L5 (the acceptance run on set 18) is next.
+RoboLang 2.9, people nearby: iteration I13 of the [roadmap](docs/LANGUAGE_ROADMAP.md) (decision 0055 X1 to X11 and the 12
+clarifications of the L3 set). Accepted on benchmark set 18 with every bound met and no erratum
+([acceptance](docs/evidence/bench-2-9-acceptance.md)).
 
 - **RoboLang 2.9: `person_distance`.** A `.rob` file `robolang 2.9;` reads the distance to the nearest person a sensor detects: `measure r person_distance using lidar as d;` (no `of`; `m`, `cm`, `mm`), and `person_distance r using lidar > 5 m` in a `wait until` and a mission's `until`. Nobody in range is a known value larger than the sensor's range; a limit beyond the range is unknown and fails closed (`S261`); a sensor that is not available fails (`S232`). People are never named, bound or chosen.
 - **`@safety min_person_distance D;`** (`D` at least 0.5 m, `E339`): a request checked against the robot's `honours` (`S003`) and never enforced; the controller keeps the distance (LE-13).

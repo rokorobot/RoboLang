@@ -93,3 +93,9 @@ message reads nobody, and what stays out (naming a person, choosing one, reactin
 `grammar-v2.9.ebnf` as the seventeenth file) and say not to add a person check, a wait or a separation the request does not ask for, nor to put a region or nothing in place of one it does ask for. `GRAMMAR_FILES` in `bench/lib.py` lists seventeen files.
 
 The freeze `docs/evidence/bench-freeze-v2.json` is regenerated (`tools/bench_freeze.py`) with every file of the errata above. No paid run was made.
+
+## Erratum V4 (2026-12-08, L6): G-PROX closed
+
+G-PROX is closed in the atlas by RoboLang 2.9 and leaves the `needs` of its activities. The tests of sets "future" and 18
+expect it closed. No task or label changed.
+

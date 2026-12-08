@@ -136,9 +136,8 @@ def test_every_task_names_a_near_activity_and_every_probe_an_open_gap_that_activ
         if task["group"] == "together":  # 2.8: a program now; G-CONC closed at L6 of I12 and holds none of them
             assert gap["scope"] == "closed" and task["gap"] == "G-CONC" and task_id not in gap["tasks"], task_id
             continue
-        if task["group"] == "people":  # 2.9: a program now; G-PROX stays open until L6 of I13 and holds none of them
-            assert gap["scope"] == "open" and task["gap"] == "G-PROX" and task_id not in gap["tasks"], task_id
-            assert task["gap"] in activity["needs"], task_id
+        if task["group"] == "people":  # 2.9: a program now; G-PROX closed at L6 of I13 and holds none of them
+            assert gap["scope"] == "closed" and task["gap"] == "G-PROX" and task_id not in gap["tasks"], task_id
             continue
         if task["group"] == "date":  # 2.7: programs now; G-DATE closed at L6 of I11 and holds none of the tasks
             assert gap["scope"] == "closed" and task["gap"] == "G-DATE" and task_id not in gap["tasks"], task_id

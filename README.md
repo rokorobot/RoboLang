@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://img.shields.io/badge/version-v0.15.0-blue?style=for-the-badge" alt="version"/>
+  <img src="https://img.shields.io/badge/version-v0.16.0-blue?style=for-the-badge" alt="version"/>
   <img src="https://img.shields.io/badge/python-3.11%2B-brightgreen?style=for-the-badge" alt="python"/>
   <img src="https://img.shields.io/github/license/rokorobot/RoboLang?style=for-the-badge" alt="license"/>
   <img src="https://img.shields.io/github/stars/rokorobot/RoboLang?style=for-the-badge" alt="stars"/>
@@ -39,7 +39,7 @@ timeout, an `inspect` used where a reading was asked for) for every language cha
 
 ### What exists today (open source, Apache 2.0)
 
-- **The language**, versions 1.1 to 2.9, on PyPI (`pip install robolang`, release 0.15.0): formal
+- **The language**, versions 1.1 to 2.9, on PyPI (`pip install robolang`, release 0.16.0): formal
   grammars, versioned Task IR (1.0–1.16) and Mission IR (1.0–1.9), a validator, a deterministic
   simulator, 54 decision records and over 5,600 tests.
 - **An AI authoring benchmark** (`bench/`): 19 task sets (sets 1–17 plus `ask` and `future`), each
@@ -335,7 +335,7 @@ Every implementation item needs owner approval. The full plan and history are in
 How the language evolves with robot activities: the [language evolution strategy](https://github.com/rokorobot/RoboLang/blob/main/docs/LANGUAGE_EVOLUTION.md)
 and its [humanoid activity plan](https://github.com/rokorobot/RoboLang/blob/main/docs/plans/humanoid-activities.md).
 
-`robolang --version` prints three independent versions: the Python package (`0.15.0`, alpha),
+`robolang --version` prints three independent versions: the Python package (`0.16.0`, alpha),
 the language (`1.1` to `2.9`), the Task IR schema (`1.0` to `1.16`) and the Mission IR schema (`1.0` to `1.9`).
 
 ## Contributing

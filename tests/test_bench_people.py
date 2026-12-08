@@ -654,7 +654,8 @@ def test_what_2_9_still_declines_is_in_exactly_one_gap_g_prox_holds_none_and_g_p
     person = GAPS["G-PERSON"]
     assert person["scope"] == "open" and person["direction"] == "cooperation" and "0055" in person["scope_note"]
     assert "Far" in person["scope_note"] and not [a for a in ATLAS["activities"] if "G-PERSON" in a["needs"]]
-    assert GAPS["G-PROX"]["scope"] == "open" and GAPS["G-PROX"]["tasks"] == []  # until the acceptance run and L6
+    assert GAPS["G-PROX"]["scope"] == "closed" and GAPS["G-PROX"]["tasks"] == []  # L6 of I13
+    assert GAPS["G-PROX"]["closed_in"] == "RoboLang 2.9"
     notes = [h["note"] for h in ATLAS["history"]]
     assert "I13 L3: set 18 people pre-registered (25 tasks)" in notes  # membership: never the last note
 
