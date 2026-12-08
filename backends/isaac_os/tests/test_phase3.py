@@ -32,3 +32,20 @@ def test_the_act_comes_once_1_5_s_after_0_3_m_of_walk():
         watch(None)
     assert state["t"] == 2.8  # 0.32 m from the start
     assert acted == [4.4]  # the first sample more than 1.5 s later; only once
+
+
+def test_the_session_writes_the_pelvis_track(tmp_path):
+    import json
+
+    s = phase3.IsaacSession.__new__(phase3.IsaacSession)
+    s.run_dir = tmp_path
+
+    class T:
+        samples = [{"sim_time": t / 100, "pelvis": {"pos": [t / 100, 0.0, 0.73], "quat": [1, 0, 0, 0]},
+                    "attached": {"box": {}} if t > 50 else {}} for t in range(101)]
+
+    s.tail = T()
+    s._write_track(every_s=0.2)
+    rows = [json.loads(line) for line in (tmp_path / "trajectory.jsonl").read_text().splitlines()]
+    assert [r["t"] for r in rows] == [0.0, 0.2, 0.4, 0.6, 0.8, 1.0]
+    assert rows[-1]["attached"] == ["box"] and rows[0]["attached"] == []

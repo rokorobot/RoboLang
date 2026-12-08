@@ -3,19 +3,15 @@ from __future__ import annotations
 
 from robolang import ir
 from robolang_g1 import executor as g1
-from robolang_g1.executor import BackendFailure, Stop
+from robolang_g1.executor import Stop
 
 BACKEND_KIND = "isaac-os-g1-mujoco"
 CONTROLLER_NAME = "wbc_g1_ros2"
 
 
 def refuse(task: ir.Task, bindings: dict[str, str], site: dict) -> dict[str, str]:
-    """The G1 refusals, and `grasp` and `place` too: S508, before any motion (arm targets are not supported, K5)."""
-    names = g1.refuse(task, bindings, site)
-    for step in task.steps:
-        if isinstance(step, (ir.Grasp, ir.Place)):
-            raise BackendFailure("S508", f"{step.KIND} is refused: this backend walks only (K5: arm targets)")
-    return names
+    """The G1 refusals. `grasp` and `place` run since K5 (arm targets through the graph's arm blend)."""
+    return g1.refuse(task, bindings, site)
 
 
 def mark(record: dict, readiness: dict | None = None) -> dict:

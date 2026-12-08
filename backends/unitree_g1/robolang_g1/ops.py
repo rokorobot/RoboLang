@@ -243,6 +243,8 @@ class G1Operations:
     # A backend with another walking controller sets its own (robolang-isaac); None is response.py's tables.
     walk_gains: tuple[float, float, float] = (WALK_GAIN, BACK_GAIN, SIDE_GAIN)
     response_tables: tuple[dict, dict] | None = None
+    # The waist pitch a reach may lean, tried in order. A backend whose walking controller owns the waist sets (0.0,).
+    waist_lean: tuple[float, ...] = WAIST_LEAN_RAD
 
     def __init__(self, site: dict, stop: Stop | None = None, head_dir: str | None = None):
         self.site, self.stop, self.head_dir = site, stop, head_dir
@@ -1175,7 +1177,7 @@ class G1Operations:
                     entry["why"] = str(verdict)[:100]
                 refusals.append(entry)
 
-        for via_rise, waist, deg in [(v, w, d) for v in (None, VIA_RISE_M) for w in WAIST_LEAN_RAD for d in degs]:
+        for via_rise, waist, deg in [(v, w, d) for v in (None, VIA_RISE_M) for w in self.waist_lean for d in degs]:
             if via_rise is not None and not tally.get("path_clearance"):
                 break  # the second pass is for a path the tables refused, not for a reach the arm cannot make
             R = _frame(math.radians(deg))
@@ -1260,7 +1262,7 @@ class G1Operations:
         raise BackendFailure(
             "S502",
             "no inverse-kinematics solution for the reach (hand pitch 0-45 degrees, waist lean up "
-            f"to {WAIST_LEAN_RAD[-1]} rad): the target {np.round(p0, 3).tolist()} (pelvis frame) is "
+            f"to {self.waist_lean[-1]} rad): the target {np.round(p0, 3).tolist()} (pelvis frame) is "
             "out of reach",
         )
 

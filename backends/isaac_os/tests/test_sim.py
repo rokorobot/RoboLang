@@ -169,3 +169,20 @@ def test_a_lowcmd_message_becomes_the_pd_law(sim):
     q, dq = np.zeros(29), np.ones(29)
     tau = sim.motor_torque(q, dq)  # kp (q* - q) + kd (dq* - dq) + tau
     assert tau[3] == pytest.approx(13.0 * 0.3 + 4.0 * (0.03 - 1.0) + 0.5)
+
+
+def test_arm_targets_are_counted_from_the_lowcmd_gains_in_the_free_stance(sim):
+    from robolang_isaac.sim import WBC_ARM_KP
+
+    q, z = np.zeros(29), np.zeros(29)
+    kp = np.full(29, 100.0)  # the start-up routine's gains
+    sim.set_lowcmd(q, z, kp, z, z)  # supported: never counted
+    wbc = kp.copy()
+    wbc[15:29] = WBC_ARM_KP
+    sim.stance.name = "free"  # (the name is all the count looks at)
+    sim.set_lowcmd(q, z, wbc, z, z)  # the WBC's own arms
+    assert sim.commands["arm_sdk"]["count"] == 0
+    blended = wbc.copy()
+    blended[22] = 0.5 * 90.0 + 0.5 * 200.0  # the right shoulder at weight 0.5
+    sim.set_lowcmd(q, z, blended, z, z)
+    assert sim.commands["arm_sdk"]["count"] == 1 and sim.commands["lowcmd"]["count"] == 3
