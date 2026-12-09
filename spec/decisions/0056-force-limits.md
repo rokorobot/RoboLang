@@ -1,7 +1,9 @@
 # Decision record 0056: Force limits (I14, G-FORCE, RoboLang 2.10)
 
 **Date:** 2026-12-09
-**Status:** **PROPOSED, for the owner.** This is step L2 of iteration I14 in the
+**Status:** **APPROVED by the owner, 2026-12-09**: F1–F11 as recommended. There are limits only, with no force readings
+(F1, F6); pressing is a declared action with a limit (F5); stopping at a limit is a failure (F4, F5); and the objects'
+forces are hidden (F7). This is step L2 of iteration I14 in the
 [language roadmap](../../docs/LANGUAGE_ROADMAP.md). G-FORCE is a far gap that the owner made an iteration on 2026-12-08
 (strategy review log). Its probes confirmed the gap ([evidence](../../docs/evidence/rsi-i14-force-probes.md); both models
 declined all three).
@@ -93,7 +95,7 @@ task seat_part(robot r, object p, location src, location dst) {
 
 **Stays out:** force readings and force profiles.
 
-## Open points for the owner
+## Open points (answered 2026-12-09)
 
 1. **Limits only, no force readings in 2.10 (F1, F6):** I recommend limits only. The requests ask for bounds, and a
    reading is a later step.
@@ -102,6 +104,10 @@ task seat_part(robot r, object p, location src, location dst) {
 3. **Stopping at a limit is a failure (F4, F5):** so that "did not seat" is never "done". I recommend yes.
 4. **Hidden object forces (F7):** the model sees the robot's range, never the force an object needs. I recommend this,
    as for property values.
+
+## Owner's answers (2026-12-09)
+
+The owner approved F1–F11 as recommended. This answers open points 1–4.
 
 ## Pre-registration (L3), before any code
 
