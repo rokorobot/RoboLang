@@ -144,3 +144,4 @@ def test_gap_list_totals(built):
     for c in gaps["categories"].values():
         assert sum(c["by_task"].values()) == c["occurrences"]
     assert "| `set_iteration` | language |" in files["gaps.md"]
+    assert files["gaps.md"].index("## Why EgoVerse") < files["gaps.md"].index("## Gaps")
