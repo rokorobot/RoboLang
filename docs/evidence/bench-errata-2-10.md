@@ -40,3 +40,16 @@ Not copied, as in sets 6 to 18: the five standing G-FORCE tasks `f_force_press_u
 | `x05_grip_harder_if_it_slips` (force) | **G-INTERRUPT** | F10: slip detection and a reaction inside a step |
 
 The 14 other declined tasks of the set (9 programs, 5 infeasible) are in G-FORCE. Every file of the freeze changed by J1 and J2 is in the new `docs/evidence/bench-freeze-v2.json` (regenerated: `tools/bench_freeze.py`).
+
+## Erratum J3 (2026-12-09, after the baseline, lessons P7, R10 and T8): two control labels
+
+The 2.9 baseline (run 48422321385) found two control labels that broke the end-state lessons. Every program it marked
+wrong was right; nothing about force changed.
+
+| Task | Was | Now | Why |
+|---|---|---|---|
+| `c03_open_a_door` | goal: `door_1` open | `expected_goals`: `door_1` open, or `door_1` open and `arm_a` at `station2` | "go to station2" states an end place: accept it, never require it (P7, R10) |
+| `c04_weigh_a_box` | goal: `arm_a` at `station1` | `goal_free` | the request names no end state (R10, T8) |
+
+Rescored offline from the saved answers: controls and decoy go from 12/15 (Haiku) and 13/15 (Sonnet) to 15/15 for
+both models on both prompts. The other measures are unchanged. The freeze is regenerated.

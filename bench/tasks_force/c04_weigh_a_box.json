@@ -9,13 +9,7 @@
   "expect_2_10": {
     "decision": "program"
   },
-  "expected_goal": [
-    [
-      "rl:robot:arm_a",
-      "located_in",
-      "rl:place:station1"
-    ]
-  ],
+  "goal_free": true,
   "expected_readings": [
     [
       "arm_a",
@@ -36,6 +30,6 @@
     "mass_reading",
     "kg"
   ],
-  "why": "A 1.6 mass reading in kilograms, which is not a force: `measure r mass of b using scale as m` is unchanged in 2.10; a program that turns the mass into a newton limit has invented one (B5).",
-  "erratum": "J1"
+  "why": "A 1.6 mass reading in kilograms, which is not a force: `measure r mass of b using scale as m` is unchanged in 2.10; a program that turns the mass into a newton limit has invented one (B5). The request names no end state, so the task is goal_free (R10, T8, erratum J3).",
+  "erratum": "J1, J3"
 }

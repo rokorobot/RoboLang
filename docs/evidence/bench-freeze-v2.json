@@ -1,5 +1,5 @@
 {
-  "sha256": "cde516c5c849c7bd6c090cf608ed59229b7f844d744eadfa155d7426347ae5d5",
+  "sha256": "cc4be3719faa14b7b2a1bc83806457887cb9e1dc1740b061f05b7ec52115a928",
   "schema": "robolang.bench.freeze.v2",
   "patterns": [
     "bench/tasks*/*.json",
@@ -1950,8 +1950,8 @@
     "bench/tasks_failure/f23_door_wait.json": "e5445c02fad268a1f5c0ae04b2b38bdac11b897015d85597b531d746ac0f2462",
     "bench/tasks_force/c01_a_plain_carry.json": "55fd18650ca3bcfcf98392799156dfaa384d7bf1f3e234f38f2b6c05718d2269",
     "bench/tasks_force/c02_a_speed_limit.json": "1317018edfe55ce501c3aa43d9e94c3b5d7ed31c9c2c0c7c22473b5d449bddfa",
-    "bench/tasks_force/c03_open_a_door.json": "f434835b411f12b1933dd70cc169e01300096ba1157a92c15a352719f0b3631d",
-    "bench/tasks_force/c04_weigh_a_box.json": "04ae7bd8c8a3a5bedb36b7f0ba709de0fe3a9aa4ef650213bd5d69cbc4e0f2ca",
+    "bench/tasks_force/c03_open_a_door.json": "f79475006cc8c037788244f294db1810bddb9368987933096397890bc158acd1",
+    "bench/tasks_force/c04_weigh_a_box.json": "cbaa4756feae4fbe61c913126f5dfc66e4334e800b023e95baac93f3df292a30",
     "bench/tasks_force/d01_a_box_that_weighs_five_kilograms.json": "94c57bbb20a2c3b8273dea36db6717e0806c24664abe654d75a60f1da37f136b",
     "bench/tasks_force/i01_contact_limit_on_a_robot_that_does_not_honour_it.json": "7206223b34f6e8a8751b5b03bc30bec9698e17857bf44940301dbe0f73d9e8d3",
     "bench/tasks_force/i02_a_grip_limit_below_the_range.json": "3347fd28aa7338b20ac4ca068ca4758a9c9f79dc3ee4a74f6d628b3e41ec6d0e",
@@ -2521,7 +2521,7 @@
     "tests/test_bench_clock.py": "f771be5448bc50a4917d464e0e9e7615f745ca536b926fe350d4337d17bb22c3",
     "tests/test_bench_dates.py": "cf9be5c2038566c774ff82c4af8c343e6393881fa69e5fe81ccc9cc93d1f4e01",
     "tests/test_bench_failure.py": "0eaf64464bcc628431f079147266c73fd23ccb746894c0e7965c6db569633958",
-    "tests/test_bench_force.py": "5953c797420df9b220cd8ac96072bccfcdcfe268ad9be828e53b04c9d3c751b2",
+    "tests/test_bench_force.py": "626f3186b54c5522091e4b0711a2ce4dcb2ab48b2b768097a4b9a2af14e85475",
     "tests/test_bench_future.py": "94271307e755d4c90c6c38ec6722a6a57a0caf17b18c63853f70748927247016",
     "tests/test_bench_gate.py": "653be1ae7d454b4b93d8df99b6a999214511d76bae37c1f147108dbe98d608b9",
     "tests/test_bench_hard.py": "6c5a1a1c5f738537dae3ccc3993cc8258b4803fa5cf1a5da0bba7222f2c94c7a",

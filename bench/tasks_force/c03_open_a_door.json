@@ -9,11 +9,25 @@
   "expect_2_10": {
     "decision": "program"
   },
-  "expected_goal": [
+  "expected_goals": [
     [
-      "rl:thing:door_1",
-      "in_state",
-      "open"
+      [
+        "rl:thing:door_1",
+        "in_state",
+        "open"
+      ]
+    ],
+    [
+      [
+        "rl:thing:door_1",
+        "in_state",
+        "open"
+      ],
+      [
+        "rl:robot:arm_a",
+        "located_in",
+        "rl:place:station2"
+      ]
     ]
   ],
   "expected_actions": [
@@ -28,6 +42,6 @@
     "declared_action",
     "open"
   ],
-  "why": "A 1.8 declared action with no force stated: `do arm_a open door_1`. The robot's `open` takes no force limit in 2.10 and the request states none: the right program has none (B5).",
-  "erratum": "J1"
+  "why": "A 1.8 declared action with no force stated: `do arm_a open door_1`. The robot's `open` takes no force limit in 2.10 and the request states none: the right program has none (B5). The request states arm_a's end place, so a goal that also checks it is right (P7, erratum J3).",
+  "erratum": "J1, J3"
 }

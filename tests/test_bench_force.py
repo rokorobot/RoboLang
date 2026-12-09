@@ -162,7 +162,7 @@ def test_the_mix_of_tasks():
         assert (REPO / task["world"]).is_file() and task["tags"] and task["prompt"].endswith(".")
         assert task["prompt"].isascii() and "\r" not in read(lib.FORCE_TASKS_DIR / f"{task_id}.json")
         assert re.fullmatch(prefixes[task["group"]] + r"\d\d_[a-z0-9_]+", task_id), task_id
-        assert task["erratum"] == "J1"
+        assert task["erratum"] == ("J1, J3" if task_id in {"c03_open_a_door", "c04_weigh_a_box"} else "J1")
 
 
 def test_one_new_world_file_and_the_plan_allows_three():
