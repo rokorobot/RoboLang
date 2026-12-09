@@ -178,4 +178,4 @@ request); with the grammar-only prompt (`--prompt minimal`) ~$3.95 in all. The w
 
 ## Owner's answers
 
-Pending (2026-12-09). The labels above are the recommended readings.
+**Approved by the owner, 2026-12-09:** all 12 open points as recommended, including the new far gap G-FORCEREAD (point 10), `a15` as a program (point 11) and `i04` kept with the recorded exception (point 8). The labels above stand; the baseline run (`set_only: force`) is approved.

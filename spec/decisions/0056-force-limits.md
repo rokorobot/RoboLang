@@ -109,6 +109,14 @@ task seat_part(robot r, object p, location src, location dst) {
 
 The owner approved F1–F11 as recommended. This answers open points 1–4.
 
+**Clarifications from set 19 (approved 2026-12-09, `docs/plans/bench-19-force.md` points 1–12):** the world shown lists
+which actions take a force limit; "below F" is the limit F; a grip limit above the robot's maximum is not refused; a
+gripper with no declared range is refused before the run (like a limit below the range); `else` handles the stop at
+a limit at run time, never a refusal before the run, and the clause comes before the handler; checks before the run
+come first, a contact limit before a step limit (codes provisional until L4); a force exactly at the limit holds; a
+press on an object with no hidden force reaches its state; force readings and ramps go to the new far gap
+G-FORCEREAD.
+
 ## Pre-registration (L3), before any code
 
 - **Set 19 "force":** the probes and the standing tasks above, relabelled for 2.10, plus new tasks:
