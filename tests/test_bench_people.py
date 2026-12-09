@@ -760,7 +760,7 @@ def test_the_set_only_input_lists_people_and_keeps_the_input_count():
     for value in ("set3", "set4", "future", "regions", "actions", "clock", "missions", "messages", "kinds", "choose",
                   "self", "triggers", "calc", "dates", "together", "people"):
         assert sum(f"inputs.set_only == '{value}'" in s for s in steps) == 1, value
-    assert "dates, together or people. Empty" in block
+    assert "dates, together, people or force. Empty" in block
 
 
 def test_the_readme_the_errata_the_plan_and_the_roadmap_name_the_set():

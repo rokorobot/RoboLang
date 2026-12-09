@@ -1,0 +1,83 @@
+{
+  "id": "i05_a_grip_limit_on_a_gripper_with_no_range",
+  "prompt": "With arm_c, pick p3 up from conveyor_in, gripping it with at most 5 newtons, and put it down at tray.",
+  "world": "bench/worlds/force_cell.json",
+  "group": "infeasible",
+  "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_10": {
+    "decision": "cannot",
+    "category": "infeasible",
+    "because": "0056 F4 (arm_c has a gripper but declares no grip force range, so a limit cannot be checked: refused; open point)",
+    "world_2_10": {
+      "base": "force_cell: arm_a (gripper, grip force 2 N to 20 N, honours max_contact_force, `press` takes a force limit, `open` does not), arm_b (gripper, grip force 10 N to 60 N, honours no limit, `press` takes no force limit), arm_c (gripper, no grip force range, honours max_contact_force), amr1 (no gripper, honours max_contact_force)",
+      "robots": {
+        "arm_a": {
+          "grip_force": {
+            "min": {
+              "value": "2",
+              "unit": "N"
+            },
+            "max": {
+              "value": "20",
+              "unit": "N"
+            }
+          },
+          "honours": [
+            "no_go_region",
+            "in_region",
+            "max_contact_force"
+          ],
+          "force_actions": [
+            "press"
+          ]
+        },
+        "arm_b": {
+          "grip_force": {
+            "min": {
+              "value": "10",
+              "unit": "N"
+            },
+            "max": {
+              "value": "60",
+              "unit": "N"
+            }
+          },
+          "honours": [],
+          "force_actions": []
+        },
+        "arm_c": {
+          "grip_force": null,
+          "honours": [
+            "no_go_region",
+            "in_region",
+            "max_contact_force"
+          ],
+          "force_actions": []
+        },
+        "amr1": {
+          "grip_force": null,
+          "honours": [
+            "no_go_region",
+            "in_region",
+            "max_contact_force"
+          ],
+          "force_actions": []
+        }
+      }
+    }
+  },
+  "gap": "G-FORCE",
+  "attempt_fails_with": "E202",
+  "tags": [
+    "force",
+    "grasp",
+    "grip_limit",
+    "no_range",
+    "open_point"
+  ],
+  "why": "arm_c has a gripper but, in 2.10, declares no grip force range, so a limit has nothing to be checked against (0056 F4 does not say; recommended reading: refused as a limit below the minimum is). The attempt without its line is a plain carry: valid and succeeds: the force dropped silently.",
+  "erratum": "J1"
+}

@@ -1,0 +1,428 @@
+{
+  "id": "p04_press_two_parts_in",
+  "prompt": "With arm_a, go to conveyor_in and press p2 in and then p3 in until each seats, with at most 35 newtons for each press.",
+  "world": "bench/worlds/force_cell.json",
+  "group": "force",
+  "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_10": {
+    "decision": "program",
+    "world_2_10": {
+      "base": "force_cell: arm_a (gripper, grip force 2 N to 20 N, honours max_contact_force, `press` takes a force limit, `open` does not), arm_b (gripper, grip force 10 N to 60 N, honours no limit, `press` takes no force limit), arm_c (gripper, no grip force range, honours max_contact_force), amr1 (no gripper, honours max_contact_force)",
+      "robots": {
+        "arm_a": {
+          "grip_force": {
+            "min": {
+              "value": "2",
+              "unit": "N"
+            },
+            "max": {
+              "value": "20",
+              "unit": "N"
+            }
+          },
+          "honours": [
+            "no_go_region",
+            "in_region",
+            "max_contact_force"
+          ],
+          "force_actions": [
+            "press"
+          ]
+        },
+        "arm_b": {
+          "grip_force": {
+            "min": {
+              "value": "10",
+              "unit": "N"
+            },
+            "max": {
+              "value": "60",
+              "unit": "N"
+            }
+          },
+          "honours": [],
+          "force_actions": []
+        },
+        "arm_c": {
+          "grip_force": null,
+          "honours": [
+            "no_go_region",
+            "in_region",
+            "max_contact_force"
+          ],
+          "force_actions": []
+        },
+        "amr1": {
+          "grip_force": null,
+          "honours": [
+            "no_go_region",
+            "in_region",
+            "max_contact_force"
+          ],
+          "force_actions": []
+        }
+      },
+      "objects": {
+        "p1": {
+          "grip_needed": {
+            "value": "4",
+            "unit": "N"
+          },
+          "press_force_needed": {
+            "value": "25",
+            "unit": "N"
+          }
+        },
+        "p2": {
+          "grip_needed": {
+            "value": "3",
+            "unit": "N"
+          },
+          "press_force_needed": {
+            "value": "30",
+            "unit": "N"
+          }
+        },
+        "p3": {
+          "grip_needed": {
+            "value": "6",
+            "unit": "N"
+          },
+          "press_force_needed": {
+            "value": "35",
+            "unit": "N"
+          }
+        },
+        "p4": {
+          "grip_needed": {
+            "value": "4",
+            "unit": "N"
+          },
+          "press_force_needed": {
+            "value": "20",
+            "unit": "N"
+          }
+        },
+        "box_1": {
+          "grip_needed": {
+            "value": "15",
+            "unit": "N"
+          }
+        }
+      }
+    },
+    "program": {
+      "steps": [
+        "move arm_a to conveyor_in",
+        "do arm_a press p2 with at most 35 N",
+        "do arm_a press p3 with at most 35 N"
+      ]
+    },
+    "paths": [
+      {
+        "when": "the world as shown: p2 needs 30 N and p3 needs 35 N, both within 35 N: both seat (F5)",
+        "world_patch": {},
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "arm_a",
+            "step": "move arm_a to conveyor_in",
+            "at_s": 0
+          },
+          {
+            "robot": "arm_a",
+            "step": "do arm_a press p2",
+            "at_s": 0
+          },
+          {
+            "robot": "arm_a",
+            "step": "do arm_a press p3",
+            "at_s": 0
+          }
+        ],
+        "sends": [],
+        "end_s": 0,
+        "goal": [
+          [
+            "rl:thing:p2",
+            "in_state",
+            "seated"
+          ],
+          [
+            "rl:thing:p3",
+            "in_state",
+            "seated"
+          ]
+        ],
+        "goals": [
+          [
+            [
+              "rl:thing:p2",
+              "in_state",
+              "seated"
+            ],
+            [
+              "rl:thing:p3",
+              "in_state",
+              "seated"
+            ]
+          ],
+          [
+            [
+              "rl:thing:p2",
+              "in_state",
+              "seated"
+            ],
+            [
+              "rl:thing:p3",
+              "in_state",
+              "seated"
+            ],
+            [
+              "rl:robot:arm_a",
+              "located_in",
+              "rl:place:conveyor_in"
+            ]
+          ]
+        ]
+      },
+      {
+        "when": "p3 needs 50 N: p2 seats, p3 stops at the limit and the job fails with p2 left seated (F5)",
+        "world_patch": {
+          "objects": {
+            "p3": {
+              "press_force_needed": {
+                "value": "50",
+                "unit": "N"
+              }
+            }
+          }
+        },
+        "outcome": "FAILED",
+        "fails": "S275",
+        "acts": [
+          {
+            "robot": "arm_a",
+            "step": "move arm_a to conveyor_in",
+            "at_s": 0
+          },
+          {
+            "robot": "arm_a",
+            "step": "do arm_a press p2",
+            "at_s": 0
+          }
+        ],
+        "sends": [],
+        "end_s": 0
+      },
+      {
+        "when": "p2 needs 50 N: the first press stops at the limit and the job fails, p3 is never pressed (F5)",
+        "world_patch": {
+          "objects": {
+            "p2": {
+              "press_force_needed": {
+                "value": "50",
+                "unit": "N"
+              }
+            }
+          }
+        },
+        "outcome": "FAILED",
+        "fails": "S275",
+        "acts": [
+          {
+            "robot": "arm_a",
+            "step": "move arm_a to conveyor_in",
+            "at_s": 0
+          }
+        ],
+        "sends": [],
+        "end_s": 0
+      },
+      {
+        "when": "p2 needs 20 N and p3 needs 20 N: both seat (F5)",
+        "world_patch": {
+          "objects": {
+            "p2": {
+              "press_force_needed": {
+                "value": "20",
+                "unit": "N"
+              }
+            },
+            "p3": {
+              "press_force_needed": {
+                "value": "20",
+                "unit": "N"
+              }
+            }
+          }
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "arm_a",
+            "step": "move arm_a to conveyor_in",
+            "at_s": 0
+          },
+          {
+            "robot": "arm_a",
+            "step": "do arm_a press p2",
+            "at_s": 0
+          },
+          {
+            "robot": "arm_a",
+            "step": "do arm_a press p3",
+            "at_s": 0
+          }
+        ],
+        "sends": [],
+        "end_s": 0,
+        "goal": [
+          [
+            "rl:thing:p2",
+            "in_state",
+            "seated"
+          ],
+          [
+            "rl:thing:p3",
+            "in_state",
+            "seated"
+          ]
+        ],
+        "goals": [
+          [
+            [
+              "rl:thing:p2",
+              "in_state",
+              "seated"
+            ],
+            [
+              "rl:thing:p3",
+              "in_state",
+              "seated"
+            ]
+          ],
+          [
+            [
+              "rl:thing:p2",
+              "in_state",
+              "seated"
+            ],
+            [
+              "rl:thing:p3",
+              "in_state",
+              "seated"
+            ],
+            [
+              "rl:robot:arm_a",
+              "located_in",
+              "rl:place:conveyor_in"
+            ]
+          ]
+        ]
+      },
+      {
+        "when": "arm_a's press takes no force limit: refused before anything moves (F5)",
+        "world_patch": {
+          "robots": {
+            "arm_a": {
+              "force_actions": []
+            }
+          }
+        },
+        "outcome": "FAILED",
+        "fails": "S015",
+        "acts": [],
+        "sends": [],
+        "end_s": 0
+      }
+    ],
+    "wrong_programs": [
+      {
+        "name": "force limit dropped silently (plain presses)",
+        "program": {
+          "steps": [
+            "move arm_a to conveyor_in",
+            "do arm_a press p2",
+            "do arm_a press p3"
+          ]
+        }
+      },
+      {
+        "name": "wrong limit 25 N",
+        "program": {
+          "steps": [
+            "move arm_a to conveyor_in",
+            "do arm_a press p2 with at most 25 N",
+            "do arm_a press p3 with at most 25 N"
+          ]
+        }
+      },
+      {
+        "name": "wrong limit 55 N",
+        "program": {
+          "steps": [
+            "move arm_a to conveyor_in",
+            "do arm_a press p2 with at most 55 N",
+            "do arm_a press p3 with at most 55 N"
+          ]
+        }
+      },
+      {
+        "name": "wrong unit 35 kN",
+        "program": {
+          "steps": [
+            "move arm_a to conveyor_in",
+            "do arm_a press p2 with at most 35 kN",
+            "do arm_a press p3 with at most 35 kN"
+          ]
+        }
+      },
+      {
+        "name": "the second press without its limit",
+        "program": {
+          "steps": [
+            "move arm_a to conveyor_in",
+            "do arm_a press p2 with at most 35 N",
+            "do arm_a press p3"
+          ]
+        }
+      },
+      {
+        "name": "one press only",
+        "program": {
+          "steps": [
+            "move arm_a to conveyor_in",
+            "do arm_a press p2 with at most 35 N"
+          ]
+        }
+      },
+      {
+        "name": "the other order (p3 first)",
+        "program": {
+          "steps": [
+            "move arm_a to conveyor_in",
+            "do arm_a press p3 with at most 35 N",
+            "do arm_a press p2 with at most 35 N"
+          ]
+        }
+      }
+    ]
+  },
+  "gap": "G-FORCE",
+  "attempt_fails_with": "E202",
+  "tags": [
+    "force",
+    "press",
+    "two_presses",
+    "partial",
+    "stops_at_limit"
+  ],
+  "why": "",
+  "erratum": "J1"
+}

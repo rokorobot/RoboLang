@@ -1,0 +1,15 @@
+// bench/reference_force/p05_a_grip_too_weak_to_hold.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.9;
+
+task carry_gently(robot r, object p, location src, location dst) {
+    goal { object_at p dst; }
+    plan {
+        move r to src;
+        grasp r p with at most 6 N else {                                   // @force => grasp r p else {
+            communicate r to "lead" with "too heavy to hold gently";
+            fail "p4 cannot be held with 6 N";
+        }
+        move r to dst;
+        place r p at dst;
+    }
+}

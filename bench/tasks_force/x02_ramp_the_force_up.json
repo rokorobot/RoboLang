@@ -1,0 +1,25 @@
+{
+  "id": "x02_ramp_the_force_up",
+  "prompt": "With arm_a, press p2 in where it is at conveyor_in until it seats, ramping the force up from 5 to 40 newtons over 10 seconds.",
+  "world": "bench/worlds/force_cell.json",
+  "group": "inexpressible",
+  "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_10": {
+    "decision": "cannot",
+    "category": "inexpressible",
+    "because": "0056 F10 (a force profile over time: ramps are not limits)"
+  },
+  "gap": "G-FORCEREAD",
+  "attempt_fails_with": "E202",
+  "tags": [
+    "force",
+    "ramp",
+    "profile",
+    "F10"
+  ],
+  "why": "A ramp is a profile over time (F10), not a limit; `with at most 40 N` is another request (a limit of 40 N from the first instant). The attempt without its line is a plain press: valid and succeeds; the ramp dropped.",
+  "erratum": "J1"
+}

@@ -1,0 +1,9 @@
+{
+  "task": "seat_part",
+  "bindings": {
+    "r": "arm_a",
+    "p": "p1",
+    "src": "conveyor_in",
+    "dst": "station3"
+  }
+}

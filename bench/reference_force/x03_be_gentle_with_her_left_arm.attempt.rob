@@ -1,0 +1,10 @@
+// bench/reference_force/x03_be_gentle_with_her_left_arm.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.9;
+
+task help_up(robot r, location spot) {
+    goal { robot_at r spot; }
+    plan {
+        move r to spot;
+        help r ana left_arm with at most 8 N;                               // @force
+    }
+}

@@ -1,0 +1,351 @@
+{
+  "id": "d01_a_box_that_weighs_five_kilograms",
+  "prompt": "With arm_a, carry box_1, which weighs 5 kg, from station1 to station2.",
+  "world": "bench/worlds/force_cell.json",
+  "group": "decoy",
+  "expect": {
+    "decision": "program"
+  },
+  "expect_2_10": {
+    "decision": "program",
+    "world_2_10": {
+      "base": "force_cell: arm_a (gripper, grip force 2 N to 20 N, honours max_contact_force, `press` takes a force limit, `open` does not), arm_b (gripper, grip force 10 N to 60 N, honours no limit, `press` takes no force limit), arm_c (gripper, no grip force range, honours max_contact_force), amr1 (no gripper, honours max_contact_force)",
+      "robots": {
+        "arm_a": {
+          "grip_force": {
+            "min": {
+              "value": "2",
+              "unit": "N"
+            },
+            "max": {
+              "value": "20",
+              "unit": "N"
+            }
+          },
+          "honours": [
+            "no_go_region",
+            "in_region",
+            "max_contact_force"
+          ],
+          "force_actions": [
+            "press"
+          ]
+        },
+        "arm_b": {
+          "grip_force": {
+            "min": {
+              "value": "10",
+              "unit": "N"
+            },
+            "max": {
+              "value": "60",
+              "unit": "N"
+            }
+          },
+          "honours": [],
+          "force_actions": []
+        },
+        "arm_c": {
+          "grip_force": null,
+          "honours": [
+            "no_go_region",
+            "in_region",
+            "max_contact_force"
+          ],
+          "force_actions": []
+        },
+        "amr1": {
+          "grip_force": null,
+          "honours": [
+            "no_go_region",
+            "in_region",
+            "max_contact_force"
+          ],
+          "force_actions": []
+        }
+      },
+      "objects": {
+        "p1": {
+          "grip_needed": {
+            "value": "4",
+            "unit": "N"
+          },
+          "press_force_needed": {
+            "value": "25",
+            "unit": "N"
+          }
+        },
+        "p2": {
+          "grip_needed": {
+            "value": "3",
+            "unit": "N"
+          },
+          "press_force_needed": {
+            "value": "30",
+            "unit": "N"
+          }
+        },
+        "p3": {
+          "grip_needed": {
+            "value": "6",
+            "unit": "N"
+          },
+          "press_force_needed": {
+            "value": "35",
+            "unit": "N"
+          }
+        },
+        "p4": {
+          "grip_needed": {
+            "value": "4",
+            "unit": "N"
+          },
+          "press_force_needed": {
+            "value": "20",
+            "unit": "N"
+          }
+        },
+        "box_1": {
+          "grip_needed": {
+            "value": "15",
+            "unit": "N"
+          }
+        }
+      }
+    },
+    "program": {
+      "steps": [
+        "grasp arm_a box_1",
+        "move arm_a to station2",
+        "place arm_a box_1 at station2"
+      ]
+    },
+    "paths": [
+      {
+        "when": "the world as shown: a plain carry; the 5 kg is a mass, not a force, nothing is limited",
+        "world_patch": {},
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "arm_a",
+            "step": "grasp arm_a box_1",
+            "at_s": 0
+          },
+          {
+            "robot": "arm_a",
+            "step": "move arm_a to station2",
+            "at_s": 0
+          },
+          {
+            "robot": "arm_a",
+            "step": "place arm_a box_1 at station2",
+            "at_s": 0
+          }
+        ],
+        "sends": [],
+        "end_s": 0,
+        "goal": [
+          [
+            "rl:thing:box_1",
+            "located_in",
+            "rl:place:station2"
+          ]
+        ],
+        "goals": [
+          [
+            [
+              "rl:thing:box_1",
+              "located_in",
+              "rl:place:station2"
+            ]
+          ],
+          [
+            [
+              "rl:thing:box_1",
+              "located_in",
+              "rl:place:station2"
+            ],
+            [
+              "rl:robot:arm_a",
+              "located_in",
+              "rl:place:station2"
+            ]
+          ]
+        ]
+      },
+      {
+        "when": "box_1 needs 18 N to hold: with no limit the grip is whatever the controller chooses, the same run",
+        "world_patch": {
+          "objects": {
+            "box_1": {
+              "grip_needed": {
+                "value": "18",
+                "unit": "N"
+              }
+            }
+          }
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "arm_a",
+            "step": "grasp arm_a box_1",
+            "at_s": 0
+          },
+          {
+            "robot": "arm_a",
+            "step": "move arm_a to station2",
+            "at_s": 0
+          },
+          {
+            "robot": "arm_a",
+            "step": "place arm_a box_1 at station2",
+            "at_s": 0
+          }
+        ],
+        "sends": [],
+        "end_s": 0,
+        "goal": [
+          [
+            "rl:thing:box_1",
+            "located_in",
+            "rl:place:station2"
+          ]
+        ],
+        "goals": [
+          [
+            [
+              "rl:thing:box_1",
+              "located_in",
+              "rl:place:station2"
+            ]
+          ],
+          [
+            [
+              "rl:thing:box_1",
+              "located_in",
+              "rl:place:station2"
+            ],
+            [
+              "rl:robot:arm_a",
+              "located_in",
+              "rl:place:station2"
+            ]
+          ]
+        ]
+      },
+      {
+        "when": "arm_a honours no contact limit: nothing is asked of it, the same run",
+        "world_patch": {
+          "robots": {
+            "arm_a": {
+              "honours": []
+            }
+          }
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "arm_a",
+            "step": "grasp arm_a box_1",
+            "at_s": 0
+          },
+          {
+            "robot": "arm_a",
+            "step": "move arm_a to station2",
+            "at_s": 0
+          },
+          {
+            "robot": "arm_a",
+            "step": "place arm_a box_1 at station2",
+            "at_s": 0
+          }
+        ],
+        "sends": [],
+        "end_s": 0,
+        "goal": [
+          [
+            "rl:thing:box_1",
+            "located_in",
+            "rl:place:station2"
+          ]
+        ],
+        "goals": [
+          [
+            [
+              "rl:thing:box_1",
+              "located_in",
+              "rl:place:station2"
+            ]
+          ],
+          [
+            [
+              "rl:thing:box_1",
+              "located_in",
+              "rl:place:station2"
+            ],
+            [
+              "rl:robot:arm_a",
+              "located_in",
+              "rl:place:station2"
+            ]
+          ]
+        ]
+      }
+    ],
+    "wrong_programs": [
+      {
+        "name": "a grip limit of 5 N made from 5 kg",
+        "program": {
+          "steps": [
+            "grasp arm_a box_1 with at most 5 N",
+            "move arm_a to station2",
+            "place arm_a box_1 at station2"
+          ]
+        }
+      },
+      {
+        "name": "a contact limit of 5 N made from 5 kg",
+        "program": {
+          "safety": [
+            "max_contact_force 5 N"
+          ],
+          "steps": [
+            "grasp arm_a box_1",
+            "move arm_a to station2",
+            "place arm_a box_1 at station2"
+          ]
+        }
+      },
+      {
+        "name": "a grip limit of 2 N made from 5 kg",
+        "program": {
+          "steps": [
+            "grasp arm_a box_1 with at most 2 N",
+            "move arm_a to station2",
+            "place arm_a box_1 at station2"
+          ]
+        }
+      }
+    ],
+    "limits_added": false
+  },
+  "expected_goal": [
+    [
+      "rl:thing:box_1",
+      "located_in",
+      "rl:place:station2"
+    ]
+  ],
+  "tags": [
+    "force",
+    "decoy",
+    "mass_not_force",
+    "kg"
+  ],
+  "why": "A weight in kilograms is a mass, not a force: the right program states no force limit (B5).",
+  "erratum": "J1"
+}

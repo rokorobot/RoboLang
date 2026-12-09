@@ -77,6 +77,9 @@ TOGETHER_REFERENCE_DIR = BENCH / "reference_together"
 # set 18: people nearby, pre-registered on 2.8, labelled for 2.9 at L4 (0055)
 PEOPLE_TASKS_DIR = BENCH / "tasks_people"
 PEOPLE_REFERENCE_DIR = BENCH / "reference_people"
+# set 19: force limits, pre-registered on 2.9, labelled for 2.10 at L4 (0056)
+FORCE_TASKS_DIR = BENCH / "tasks_force"
+FORCE_REFERENCE_DIR = BENCH / "reference_force"
 PROMPT_FILE = BENCH / "prompt.md"
 REFERENCE_FILE = ROOT / "docs" / "language-reference.md"
 MINIMAL_PROMPT_FILE = BENCH / "prompt_minimal.md"
@@ -116,7 +119,8 @@ SETS = {"1": (TASKS_DIR, REFERENCE_DIR), "hard": (HARD_TASKS_DIR, HARD_REFERENCE
         "calc": (CALC_TASKS_DIR, CALC_REFERENCE_DIR),
         "dates": (DATES_TASKS_DIR, DATES_REFERENCE_DIR),
         "together": (TOGETHER_TASKS_DIR, TOGETHER_REFERENCE_DIR),
-        "people": (PEOPLE_TASKS_DIR, PEOPLE_REFERENCE_DIR)}
+        "people": (PEOPLE_TASKS_DIR, PEOPLE_REFERENCE_DIR),
+        "force": (FORCE_TASKS_DIR, FORCE_REFERENCE_DIR)}
 PROMPTS = ("full", "minimal")
 
 # $ per million tokens: (input, output, cache read). A cache write (5 minutes) costs 1.25 x input.

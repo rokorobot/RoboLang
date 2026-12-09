@@ -1,0 +1,7 @@
+{
+  "task": "move_slowly",
+  "bindings": {
+    "r": "amr1",
+    "dst": "station3"
+  }
+}

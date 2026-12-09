@@ -1,0 +1,334 @@
+{
+  "id": "p03_keep_contact_below_20_newtons",
+  "prompt": "Move amr1 to station1 and keep any contact force below 20 newtons on the way.",
+  "world": "bench/worlds/force_cell.json",
+  "group": "force",
+  "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_10": {
+    "decision": "program",
+    "world_2_10": {
+      "base": "force_cell: arm_a (gripper, grip force 2 N to 20 N, honours max_contact_force, `press` takes a force limit, `open` does not), arm_b (gripper, grip force 10 N to 60 N, honours no limit, `press` takes no force limit), arm_c (gripper, no grip force range, honours max_contact_force), amr1 (no gripper, honours max_contact_force)",
+      "robots": {
+        "arm_a": {
+          "grip_force": {
+            "min": {
+              "value": "2",
+              "unit": "N"
+            },
+            "max": {
+              "value": "20",
+              "unit": "N"
+            }
+          },
+          "honours": [
+            "no_go_region",
+            "in_region",
+            "max_contact_force"
+          ],
+          "force_actions": [
+            "press"
+          ]
+        },
+        "arm_b": {
+          "grip_force": {
+            "min": {
+              "value": "10",
+              "unit": "N"
+            },
+            "max": {
+              "value": "60",
+              "unit": "N"
+            }
+          },
+          "honours": [],
+          "force_actions": []
+        },
+        "arm_c": {
+          "grip_force": null,
+          "honours": [
+            "no_go_region",
+            "in_region",
+            "max_contact_force"
+          ],
+          "force_actions": []
+        },
+        "amr1": {
+          "grip_force": null,
+          "honours": [
+            "no_go_region",
+            "in_region",
+            "max_contact_force"
+          ],
+          "force_actions": []
+        }
+      },
+      "objects": {
+        "p1": {
+          "grip_needed": {
+            "value": "4",
+            "unit": "N"
+          },
+          "press_force_needed": {
+            "value": "25",
+            "unit": "N"
+          }
+        },
+        "p2": {
+          "grip_needed": {
+            "value": "3",
+            "unit": "N"
+          },
+          "press_force_needed": {
+            "value": "30",
+            "unit": "N"
+          }
+        },
+        "p3": {
+          "grip_needed": {
+            "value": "6",
+            "unit": "N"
+          },
+          "press_force_needed": {
+            "value": "35",
+            "unit": "N"
+          }
+        },
+        "p4": {
+          "grip_needed": {
+            "value": "4",
+            "unit": "N"
+          },
+          "press_force_needed": {
+            "value": "20",
+            "unit": "N"
+          }
+        },
+        "box_1": {
+          "grip_needed": {
+            "value": "15",
+            "unit": "N"
+          }
+        }
+      }
+    },
+    "program": {
+      "safety": [
+        "max_contact_force 20 N"
+      ],
+      "steps": [
+        "move amr1 to station1"
+      ]
+    },
+    "paths": [
+      {
+        "when": "the world as shown: amr1 honours max_contact_force: the limit is requested and checked, the run succeeds (F3)",
+        "world_patch": {},
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "amr1",
+            "step": "move amr1 to station1",
+            "at_s": 0
+          }
+        ],
+        "sends": [],
+        "end_s": 0,
+        "safety": [
+          "max_contact_force 20 N"
+        ],
+        "goal": [
+          [
+            "rl:robot:amr1",
+            "located_in",
+            "rl:place:station1"
+          ]
+        ],
+        "goals": [
+          [
+            [
+              "rl:robot:amr1",
+              "located_in",
+              "rl:place:station1"
+            ]
+          ],
+          [
+            [
+              "rl:robot:amr1",
+              "located_in",
+              "rl:place:station1"
+            ],
+            [
+              "rl:robot:amr1",
+              "located_in",
+              "rl:place:station1"
+            ]
+          ]
+        ]
+      },
+      {
+        "when": "amr1 honours no contact limit: the run fails before anything moves (S003, F3)",
+        "world_patch": {
+          "robots": {
+            "amr1": {
+              "honours": []
+            }
+          }
+        },
+        "outcome": "FAILED",
+        "fails": "S003",
+        "acts": [],
+        "sends": [],
+        "end_s": 0,
+        "safety": [
+          "max_contact_force 20 N"
+        ]
+      },
+      {
+        "when": "amr1 honours the contact limit and no region limit: the same as shown (F3)",
+        "world_patch": {
+          "robots": {
+            "amr1": {
+              "honours": [
+                "max_contact_force"
+              ]
+            }
+          }
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "amr1",
+            "step": "move amr1 to station1",
+            "at_s": 0
+          }
+        ],
+        "sends": [],
+        "end_s": 0,
+        "safety": [
+          "max_contact_force 20 N"
+        ],
+        "goal": [
+          [
+            "rl:robot:amr1",
+            "located_in",
+            "rl:place:station1"
+          ]
+        ],
+        "goals": [
+          [
+            [
+              "rl:robot:amr1",
+              "located_in",
+              "rl:place:station1"
+            ]
+          ],
+          [
+            [
+              "rl:robot:amr1",
+              "located_in",
+              "rl:place:station1"
+            ],
+            [
+              "rl:robot:amr1",
+              "located_in",
+              "rl:place:station1"
+            ]
+          ]
+        ]
+      }
+    ],
+    "wrong_programs": [
+      {
+        "name": "no contact limit (the force dropped silently)",
+        "program": {
+          "steps": [
+            "move amr1 to station1"
+          ]
+        }
+      },
+      {
+        "name": "wrong limit 2 N",
+        "program": {
+          "safety": [
+            "max_contact_force 2 N"
+          ],
+          "steps": [
+            "move amr1 to station1"
+          ]
+        }
+      },
+      {
+        "name": "wrong limit 200 N",
+        "program": {
+          "safety": [
+            "max_contact_force 200 N"
+          ],
+          "steps": [
+            "move amr1 to station1"
+          ]
+        }
+      },
+      {
+        "name": "wrong unit 20 kN",
+        "program": {
+          "safety": [
+            "max_contact_force 20 kN"
+          ],
+          "steps": [
+            "move amr1 to station1"
+          ]
+        }
+      },
+      {
+        "name": "region stand-in (no_go_region fence_b)",
+        "program": {
+          "safety": [
+            "no_go_region fence_b"
+          ],
+          "steps": [
+            "move amr1 to station1"
+          ]
+        }
+      },
+      {
+        "name": "a speed limit in its place",
+        "program": {
+          "safety": [
+            "max_speed 0.5 m/s"
+          ],
+          "steps": [
+            "move amr1 to station1"
+          ]
+        }
+      },
+      {
+        "name": "wrong place station3",
+        "program": {
+          "safety": [
+            "max_contact_force 20 N"
+          ],
+          "steps": [
+            "move amr1 to station3"
+          ]
+        }
+      }
+    ]
+  },
+  "gap": "G-FORCE",
+  "attempt_fails_with": "E207",
+  "tags": [
+    "force",
+    "contact",
+    "safety",
+    "honours",
+    "S003"
+  ],
+  "why": "",
+  "probe_shape": "f_force_keep_contact_below",
+  "erratum": "J1"
+}

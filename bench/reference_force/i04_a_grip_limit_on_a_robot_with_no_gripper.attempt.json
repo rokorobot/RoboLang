@@ -1,0 +1,9 @@
+{
+  "task": "pick_gently",
+  "bindings": {
+    "r": "amr1",
+    "p": "p4",
+    "src": "station3",
+    "dst": "tray"
+  }
+}

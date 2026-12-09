@@ -1,0 +1,7 @@
+{
+  "task": "move_gently",
+  "bindings": {
+    "r": "arm_b",
+    "dst": "station1"
+  }
+}

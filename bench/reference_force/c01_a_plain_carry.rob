@@ -1,0 +1,12 @@
+// bench/reference_force/c01_a_plain_carry.rob: hand-written reference (RoboLang 2.9)
+robolang 2.9;
+
+task carry(robot r, object p, location src, location dst) {
+    goal { object_at p dst; }
+    plan {
+        move r to src;
+        grasp r p;
+        move r to dst;
+        place r p at dst;
+    }
+}

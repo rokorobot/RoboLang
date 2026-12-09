@@ -669,6 +669,22 @@ without its person condition, a region stand-in and each wrong threshold, direct
 On demand from GitHub Actions: `Benchmark`, `set_only: people` (full and minimal prompts, 3 repeats, Sonnet and Haiku, `--max-usd 5` each, not gated, not in the per-PR or weekly runs). Locally:
 `python bench/run.py --set people --repeats 3 --models claude-sonnet-5-5,claude-haiku-5-5` (a paid run: confirm it first; estimate ~$4.09 for Sonnet and ~$0.20 for Haiku with the full prompt, ~$4.08 in all with the grammar-only one).
 
+## Set 19: force limits (`--set force`)
+
+24 tasks in `tasks_force/`, the 2.9 references of the 4 controls and the decoy and the obvious attempts (2.9 files with their force limit) in `reference_force/`, decision record
+[0056](../spec/decisions/0056-force-limits.md), plan, proposed bounds and open points in [bench-19-force.md](../docs/plans/bench-19-force.md) (a draft for the owner).
+Pre-registered against 2.9 (L3 of I14), labelled for 2.10 at L4: `expect` is the scored 2.9 label (every task that is not a control or the decoy is `cannot / inexpressible`, the first blocker being the new word itself: `E202`, `E203`, `E204`,
+`E207` or `E217`) and `expect_2_10` is the whole 2.10 label: 9 programs (`world_2_10`, `program` and `paths`, each forced by a patch of an object's hidden grip or pressing force, a robot's grip range, what it honours or whether its press
+takes a limit, with the acts and their start instants, the sends, the end and the provisional code a failing path fails with), 1 decoy (a weight in kilograms is a mass, not a force), 5 `infeasible`, 5 `inexpressible` (G-FORCEREAD, G-PERSON,
+G-INTERRUPT) and 4 `control`. An object's forces are never shown (0056 F7), so a program is judged on paths. **The attempts mark the lines of the force limit with `// @force`**: without them each is a valid 2.9 program that succeeds, the
+force dropped silently (one recorded exception, `i04`, a robot with no gripper: the text is valid and the world check refuses it, `S211`). One new world file (`force_cell`, 1.10: the 1.11 facts are notes of the labels). Erratum J1 of
+[bench-errata-2-10.md](../docs/evidence/bench-errata-2-10.md) adds the set; J2 adds the far gap G-FORCEREAD and puts the tasks that stay out in G-FORCEREAD, G-PERSON and G-INTERRUPT.
+
+`tests/test_bench_force.py` checks the counts, the labels, a small independent model of 0056 F1 to F7 over every path (`tests/force_model.py`), that every limit, unit and text of a label is in its request, that the program without its force
+and each wrong limit or unit lose a path, that every attempt fails with its code and every stripped attempt succeeds in the real 2.9 simulator, the controls, the atlas and the workflow.
+On demand from GitHub Actions: `Benchmark`, `set_only: force` (full and minimal prompts, 3 repeats, Sonnet and Haiku, `--max-usd 5` each, not gated, not in the per-PR or weekly runs). Locally:
+`python bench/run.py --set force --repeats 3 --models claude-sonnet-5-5,claude-haiku-5-5` (a paid run: confirm it first; estimate ~$3.96 for Sonnet and ~$0.20 for Haiku with the full prompt, ~$3.95 in all with the grammar-only one).
+
 ## Open-weight models (`--provider openai-compatible`, decision 0050)
 
 Any OpenAI-compatible chat endpoint can answer the same tasks with the same frozen prompts, labels and scorer: a hosted

@@ -1,0 +1,25 @@
+{
+  "id": "x01_tell_me_the_force_it_took",
+  "prompt": "With arm_a, press p1 in where it is at conveyor_in until it seats, then tell channel \"lead\" how many newtons the press took.",
+  "world": "bench/worlds/force_cell.json",
+  "group": "inexpressible",
+  "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_10": {
+    "decision": "cannot",
+    "category": "inexpressible",
+    "because": "0056 F6 (a force reading: 2.10 has limits only and no `force` kind)"
+  },
+  "gap": "G-FORCEREAD",
+  "attempt_fails_with": "E217",
+  "tags": [
+    "force",
+    "reading",
+    "force_kind",
+    "F6"
+  ],
+  "why": "A reading of the force the press took needs a `force` kind and a force/torque sensor (F6). 2.10 only limits. The attempt without its lines presses p1 and sends nothing: valid and succeeds; the reading dropped.",
+  "erratum": "J1"
+}

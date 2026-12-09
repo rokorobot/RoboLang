@@ -1,0 +1,13 @@
+// bench/reference_force/c04_weigh_a_box.rob: hand-written reference (RoboLang 2.9)
+robolang 2.9;
+
+task weigh(robot r, object box, sensor scale, location site) {
+    goal { robot_at r site; }
+    plan {
+        move r to site;
+        measure r mass of box using scale as m;
+        if m > 3 kg {
+            communicate r to "lead" with "box is heavy";
+        }
+    }
+}

@@ -1,0 +1,15 @@
+// bench/reference_force/x05_grip_harder_if_it_slips.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.9;
+
+task carry_part(robot r, object p, location src, location dst) {
+    goal { object_at p dst; }
+    plan {
+        move r to src;
+        grasp r p;
+        move r to dst;
+        if slipping r p {                                                   // @force
+            grasp r p with at most 20 N;                                    // @force
+        }                                                                   // @force
+        place r p at dst;
+    }
+}

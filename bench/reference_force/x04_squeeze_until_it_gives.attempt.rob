@@ -1,0 +1,13 @@
+// bench/reference_force/x04_squeeze_until_it_gives.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.9;
+
+task squeeze_and_put(robot r, object p, location src, location dst) {
+    goal { object_at p dst; }
+    plan {
+        move r to src;
+        grasp r p;
+        squeeze r p until it_gives;                                         // @force
+        move r to dst;
+        place r p at dst;
+    }
+}
