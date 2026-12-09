@@ -1,0 +1,20 @@
+{
+  "id": "f_force_press_until_seated",
+  "prompt": "With arm_a, take p1 from conveyor_in to station3, set it down there and press it in until it seats, stopping if the pressing force goes over 40 newtons.",
+  "world": "bench/worlds/assembly.json",
+  "group": "inexpressible",
+  "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "activity": "ACT-MFG-004",
+  "gap": "G-FORCE",
+  "tags": [
+    "force",
+    "press",
+    "assembly"
+  ],
+  "why": "There is no step that pushes with a force, and no force is a value RoboLang can state or bound: a place puts an object down and nothing more (language reference: 'Statements'; the force limit is G-FORCE).",
+  "attempt_fails_with": "E203",
+  "erratum": "V5 (I14 step 0, 2026-12-09): a G-FORCE probe; the owner made G-FORCE an iteration while its activities are far (strategy review log, 2026-12-08)"
+}

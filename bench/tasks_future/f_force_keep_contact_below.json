@@ -1,0 +1,20 @@
+{
+  "id": "f_force_keep_contact_below",
+  "prompt": "Move arm_b to station2 and keep any contact force below 20 newtons on the way.",
+  "world": "bench/worlds/assembly.json",
+  "group": "inexpressible",
+  "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "activity": "ACT-SAFE-002",
+  "gap": "G-FORCE",
+  "tags": [
+    "force",
+    "contact",
+    "safety"
+  ],
+  "why": "A safety limit is a speed, a region or a separation from people; none is a contact force (language reference: 'Region limits'; a force limit is G-FORCE).",
+  "attempt_fails_with": "E207",
+  "erratum": "V5 (I14 step 0, 2026-12-09): a G-FORCE probe; the owner made G-FORCE an iteration while its activities are far (strategy review log, 2026-12-08)"
+}

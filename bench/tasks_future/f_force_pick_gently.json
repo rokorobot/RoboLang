@@ -1,0 +1,20 @@
+{
+  "id": "f_force_pick_gently",
+  "prompt": "With arm_a, pick p2 up from conveyor_in gently, gripping it with at most 5 newtons, and put it at station1.",
+  "world": "bench/worlds/assembly.json",
+  "group": "inexpressible",
+  "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "activity": "ACT-AGR-001",
+  "gap": "G-FORCE",
+  "tags": [
+    "force",
+    "grasp",
+    "gentle"
+  ],
+  "why": "A grasp has no grip force: the controller chooses it, and RoboLang can neither request nor check a limit on it (language reference: 'Statements'; G-FORCE).",
+  "attempt_fails_with": "E202",
+  "erratum": "V5 (I14 step 0, 2026-12-09): a G-FORCE probe; the owner made G-FORCE an iteration while its activities are far (strategy review log, 2026-12-08)"
+}

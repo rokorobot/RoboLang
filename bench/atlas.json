@@ -73,7 +73,10 @@
       "scope_note": "needed by H4 (safety case G2, H05)",
       "tasks": [
         "a15_nice_and_slow",
-        "x04_grip_ten_newtons"
+        "x04_grip_ten_newtons",
+        "f_force_press_until_seated",
+        "f_force_pick_gently",
+        "f_force_keep_contact_below"
       ]
     },
     {

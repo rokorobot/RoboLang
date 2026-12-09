@@ -61,6 +61,9 @@ NEW_WORLDS = ["fry_station", "fulfilment", "site", "ward"]
 R3B = {"f_trigger_rounds_every_hour", "f_trigger_scan_every_two_hours", "f_date_corridor_after_midnight",
        "f_date_scan_tomorrow_at_0600"}
 I13 = {"f_prox_person_at_stop_b", "f_prox_keep_two_metres_from_people", "f_prox_wait_until_no_one_is_near"}  # T11
+I14 = {"f_force_press_until_seated", "f_force_pick_gently", "f_force_keep_contact_below"}  # V5
+# far gaps the owner made iterations on 2026-12-08 (strategy review log): their probes may name a far activity
+PROMOTED = {"G-FORCE", "G-INTERRUPT", "G-PREDICT"}
 
 
 def reference(task_id: str) -> dict:
@@ -86,8 +89,8 @@ def decline(category: str = "inexpressible") -> dict:
 # -------- the set --------
 
 def test_the_mix_of_tasks():
-    assert len(SET) == 40
-    assert Counter(d["group"] for d in SET.values()) == {"inexpressible": 1, "control": 8, "region": 3,
+    assert len(SET) == 43
+    assert Counter(d["group"] for d in SET.values()) == {"inexpressible": 4, "control": 8, "region": 3,
                                                            "action": 3, "clock": 3, "message": 3, "kind": 2,
                                                            "choose": 3, "self": 3, "trigger": 2, "calc": 3, "date": 2,
                                                            "together": 1, "people": 3}
@@ -105,8 +108,9 @@ def test_the_mix_of_tasks():
     # probes per gap: change on purpose (R3 evidence, docs/evidence/rsi-r3-gap-verification.md)
     # I12 L3 (erratum T2): `f_conc_two_hand_lift` moved to the new far gap G-JOINT (`gap_before`: G-CONC)
     # I13 step 0 (erratum T11): three G-PROX probes for the security patrol (ACT-SEC-001, a pilot since A2 scan 2)
-    assert Counter(d["gap"] for d in PROBES.values()) == {"G-JOINT": 1}  # carry_and_drive: a 2.8 program
-    assert Counter(d.get("gap_before", d["gap"]) for d in PROBES.values()) == {"G-CONC": 1}
+    # I14 step 0 (V5): three G-FORCE probes
+    assert Counter(d["gap"] for d in PROBES.values()) == {"G-JOINT": 1, "G-FORCE": 3}
+    assert Counter(d.get("gap_before", d["gap"]) for d in PROBES.values()) == {"G-CONC": 1, "G-FORCE": 3}
     # I13 L4 (erratum V2): the three G-PROX probes are programs in 2.9 (group `people`); G-PROX stays open, holds none
     assert set(PEOPLE) == {"f_prox_person_at_stop_b", "f_prox_keep_two_metres_from_people",
                            "f_prox_wait_until_no_one_is_near"}
@@ -125,7 +129,7 @@ def test_the_mix_of_tasks():
 def test_every_task_names_a_near_activity_and_every_probe_an_open_gap_that_activity_claims():
     for task_id, task in SET.items():
         activity = ACTIVITIES[task["activity"]]
-        assert atlas_report.is_near(activity), task_id
+        assert atlas_report.is_near(activity) or task.get("gap") in PROMOTED, task_id  # owner, 2026-12-08
         if task["group"] == "control":
             assert "gap" not in task
             continue
@@ -166,7 +170,7 @@ def test_every_gap_a_near_activity_claims_is_probed_except_the_proven_loop():
     # G-TRIGGER, G-CALC and G-DATE: closed at L6 of I9 to I11; a moved probe (T2) is counted under its old gap
     probed = {t.get("gap_before", t["gap"]) for t in {**PROBES, **PEOPLE}.values()}
     # G-PROX: claimed by the pilot ACT-SEC-001 since A2 scan 2, probed in I13 step 0 (T11): LE-7 holds again
-    assert claimed == {g for g in probed if GAPS[g]["scope"] == "open"}  # G-CONC closed (I12)
+    assert claimed == {g for g in probed if GAPS[g]["scope"] == "open"} - PROMOTED  # promoted: far, probed by choice
     assert {t["gap"] for t in CHOICES.values()} == {"G-CHOOSE"} and GAPS["G-CHOOSE"]["scope"] == "closed"  # L6 of I7
     assert {t["gap"] for t in MESSAGES.values()} == {"G-MSG"} and GAPS["G-MSG"]["scope"] == "closed"  # L6 of I5
     assert {t["gap"] for t in KINDS.values()} == {"G-PERCEIVE"} and GAPS["G-PERCEIVE"]["scope"] == "closed"  # L6 of I6
@@ -255,7 +259,7 @@ def test_every_attempt_fails_with_the_recorded_code():
     for task_id, task in {**PROBES, **CALCS, **DATES}.items():
         answer = attempt_answer(task_id)
         assert answer["rob"].startswith(f"// bench/reference_future/{task_id}.attempt.rob: the obvious attempt")
-        version = "2.2" if task_id in R3B else "2.8" if task_id in I13 else "1.6"  # each probe in its language
+        version = "2.2" if task_id in R3B else "2.8" if task_id in I13 else "2.9" if task_id in I14 else "1.6"
         assert f"robolang {version};" in answer["rob"]
         checked = lib.check_answer(task, answer)
         assert not checked.valid, task_id
@@ -288,6 +292,12 @@ def test_no_probe_is_a_bug_in_disguise():
                                                {"r": "spot1", "hall": "hall", "zone": "road_zone"}),
         "f_prox_wait_until_no_one_is_near": ("person_distance r > 5 m", "region_clear zone",
                                              {"r": "spot1", "b": "stop_b", "c": "stop_c", "zone": "road_zone"}),
+        # I14 step 0 (V5): a press with a force, a grip force, a contact-force limit
+        "f_force_press_until_seated": ("        press r p until seated with at most 40 N;\n", "",
+                                       {"r": "arm_a", "p": "p1", "src": "conveyor_in", "dst": "station3"}),
+        "f_force_pick_gently": ("grasp r p with at most 5 N;", "grasp r p;",
+                                {"r": "arm_a", "p": "p2", "src": "conveyor_in", "dst": "station1"}),
+        "f_force_keep_contact_below": ("    @safety max_contact_force 20 N;\n", "", {"r": "arm_b", "dst": "station2"}),
     }
     for task_id, (bad, good, bindings) in stand_ins.items():
         answer = attempt_answer(task_id)
@@ -389,7 +399,7 @@ def test_the_new_worlds_are_world_1_2_files_and_nothing_else_new_is_added():
     assert {Path(w).stem for w in used} <= set(NEW_WORLDS) | {"warehouse", "site_1_3", "ward_1_4", "site_1_4",
                                                               "fry_station_hot_1_4", "warehouse_1_5_1420",
                                                               "fulfilment_1_5_2115", "site_1_5_2220",
-                                                              "ward_1_5_0950", "prox_site_1_10"} | {
+                                                              "ward_1_5_0950", "prox_site_1_10", "assembly"} | {
         f"msg_{t}" for t in MESSAGES} | {f"kinds_{t}" for t in KINDS} | {f"choose_{t}" for t in CHOICES} | {
         f"charge_{t}" for t in SELFS}
     # 0042 copies; the 1.6 copies of the message programs (0043); the world file 1.7 copies of the two 2.2 reading
