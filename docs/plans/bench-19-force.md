@@ -1,6 +1,6 @@
 # Benchmark set 19: force (pre-registration draft)
 
-**Status:** draft for the owner (2026-12-09). Tasks, labels, the five standing-task decisions, placeholder bounds and open points 1–12 below await the owner; **nothing is approved yet**. Decision
+**Status:** **approved by the owner**: open points 1–12 and the baseline run (2026-12-09); erratum J3 and bounds B1–B9 (2026-12-10). Next: L4, the 2.10 build.
 [0056](../../spec/decisions/0056-force-limits.md) is approved (F1–F11 as recommended, 2026-12-09); this plan is its "Pre-registration (L3)" section made concrete: 24 tasks, labels for 2.9 (baseline) and 2.10 (acceptance),
 the 5 standing G-FORCE tasks decided, placeholder bounds and the open points where 0056 does not decide what a label needs.
 `tests/test_bench_force.py`; run with `python bench/run.py --set force`. Modelled on set 18, [bench-18-people.md](bench-18-people.md), and set 7, declared actions (`bench/tasks_actions/`). No model was run and no money was
@@ -128,7 +128,7 @@ G-FORCE after the pre-registration: 5 standing + 14 of this set (the 9 programs 
 | all programs and the decoy | `force_cell` (1.10) with the 1.11 notes: `arm_a` grips 2 N to 20 N, honours `max_contact_force`, `press` takes a limit, `open` does not; `arm_b` grips 10 N to 60 N, honours nothing, `press` takes no limit; `arm_c` and `amr1`: no range; hidden `grip_needed` and `press_force_needed` of `p1`–`p4`, `grip_needed` of `box_1` | an object's hidden force or place, a robot's range, what it honours, whether its `press` takes a limit |
 | infeasible tasks | the facts each states (honours, the range, which actions take a limit, the gripper) | - |
 
-## Acceptance bounds (proposed; to be fixed with the baseline in hand, rule 6)
+## Acceptance bounds (approved by the owner 2026-12-10, with the baseline in hand, rule 6)
 
 Baseline: run 48422321385 (2026-12-09, 2.9, both prompts, 3 repeats), **$1.81** in all (full $1.00, grammar-only $0.81), rescored after erratum J3. Decisions 72/72 for each model on each prompt; no false program.
 

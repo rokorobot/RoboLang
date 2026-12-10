@@ -41,7 +41,7 @@ Not copied, as in sets 6 to 18: the five standing G-FORCE tasks `f_force_press_u
 
 The 14 other declined tasks of the set (9 programs, 5 infeasible) are in G-FORCE. Every file of the freeze changed by J1 and J2 is in the new `docs/evidence/bench-freeze-v2.json` (regenerated: `tools/bench_freeze.py`).
 
-## Erratum J3 (2026-12-09, after the baseline, lessons P7, R10 and T8): two control labels
+## Erratum J3 (2026-12-09, after the baseline, lessons P7, R10 and T8; approved by the owner 2026-12-10): two control labels
 
 The 2.9 baseline (run 48422321385) found two control labels that broke the end-state lessons. Every program it marked
 wrong was right; nothing about force changed.
