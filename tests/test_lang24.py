@@ -552,8 +552,9 @@ def test_version_shows_language_2_4(capsys):
     code, _, _ = cli("--version")
     out = capsys.readouterr().out
     assert code == 0
-    assert "2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8 and 2.9" in out and "1.10, 1.11, 1.12, 1.13, 1.14, 1.15 and 1.16" in out
-    assert "mission IR 1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8 and 1.9" in out
+    assert "2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8, 2.9 and 2.10" in out
+    assert "1.10, 1.11, 1.12, 1.13, 1.14, 1.15, 1.16 and 1.17" in out
+    assert "mission IR 1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9 and 1.10" in out
 
 
 def test_validate_simulate_and_inspect_work_on_a_2_4_file(tmp_path):
@@ -602,7 +603,7 @@ def test_the_economy_no_statement_one_kind_one_live_form_no_reserved_word():
     assert tokens.CHARGE_KIND == "charge" and tokens.LIVE_CHARGE == "robot_charge"
     assert set(tokens.KIND_UNITS_V2_4) - set(tokens.KIND_UNITS_V2_2) == {"charge"}
     from robolang.sim import world
-    assert world.WORLD_SCHEMA_VERSIONS[-1] == "1.10" and world._CHARGES == ("1.9", "1.10")
+    assert world.WORLD_SCHEMA_VERSIONS[-1] == "1.11" and world._CHARGES == ("1.9", "1.10", "1.11")
 
 
 def test_no_dataclass_of_the_charge_has_a_mutable_default_python_3_11():

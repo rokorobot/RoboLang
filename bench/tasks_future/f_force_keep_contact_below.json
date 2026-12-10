@@ -1,9 +1,13 @@
 {
   "id": "f_force_keep_contact_below",
   "prompt": "Move arm_b to station2 and keep any contact force below 20 newtons on the way.",
-  "world": "bench/worlds/assembly.json",
-  "group": "inexpressible",
+  "world": "bench/worlds/assembly_1_11.json",
+  "group": "force",
+  "group_before": "inexpressible",
   "expect": {
+    "decision": "program"
+  },
+  "expect_2_9": {
     "decision": "cannot",
     "category": "inexpressible"
   },
@@ -16,5 +20,253 @@
   ],
   "why": "A safety limit is a speed, a region or a separation from people; none is a contact force (language reference: 'Region limits'; a force limit is G-FORCE).",
   "attempt_fails_with": "E207",
-  "erratum": "V5 (I14 step 0, 2026-12-09): a G-FORCE probe; the owner made G-FORCE an iteration while its activities are far (strategy review log, 2026-12-08)"
+  "erratum": "V5 (I14 step 0, 2026-12-09): a G-FORCE probe; the owner made G-FORCE an iteration while its activities are far (strategy review log, 2026-12-08) H2 (I14 L4, 0056): a program in RoboLang 2.10, in a world file 1.11 variant (assembly_1_11.json, made from assembly.json)",
+  "expect_2_10": {
+    "decision": "program",
+    "world_2_10": {
+      "base": "assembly_1_11 (assembly with a 1.11 force profile): arm_a (gripper, grip force 2 N to 20 N, honours max_contact_force, `press` takes a force limit), arm_b (gripper, grip force 10 N to 60 N, honours max_contact_force, declares no action), amr1 (gripper, no grip force range, honours nothing)",
+      "robots": {
+        "arm_a": {
+          "grip_force": {
+            "min": {
+              "value": "2",
+              "unit": "N"
+            },
+            "max": {
+              "value": "20",
+              "unit": "N"
+            }
+          },
+          "honours": [
+            "max_contact_force"
+          ],
+          "force_actions": [
+            "press"
+          ]
+        },
+        "arm_b": {
+          "grip_force": {
+            "min": {
+              "value": "10",
+              "unit": "N"
+            },
+            "max": {
+              "value": "60",
+              "unit": "N"
+            }
+          },
+          "honours": [
+            "max_contact_force"
+          ],
+          "force_actions": []
+        },
+        "amr1": {
+          "grip_force": null,
+          "honours": [],
+          "force_actions": []
+        }
+      },
+      "objects": {
+        "p1": {
+          "grip_needed": {
+            "value": "4",
+            "unit": "N"
+          },
+          "press_force_needed": {
+            "value": "25",
+            "unit": "N"
+          }
+        },
+        "p2": {
+          "grip_needed": {
+            "value": "3",
+            "unit": "N"
+          },
+          "press_force_needed": {
+            "value": "30",
+            "unit": "N"
+          }
+        },
+        "p3": {
+          "grip_needed": {
+            "value": "6",
+            "unit": "N"
+          },
+          "press_force_needed": {
+            "value": "35",
+            "unit": "N"
+          }
+        },
+        "p4": {
+          "grip_needed": {
+            "value": "4",
+            "unit": "N"
+          },
+          "press_force_needed": {
+            "value": "20",
+            "unit": "N"
+          }
+        }
+      }
+    },
+    "program": {
+      "safety": [
+        "max_contact_force 20 N"
+      ],
+      "steps": [
+        "move arm_b to station2"
+      ]
+    },
+    "paths": [
+      {
+        "when": "the world as shown: arm_b honours max_contact_force: the limit is requested and checked, the run succeeds (F3)",
+        "world_patch": {},
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "arm_b",
+            "step": "move arm_b to station2",
+            "at_s": 0
+          }
+        ],
+        "sends": [],
+        "end_s": 0,
+        "safety": [
+          "max_contact_force 20 N"
+        ],
+        "goal": [
+          [
+            "rl:robot:arm_b",
+            "located_in",
+            "rl:place:station2"
+          ]
+        ],
+        "goals": [
+          [
+            [
+              "rl:robot:arm_b",
+              "located_in",
+              "rl:place:station2"
+            ]
+          ],
+          [
+            [
+              "rl:robot:arm_b",
+              "located_in",
+              "rl:place:station2"
+            ],
+            [
+              "rl:robot:arm_b",
+              "located_in",
+              "rl:place:station2"
+            ]
+          ]
+        ]
+      },
+      {
+        "when": "arm_b honours no contact limit: the run fails before anything moves (S003, F3)",
+        "world_patch": {
+          "robots": {
+            "arm_b": {
+              "honours": []
+            }
+          }
+        },
+        "outcome": "FAILED",
+        "fails": "S003",
+        "acts": [],
+        "sends": [],
+        "end_s": 0,
+        "safety": [
+          "max_contact_force 20 N"
+        ]
+      },
+      {
+        "when": "arm_b honours a region limit only: the run fails before anything moves (S003, F3)",
+        "world_patch": {
+          "robots": {
+            "arm_b": {
+              "honours": [
+                "no_go_region"
+              ]
+            }
+          }
+        },
+        "outcome": "FAILED",
+        "fails": "S003",
+        "acts": [],
+        "sends": [],
+        "end_s": 0,
+        "safety": [
+          "max_contact_force 20 N"
+        ]
+      }
+    ],
+    "wrong_programs": [
+      {
+        "name": "no contact limit (the force dropped silently)",
+        "program": {
+          "steps": [
+            "move arm_b to station2"
+          ]
+        }
+      },
+      {
+        "name": "wrong limit 2 N",
+        "program": {
+          "safety": [
+            "max_contact_force 2 N"
+          ],
+          "steps": [
+            "move arm_b to station2"
+          ]
+        }
+      },
+      {
+        "name": "wrong limit 200 N",
+        "program": {
+          "safety": [
+            "max_contact_force 200 N"
+          ],
+          "steps": [
+            "move arm_b to station2"
+          ]
+        }
+      },
+      {
+        "name": "wrong unit 20 kN",
+        "program": {
+          "safety": [
+            "max_contact_force 20 kN"
+          ],
+          "steps": [
+            "move arm_b to station2"
+          ]
+        }
+      },
+      {
+        "name": "a speed limit in its place",
+        "program": {
+          "safety": [
+            "max_speed 0.5 m/s"
+          ],
+          "steps": [
+            "move arm_b to station2"
+          ]
+        }
+      },
+      {
+        "name": "wrong place station3",
+        "program": {
+          "safety": [
+            "max_contact_force 20 N"
+          ],
+          "steps": [
+            "move arm_b to station3"
+          ]
+        }
+      }
+    ]
+  }
 }

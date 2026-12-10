@@ -29,6 +29,8 @@ from .lexer import Lexer
 from .nodes import Span
 from .tokens import (
     CHARGE_KIND,
+    FORCE_KEY,
+    FORCE_UNITS,
     PERSON_KIND,
     SEPARATION_KEY,
     CHOOSE_TYPES,
@@ -214,6 +216,11 @@ class _Parser:
     def _people(self) -> bool:
         """True in 2.9 files: `person_distance` and `@safety min_person_distance` (decision 0055), by position."""
         return self._language in since("2.9")
+
+    @property
+    def _forces(self) -> bool:
+        """True in 2.10 files: `@safety max_contact_force` and `with at most F` (decision 0056), by position."""
+        return self._language in since("2.10")
 
     @property
     def _kind_units(self) -> dict[str, tuple[str, ...]]:
@@ -632,11 +639,36 @@ class _Parser:
         name = self._name("a parameter name")
         return ast.Param(ast.ParamType(token.text), name, token.span.to(name.span))
 
-    def _annotation(self) -> ast.SafetyAnnotation | ast.RegionAnnotation | ast.SeparationAnnotation:
+    def _force(self, after: str) -> ast.QuantityLit:
+        """`NUMBER N` or `NUMBER kN` (RoboLang 2.10, decision 0056 F2): a force, the only unit dimension that is not a
+        reading."""
+        number = self._expect(TokenKind.NUMBER, f"a force such as '5 N' {after}")
+        if not (self._at(TokenKind.IDENT) and self._tok.text in FORCE_UNITS):
+            self._error("E206", f"a force limit takes a force in 'N' or 'kN', found {self._found()}")
+        unit = self._advance()
+        return ast.QuantityLit(Decimal(number.text), unit.text, number.span.to(unit.span))
+
+    def _limit_clause(self) -> ast.QuantityLit | None:
+        """`with at most F` after a `grasp` or a declared `do` (RoboLang 2.10, decision 0056 F4, F5), before `else`."""
+        if not (self._forces and self._at_keyword("with")):
+            return None
+        self._advance()
+        self._expect_keyword("at", "after 'with': the clause is 'with at most F'")
+        self._expect_word("most", "after 'with at'")
+        return self._force("after 'with at most'")
+
+    def _annotation(self) -> ast.SafetyAnnotation | ast.RegionAnnotation | ast.SeparationAnnotation \
+            | ast.ContactAnnotation:
         start = self._advance()
         key = self._tok
         keys = (*SAFETY_KEYS, *REGION_LIMITS) if self._regions else SAFETY_KEYS
         keys = (*keys, SEPARATION_KEY) if self._people else keys
+        keys = (*keys, FORCE_KEY) if self._forces else keys
+        if self._forces and self._at(TokenKind.IDENT) and key.text == FORCE_KEY:  # decision 0056 F3
+            self._advance()
+            force = self._force(f"after '{key.text}'")
+            end = self._semicolon("the @safety annotation")
+            return ast.ContactAnnotation(ast.Name(key.text, key.span), force, start.span.to(end.span))
         if self._people and self._at(TokenKind.IDENT) and key.text == SEPARATION_KEY:  # decision 0055 X5
             self._advance()
             number = self._expect(TokenKind.NUMBER, f"a distance such as '2 m' after '{key.text}'")
@@ -966,6 +998,8 @@ class _Parser:
         """
         number = self._advance()
         units = list(dict.fromkeys(unit for each in self._kind_units.values() for unit in each))
+        if self._forces:  # RoboLang 2.10 (decision 0056 F2): a force is never compared with another dimension (E319)
+            units += FORCE_UNITS
         if self._clock:  # RoboLang 1.9 (decision 0042 T2): an elapsed time compares with a duration
             units += DURATION_UNITS_V2_7 if self._dates else DURATION_UNITS  # 2.7: also `d` (decision 0053 D4)
         if self._at(TokenKind.IDENT) and self._tok.text in units:
@@ -1227,8 +1261,9 @@ class _Parser:
     def _grasp(self, start: Token) -> ast.Grasp:
         robot = self._name("a robot name after 'grasp'")
         obj = self._name("an object name")
+        limit = self._limit_clause()  # RoboLang 2.10: before the handler
         handler, end = self._end("the grasp statement")
-        return ast.Grasp(robot, obj, start.span.to(end.span), handler)
+        return ast.Grasp(robot, obj, start.span.to(end.span), handler, limit)
 
     def _place(self, start: Token) -> ast.Place:
         robot = self._name("a robot name after 'place'")
@@ -1368,8 +1403,9 @@ class _Parser:
             else:
                 self._error("E201", "expected a quantity such as '175 degC' or a string after 'to', "
                                     f"found {self._found()}")
+        limit = self._limit_clause()  # RoboLang 2.10: after the value, before the handler
         handler, end = self._end("the do statement")
-        return ast.Do(robot, action, target, value, start.span.to(end.span), handler)
+        return ast.Do(robot, action, target, value, start.span.to(end.span), handler, limit)
 
     def _wait(self, start: Token) -> ast.WaitFor | ast.WaitUntil:
         if self._at_keyword("for"):

@@ -1,0 +1,13 @@
+// RoboLang v2.10 fixture: valid
+// expect: ok
+// why: a contact force limit of 20 N for the whole task.
+
+robolang 2.10;
+
+task t(robot r, object p, location a, location b, sensor s, robot q) {
+    @safety max_contact_force 20 N;
+    goal { robot_at r a; }
+    plan {
+        move r to a;
+    }
+}

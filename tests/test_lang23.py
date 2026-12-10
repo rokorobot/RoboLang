@@ -831,8 +831,9 @@ def test_version_shows_language_2_3(capsys):
     code, _, _ = cli("--version")
     out = capsys.readouterr().out
     assert code == 0
-    assert "2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8 and 2.9" in out and "1.10, 1.11, 1.12, 1.13, 1.14, 1.15 and 1.16" in out
-    assert "mission IR 1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8 and 1.9" in out
+    assert "2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8, 2.9 and 2.10" in out
+    assert "1.10, 1.11, 1.12, 1.13, 1.14, 1.15, 1.16 and 1.17" in out
+    assert "mission IR 1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9 and 1.10" in out
 
 
 def test_validate_simulate_and_inspect_work_on_a_2_3_file(tmp_path):

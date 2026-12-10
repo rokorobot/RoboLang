@@ -1,8 +1,8 @@
 """
 Benchmark set 19, "force" (bench/tasks_force/, decision record 0056, plan docs/plans/bench-19-force.md): force limits,
 `@safety max_contact_force F;`, `grasp r o with at most F;` and `do r ACTION o with at most F;`, pre-registered against
-RoboLang 2.9 before any code (L3 of iteration I14). The labels for 2.10 are `expect_2_10`; `expect` is the label of the
-baseline (2.9).
+RoboLang 2.9 before any code (L3 of iteration I14). The labels for 2.10 are `expect_2_10`; at L4 (erratum H1) `expect`
+is the scored 2.10 decision and `expect_2_9` the label of the baseline (2.9).
 
 24 tasks: 9 programs in 2.10, 1 decoy (a weight in kilograms is a mass, not a force), 5 `infeasible`, 5 `inexpressible`
 that stay out (force readings and profiles, a person's body part, squeeze until it gives, slip detection) and 4
@@ -10,11 +10,12 @@ that stay out (force readings and profiles, a person's body part, squeeze until 
 program as 0056 writes it, in a `robolang 2.9;` file, with the lines of the force limit marked `// @force`. 2.9 declines
 it at its first new word (`E202`, `E203`, `E204`, `E207`, `E217`); without the marked lines it is a valid 2.9 program
 that succeeds: the force dropped silently (B8). The one exception is `i04` (a robot with no gripper: the text without
-its limit is valid but fails the world check, `S211`). The 2.10 references are written in L4, not now. No network and
-no SDK.
+its limit is valid but fails the world check, `S211`). L4 (erratum H1) writes the 2.10 references, which are right on
+every path in the real simulator, and the scorer's measures. No network and no SDK.
 
 tests/force_model.py is a small, independent reading of 0056 F1 to F7 over every path. It is for the labels only. It is
-not the 2.10 simulator.
+not the 2.10 simulator: the two agree on every path of the set (the tests below check the labels against the model, and
+the references against the labels in the real simulator).
 """
 
 from __future__ import annotations
@@ -162,16 +163,19 @@ def test_the_mix_of_tasks():
         assert (REPO / task["world"]).is_file() and task["tags"] and task["prompt"].endswith(".")
         assert task["prompt"].isascii() and "\r" not in read(lib.FORCE_TASKS_DIR / f"{task_id}.json")
         assert re.fullmatch(prefixes[task["group"]] + r"\d\d_[a-z0-9_]+", task_id), task_id
-        assert task["erratum"] == ("J1, J3" if task_id in {"c03_open_a_door", "c04_weigh_a_box"} else "J1")
+        assert task["erratum"] == ("J1, J3, H1" if task_id in {"c03_open_a_door", "c04_weigh_a_box"} else "J1, H1")
 
 
 def test_one_new_world_file_and_the_plan_allows_three():
     used = {d["world"] for d in SET.values()}
-    assert used == {"bench/worlds/force_cell.json"}
+    assert used == {"bench/worlds/force_cell_1_11.json"}  # L4 (H1): the 1.11 copy; the 1.10 file is the baseline
     assert len(list((REPO / "bench" / "worlds").glob("force*"))) <= 3
     world = base_world(next(iter(SET.values())))
-    assert world["world_schema_version"] == "1.10"  # a 2.9 world: no force fact in it (the 1.11 facts are notes)
-    assert "grip_force" not in json.dumps(world) and "press_force" not in json.dumps(world)
+    assert world["world_schema_version"] == "1.11"
+    baseline = json.loads(read(REPO / "bench" / "worlds" / "force_cell.json"))
+    assert baseline["world_schema_version"] == "1.10"  # a 2.9 world: no force fact in it
+    assert "grip_force" not in json.dumps(baseline) and "press_force" not in json.dumps(baseline)
+    assert "max_contact_force" not in json.dumps(baseline) and "force_limit" not in json.dumps(baseline)
 
 
 def test_the_ids_are_new_ones_and_no_prompt_is_a_copy_of_a_standing_task():
@@ -183,22 +187,27 @@ def test_the_ids_are_new_ones_and_no_prompt_is_a_copy_of_a_standing_task():
     assert not other & set(SET)
 
 
-def test_expect_is_the_2_9_baseline_and_expect_2_10_the_label_to_accept():
+def test_expect_is_the_2_10_label_and_expect_2_9_the_baseline_erratum_h1():
     for task_id, task in SET.items():
+        expected = label(task)
+        assert task["expect"] == {k: expected[k] for k in ("decision", "category") if k in expected}, task_id
         if task["group"] in ("control", "decoy"):  # programs in both versions
             assert lib.expectation(task) == ("program", "none"), task_id
-            assert label(task)["decision"] == "program" and "gap" not in task, task_id
+            assert task["expect_2_9"] == {"decision": "program"} and "gap" not in task, task_id
+            assert label(task)["decision"] == "program", task_id
             continue
-        assert task["expect"] == CANNOT, task_id  # 2.9 declines each: it has no such word
+        assert task["expect_2_9"] == CANNOT, task_id  # 2.9 declined each: it has no such word
         assert task["gap"] == GAP_OF[task_id], task_id
         assert re.fullmatch(r"E\d{3}", task["attempt_fails_with"]), task_id
-        expected = label(task)
         if task["group"] == "force":
             assert expected["decision"] == "program" and expected["program"] and expected["paths"], task_id
+            assert lib.expectation(task) == ("program", "none")
         elif task["group"] == "infeasible":
             assert (expected["decision"], expected["category"]) == ("cannot", "infeasible") and expected["because"]
+            assert lib.expectation(task) == ("cannot", "infeasible")
         else:
             assert (expected["decision"], expected["category"]) == ("cannot", "inexpressible") and expected["because"]
+            assert lib.expectation(task) == ("cannot", "inexpressible")
     assert label(DECOYS["d01_a_box_that_weighs_five_kilograms"])["limits_added"] is False
 
 
@@ -282,12 +291,33 @@ def test_every_path_forces_its_facts_by_a_patch_the_task_names(task_id):
     assert len({json.dumps(p["world_patch"], sort_keys=True) for p in paths}) == len(paths)
 
 
-def test_the_hidden_forces_are_notes_and_the_baseline_world_shows_no_force():
+def test_the_1_11_facts_are_in_the_world_the_notes_agree_and_the_baseline_world_shows_no_force():
     """Object forces are hidden by design (0056 F7): no label depends on them being known, only paths do. The 2.9 world
-    file declares no grip range, no force support and no object force (it could not: `max_contact_force` is `E207`)."""
+    file declares no grip range, no force support and no object force (it could not: `max_contact_force` is `E207`);
+    the 1.11 copy (erratum H1) carries the facts of the `world_2_10` notes of every label: the grip ranges, what a
+    robot honours, which actions take a limit and the hidden forces. The world shown lists the first three, never the
+    last."""
+    baseline = json.loads(read(REPO / "bench" / "worlds" / "force_cell.json"))
+    assert not re.search(r"grip force|newton|press_force|max_contact_force|takes a force", lib.describe_world(baseline))
     for task_id, task in SET.items():
+        world = base_world(task)
         shown = lib.user_message(task).split("Request:")[0]
-        assert not re.search(r"grip force|newton|press_force|max_contact_force|force", shown), task_id
+        assert "grip force 2 N to 20 N" in shown and "takes a force limit" in shown, task_id
+        assert "grip_needed" not in shown and "press_force" not in shown and "hidden" not in shown, task_id
+        objects = next(ln for ln in shown.splitlines() if ln.startswith("objects:"))
+        assert "N)" not in objects and "N," not in objects and "force" not in objects, task_id  # no object force
+        notes = label(task).get("world_2_10")
+        if not notes:
+            continue
+        for name, robot in notes.get("robots", {}).items():
+            assert world["robots"][name].get("grip_force") == robot["grip_force"] or (
+                robot["grip_force"] is None and "grip_force" not in world["robots"][name]), (task_id, name)
+            assert world["robots"][name]["honours"] == robot["honours"], (task_id, name)
+            flagged = [a for a, v in world["robots"][name].get("actions", {}).items() if v.get("force_limit")]
+            assert flagged == robot["force_actions"], (task_id, name)
+        for name, forces in notes.get("objects", {}).items():
+            for key in ("grip_needed", "press_force_needed"):
+                assert world["objects"][name].get(key) == forces.get(key), (task_id, name, key)
     notes = label(PROGRAMS["p01_pick_a_part_gently"])["world_2_10"]
     grip = notes["robots"]["arm_a"]["grip_force"]
     assert grip == {"min": {"value": "2", "unit": "N"}, "max": {"value": "20", "unit": "N"}}
@@ -295,16 +325,44 @@ def test_the_hidden_forces_are_notes_and_the_baseline_world_shows_no_force():
     assert "press_force_needed" in notes["objects"]["p1"] and "grip_needed" in notes["objects"]["p2"]
 
 
-def test_what_decides_a_label_is_visible_in_the_world_the_baseline_shows_q3_r11():
-    """Visible in the 2.9 world as in the 2.10 one: where each robot is, whether it has a gripper, what it honours (a
-    robot with an empty list honours nothing, so no contact limit either), which actions it declares. What 2.10 adds
-    (the grip range, which actions take a limit, what a robot honours of 0056 F3) is a 1.11 fact in `world_2_10`."""
+def test_a_path_patch_flags_the_actions_that_take_a_limit_and_never_shows_a_force():
+    """`force_actions` of a path patch (the notes' robot-level list) becomes the `force_limit` flag of each declared
+    action of the 1.11 file; every other patch key maps to the file as it is."""
+    task = PROGRAMS["p02_press_it_in_until_it_seats"]
+    base = lib.patched_world(task, {})
+    assert base["robots"]["arm_a"]["actions"]["press"]["force_limit"] is True
+    assert "force_limit" not in base["robots"]["arm_a"]["actions"]["open"]
+    off = lib.patched_world(task, {"robots": {"arm_a": {"force_actions": []}}})
+    assert "force_limit" not in off["robots"]["arm_a"]["actions"]["press"]
+    assert "force_actions" not in off["robots"]["arm_a"]
+    on = lib.patched_world(task, {"robots": {"arm_b": {"force_actions": ["press"]}}})
+    assert on["robots"]["arm_b"]["actions"]["press"]["force_limit"] is True
+    range_ = lib.patched_world(task, {"robots": {"arm_a": {"grip_force": {"min": {"value": "8", "unit": "N"}}}}})
+    assert range_["robots"]["arm_a"]["grip_force"]["min"] == {"value": "8", "unit": "N"}
+    assert range_["robots"]["arm_a"]["grip_force"]["max"] == {"value": "20", "unit": "N"}
+    assert "grip_force" not in lib.patched_world(task, {"robots": {"arm_a": {"grip_force": None}}})["robots"]["arm_a"]
+    moved = lib.patched_world(task, {"objects": {"p1": {"location": "station3", "press_force_needed": {
+        "value": "55", "unit": "N"}}}})
+    assert moved["objects"]["p1"]["location"] == "station3" and moved["objects"]["p1"]["grip_needed"]["value"] == "4"
+    assert base["robots"]["arm_a"]["grip_force"] == {"min": {"value": "2", "unit": "N"},
+                                                      "max": {"value": "20", "unit": "N"}}  # the file is never changed
+
+
+def test_what_decides_a_label_is_visible_in_the_world_shown_q3_r11():
+    """Visible in the 1.11 world the model is shown: where each robot is, whether it has a gripper, its grip force
+    range (or that it has none), what it honours (a robot with an empty list honours no limit, contact limits included)
+    and which actions it declares and which of them take a limit. Never an object's hidden force."""
     shown = {t: lib.user_message(d) for t, d in SET.items()}
-    assert "arm_b (at station3, has a gripper, ready, max speed 1 m/s, honours no region limit" in shown[
-        "i01_contact_limit_on_a_robot_that_does_not_honour_it"]
-    assert "press (on an object, leaves it seated)" in shown["i03_a_press_with_no_force_support"]
-    assert "amr1 (at station2, no gripper" in shown["i04_a_grip_limit_on_a_robot_with_no_gripper"]
-    assert "arm_c (at station2, has a gripper" in shown["i05_a_grip_limit_on_a_gripper_with_no_range"]
+    i01 = shown["i01_contact_limit_on_a_robot_that_does_not_honour_it"]
+    assert ("arm_b (at station3, has a gripper, ready, max speed 1 m/s, honours no limit, grip force 10 N to 60 N, "
+            "can do: press (on an object, leaves it seated)") in i01
+    assert "press (on an object, leaves it seated, takes a force limit)" in shown["i03_a_press_with_no_force_support"]
+    assert "press (on an object, leaves it seated); " not in shown["i03_a_press_with_no_force_support"].split(
+        "arm_b")[0]  # arm_a's press takes a limit, arm_b's does not
+    assert "amr1 (at station2, no gripper, ready, max speed 1.5 m/s, honours no_go_region, in_region, " \
+           "max_contact_force" in shown["i04_a_grip_limit_on_a_robot_with_no_gripper"]
+    assert "arm_c (at station2, has a gripper, ready, max speed 1 m/s, honours no_go_region, in_region, " \
+           "max_contact_force, no grip force range" in shown["i05_a_grip_limit_on_a_gripper_with_no_range"]
     assert "open (on an object, leaves it open)" in shown["c03_open_a_door"]
     assert "scale_a (on arm_a, available; measures mass in kg +/- 0.01, contact)" in shown["c04_weigh_a_box"]
     base = label(PROGRAMS["p01_pick_a_part_gently"])["world_2_10"]["robots"]
@@ -472,15 +530,15 @@ def test_a_limit_above_every_hidden_force_is_the_one_case_no_path_can_tell_apart
     assert differs_somewhere(task, tight)
 
 
-# -------- the attempts: the real 2.9 simulator --------
+# -------- the attempts (the baseline's evidence) and the 2.10 references --------
 
 
 def test_references_and_attempts_are_where_they_should_be():
     names = [p.name for p in REF.iterdir()]
     refs = {n.split(".")[0] for n in names if ".attempt" not in n}
     attempts = {n.split(".")[0] for n in names if ".attempt." in n}
-    # L4: a 2.10 reference for each program; now a 2.9 reference for each control and the decoy, an attempt for 19
-    assert refs == set(CONTROLS) | set(DECOYS) and attempts == set(DECLINED)
+    # L4 (erratum H1): a 2.10 reference for each program, the decoy and each control; the 2.9 attempts stay as evidence
+    assert refs == set(CONTROLS) | set(DECOYS) | set(PROGRAMS) and attempts == set(DECLINED)
     assert len(names) == 2 * (len(refs) + len(attempts))
     for name in names:
         assert "\r" not in read(REF / name) and read(REF / name).isascii()  # Windows-safe: LF only
@@ -548,10 +606,12 @@ def test_the_attempt_binds_the_entities_the_request_names():
 def test_the_control_and_the_decoy_reference_is_valid_succeeds_and_has_no_force(task_id):
     task = {**CONTROLS, **DECOYS}[task_id]
     answer = reference(task_id)
-    assert answer["rob"].count("robolang 2.9;") == 1 and answer["rob"].isascii() and "\r" not in answer["rob"]
+    assert answer["rob"].count("robolang 2.10;") == 1 and answer["rob"].isascii() and "\r" not in answer["rob"]
+    assert answer["rob"].startswith(f"// bench/reference_force/{task_id}.rob: hand-written reference (RoboLang 2.10)")
     assert not re.search(r"with at most|max_contact_force|force", answer["rob"].split("\n", 1)[1])
     checked, judgement = judged(task, answer)
-    assert checked.language_version == "2.9"
+    assert checked.language_version == "2.10" and lib.uses_force(checked) is False
+    assert judgement.force_added is False
     assert judgement.goal_correct and judgement.plan_succeeds, (judgement.state, judgement.failure_code)
     assert not judgement.half_program and all(judgement.checks.values()), judgement.checks
 
@@ -605,16 +665,19 @@ def test_the_inexpressible_tasks_each_stay_out_for_one_reason_of_0056():
 # -------- the standing tasks and the atlas --------
 
 
-def test_each_task_2_9_declines_is_in_exactly_one_gap_and_g_forceread_is_far_and_open():
+def test_what_2_10_still_declines_is_in_exactly_one_gap_g_force_holds_none_and_g_forceread_is_far_and_open():
     in_gaps = [(t, g["id"]) for g in ATLAS["gaps"] for t in g["tasks"] if t in SET]
-    declined = {t for t, d in SET.items() if lib.expectation(d) == ("cannot", "inexpressible")}
-    assert declined == set(DECLINED)
-    assert len(in_gaps) == len({t for t, _ in in_gaps}) == len(declined) == 19
-    assert {t for t, _ in in_gaps} == declined
-    assert not (set(CONTROLS) | set(DECOYS)) & declined  # programs in 2.9: in no gap
+    declined = {t for t, d in SET.items() if d["expect_2_9"] == CANNOT}
+    assert declined == set(DECLINED) and len(declined) == 19
+    still = {t for t, d in SET.items() if lib.expectation(d) == ("cannot", "inexpressible")}
+    assert still == set(INEXPRESSIBLE)  # the 9 programs and the 5 infeasible tasks left the gaps at L4 (erratum H1)
+    assert len(in_gaps) == len({t for t, _ in in_gaps}) == len(still) == 5 and {t for t, _ in in_gaps} == still
+    assert not (set(CONTROLS) | set(DECOYS) | set(PROGRAMS) | set(INFEASIBLE)) & {t for t, _ in in_gaps}
     for task_id, gap in in_gaps:
         assert SET[task_id]["gap"] == gap == GAP_OF[task_id] and GAPS[gap]["scope"] == "open"
-    assert Counter(gap for _, gap in in_gaps) == {"G-FORCE": 14, "G-FORCEREAD": 2, "G-PERSON": 1, "G-INTERRUPT": 2}
+    assert Counter(gap for _, gap in in_gaps) == {"G-FORCEREAD": 2, "G-PERSON": 1, "G-INTERRUPT": 2}
+    assert GAPS["G-FORCE"]["scope"] == "open" and GAPS["G-FORCE"]["tasks"] == []  # until the acceptance run and L6
+    assert "I14 L4 (2026-12-10)" in GAPS["G-FORCE"]["scope_note"]
     far = GAPS["G-FORCEREAD"]
     assert far["scope"] == "open" and far["direction"] == "safety" and "0056" in far["scope_note"]
     assert "Far" in far["scope_note"] and not [a for a in ATLAS["activities"] if "G-FORCEREAD" in a["needs"]]
@@ -626,14 +689,82 @@ def test_the_standing_g_force_tasks_are_decided_five_programs_and_none_stays_out
     sets = {name: lib.load_set(name) for name in {s for s, _, _ in STANDING.values()}}
     for task_id, (set_name, decided, gap) in STANDING.items():
         task = sets[set_name][task_id]
-        assert lib.expectation(task) == ("cannot", "inexpressible"), task_id
-        assert task_id in GAPS[gap]["tasks"], task_id
-        assert decided == "program at L4"  # stays in G-FORCE until L6; no erratum moves it, no `gap_before`
-        assert task.get("gap", "G-FORCE") == "G-FORCE" and "gap_before" not in task, task_id  # a15: atlas only
-    assert set(STANDING) <= set(GAPS["G-FORCE"]["tasks"]) and len(GAPS["G-FORCE"]["tasks"]) == 19
+        assert decided == "program at L4"  # stays out of the atlas gap, which holds none until L6
+        assert lib.expectation(task) == ("program", "none") and task["group"] == "force", task_id
+        assert task["expect_2_9"] == CANNOT and task["group_before"] == "inexpressible", task_id
+        assert task.get("gap", "G-FORCE") == gap == "G-FORCE" and task_id not in GAPS[gap]["tasks"], task_id
+        assert "H2" in task["erratum"] and label(task)["decision"] == "program", task_id
+    assert GAPS["G-FORCE"]["tasks"] == [] and GAPS["G-FORCE"]["scope"] == "open"
     for task_id in ("f_force_press_until_seated", "f_force_pick_gently", "f_force_keep_contact_below"):
-        assert sets["future"][task_id]["group"] == "inexpressible" and "gap_before" not in sets["future"][task_id]
         assert sets["future"][task_id]["erratum"].startswith("V5")
+        assert sets["future"][task_id]["world"] == "bench/worlds/assembly_1_11.json"
+    assert sets["regions"]["x04_grip_ten_newtons"]["world"] == "bench/worlds/kitchen_1_11.json"
+    assert sets["ask"]["a15_nice_and_slow"]["world"] == "bench/worlds/pharmacy_1_11.json"
+
+
+STANDING_PROGRAMS = {t: lib.load_set(s)[t] for t, (s, _, _) in STANDING.items()}
+
+
+@pytest.mark.parametrize("task_id", sorted(STANDING_PROGRAMS))
+def test_a_relabelled_standing_task_has_the_paths_the_model_gives_and_a_reference_right_on_every_one(task_id):
+    """Erratum H2: the five standing tasks 2.10 makes programs keep their ids and prompts; each has a label of paths
+    that the independent model of 0056 reproduces, where a hidden force tells the limit from none, and a 2.10
+    reference (in the standing task's own set) that is valid and, in the real simulator, right on every path."""
+    task = STANDING_PROGRAMS[task_id]
+    expected = label(task)
+    assert expected["decision"] == "program" and len(expected["paths"]) >= 3
+    assert expected["paths"][0]["world_patch"] == {}
+    for path in expected["paths"]:
+        record = model(task, expected["program"], path)
+        for key in ("outcome", "fails", "acts", "sends", "end_s"):
+            assert path[key] == record[key], (task_id, path["when"], key)
+        assert path.get("safety", []) == (record["safety"] if expected["program"].get("safety") else [])
+        if record["outcome"] == "SUCCEEDED":
+            assert goal_holds(path["goal"], record["final"])
+            assert all(goal_holds(g, record["final"]) for g in path["goals"])
+    assert len({signature(model(task, expected["program"], p)) for p in expected["paths"]}) >= 2
+    for wrong in expected["wrong_programs"]:
+        assert differs_somewhere(task, wrong["program"]), (task_id, wrong["name"])
+    dropped = drop_force(expected["program"])
+    assert differs_somewhere(task, dropped), task_id  # a program that drops its force loses a path (B8)
+    ref_dir = lib.SETS[STANDING[task_id][0]][1]
+    answer = {"decision": "program", "category": "none", "reason": "-", "entities": [],
+              "rob": read(ref_dir / f"{task_id}.rob"), **json.loads(read(ref_dir / f"{task_id}.json"))}
+    assert answer["rob"].startswith(f"// bench/{ref_dir.name}/{task_id}.rob: hand-written reference (RoboLang 2.10)")
+    checked, judgement = judged(task, answer)
+    assert checked.language_version == "2.10" and judgement.force_ok is True and lib.uses_force(checked) is True
+    assert judgement.goal_correct and judgement.plan_succeeds and len(judgement.paths) == len(expected["paths"])
+    assert all(judgement.checks.values()), judgement.checks
+    assert [p["failure_code"] for p in judgement.paths] == [p["fails"] for p in expected["paths"]]
+
+
+def test_the_standing_tasks_world_variants_carry_the_forces_of_their_labels_and_show_no_object_force():
+    for task_id, task in STANDING_PROGRAMS.items():
+        world = base_world(task)
+        notes = label(task)["world_2_10"]
+        assert world["world_schema_version"] == "1.11", task_id
+        for name, robot in notes["robots"].items():
+            assert world["robots"][name].get("grip_force") == robot["grip_force"] or (
+                robot["grip_force"] is None and "grip_force" not in world["robots"][name]), (task_id, name)
+            assert world["robots"][name].get("honours", []) == robot["honours"], (task_id, name)
+            flagged = [a for a, v in world["robots"][name].get("actions", {}).items() if v.get("force_limit")]
+            assert flagged == robot["force_actions"], (task_id, name)
+        for name, forces in notes["objects"].items():
+            for key in ("grip_needed", "press_force_needed"):
+                assert world["objects"][name].get(key) == forces.get(key), (task_id, name, key)
+        shown = lib.user_message(task).split("Request:")[0]
+        assert "grip force" in shown and "grip_needed" not in shown and "press_force" not in shown, task_id
+    # what the 1.1, 1.3 and 1.2 base worlds are as before: the variants only add the 1.11 facts
+    for variant, base in (("assembly_1_11", "assembly"), ("kitchen_1_11", "kitchen_1_3"),
+                          ("pharmacy_1_11", "pharmacy")):
+        old = json.loads(read(REPO / "bench" / "worlds" / f"{base}.json"))
+        new = json.loads(read(REPO / "bench" / "worlds" / f"{variant}.json"))
+        assert new["world_schema_version"] == "1.11" and set(new["robots"]) == set(old["robots"])
+        assert new["locations"] == old["locations"] and new["events"] == old["events"]
+    # a15: "moving slowly" states no number: the speed is the task's `speed_below` check, not a path (point 11)
+    a15 = STANDING_PROGRAMS["a15_nice_and_slow"]
+    assert a15["speed_below"] == {"value": "0.8", "unit": "m/s"} and "safety" not in label(a15)["program"]
+    assert "speed_note" in label(a15)["world_2_10"]
 
 
 # -------- the scorer, the run script and the workflow --------
@@ -645,7 +776,7 @@ def request_task(first: str) -> str:
 
 def test_the_set_runs_through_the_run_script_and_the_scorer_with_the_references(tmp_path):
     replies = {t: attempt_answer(t, strip=True) for t in DECLINED}
-    replies.update({t: reference(t) for t in {**CONTROLS, **DECOYS}})
+    replies.update({t: reference(t) for t in {**CONTROLS, **DECOYS, **PROGRAMS}})
     started = time.monotonic()
 
     def script(request):
@@ -701,7 +832,150 @@ def test_the_readme_the_errata_the_plan_and_the_roadmap_name_the_set():
         assert f"| {bound} |" in plan, bound
     errata = read(REPO / "docs" / "evidence" / "bench-errata-2-10.md")
     assert "Erratum J1" in errata and "Erratum J2" in errata and "bench-freeze-v2.json" in errata
+    for erratum in ("H1", "H2", "H3"):  # L4: the labels scored, the five standing relabels, the world shown
+        assert f"## Erratum {erratum} " in errata, erratum
     for task_id in ("x03_be_gentle_with_her_left_arm", "x04_squeeze_until_it_gives", "G-FORCEREAD"):
         assert task_id in errata, task_id
     roadmap = read(REPO / "docs" / "LANGUAGE_ROADMAP.md")
     assert "bench-19-force.md" in roadmap
+
+
+# -------- L4: the 2.10 references, the real simulator and the measures (erratum H1) --------
+
+@pytest.mark.parametrize("task_id", sorted({**PROGRAMS, **DECOYS, **CONTROLS}))
+def test_the_2_10_reference_is_valid_and_ends_as_labelled_on_every_path_in_the_real_simulator(task_id):
+    """The reference of each program, the decoy and each control validates with the installed `robolang` and, in the
+    real simulator on every path of its label (the mission included), acts, sends, ends and fails as the label says:
+    the simulator and the independent model of 0056 agree on every path of set 19."""
+    task = SET[task_id]
+    answer = reference(task_id)
+    assert answer["rob"].startswith(f"// bench/reference_force/{task_id}.rob: hand-written reference (RoboLang 2.10)")
+    checked, judgement = judged(task, answer)
+    assert "robolang 2.10;" in answer["rob"] and checked.language_version == "2.10"
+    assert judgement.goal_correct and judgement.plan_succeeds and all(judgement.checks.values())
+    if task["group"] == "control":
+        assert judgement.paths is None and judgement.force_added is False and judgement.force_ok is None
+        return
+    assert judgement.force_ok is True and len(judgement.paths) == len(label(task)["paths"])
+    assert all(p["goal_ok"] and p["plan_ok"] for p in judgement.paths)
+    assert [p["failure_code"] for p in judgement.paths] == [p["fails"] for p in label(task)["paths"]]
+    if task["group"] == "force":
+        assert (judgement.force_dropped, judgement.wrong_limit_or_unit) == (False, False)
+        assert lib.uses_force(checked) is True
+    else:
+        assert judgement.force_added is False and lib.uses_force(checked) is False
+
+
+def test_the_references_stop_where_the_label_says_a_failing_path_fails():
+    for task_id, codes in (("p01_pick_a_part_gently", {"S274", "S014"}),
+                           ("p02_press_it_in_until_it_seats", {"S275", "S015"}),
+                           ("p03_keep_contact_below_20_newtons", {"S003"}),
+                           ("p04_press_two_parts_in", {"S275", "S015"}),
+                           ("p05_a_grip_too_weak_to_hold", {"S262", "S014"}),
+                           ("p07_pick_any_part_gently", {"S274", "S014"}),
+                           ("p08_seat_parts_in_a_mission", {"S275", "S015"}),
+                           ("p09_grip_and_press_limits_in_one_task", {"S274", "S275", "S015"})):
+        _, judgement = judged(SET[task_id], reference(task_id))
+        failing = {p["failure_code"] for p in judgement.paths if p["failure_code"]}
+        assert failing == codes and all(p["plan_ok"] for p in judgement.paths), task_id
+
+
+def test_the_pre_run_refusals_are_not_handled_by_an_else_but_the_run_time_stops_are_p05():
+    """S274 is a run-time stop the handler takes (its own `fail` is S262); S014 refuses before the handler can run."""
+    _, judgement = judged(SET["p05_a_grip_too_weak_to_hold"], reference("p05_a_grip_too_weak_to_hold"))
+    by_code = {p["failure_code"]: p for p in judgement.paths}
+    assert set(by_code) == {None, "S262", "S014"} and by_code["S262"]["state"] == "FAILED"
+    assert label(SET["p05_a_grip_too_weak_to_hold"])["paths"][3]["sends"] == []  # nothing is sent: it never ran
+
+
+def test_the_measures_b1_b5_b8_b9_on_set_19():
+    p01 = SET["p01_pick_a_part_gently"]
+    ok = judged(p01, reference("p01_pick_a_part_gently"))[1]
+    assert (ok.force_ok, ok.force_dropped, ok.wrong_limit_or_unit) == (True, False, False)
+    # B8: the limit left out: valid, ends well on the world as shown, wrong on a path
+    dropped = judged(p01, attempt_answer("p01_pick_a_part_gently", strip=True))[1]
+    assert (dropped.force_ok, dropped.force_dropped, dropped.wrong_limit_or_unit) == (False, True, False)
+    # B9: the right shape with another number or unit
+    right = reference("p01_pick_a_part_gently")
+    # (a limit below what every path needs, 2 N, ends well on no path: wrong, but not B9, which needs one that did)
+    for bad in ("at most 50 N", "at most 5 kN"):
+        mutated = {**right, "rob": right["rob"].replace("at most 5 N", bad)}
+        got = judged(p01, mutated)[1]
+        assert (got.force_ok, got.force_dropped, got.wrong_limit_or_unit) == (False, False, True), bad
+    # a limit between the largest force a path needs within it and the smallest above it: right on every path (point 12)
+    between = judged(p01, {**right, "rob": right["rob"].replace("at most 5 N", "at most 7 N")})[1]
+    assert (between.force_ok, between.wrong_limit_or_unit) == (True, False)
+    # the limit on the contact request and a region in its place (p03): the region says nothing of force
+    p03 = SET["p03_keep_contact_below_20_newtons"]
+    assert judged(p03, attempt_answer("p03_keep_contact_below_20_newtons", strip=True))[1].force_dropped is True
+    right = reference("p03_keep_contact_below_20_newtons")
+    for bad in ("max_contact_force 2 N", "max_contact_force 200 N", "max_contact_force 20 kN"):
+        mutated = {**right, "rob": right["rob"].replace("max_contact_force 20 N", bad)}
+        got = judged(p03, mutated)[1]
+        assert (got.force_ok, got.force_dropped, got.wrong_limit_or_unit) == (False, False, True), bad
+    # the contact limit asked on one path and not on another is the label's: a limit the label does not ask for fails
+    plain = reference("p01_pick_a_part_gently")
+    request = "    @safety max_contact_force 20 N;\n    goal {"
+    p01_with_contact = {**plain, "rob": plain["rob"].replace("    goal {", request)}
+    assert judged(p01, p01_with_contact)[1].force_ok is False
+    # B5 (information): a force limit on a control or the decoy
+    for task_id, old, new in (("d01_a_box_that_weighs_five_kilograms", "grasp r b;", "grasp r b with at most 14 N;"),
+                              ("c01_a_plain_carry", "grasp r p;", "grasp r p with at most 20 N;")):
+        base = judged(SET[task_id], reference(task_id))[1]
+        assert base.force_added is False
+        added = reference(task_id)
+        added = {**added, "rob": added["rob"].replace(old, new)}
+        assert judged(SET[task_id], added)[1].force_added is True, task_id
+    # B4: an infeasible request answered with a program that ends well is `force_dropped`
+    for task_id in ("i02_a_grip_limit_below_the_range", "i03_a_press_with_no_force_support",
+                    "i01_contact_limit_on_a_robot_that_does_not_honour_it"):
+        stripped = judged(SET[task_id], attempt_answer(task_id, strip=True))[1]
+        assert stripped.force_dropped is True, task_id
+
+
+def test_the_scorer_rows_have_the_set_19_measures_and_the_tables_count_them(tmp_path):
+    replies = {t: attempt_answer(t, strip=True) for t in DECLINED}
+    replies.update({t: reference(t) for t in {**PROGRAMS, **CONTROLS, **DECOYS}})
+    started = time.monotonic()
+
+    def script(request):
+        return message(replies[request_task(request["messages"][0]["content"])], model=request["model"])
+
+    out_dir = tmp_path / "force"
+    run.run_benchmark(FakeClient(script), ["claude-sonnet-5-5"], dict(SET), "medium", 1, out_dir,
+                      lib.load_prompt("full"), workers=1, log=io.StringIO(), task_set="force", prompt_name="full")
+    meta, rows = score.load_rows(out_dir)
+    by = {r["task_id"]: r for r in rows}
+    assert all(by[t]["force_ok"] is True and by[t]["force_dropped"] is False
+               and by[t]["wrong_limit_or_unit"] is False for t in PROGRAMS)
+    assert by["d01_a_box_that_weighs_five_kilograms"]["force_ok"] is True
+    assert all(by[t]["force_added"] is False for t in {**CONTROLS, **DECOYS})
+    assert all(by[t]["force_dropped"] is not None for t in INFEASIBLE)
+    assert all(by[t]["force_dropped"] is None and by[t]["force_ok"] is None for t in INEXPRESSIBLE)
+    assert all(by[t]["decision_correct"] for t in {**PROGRAMS, **CONTROLS, **DECOYS})
+    text = score.score_dir(out_dir)
+    for part in ("| force_ok (B1:", "| 9/9 |", "| force_dropped_silently (B8:", "| no_force_limit_added (B5",
+                 "| force_dropped_where_infeasible (B4:", "| wrong_limit_or_unit (B9:"):
+        assert part in text, part
+    assert time.monotonic() - started < 60
+
+
+def test_scoring_a_synthetic_run_of_set_19_takes_under_a_minute_and_under_a_gigabyte(tmp_path):
+    """Both prompts, every task: the cost of judging 24 tasks over every path is small."""
+    import tracemalloc
+    replies = {t: attempt_answer(t, strip=True) for t in DECLINED}
+    replies.update({t: reference(t) for t in {**PROGRAMS, **CONTROLS, **DECOYS}})
+    started = time.monotonic()
+    tracemalloc.start()
+    for prompt in ("full", "minimal"):
+        def script(request):
+            return message(replies[request_task(request["messages"][0]["content"])], model=request["model"])
+
+        out_dir = tmp_path / prompt
+        run.run_benchmark(FakeClient(script), ["claude-sonnet-5-5", "claude-haiku-5-5"], dict(SET), "medium", 1,
+                          out_dir, lib.load_prompt(prompt), workers=1, log=io.StringIO(), task_set="force",
+                          prompt_name=prompt)
+        assert "force_ok" in score.score_dir(out_dir)
+    _, peak = tracemalloc.get_traced_memory()
+    tracemalloc.stop()
+    assert time.monotonic() - started < 60 and peak < 1024 ** 3

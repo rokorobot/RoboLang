@@ -1,5 +1,5 @@
 // bench/reference_future/f_int_hand_over_when_the_battery_drops.attempt.rob: the obvious attempt; it does not do what the request asks
-robolang 2.9;
+robolang 2.10;
 
 task patrol(robot r, robot spare, location b, location c) {
     goal { robot_at spare b; }

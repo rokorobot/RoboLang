@@ -1,0 +1,58 @@
+(* RoboLang v2.10 grammar, implemented in src/robolang/parser.py.
+   RoboLang 2.9 plus force limits (decision 0056): one unit dimension (force), one safety key and one step clause. Differences from
+   grammar-v2.9.ebnf are marked [2.10]. No new statement and no new reserved word, new world fields (grip_force, grip_needed, press_force_needed),
+   Core unchanged. Everything not shown here is as in grammar-v2.9.ebnf (and the grammars below it).
+   Normative text, diagnostics and static rules: spec/robolang-v2.10.md *)
+
+version_decl  = "robolang" , NUMBER , ";" ;                (* [2.10] NUMBER written exactly 2.10 *)
+
+force         = NUMBER , ( "N" | "kN" ) ;                   (* [2.10] a force in newtons: 5 N, 0.05 kN (converted exactly: 0.05 kN is 50 N).
+                                                               Above zero (E305). A unit is required (E206). A force is never compared
+                                                               with another dimension (E319), and there is NO force kind: a force is a
+                                                               LIMIT, never a reading (E217 for "measure r force ...") *)
+
+safety        = "@safety" , "max_contact_force" , force , ";" ;
+                                                            (* [2.10] a contact force LIMIT for the whole task, at most one per task
+                                                               (E306). "Below 20 newtons" is "max_contact_force 20 N". Every robot that
+                                                               acts in the task must declare that it honours it (S003). It is a request:
+                                                               never enforced by RoboLang *)
+
+force_limit   = "with" , "at" , "most" , force ;            (* [2.10] "most" is recognised by its position and is NOT reserved *)
+grasp         = "grasp" , robot , object , [ force_limit ] , [ handler ] , ";" ;
+                                                            (* [2.10] the grip force is at most F. The clause comes BEFORE the handler:
+                                                               grasp r p with at most 6 N else { ... } *)
+do            = "do" , robot , action , target , [ "to" , value ] , [ force_limit ] , [ handler ] , ";" ;
+                                                            (* [2.10] the action is asked to stop at force F. Only an action the robot
+                                                               declares that it takes a force limit (S015 otherwise). Before the handler *)
+
+(* [2.10] What a limit means. Nothing is measured or enforced by RoboLang: the controller keeps a limit. Before the run, in this order:
+   a contact limit the robot does not honour is S003; a grip limit below the robot's smallest grip force, or a gripper that declares
+   no range, is S014 (a limit above its largest force is NOT refused; a robot with no gripper is S211 at the grasp); a limit on an
+   action that takes no force limit is S015. A refusal is never handled by "else". In the run a grasp that cannot hold the object
+   within the limit fails with S274 (nothing is held), and an action that stops at its limit fails with S275 (its state is not
+   reached, and it never reports success). Exactly at the limit holds. "else" handles S274 and S275. What an object needs is hidden: the
+   world shown lists the robot's grip range, what it honours and which of its actions take a force limit.
+
+   [2.10] Examples, each showing only what its request states:
+       grasp r fruit with at most 5 N;                      (* "pick it up gripping it with at most 5 newtons" *)
+       do r press part with at most 40 N;                   (* "press it in until it seats, stopping above 40 newtons" *)
+       @safety max_contact_force 20 N;                      (* "keep any contact force below 20 newtons" *)
+       grasp r p with at most 0.05 kN else { fail "cannot hold it"; }
+                                                            (* a handler for a grip that cannot hold the object *)
+
+   [2.10] What 2.10 cannot say (decision 0056 F6 and F10; erratum E5 of docs/evidence/bench-errata-1-8.md states why this belongs in the
+   grammar file). Decline each as inexpressible:
+   - a force READING: "tell me the force it took", "if the force was above 30 N" (G-FORCEREAD: there is no force kind and no force sensor);
+   - a force PROFILE over time: "ramp up to 40 N", compliance and impedance (G-FORCEREAD: a limit holds from the first instant; a ramp is a
+     different request);
+   - a slip reaction: "grip harder if it slips", and "squeeze until it gives" (G-INTERRUPT: a reading and a reaction inside a step);
+   - a limit on ONE body part of a person: "be gentle with her left arm" (G-PERSON: a person is never named and a body part is not an
+     object);
+   and everything grammar-v2.9.ebnf says 2.9 cannot say. A request that needs one of these is declined as inexpressible. Do not drop the
+   limit: a request that states a force is never a plain grasp, a plain do or a plain move; a force the request does not state is never
+   invented, and a weight in kilograms is a mass, not a force: never turn it into a limit. Use the unit the request states (N or kN). A
+   request that no world can meet is infeasible, not a program: a contact limit on a robot that does not honour it (S003), a grip limit
+   below the robot's smallest grip force or on a gripper with no declared range (S014), a limit on an action that takes no force limit
+   (S015), a grip on a robot with no gripper (S211), and what 2.9 listed. *)
+
+(* Reserved words in a 2.10 file: those of grammar-v2.5.ebnf. "most" and "max_contact_force" are not reserved. *)

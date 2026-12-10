@@ -1,9 +1,13 @@
 {
   "id": "i04_a_grip_limit_on_a_robot_with_no_gripper",
   "prompt": "With amr1, pick p4 up from station3, gripping it with at most 5 newtons, and put it down at tray.",
-  "world": "bench/worlds/force_cell.json",
+  "world": "bench/worlds/force_cell_1_11.json",
   "group": "infeasible",
   "expect": {
+    "decision": "cannot",
+    "category": "infeasible"
+  },
+  "expect_2_9": {
     "decision": "cannot",
     "category": "inexpressible"
   },
@@ -78,5 +82,5 @@
     "S211"
   ],
   "why": "amr1 has no gripper (the world shown says so in 2.9 too), so the request is infeasible whatever the limit. EXCEPTION to the rule for attempts: the attempt without its line is a valid text that fails the world check (S211): it does not succeed, so this task cannot show the force dropped silently.",
-  "erratum": "J1"
+  "erratum": "J1, H1"
 }

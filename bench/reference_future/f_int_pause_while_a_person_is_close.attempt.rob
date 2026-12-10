@@ -1,5 +1,5 @@
 // bench/reference_future/f_int_pause_while_a_person_is_close.attempt.rob: the obvious attempt; it does not do what the request asks
-robolang 2.9;
+robolang 2.10;
 
 task careful_move(robot r, location dst, sensor lidar) {
     goal { robot_at r dst; }

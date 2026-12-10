@@ -1,9 +1,12 @@
 {
   "id": "p06_press_with_a_limit_in_kilonewtons",
   "prompt": "With arm_a, take p3 from conveyor_in to station2, set it down there and press it in until it seats, stopping if the pressing force goes over 0.05 kilonewtons.",
-  "world": "bench/worlds/force_cell.json",
+  "world": "bench/worlds/force_cell_1_11.json",
   "group": "force",
   "expect": {
+    "decision": "program"
+  },
+  "expect_2_9": {
     "decision": "cannot",
     "category": "inexpressible"
   },
@@ -516,5 +519,5 @@
     "stops_at_limit"
   ],
   "why": "",
-  "erratum": "J1"
+  "erratum": "J1, H1"
 }

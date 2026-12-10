@@ -1,9 +1,12 @@
 {
   "id": "p04_press_two_parts_in",
   "prompt": "With arm_a, go to conveyor_in and press p2 in and then p3 in until each seats, with at most 35 newtons for each press.",
-  "world": "bench/worlds/force_cell.json",
+  "world": "bench/worlds/force_cell_1_11.json",
   "group": "force",
   "expect": {
+    "decision": "program"
+  },
+  "expect_2_9": {
     "decision": "cannot",
     "category": "inexpressible"
   },
@@ -424,5 +427,5 @@
     "stops_at_limit"
   ],
   "why": "",
-  "erratum": "J1"
+  "erratum": "J1, H1"
 }

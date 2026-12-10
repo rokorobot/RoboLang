@@ -132,6 +132,8 @@ def _match_alternatives(local: Alternatives, proposed: Alternatives) -> tuple[tu
 def _consider(plan: Plan, task: ir.Task, robot_world: bytes, world_name: str, robot_entity: str | None,
               proposed: Alternatives, core: str) -> tuple[str, _Match | None]:
     """How one library task relates to the proposed goal, and the match if it is one."""
+    if ir.uses_force(task):
+        return "force_unsupported", None  # first of all: no backend keeps a force, Core has no form (2.10, 0056 F8)
     if task.goal is None:
         return "no_goal", None
     if ir.reads_people(task):

@@ -141,7 +141,10 @@ def _check_atoms(condition, names: dict[str, str], site: dict) -> None:
 
 def refuse(task: ir.Task, bindings: dict[str, str], site: dict) -> dict[str, str]:
     """Everything this backend cannot run or observe, refused before any motion. Returns {parameter: site name}."""
-    # first of all, before resolve() and any other refusal: a person is read through no backend (0055 X7)
+    # first of all, before resolve() and any other refusal: no backend keeps a force (0056 F8), none reports people
+    if ir.uses_force(task):
+        raise BackendFailure("S520", "max_contact_force and 'with at most' (RoboLang 2.10) are refused: no backend "
+                                     "keeps a force, and a force limit is the controller's (decision 0056 F8)")
     if ir.reads_people(task):
         raise BackendFailure("S519", "person_distance and min_person_distance (RoboLang 2.9) are refused: no backend "
                                      "reports people yet, and a separation is the controller's (decision 0055 X7)")

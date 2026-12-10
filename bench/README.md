@@ -682,6 +682,13 @@ force dropped silently (one recorded exception, `i04`, a robot with no gripper: 
 
 `tests/test_bench_force.py` checks the counts, the labels, a small independent model of 0056 F1 to F7 over every path (`tests/force_model.py`), that every limit, unit and text of a label is in its request, that the program without its force
 and each wrong limit or unit lose a path, that every attempt fails with its code and every stripped attempt succeeds in the real 2.9 simulator, the controls, the atlas and the workflow.
+**L4 (2026-12-10, errata H1 to H3):** 2.10 is built and taught. `expect` is now the scored 2.10 label and the baseline's is `expect_2_9`; every task's `world` is `worlds/force_cell_1_11.json` (a world file 1.11 made from the notes; it shows each
+gripper's grip force range, what a robot honours and which actions take a force limit, never an object's force). `reference_force/` holds a **2.10 reference** (`.rob`, `.json`) for the nine programs, the decoy and the four controls, each valid
+and right on every path in the real simulator (the mission included; the independent model agrees on every path, so no label changed); the 2.9 attempts stay as evidence. Five standing tasks are programs (`f_force_press_until_seated`,
+`f_force_pick_gently`, `f_force_keep_contact_below`, `x04_grip_ten_newtons`, `a15_nice_and_slow`, each in a 1.11 variant of its world: `assembly_1_11`, `kitchen_1_11`, `pharmacy_1_11`) and G-FORCE holds no task until the acceptance run. The scorer counts,
+per model, `force_ok` (B1), `force_dropped_silently` (B8, and B4 for the infeasible requests), `wrong_limit_or_unit` (B9) and `no_force_limit_added` (B5, information only: a limit above every hidden force is the one case no path tells apart).
+Acceptance estimate (L5): `python bench/run.py --set force --repeats 3 --models claude-sonnet-5-5,claude-haiku-5-5` prints ~$4.22 with the full prompt (Sonnet ~$4.02, Haiku ~$0.20) and ~$4.00 with the grammar-only one, each under the `--max-usd 5` cap.
+
 On demand from GitHub Actions: `Benchmark`, `set_only: force` (full and minimal prompts, 3 repeats, Sonnet and Haiku, `--max-usd 5` each, not gated, not in the per-PR or weekly runs). Locally:
 `python bench/run.py --set force --repeats 3 --models claude-sonnet-5-5,claude-haiku-5-5` (a paid run: confirm it first; estimate ~$3.96 for Sonnet and ~$0.20 for Haiku with the full prompt, ~$3.95 in all with the grammar-only one).
 

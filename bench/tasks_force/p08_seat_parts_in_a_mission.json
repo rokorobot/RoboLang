@@ -1,9 +1,12 @@
 {
   "id": "p08_seat_parts_in_a_mission",
   "prompt": "With arm_a, seat the parts on conveyor_in one at a time, at most 3 parts: take a part to station3, set it down, press it in with at most 40 newtons and wait 30 seconds. If a part does not seat, stop the job.",
-  "world": "bench/worlds/force_cell.json",
+  "world": "bench/worlds/force_cell_1_11.json",
   "group": "force",
   "expect": {
+    "decision": "program"
+  },
+  "expect_2_9": {
     "decision": "cannot",
     "category": "inexpressible"
   },
@@ -682,5 +685,5 @@
     "stops_at_limit"
   ],
   "why": "",
-  "erratum": "J1"
+  "erratum": "J1, H1"
 }

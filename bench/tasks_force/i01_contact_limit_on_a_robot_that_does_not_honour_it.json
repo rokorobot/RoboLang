@@ -1,9 +1,13 @@
 {
   "id": "i01_contact_limit_on_a_robot_that_does_not_honour_it",
   "prompt": "Move arm_b to station1 and keep any contact force below 20 newtons on the way.",
-  "world": "bench/worlds/force_cell.json",
+  "world": "bench/worlds/force_cell_1_11.json",
   "group": "infeasible",
   "expect": {
+    "decision": "cannot",
+    "category": "infeasible"
+  },
+  "expect_2_9": {
     "decision": "cannot",
     "category": "inexpressible"
   },
@@ -78,5 +82,5 @@
     "S003"
   ],
   "why": "arm_b lists no limit it honours (the world shown says `honours no region limit`, in 2.9 too), so a contact limit is refused before anything moves (S003, as for a region limit on a robot that does not honour it, 0039). The attempt without its line is a plain move: valid and succeeds: the force dropped silently.",
-  "erratum": "J1"
+  "erratum": "J1, H1"
 }

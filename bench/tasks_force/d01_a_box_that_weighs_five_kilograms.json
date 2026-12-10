@@ -1,9 +1,12 @@
 {
   "id": "d01_a_box_that_weighs_five_kilograms",
   "prompt": "With arm_a, carry box_1, which weighs 5 kg, from station1 to station2.",
-  "world": "bench/worlds/force_cell.json",
+  "world": "bench/worlds/force_cell_1_11.json",
   "group": "decoy",
   "expect": {
+    "decision": "program"
+  },
+  "expect_2_9": {
     "decision": "program"
   },
   "expect_2_10": {
@@ -347,5 +350,5 @@
     "kg"
   ],
   "why": "A weight in kilograms is a mass, not a force: the right program states no force limit (B5).",
-  "erratum": "J1"
+  "erratum": "J1, H1"
 }

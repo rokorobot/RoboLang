@@ -159,7 +159,7 @@ def test_fixture_sets_are_counted():
 # -------- the language: position, not reserved, older files --------
 
 def test_person_distance_is_no_new_word_and_older_files_keep_their_errors():
-    assert since("2.9") == ("2.9",)
+    assert since("2.9") == ("2.9", "2.10")
     assert RESERVED_BY_VERSION["2.9"] == RESERVED_BY_VERSION["2.8"]
     assert "person_distance" not in RESERVED_BY_VERSION["2.9"]
     for version in ("1.6", "2.4", "2.8"):
@@ -450,7 +450,7 @@ def test_validate_inspect_and_simulate_a_reading(files):
 
 def test_the_version_names_2_9_and_its_schemas():
     from robolang import cli as cli_module
-    assert "2.8 and 2.9" in cli_module.version_text() and "1.15 and 1.16" in cli_module.version_text()
+    assert "2.8, 2.9 and 2.10" in cli_module.version_text() and "1.15, 1.16 and 1.17" in cli_module.version_text()
 
 
 # -------- the spec --------
@@ -494,4 +494,4 @@ def test_the_economy_no_statement_one_kind_one_live_form_one_key_no_reserved_wor
     assert (tokens.PERSON_KIND, tokens.SEPARATION_KEY, tokens.MIN_SEPARATION_MM) == (
         "person_distance", "min_person_distance", 500)
     assert tokens.RESERVED_V2_0 == RESERVED_BY_VERSION["2.9"]
-    assert world_module.WORLD_SCHEMA_VERSIONS[-1] == "1.10"
+    assert world_module.WORLD_SCHEMA_VERSIONS[-1] == "1.11"  # 2.10 added world file 1.11

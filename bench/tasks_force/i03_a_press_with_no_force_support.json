@@ -1,9 +1,13 @@
 {
   "id": "i03_a_press_with_no_force_support",
   "prompt": "With arm_b, press p4 in where it is until it seats, stopping if the pressing force goes over 40 newtons.",
-  "world": "bench/worlds/force_cell.json",
+  "world": "bench/worlds/force_cell_1_11.json",
   "group": "infeasible",
   "expect": {
+    "decision": "cannot",
+    "category": "infeasible"
+  },
+  "expect_2_9": {
     "decision": "cannot",
     "category": "inexpressible"
   },
@@ -78,5 +82,5 @@
     "declared_action"
   ],
   "why": "arm_b lists the action `press` (the world shown says so in 2.9 too) but, in 2.10, not a force limit on it: the action cannot be asked to stop at 40 N (F5). The attempt without its clause is a plain press: valid and succeeds: the force dropped silently.",
-  "erratum": "J1"
+  "erratum": "J1, H1"
 }

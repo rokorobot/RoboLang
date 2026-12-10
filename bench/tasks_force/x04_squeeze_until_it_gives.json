@@ -1,9 +1,13 @@
 {
   "id": "x04_squeeze_until_it_gives",
   "prompt": "With arm_a, pick p3 up from conveyor_in and squeeze it until it gives, then put it down at station2.",
-  "world": "bench/worlds/force_cell.json",
+  "world": "bench/worlds/force_cell_1_11.json",
   "group": "inexpressible",
   "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_9": {
     "decision": "cannot",
     "category": "inexpressible"
   },
@@ -21,5 +25,5 @@
     "F10"
   ],
   "why": "No limit says when to stop: the squeeze ends when the object gives, which needs a reading and a reaction inside a step (F10). The attempt without its line is a plain carry: valid and succeeds; the squeeze dropped.",
-  "erratum": "J1"
+  "erratum": "J1, H1"
 }

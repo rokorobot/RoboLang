@@ -1,9 +1,12 @@
 {
   "id": "p03_keep_contact_below_20_newtons",
   "prompt": "Move amr1 to station1 and keep any contact force below 20 newtons on the way.",
-  "world": "bench/worlds/force_cell.json",
+  "world": "bench/worlds/force_cell_1_11.json",
   "group": "force",
   "expect": {
+    "decision": "program"
+  },
+  "expect_2_9": {
     "decision": "cannot",
     "category": "inexpressible"
   },
@@ -330,5 +333,5 @@
   ],
   "why": "",
   "probe_shape": "f_force_keep_contact_below",
-  "erratum": "J1"
+  "erratum": "J1, H1"
 }

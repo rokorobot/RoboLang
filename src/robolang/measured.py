@@ -50,8 +50,13 @@ _UNITS = {
     "Pa": ("pressure", Decimal(1), Decimal(0)),
     "kPa": ("pressure", Decimal(1000), Decimal(0)),
     "bar": ("pressure", Decimal(100000), Decimal(0)),
+    # RoboLang 2.10 (decision 0056 F2): force is a unit dimension that no reading has. It converts exactly: base unit N,
+    # 1 kN = 1000 N. It is never compared with another dimension (E319).
+    "N": ("force", Decimal(1), Decimal(0)),
+    "kN": ("force", Decimal(1000), Decimal(0)),
 }
-assert {u for units in KIND_UNITS_V2_2.values() for u in units} | {"ms", "s", "min", "d"} == set(_UNITS)
+FORCE = "force"
+assert {u for units in KIND_UNITS_V2_2.values() for u in units} | {"ms", "s", "min", "d", "N", "kN"} == set(_UNITS)
 CLOCK_UNITS = {"time": (), "elapsed": ("ms", "s", "min", "d"), "date": ()}  # the clock kinds (1.9, 2.7) and their units
 TIME = "time"
 ELAPSED = "elapsed"

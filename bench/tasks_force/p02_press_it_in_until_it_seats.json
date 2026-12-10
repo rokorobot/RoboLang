@@ -1,9 +1,12 @@
 {
   "id": "p02_press_it_in_until_it_seats",
   "prompt": "With arm_a, bring p1 from conveyor_in to station3, put it down and press it in until it seats, stopping if the pressing force goes over 40 newtons.",
-  "world": "bench/worlds/force_cell.json",
+  "world": "bench/worlds/force_cell_1_11.json",
   "group": "force",
   "expect": {
+    "decision": "program"
+  },
+  "expect_2_9": {
     "decision": "cannot",
     "category": "inexpressible"
   },
@@ -429,5 +432,5 @@
   ],
   "why": "",
   "probe_shape": "f_force_press_until_seated",
-  "erratum": "J1"
+  "erratum": "J1, H1"
 }

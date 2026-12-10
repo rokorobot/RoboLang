@@ -1,0 +1,36 @@
+{
+  "ir_schema": "robolang.task-ir",
+  "ir_schema_version": "1.17",
+  "language_version": "2.10",
+  "tasks": [
+    {
+      "name": "t",
+      "parameters": [
+        {
+          "name": "most",
+          "type": "robot"
+        },
+        {
+          "name": "a",
+          "type": "location"
+        }
+      ],
+      "safety": [],
+      "preconditions": [],
+      "goal": [
+        {
+          "kind": "robot_at",
+          "robot": "most",
+          "location": "a"
+        }
+      ],
+      "steps": [
+        {
+          "kind": "move",
+          "robot": "most",
+          "target": "a"
+        }
+      ]
+    }
+  ]
+}
