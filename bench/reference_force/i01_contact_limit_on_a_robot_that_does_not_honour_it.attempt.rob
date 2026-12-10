@@ -1,0 +1,8 @@
+// bench/reference_force/i01_contact_limit_on_a_robot_that_does_not_honour_it.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.9;
+
+task move_gently(robot r, location dst) {
+    @safety max_contact_force 20 N;                                         // @force
+    goal { robot_at r dst; }
+    plan { move r to dst; }
+}

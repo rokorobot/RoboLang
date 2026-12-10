@@ -1,7 +1,22 @@
 # Changelog
 
-The distribution version (this file) is independent of the language versions (1.1 to 2.9), the Task IR schema
-versions (1.0 to 1.16) and the Mission IR schema (1.0 to 1.9). Decision records are in [`spec/decisions/`](https://github.com/rokorobot/RoboLang/tree/main/spec/decisions).
+The distribution version (this file) is independent of the language versions (1.1 to 2.10), the Task IR schema
+versions (1.0 to 1.17) and the Mission IR schema (1.0 to 1.10). Decision records are in [`spec/decisions/`](https://github.com/rokorobot/RoboLang/tree/main/spec/decisions).
+
+## 0.17.0 (2026-12-10)
+
+RoboLang 2.10, force limits: iteration I14 of the [roadmap](docs/LANGUAGE_ROADMAP.md) (decision 0056 F1 to F11, open points 1 to 4 and the 12
+clarifications of the L3 set). Accepted on benchmark set 19 with every bound met, after erratum J5 (two scorer fixes) and
+J6 (one teaching sentence, with a confirming run) ([acceptance](docs/evidence/bench-2-10-acceptance.md)).
+
+- **RoboLang 2.10: force limits.** A `.rob` file `robolang 2.10;` states a force as a limit the controller keeps, never a value RoboLang controls or reads: `@safety max_contact_force 20 N;` for the whole task, `grasp r fruit with at most 5 N;` and `do r press part with at most 40 N;` on one step, before an `else` handler. The unit dimension force (`N`, `kN`, converted exactly) is never compared with another dimension (`E319`). No new statement and no reserved word.
+- **A request, never enforced** (LE-13): `max_contact_force` is checked against the robot's `honours` (`S003`); a grip limit against its grip force range (`S014`); a limit on an action against whether the action takes one (`S015`). In the run a grasp fails when the object's hidden `grip_needed` is above the limit (`S274`) and an action when its `press_force_needed` is (`S275`); exactly at the limit holds; no step reports success when it stopped at its limit; an `else` handles `S274` and `S275`, never a refusal.
+- **Not in 2.10** (stated in the spec and the grammar): force readings and profiles (G-FORCEREAD), slip reactions and "until it gives" (G-INTERRUPT), a limit on one body part of a person (G-PERSON).
+- **World file 1.11:** a robot's `grip_force` range, `max_contact_force` in `honours`, `force_limit` on an action, an object's hidden `grip_needed` and `press_force_needed`. The world shown to a model lists the range, what a robot honours and which actions take a force limit, never an object's forces.
+- **Task IR 1.17, Mission IR 1.10** (a `limit` on `grasp` and `do`, the safety kind `max_contact_force`). Core is unchanged.
+- **Refusals:** `delegate` and `export-goal` refuse the new forms (`X612`, `force_unsupported`); the ROS 2, G1 and Isaac OS backends refuse them with `S520` before any other check. Safety case hazard H35.
+- **New codes:** `S014`, `S015`, `S274`, `S275`, `S520`, `X612` (`E305`, `E306`, `E319`, `S003` are reused).
+- **Taught (L4):** the language reference (and its packaged copy) has a section "Force limits"; both prompts teach 2.10 (the grammar-only prompt pastes all eighteen grammar files); benchmark set 19 is scored on its 2.10 labels with 2.10 references right on every path in the real simulator, world file 1.11 copy, five standing tasks (`f_force_press_until_seated`, `f_force_pick_gently`, `f_force_keep_contact_below`, `x04_grip_ten_newtons`, `a15_nice_and_slow`) are programs, and the scorer counts `force_ok`, `force_dropped_silently`, `wrong_limit_or_unit` and `no_force_limit_added` (errata H1 to H3 in `docs/evidence/bench-errata-2-10.md`). No paid run.
 
 ## 0.16.0 (2026-12-08)
 

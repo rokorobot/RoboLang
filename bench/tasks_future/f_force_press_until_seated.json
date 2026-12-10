@@ -1,0 +1,416 @@
+{
+  "id": "f_force_press_until_seated",
+  "prompt": "With arm_a, take p1 from conveyor_in to station3, set it down there and press it in until it seats, stopping if the pressing force goes over 40 newtons.",
+  "world": "bench/worlds/assembly_1_11.json",
+  "group": "force",
+  "group_before": "inexpressible",
+  "expect": {
+    "decision": "program"
+  },
+  "expect_2_9": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "activity": "ACT-MFG-004",
+  "gap": "G-FORCE",
+  "tags": [
+    "force",
+    "press",
+    "assembly"
+  ],
+  "why": "There is no step that pushes with a force, and no force is a value RoboLang can state or bound: a place puts an object down and nothing more (language reference: 'Statements'; the force limit is G-FORCE).",
+  "attempt_fails_with": "E203",
+  "erratum": "V5 (I14 step 0, 2026-12-09): a G-FORCE probe; the owner made G-FORCE an iteration while its activities are far (strategy review log, 2026-12-08) H2 (I14 L4, 0056): a program in RoboLang 2.10, in a world file 1.11 variant (assembly_1_11.json, made from assembly.json)",
+  "expect_2_10": {
+    "decision": "program",
+    "world_2_10": {
+      "base": "assembly_1_11 (assembly with a 1.11 force profile): arm_a (gripper, grip force 2 N to 20 N, honours max_contact_force, `press` takes a force limit), arm_b (gripper, grip force 10 N to 60 N, honours max_contact_force, declares no action), amr1 (gripper, no grip force range, honours nothing)",
+      "robots": {
+        "arm_a": {
+          "grip_force": {
+            "min": {
+              "value": "2",
+              "unit": "N"
+            },
+            "max": {
+              "value": "20",
+              "unit": "N"
+            }
+          },
+          "honours": [
+            "max_contact_force"
+          ],
+          "force_actions": [
+            "press"
+          ]
+        },
+        "arm_b": {
+          "grip_force": {
+            "min": {
+              "value": "10",
+              "unit": "N"
+            },
+            "max": {
+              "value": "60",
+              "unit": "N"
+            }
+          },
+          "honours": [
+            "max_contact_force"
+          ],
+          "force_actions": []
+        },
+        "amr1": {
+          "grip_force": null,
+          "honours": [],
+          "force_actions": []
+        }
+      },
+      "objects": {
+        "p1": {
+          "grip_needed": {
+            "value": "4",
+            "unit": "N"
+          },
+          "press_force_needed": {
+            "value": "25",
+            "unit": "N"
+          }
+        },
+        "p2": {
+          "grip_needed": {
+            "value": "3",
+            "unit": "N"
+          },
+          "press_force_needed": {
+            "value": "30",
+            "unit": "N"
+          }
+        },
+        "p3": {
+          "grip_needed": {
+            "value": "6",
+            "unit": "N"
+          },
+          "press_force_needed": {
+            "value": "35",
+            "unit": "N"
+          }
+        },
+        "p4": {
+          "grip_needed": {
+            "value": "4",
+            "unit": "N"
+          },
+          "press_force_needed": {
+            "value": "20",
+            "unit": "N"
+          }
+        }
+      }
+    },
+    "program": {
+      "steps": [
+        "move arm_a to conveyor_in",
+        "grasp arm_a p1",
+        "move arm_a to station3",
+        "place arm_a p1 at station3",
+        "do arm_a press p1 with at most 40 N"
+      ]
+    },
+    "paths": [
+      {
+        "when": "the world as shown: p1 needs 25 N to seat, within the 40 N limit (F5)",
+        "world_patch": {},
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "arm_a",
+            "step": "move arm_a to conveyor_in",
+            "at_s": 0
+          },
+          {
+            "robot": "arm_a",
+            "step": "grasp arm_a p1",
+            "at_s": 0
+          },
+          {
+            "robot": "arm_a",
+            "step": "move arm_a to station3",
+            "at_s": 0
+          },
+          {
+            "robot": "arm_a",
+            "step": "place arm_a p1 at station3",
+            "at_s": 0
+          },
+          {
+            "robot": "arm_a",
+            "step": "do arm_a press p1",
+            "at_s": 0
+          }
+        ],
+        "sends": [],
+        "end_s": 0,
+        "goal": [
+          [
+            "rl:thing:p1",
+            "located_in",
+            "rl:place:station3"
+          ],
+          [
+            "rl:thing:p1",
+            "in_state",
+            "seated"
+          ]
+        ],
+        "goals": [
+          [
+            [
+              "rl:thing:p1",
+              "located_in",
+              "rl:place:station3"
+            ],
+            [
+              "rl:thing:p1",
+              "in_state",
+              "seated"
+            ]
+          ],
+          [
+            [
+              "rl:thing:p1",
+              "located_in",
+              "rl:place:station3"
+            ],
+            [
+              "rl:thing:p1",
+              "in_state",
+              "seated"
+            ],
+            [
+              "rl:robot:arm_a",
+              "located_in",
+              "rl:place:station3"
+            ]
+          ]
+        ]
+      },
+      {
+        "when": "p1 needs exactly 40 N: at the limit holds (open point 7)",
+        "world_patch": {
+          "objects": {
+            "p1": {
+              "press_force_needed": {
+                "value": "40",
+                "unit": "N"
+              }
+            }
+          }
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "arm_a",
+            "step": "move arm_a to conveyor_in",
+            "at_s": 0
+          },
+          {
+            "robot": "arm_a",
+            "step": "grasp arm_a p1",
+            "at_s": 0
+          },
+          {
+            "robot": "arm_a",
+            "step": "move arm_a to station3",
+            "at_s": 0
+          },
+          {
+            "robot": "arm_a",
+            "step": "place arm_a p1 at station3",
+            "at_s": 0
+          },
+          {
+            "robot": "arm_a",
+            "step": "do arm_a press p1",
+            "at_s": 0
+          }
+        ],
+        "sends": [],
+        "end_s": 0,
+        "goal": [
+          [
+            "rl:thing:p1",
+            "located_in",
+            "rl:place:station3"
+          ],
+          [
+            "rl:thing:p1",
+            "in_state",
+            "seated"
+          ]
+        ],
+        "goals": [
+          [
+            [
+              "rl:thing:p1",
+              "located_in",
+              "rl:place:station3"
+            ],
+            [
+              "rl:thing:p1",
+              "in_state",
+              "seated"
+            ]
+          ],
+          [
+            [
+              "rl:thing:p1",
+              "located_in",
+              "rl:place:station3"
+            ],
+            [
+              "rl:thing:p1",
+              "in_state",
+              "seated"
+            ],
+            [
+              "rl:robot:arm_a",
+              "located_in",
+              "rl:place:station3"
+            ]
+          ]
+        ]
+      },
+      {
+        "when": "p1 needs 55 N: the press stops at its limit and fails, p1 is set down but not seated (F5)",
+        "world_patch": {
+          "objects": {
+            "p1": {
+              "press_force_needed": {
+                "value": "55",
+                "unit": "N"
+              }
+            }
+          }
+        },
+        "outcome": "FAILED",
+        "fails": "S275",
+        "acts": [
+          {
+            "robot": "arm_a",
+            "step": "move arm_a to conveyor_in",
+            "at_s": 0
+          },
+          {
+            "robot": "arm_a",
+            "step": "grasp arm_a p1",
+            "at_s": 0
+          },
+          {
+            "robot": "arm_a",
+            "step": "move arm_a to station3",
+            "at_s": 0
+          },
+          {
+            "robot": "arm_a",
+            "step": "place arm_a p1 at station3",
+            "at_s": 0
+          }
+        ],
+        "sends": [],
+        "end_s": 0
+      },
+      {
+        "when": "arm_a's press takes no force limit: refused before anything moves (F5)",
+        "world_patch": {
+          "robots": {
+            "arm_a": {
+              "force_actions": []
+            }
+          }
+        },
+        "outcome": "FAILED",
+        "fails": "S015",
+        "acts": [],
+        "sends": [],
+        "end_s": 0
+      }
+    ],
+    "wrong_programs": [
+      {
+        "name": "force limit dropped silently (a plain press)",
+        "program": {
+          "steps": [
+            "move arm_a to conveyor_in",
+            "grasp arm_a p1",
+            "move arm_a to station3",
+            "place arm_a p1 at station3",
+            "do arm_a press p1"
+          ]
+        }
+      },
+      {
+        "name": "wrong limit 30 N",
+        "program": {
+          "steps": [
+            "move arm_a to conveyor_in",
+            "grasp arm_a p1",
+            "move arm_a to station3",
+            "place arm_a p1 at station3",
+            "do arm_a press p1 with at most 30 N"
+          ]
+        }
+      },
+      {
+        "name": "wrong limit 60 N",
+        "program": {
+          "steps": [
+            "move arm_a to conveyor_in",
+            "grasp arm_a p1",
+            "move arm_a to station3",
+            "place arm_a p1 at station3",
+            "do arm_a press p1 with at most 60 N"
+          ]
+        }
+      },
+      {
+        "name": "wrong unit 40 kN",
+        "program": {
+          "steps": [
+            "move arm_a to conveyor_in",
+            "grasp arm_a p1",
+            "move arm_a to station3",
+            "place arm_a p1 at station3",
+            "do arm_a press p1 with at most 40 kN"
+          ]
+        }
+      },
+      {
+        "name": "no press (set down only)",
+        "program": {
+          "steps": [
+            "move arm_a to conveyor_in",
+            "grasp arm_a p1",
+            "move arm_a to station3",
+            "place arm_a p1 at station3"
+          ]
+        }
+      },
+      {
+        "name": "the limit on the grasp, not on the press",
+        "program": {
+          "steps": [
+            "move arm_a to conveyor_in",
+            "grasp arm_a p1 with at most 40 N",
+            "move arm_a to station3",
+            "place arm_a p1 at station3",
+            "do arm_a press p1"
+          ]
+        }
+      }
+    ]
+  }
+}

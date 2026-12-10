@@ -1,0 +1,9 @@
+{
+  "task": "squeeze_and_put",
+  "bindings": {
+    "r": "arm_a",
+    "p": "p3",
+    "src": "conveyor_in",
+    "dst": "station2"
+  }
+}

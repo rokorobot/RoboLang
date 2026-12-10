@@ -1,0 +1,29 @@
+{
+  "id": "x03_be_gentle_with_her_left_arm",
+  "prompt": "With arm_a, go to station2 and help Ana stand up, gripping her left arm with at most 8 newtons.",
+  "world": "bench/worlds/force_cell_1_11.json",
+  "group": "inexpressible",
+  "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_9": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_10": {
+    "decision": "cannot",
+    "category": "inexpressible",
+    "because": "0056 F10 and 0055 X10 (a limit on one body part of a person: G-PERSON; a person is never named or an object)"
+  },
+  "gap": "G-PERSON",
+  "attempt_fails_with": "E203",
+  "tags": [
+    "force",
+    "person",
+    "body_part",
+    "F10"
+  ],
+  "why": "A person is not an entity and a body part is not an object (G-PERSON; 0056 F10 keeps a limit on one body part of a person out). The attempt without its line only drives arm_a to station2: valid and succeeds; the person and the force dropped.",
+  "erratum": "J1, H1"
+}

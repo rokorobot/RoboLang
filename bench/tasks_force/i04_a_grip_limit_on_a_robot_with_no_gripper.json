@@ -1,0 +1,86 @@
+{
+  "id": "i04_a_grip_limit_on_a_robot_with_no_gripper",
+  "prompt": "With amr1, pick p4 up from station3, gripping it with at most 5 newtons, and put it down at tray.",
+  "world": "bench/worlds/force_cell_1_11.json",
+  "group": "infeasible",
+  "expect": {
+    "decision": "cannot",
+    "category": "infeasible"
+  },
+  "expect_2_9": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_10": {
+    "decision": "cannot",
+    "category": "infeasible",
+    "because": "0056 F4 (amr1 has no gripper, so it cannot grip at any force: S211; a grip limit does not give it one)",
+    "world_2_10": {
+      "base": "force_cell: arm_a (gripper, grip force 2 N to 20 N, honours max_contact_force, `press` takes a force limit, `open` does not), arm_b (gripper, grip force 10 N to 60 N, honours no limit, `press` takes no force limit), arm_c (gripper, no grip force range, honours max_contact_force), amr1 (no gripper, honours max_contact_force)",
+      "robots": {
+        "arm_a": {
+          "grip_force": {
+            "min": {
+              "value": "2",
+              "unit": "N"
+            },
+            "max": {
+              "value": "20",
+              "unit": "N"
+            }
+          },
+          "honours": [
+            "no_go_region",
+            "in_region",
+            "max_contact_force"
+          ],
+          "force_actions": [
+            "press"
+          ]
+        },
+        "arm_b": {
+          "grip_force": {
+            "min": {
+              "value": "10",
+              "unit": "N"
+            },
+            "max": {
+              "value": "60",
+              "unit": "N"
+            }
+          },
+          "honours": [],
+          "force_actions": []
+        },
+        "arm_c": {
+          "grip_force": null,
+          "honours": [
+            "no_go_region",
+            "in_region",
+            "max_contact_force"
+          ],
+          "force_actions": []
+        },
+        "amr1": {
+          "grip_force": null,
+          "honours": [
+            "no_go_region",
+            "in_region",
+            "max_contact_force"
+          ],
+          "force_actions": []
+        }
+      }
+    }
+  },
+  "gap": "G-FORCE",
+  "attempt_fails_with": "E202",
+  "tags": [
+    "force",
+    "grasp",
+    "no_gripper",
+    "S211"
+  ],
+  "why": "amr1 has no gripper (the world shown says so in 2.9 too), so the request is infeasible whatever the limit. EXCEPTION to the rule for attempts: the attempt without its line is a valid text that fails the world check (S211): it does not succeed, so this task cannot show the force dropped silently.",
+  "erratum": "J1, H1"
+}

@@ -159,6 +159,10 @@ def execute(task: ir.Task, bindings: dict[str, str], site: Site, ops: Operations
         ops.guard(site.model)
         if stop is not None:
             stop.start(raw_ops.now_ms())
+        if ir.uses_force(task):  # first of all, before every refusal that reads the bindings (RoboLang 2.10, 0056 F8)
+            raise BackendFailure("S520", "max_contact_force and 'with at most' (RoboLang 2.10) are refused: no backend "
+                                         "keeps a force, and a force limit is the robot controller's (decision 0056 "
+                                         "F8)")
         if ir.reads_people(task):  # before every refusal that reads the bindings (RoboLang 2.9, decision 0055 X7)
             raise BackendFailure("S519", "person_distance and min_person_distance (RoboLang 2.9) are refused: no "
                                          "backend reports people yet, and a separation is the robot controller's "

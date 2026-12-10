@@ -595,7 +595,7 @@ Section 3.9 (`E501`–`E519`). They stop processing with exit status 3; no run i
 |---|---|---|
 | `S001` | authorization | A `max_speed` limit is greater than a bound robot's declared maximum for that unit |
 | `S002` | authorization | A bound robot declares no maximum for the unit of a `max_speed` limit |
-| `S003` | authorization | RoboLang 1.7: a robot that moves on some path does not declare that it honours a region limit (section 15.3) |
+| `S003` | authorization | RoboLang 1.7: a robot that moves on some path does not declare that it honours a region limit (section 15.3); RoboLang 2.9: a separation request; RoboLang 2.10: a robot that acts does not declare `max_contact_force` (section 28.2) |
 | `S004` | authorization | RoboLang 1.7: a target of the task is inside a `no_go_region`, or outside an `in_region` that lists its locations (section 15.3) |
 | `S005` | authorization | RoboLang 1.7: a robot that moves starts inside a `no_go_region`, or outside an `in_region` that lists its locations (section 15.3) |
 | `S006` | authorization | RoboLang 1.8: a `do` names an action the bound robot does not declare (section 16.3) |
@@ -606,6 +606,8 @@ Section 3.9 (`E501`–`E519`). They stop processing with exit status 3; no run i
 | `S011` | authorization | RoboLang 2.1: a `message_received` names a channel that the world does not declare, in a world that declares channels (section 19.3) |
 | `S012` | authorization | RoboLang 2.4: a `measure r charge`, or a `wait until robot_charge r ...`, of a robot that has no charge in the world and is given none by an event, with no fallback (section 22.4) |
 | `S013` | authorization | RoboLang 2.4: a `wait until robot_charge r OP T` that no charge the world gives the robot by the end of the wait can meet, with no fallback (section 22.4) |
+| `S014` | authorization | RoboLang 2.10: a `grasp` limit below the smallest grip force the bound robot declares, or a bound robot with a gripper that declares no grip force range (section 28.2) |
+| `S015` | authorization | RoboLang 2.10: a force limit on a `do` whose action the bound robot does not declare as taking one (section 28.2) |
 | `S101` | precondition | A `pre` condition is false |
 | `S102` | precondition | A `pre` condition is unknown |
 | `S201` | step | The robot is not ready |
@@ -629,6 +631,8 @@ Section 3.9 (`E501`–`E519`). They stop processing with exit status 3; no run i
 | `S240` | step | RoboLang 2.7: a local time that does not exist that day (the clocks go forward) or whose zone cannot be read: it fails closed (section 25.3) |
 | `S263` | step | RoboLang 2.8: in a `together`, a `grasp` of an object that another branch is holding, or two branches that act with one robot (two parameters bound to one robot); the step fails and stops the other branches (section 26.5) |
 | `S271` | step | RoboLang 1.8 `do`: the robot is not at the target location, or at the location of the target object (section 16.4) |
+| `S274` | step | RoboLang 2.10 `grasp ... with at most F`: the object's `grip_needed` is above the limit (or above the robot's largest grip force); the grasp fails and nothing is held (section 28.3) |
+| `S275` | step | RoboLang 2.10 `do ... with at most F`: the object's `press_force_needed` is above the limit; the action stopped at its limit, its state is not reached and the step did not succeed (section 28.3) |
 | `S241` | step | `wait until`: the timeout expired before the condition was true |
 | `S251` | step | A scripted fault |
 | `S261` | step | RoboLang 1.4: the condition of an `if` is unknown; no branch is taken (section 12) |
@@ -1910,3 +1914,58 @@ records unchanged, byte for byte.
 `delegate` refuses a library task that reads or asks about people (`people_unsupported`, right after `no_goal`) and a task of the AI with
 `X611`; `export-goal` refuses it with `X611`; the ROS 2 / Gazebo, G1 and Isaac OS backends refuse it with `S519`, before any motion and
 before any other refusal. No backend reports people yet.
+
+## 28. RoboLang 2.10: force limits
+
+Decision [0056](decisions/0056-force-limits.md) (F1 to F11, open points 1 to 4 and the clarifications of set 19, approved 2026-12-09); language
+in [robolang-v2.10.md](robolang-v2.10.md). A task of language 1.1 to 2.9 runs exactly as before, whatever the world file's version. Core is
+unchanged.
+
+### 28.1 World file 1.11
+
+`"world_schema_version": "1.11"` is 1.10 plus:
+
+- a robot's **`grip_force`**: `{ "min": { "value", "unit" }, "max": { "value", "unit" } }`, in `N` or `kN`, `min` not above `max` (`E504`);
+  the robot declares no range when it is left out;
+- **`max_contact_force`** as an entry of a robot's `honours` (otherwise `E516`);
+- **`"force_limit": true`** on a declared action (`false` is the default): the action takes `with at most F`;
+- an object's hidden forces, **`grip_needed`** and **`press_force_needed`**, each `{ "value", "unit" }` in `N` or `kN`, kept in newtons,
+  exactly. An object that gives none is never stopped.
+
+Nothing here is measured. The forces are the conditions of the simulated world: the world shown to the model lists a robot's range, what it
+honours and which actions take a force limit, never an object's forces.
+
+### 28.2 Before the run
+
+Checked before the run reaches `AUTHORIZED` and in `validate --world`, in this order, every problem of an earlier step first:
+
+1. **`S003`** (section 15.3): `@safety max_contact_force` and a robot that moves, grasps, places or does something on some path and does not
+   declare `max_contact_force`. Recorded otherwise as `checked_against_world_not_enforced`.
+2. **`S014`** (in step order): a `grasp` limit below the bound robot's `grip_force.min`, or a robot with a gripper that declares no
+   `grip_force`. A limit above `max` is not refused. A robot with no gripper is not an `S014`: it is `S211` when the grasp runs.
+3. **`S015`** (in step order): a `do` limit on an action the bound robot declares but does not mark `force_limit`. An action the robot does
+   not declare is `S006`, as without a limit.
+4. The checks of 1.8 and the later features (`S006` to `S013`, `S011`, ...).
+
+A robot a `choose` binds is checked when its step runs, with the same codes. **No `else` handles one of these**: the run fails before any step.
+
+### 28.3 In the run
+
+A `grasp` with a limit, at the point where it would take the object (after `S211` to `S215`): it **fails with `S274` when the object's
+`grip_needed` is above the limit**, or above the robot's `grip_force.max` when the robot declares one (the effective limit is the smaller of the
+two), and **nothing is held**. A `do` with a limit, at the point where it would leave its target in the action's state (after `S271`): it
+**fails with `S275` when the target object's `press_force_needed` is above the limit**, and the target keeps its state. **A force exactly at
+the limit holds. An object with no hidden force is never stopped.** A failed step is not recorded as an act, and no step reports success
+when it stopped at its limit. An `else` handles `S274` and `S275` like any step failure. A `grasp` or a `do` with no limit is as before.
+
+### 28.4 Run record 1.17
+
+A 2.10 source writes `run_record_schema_version` `1.17` (embedding Task IR 1.17) and a mission record `1.10`. A `max_contact_force` request is a
+`safety_limits` entry as any other, with the status `checked_against_world_not_enforced` or `failed_check`. A step's `limit` is part of the
+embedded IR. `inputs.world_schema_version` is `1.11`. Earlier sources write their records unchanged, byte for byte.
+
+### 28.5 `delegate`, `export-goal`, the backends (F8)
+
+`delegate` refuses a library task with a force limit (`force_unsupported`, first of all) and a task of the AI with `X612`; `export-goal`
+refuses it with `X612`; the ROS 2 / Gazebo, G1 and Isaac OS backends refuse it with `S520`, before any motion and before any other refusal.
+No backend keeps a force.

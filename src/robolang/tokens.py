@@ -150,9 +150,15 @@ PERSON_KIND = "person_distance"
 LIVE_PERSON = "person_distance"
 SEPARATION_KEY = "min_person_distance"
 MIN_SEPARATION_MM = 500  # `min_person_distance` is at least 0.5 m (X5, E339)
+# RoboLang 2.10 adds force limits (decision 0056): the unit dimension force (`N`, `kN`, F2), the safety key
+# `max_contact_force` (F3) and the step clause `with at most F` on a `grasp` (F4) and on a declared action `do` (F5).
+# `most` is recognised by position as in a mission's `repeat at most`, and `max_contact_force` is a key, so there is no
+# new reserved word: in a file below 2.10 each keeps its error (E202, E207, E206).
+FORCE_KEY = "max_contact_force"
+FORCE_UNITS = ("N", "kN")
 # Every language version, oldest first. `since("1.6")` is the versions from 1.6 on.
 VERSIONS = ("1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "2.0", "2.1", "2.2", "2.3", "2.4", "2.5",
-            "2.6", "2.7", "2.8", "2.9")
+            "2.6", "2.7", "2.8", "2.9", "2.10")
 
 
 def since(first: str) -> tuple[str, ...]:
@@ -166,7 +172,7 @@ RESERVED_BY_VERSION = {
     "1.7": RESERVED_V1_6, "1.8": RESERVED_V1_8, "1.9": RESERVED_V1_9, "2.0": RESERVED_V2_0,
     "2.1": RESERVED_V2_0, "2.2": RESERVED_V2_0, "2.3": RESERVED_V2_0, "2.4": RESERVED_V2_0,
     "2.5": RESERVED_V2_0, "2.6": RESERVED_V2_0, "2.7": RESERVED_V2_0, "2.8": RESERVED_V2_0,
-    "2.9": RESERVED_V2_0,
+    "2.9": RESERVED_V2_0, "2.10": RESERVED_V2_0,
 }
 
 # Recognized only in their grammatical position; not reserved.

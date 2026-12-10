@@ -43,6 +43,8 @@ from .tokens import (
     RESERVED,
     RESERVED_BY_VERSION,
     MAX_REGION_LIMITS,
+    FORCE_KEY,
+    FORCE_UNITS,
     MIN_SEPARATION_MM,
     REGION_LIMITS,
     SEPARATION_KEY,
@@ -62,7 +64,7 @@ LANGUAGES_OF: dict[str, list[str]] = {}  # schema -> the languages that compile 
 for _language, _schema in ir.IR_SCHEMA_VERSIONS.items():
     LANGUAGES_OF.setdefault(_schema, []).append(_language)
 LANGUAGE_OF = {schema: languages[0] for schema, languages in LANGUAGES_OF.items()}  # the language it began in
-SAFETY_KINDS = ("max_speed", "no_go_region", "in_region", SEPARATION_KEY)
+SAFETY_KINDS = ("max_speed", "no_go_region", "in_region", SEPARATION_KEY, FORCE_KEY)
 _REGION_RANK = 6  # the first schema with region limits (`no_go_region`, `in_region`)
 _ACTIONS_RANK = 7  # the first schema with the step `do` and the condition `in_state` (RoboLang 1.8)
 _CLOCK_RANK = 8  # the first schema with the step `read_clock`, `time` and `clock` operands (RoboLang 1.9)
@@ -74,6 +76,7 @@ _CALC_RANK = 13  # the first schema with `let`, a message `template` and a `bind
 _DATES_RANK = 14  # the first schema with a `day` on a time, the `date` operand and reading, and the unit `d` (2.7)
 _TOGETHER_RANK = 15  # the first schema with the step `together` (RoboLang 2.8, decision 0054)
 _PEOPLE_RANK = 16  # the first schema with `read_person`, the `person` operand and `min_person_distance` (2.9, 0055)
+_FORCE_RANK = 17  # the first schema with a `limit` on `grasp` and `do` and `max_contact_force` (2.10, 0056)
 MAX_DECIMAL_CHARS = 64
 _POLICIES = ("stop", "continue", "retry")  # a mission's failure policy (Mission IR 1.0)
 _TRIGGER_MISSION_SCHEMA = "1.5"  # the first Mission IR with a `trigger` in a `repeat` (RoboLang 2.5, decision 0049)
@@ -403,6 +406,7 @@ class _Reader:
                 ok = self.decimal(node[key], at) and ok
             elif key == "unit":
                 units = _QUANTITY_UNITS if self._rank >= _KINDS_RANK else _QUANTITY_UNITS_V1_6
+                units = units + (FORCE_UNITS if self._rank >= _FORCE_RANK else ())  # schema 1.17: a force (E319)
                 unit, units = node[key], units + ((_CLOCK_UNITS_V2_7 if self._rank >= _DATES_RANK else _CLOCK_UNITS)
                                                   if durations else ())
                 if not (isinstance(unit, str) and unit in units):
@@ -599,6 +603,9 @@ class _Reader:
             if "binding" in node:
                 ok = self.name(node["binding"], _pointer(ptr, "binding")) and ok
             return self.handler(node, ptr, ifs) and ok
+        if kind == "grasp":  # schema 1.17 (RoboLang 2.10, decision 0056 F4): an optional force `limit`
+            ok = self.strings(node, ptr, ("kind", "robot", "object"), ("robot", "object"), ("limit", *handled))
+            return self.step_limit(node, ptr) and self.handler(node, ptr, ifs) and ok
         if kind == "together":
             known = self._needs("step kind 'together'", _TOGETHER_RANK, _pointer(ptr, "kind"))
             return known and self.together(node, ptr, ifs, handled)
@@ -712,7 +719,9 @@ class _Reader:
 
     def do(self, node, ptr: str, ifs: int, handled) -> bool:
         """Schema 1.7: `robot`, `action` and `target` names, an optional `value` (a quantity or a text), a handler."""
-        ok = self.strings(node, ptr, ("kind", "robot", "action", "target"), ("robot", "target"), ("value", *handled))
+        ok = self.strings(node, ptr, ("kind", "robot", "action", "target"), ("robot", "target"),
+                          ("value", "limit", *handled))
+        ok = self.step_limit(node, ptr) and ok
         if "action" in node:
             ok = self.name(node["action"], _pointer(ptr, "action")) and ok
         if "value" in node:
@@ -722,6 +731,13 @@ class _Reader:
                 self.error("I111", "missing field 'unit'", _pointer(ptr, "value"))
                 ok = False
         return self.handler(node, ptr, ifs) and ok
+
+    def step_limit(self, node, ptr: str) -> bool:
+        """Schema 1.17: the `limit` of a `grasp` or a `do` is a force in N or kN (the form of E206)."""
+        if not isinstance(node, dict) or "limit" not in node:
+            return True
+        at = _pointer(ptr, "limit")
+        return self._needs("field 'limit'", _FORCE_RANK, at) and self.quantity(node["limit"], at, FORCE_UNITS, False)
 
     def communicate(self, node, ptr: str) -> bool:
         """Schema 1.5: `message` (text) or `binding` (the name of a `measure`), exactly one; 1.13 adds `template`."""
@@ -870,6 +886,7 @@ class _Reader:
             at = _pointer(ptr, i)
             region = isinstance(limit, dict) and limit.get("kind") in REGION_LIMITS
             separation = isinstance(limit, dict) and limit.get("kind") == SEPARATION_KEY
+            contact = isinstance(limit, dict) and limit.get("kind") == FORCE_KEY
             ok = self.shape(limit, at, ("kind", "region") if region else ("kind", "limit")) and ok
             if not isinstance(limit, dict):
                 continue
@@ -881,10 +898,13 @@ class _Reader:
                     ok = self._needs(f"safety kind '{limit['kind']}'", _REGION_RANK, _pointer(at, "kind")) and ok
                 elif separation:
                     ok = self._needs(f"safety kind '{limit['kind']}'", _PEOPLE_RANK, _pointer(at, "kind")) and ok
+                elif contact:
+                    ok = self._needs(f"safety kind '{limit['kind']}'", _FORCE_RANK, _pointer(at, "kind")) and ok
             elif "kind" in limit:
                 ok = False
             if "limit" in limit:
-                units, unitless = (_SEPARATION_UNITS, False) if separation else (SPEED_UNITS, True)
+                units, unitless = (_SEPARATION_UNITS, False) if separation else \
+                    (FORCE_UNITS, False) if contact else (SPEED_UNITS, True)
                 ok = self.quantity(limit["limit"], _pointer(at, "limit"), units, unitless) and ok
             if "region" in limit:
                 ok = self.string(limit["region"], _pointer(at, "region")) and ok
@@ -1023,10 +1043,20 @@ class _Reader:
             self.error("I239", f"{SEPARATION_KEY} is at least 0.5 m: a smaller separation is not a request "
                                "RoboLang can make (E339, decision 0055 X5)", _pointer(_pointer(at, "limit"), "value"))
 
+    def contact_limit(self, entry: dict, at: str, earlier: list[int], index: int):
+        """Schema 1.17 (E306, E305): one request, a force above zero."""
+        if earlier:
+            self.error("I206", f"duplicate {FORCE_KEY} limit (first at safety entry {earlier[0]}); a task may "
+                               "declare at most one", at)
+            return
+        earlier.append(index)
+        self.positive(entry["limit"]["value"], FORCE_KEY, _pointer(_pointer(at, "limit"), "value"))
+
     def limits(self, limits: list, ptr: str):
         earlier: dict[str | None, int] = {}
         regions: dict[str, tuple[int, str]] = {}
         separation: list[int] = []
+        contact: list[int] = []
         for i, entry in enumerate(limits):
             at = _pointer(ptr, i)
             if entry["kind"] in REGION_LIMITS:
@@ -1034,6 +1064,9 @@ class _Reader:
                 continue
             if entry["kind"] == SEPARATION_KEY:
                 self.separation_limit(entry, at, separation, i)
+                continue
+            if entry["kind"] == FORCE_KEY:
+                self.contact_limit(entry, at, contact, i)
                 continue
             unit, value = entry["limit"]["unit"], entry["limit"]["value"]
             if unit in earlier:
@@ -1235,6 +1268,8 @@ class _Reader:
                 value = node.get("value")
                 if isinstance(value, dict) and value["kind"] == "text":
                     self.not_empty(value["value"], "value", _pointer(_pointer(ptr, "value"), "value"))
+            if kind in ("grasp", "do") and "limit" in node:  # schema 1.17 (E305)
+                self.positive(node["limit"]["value"], "a force limit", _pointer(_pointer(ptr, "limit"), "value"))
             elif kind == "communicate":
                 for key, what in (("channel", "channel name"), ("message", "message")):
                     if key in node:  # schema 1.5 may send a binding instead of a message
@@ -1875,7 +1910,10 @@ def _plain_step(node: dict) -> ir.Step:
     kind = node["kind"]
     if kind == "do":
         return ir.Do(node["robot"], node["action"], node["target"],
-                     None if "value" not in node else _operand(node["value"]))
+                     None if "value" not in node else _operand(node["value"]),
+                     limit=None if "limit" not in node else _quantity(node["limit"]))
+    if kind == "grasp":
+        return ir.Grasp(node["robot"], node["object"], limit=None if "limit" not in node else _quantity(node["limit"]))
     if kind == "if":
         return ir.If(_condition(node["condition"]), tuple(_step(s) for s in node["then"]),
                      tuple(_step(s) for s in node["else"]), _goal(node["goal_then"]), _goal(node["goal_else"]))
@@ -1921,6 +1959,7 @@ def _task(node: dict, rank: int) -> ir.Task:
         safety=tuple(
             ir.RegionLimit(s["kind"], s["region"]) if s["kind"] in REGION_LIMITS
             else ir.SeparationLimit(s["kind"], _quantity(s["limit"])) if s["kind"] == SEPARATION_KEY
+            else ir.ContactLimit(s["kind"], _quantity(s["limit"])) if s["kind"] == FORCE_KEY
             else ir.SafetyLimit(s["kind"], _quantity(s["limit"]))
             for s in node["safety"]
         ),

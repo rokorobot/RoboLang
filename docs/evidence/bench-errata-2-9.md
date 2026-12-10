@@ -99,3 +99,16 @@ The freeze `docs/evidence/bench-freeze-v2.json` is regenerated (`tools/bench_fre
 G-PROX is closed in the atlas by RoboLang 2.9 and leaves the `needs` of its activities. The tests of sets "future" and 18
 expect it closed. No task or label changed.
 
+## Erratum V5 (2026-12-09, I14 step 0): three G-FORCE probes in set "future"
+
+On 2026-12-08 the owner made three far gaps iterations: G-FORCE, G-INTERRUPT and G-PREDICT (strategy review log). I14 is
+G-FORCE. As LE-7 asks, it starts with probes, each with an obvious attempt in `robolang 2.9;` that fails:
+
+| Probe | Activity | Request (short) | Attempt fails with |
+|---|---|---|---|
+| `f_force_press_until_seated` | ACT-MFG-004 | press the part in until it seats, stop above 40 N | `E203` (no `press`) |
+| `f_force_pick_gently` | ACT-AGR-001 | grip with at most 5 N | `E202` (a grasp takes no force) |
+| `f_force_keep_contact_below` | ACT-SAFE-002 | keep contact force below 20 N | `E207` (no such `@safety` key) |
+
+Their activities are far. `tests/test_bench_future.py` allows that for the gaps the owner promoted (`PROMOTED`).
+

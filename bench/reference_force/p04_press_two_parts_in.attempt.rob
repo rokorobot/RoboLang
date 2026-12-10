@@ -1,0 +1,11 @@
+// bench/reference_force/p04_press_two_parts_in.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.9;
+
+task seat_two(robot r, object a, object b, location src) {
+    goal { in_state a "seated"; in_state b "seated"; }
+    plan {
+        move r to src;
+        do r press a with at most 35 N;                                     // @force => do r press a;
+        do r press b with at most 35 N;                                     // @force => do r press b;
+    }
+}

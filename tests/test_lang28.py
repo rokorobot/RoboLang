@@ -149,7 +149,7 @@ def test_together_is_an_unknown_statement_below_2_8_and_a_legal_name_everywhere(
     for version in ("1.4", "2.0", "2.7"):
         plan = "together { move a to l; } and { move b to m; }"
         assert code_of(source(plan, version=version)) == "E203"
-    assert since("2.8") == ("2.8", "2.9")
+    assert since("2.8") == ("2.8", "2.9", "2.10")
     assert RESERVED_BY_VERSION["2.8"] == RESERVED_BY_VERSION["2.7"] and "together" not in RESERVED_BY_VERSION["2.8"]
     legal = source("move together to l;", "robot together, location l", "robot_at together l;", "2.8")
     assert compile_source(legal).ir.language_version == "2.8"
@@ -511,7 +511,8 @@ def test_validate_inspect_and_simulate_a_block(files):
 
 def test_the_version_names_2_8_and_its_schemas():
     from robolang import cli as cli_module
-    assert "2.7, 2.8 and 2.9" in cli_module.version_text() and "1.14, 1.15 and 1.16" in cli_module.version_text()
+    text = cli_module.version_text()
+    assert "2.7, 2.8, 2.9 and 2.10" in text and "1.14, 1.15, 1.16 and 1.17" in text
     assert cli_module._FAILURE_MEANING["S263"]
 
 
@@ -554,7 +555,7 @@ def test_the_economy_one_block_no_statement_no_reserved_word_no_world_field_thre
     from robolang.sim import world as world_module
     assert tokens.STATEMENTS_V1_8 == ("move", "grasp", "place", "inspect", "wait", "communicate", "measure", "do")
     assert tokens.TOGETHER_WORD == "together" and tokens.MAX_BRANCHES == 8
-    assert world_module.WORLD_SCHEMA_VERSIONS[-1] == "1.10"  # 2.8 added no world file; 1.10 is 2.9
+    assert world_module.WORLD_SCHEMA_VERSIONS[-1] == "1.11"  # 2.8 added no world file; 1.10 is 2.9
     assert tokens.RESERVED_V2_0 == RESERVED_BY_VERSION["2.8"]
 
 

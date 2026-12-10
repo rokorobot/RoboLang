@@ -1,0 +1,9 @@
+// bench/reference_force/i03_a_press_with_no_force_support.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.9;
+
+task seat_part(robot r, object p) {
+    goal { in_state p "seated"; }
+    plan {
+        do r press p with at most 40 N;                                     // @force => do r press p;
+    }
+}

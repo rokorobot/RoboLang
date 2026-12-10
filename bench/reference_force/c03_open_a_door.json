@@ -1,0 +1,8 @@
+{
+  "task": "open_it",
+  "bindings": {
+    "r": "arm_a",
+    "door": "door_1",
+    "site": "station2"
+  }
+}

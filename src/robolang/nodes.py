@@ -299,6 +299,7 @@ class Grasp:
     obj: Name
     span: Span
     handler: Branch | None = None  # RoboLang 1.5: `else { ... }`, run when the step fails (decision 0033)
+    limit: "QuantityLit | None" = None  # RoboLang 2.10 (decision 0056 F4): `with at most F`, a grip force in N or kN
 
 
 @dataclass(frozen=True)
@@ -382,6 +383,7 @@ class Do:
     value: QuantityLit | StringLit | None
     span: Span
     handler: Branch | None = None
+    limit: QuantityLit | None = None  # RoboLang 2.10 (decision 0056 F5): `with at most F`, a force in N or kN
 
 
 @dataclass(frozen=True)
@@ -570,6 +572,15 @@ class SeparationAnnotation:
 
 
 @dataclass(frozen=True)
+class ContactAnnotation:
+    """RoboLang 2.10 (decision 0056 F3): `@safety max_contact_force F;`, a request the robot honours."""
+
+    key: Name
+    force: "QuantityLit"
+    span: Span
+
+
+@dataclass(frozen=True)
 class VerifyAnnotation:
     """RoboLang 1.3: `key.text` is "min_confidence" (`value` a Decimal) or "max_age" (`value` a Duration)."""
 
@@ -603,7 +614,7 @@ class PlanBlock:
 class Task:
     name: Name
     params: tuple[Param, ...]
-    annotations: tuple[SafetyAnnotation | RegionAnnotation | SeparationAnnotation, ...]
+    annotations: tuple[SafetyAnnotation | RegionAnnotation | SeparationAnnotation | ContactAnnotation, ...]
     pre: PreBlock | None
     plan: PlanBlock
     span: Span

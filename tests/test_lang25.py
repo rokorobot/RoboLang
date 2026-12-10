@@ -592,8 +592,8 @@ def test_version_shows_language_2_5_and_mission_ir_1_5(capsys):
     code, _, _ = cli("--version")
     out = capsys.readouterr().out
     assert code == 0
-    assert "2.5, 2.6, 2.7, 2.8 and 2.9" in out and "1.12, 1.13, 1.14, 1.15 and 1.16" in out
-    assert "1.6, 1.7, 1.8 and 1.9)" in out
+    assert "2.5, 2.6, 2.7, 2.8, 2.9 and 2.10" in out and "1.12, 1.13, 1.14, 1.15, 1.16 and 1.17" in out
+    assert "1.6, 1.7, 1.8, 1.9 and 1.10)" in out
 
 
 # -------- the specification, the grammar, the economy and the safety case --------
@@ -621,7 +621,7 @@ def test_the_economy_no_statement_one_clause_two_forms_no_reserved_word_no_world
     assert tokens.RESERVED_V2_0 == RESERVED_BY_VERSION["2.5"]
     assert tokens.STATEMENTS_V1_8 == ("move", "grasp", "place", "inspect", "wait", "communicate", "measure", "do")
     assert (tokens.TRIGGER_EVERY, tokens.TRIGGER_ON, tokens.TRIGGER_PERIOD_UNITS) == ("every", "on", ("s", "min"))
-    assert world_module.WORLD_SCHEMA_VERSIONS[-1] == "1.10"  # 2.5: no new world file, no new field (1.10 is 2.9)
+    assert world_module.WORLD_SCHEMA_VERSIONS[-1] == "1.11"  # 2.5: no new world file, no new field (1.10 is 2.9)
 
 
 def test_no_dataclass_of_the_triggers_has_a_mutable_default_python_3_11():

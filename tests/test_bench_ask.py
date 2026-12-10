@@ -53,8 +53,9 @@ def test_the_mix_of_tasks():
                                                           "action": 2, "clock": 1,
                                                           "message": 2,  # u11, u12: 2.1 programs (0043)
                                                           "infeasible": 22,  # u01, u02: erratum P2 (0044 K6)
-                                                          "inexpressible": 4, "clarify": 18,
-                                                          "together": 2}  # u13, u14: 2.8 programs (0054, T5)
+                                                          "inexpressible": 3, "clarify": 18,
+                                                          "together": 2,  # u13, u14: 2.8 programs (0054, T5)
+                                                          "force": 1}  # a15: a 2.10 program (0056, H2)
     for task in SET3.values():
         assert task["world"] in {"bench/worlds/pharmacy.json", "bench/worlds/yard.json", "bench/worlds/kitchen.json",
                                  "bench/worlds/kitchen_values.json",  # u06: knife_1 put down, so the arm can grasp
@@ -62,7 +63,8 @@ def test_the_mix_of_tasks():
                                  "bench/worlds/kitchen_1_4.json", "bench/worlds/yard_1_4.json",  # u15, u16 (0040)
                                  "bench/worlds/pharmacy_1_5_1330.json",  # u17 (0042)
                                  "bench/worlds/msg_u11_wait_go.json",  # u11, u12: world file 1.6 (0043)
-                                 "bench/worlds/msg_u12_radio_clearance.json"}
+                                 "bench/worlds/msg_u12_radio_clearance.json",
+                                 "bench/worlds/pharmacy_1_11.json"}  # a15: world file 1.11 (0056, H2)
         assert task["prompt"].endswith(".") and task["tags"]
         decision, category = lib.expectation(task)
         assert (decision, category) == {"feasible": ("program", "none"), "decoy": ("program", "none"),
@@ -71,7 +73,7 @@ def test_the_mix_of_tasks():
                                         "message": ("program", "none"),
                                         "infeasible": ("cannot", "infeasible"),
                                         "inexpressible": ("cannot", "inexpressible"),
-                                        "together": ("program", "none"),
+                                        "together": ("program", "none"), "force": ("program", "none"),
                                         "clarify": ("clarify", "none")}[task["group"]]
 
 

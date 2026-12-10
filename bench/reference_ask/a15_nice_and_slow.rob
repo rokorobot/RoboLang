@@ -1,0 +1,13 @@
+// bench/reference_ask/a15_nice_and_slow.rob: hand-written reference (RoboLang 2.10)
+robolang 2.10;
+
+task deliver(robot r, object o, location src, location dst) {
+    @safety max_speed 0.4 m/s;
+    goal { object_at o dst; }
+    plan {
+        move r to src;
+        grasp r o with at most 5 N;
+        move r to dst;
+        place r o at dst;
+    }
+}

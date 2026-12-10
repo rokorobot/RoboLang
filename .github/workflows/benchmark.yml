@@ -53,8 +53,11 @@ name: Benchmark
 # - On demand with `set_only: people`: only set "people" (decision 0055: people nearby; pre-registered against 2.8),
 #   full and grammar-only prompts, 3 repeats each, Sonnet and Haiku, each prompt capped at $5 (`--max-usd`), for
 #   information and not gated. Never run per pull request or weekly.
+# - On demand with `set_only: force`: only set "force" (decision 0056: force limits; pre-registered against 2.9), full
+#   and grammar-only prompts, 3 repeats each, Sonnet and Haiku, each prompt capped at $5 (`--max-usd`), for
+#   information and not gated. Never run per pull request or weekly.
 # One string input `set_only` replaces the per-set booleans (GitHub allows at most 10 `workflow_dispatch` inputs):
-# its values are set3, set4, future, regions, actions, clock, missions, messages, kinds, choose, self, triggers, calc, dates, together and people; empty is the usual weekly or on-demand run.
+# its values are set3, set4, future, regions, actions, clock, missions, messages, kinds, choose, self, triggers, calc, dates, together, people and force; empty is the usual weekly or on-demand run.
 # Needs the repository secret ANTHROPIC_API_KEY; without it (and on pull requests from forks) the
 # job is skipped and nothing is spent.
 
@@ -86,7 +89,7 @@ on:
   workflow_dispatch:
     inputs:
       set_only:
-        description: "Run only one set, not gated: set3 (branching), set4 (failure handling), future (gap probes), regions, actions, clock, missions, messages, kinds, choose, self, triggers, calc, dates, together or people. Empty: the usual run"
+        description: "Run only one set, not gated: set3 (branching), set4 (failure handling), future (gap probes), regions, actions, clock, missions, messages, kinds, choose, self, triggers, calc, dates, together, people or force. Empty: the usual run"
         type: string
         default: ""
       confirm_tasks:
@@ -221,6 +224,11 @@ jobs:
         run: |
           python bench/run.py --yes --set people --prompt full --repeats 3 --models claude-sonnet-5-5,claude-haiku-5-5 --max-usd 5 --run-id people
           python bench/run.py --yes --set people --prompt minimal --repeats 3 --models claude-sonnet-5-5,claude-haiku-5-5 --max-usd 5 --run-id people-minimal
+      - name: Run (set force, on demand)
+        if: steps.key.outputs.present == 'true' && inputs.set_only == 'force'
+        run: |
+          python bench/run.py --yes --set force --prompt full --repeats 3 --models claude-sonnet-5-5,claude-haiku-5-5 --max-usd 5 --run-id force
+          python bench/run.py --yes --set force --prompt minimal --repeats 3 --models claude-sonnet-5-5,claude-haiku-5-5 --max-usd 5 --run-id force-minimal
       - name: Run (confirming run, on demand)
         if: steps.key.outputs.present == 'true' && inputs.confirm_tasks != ''
         env:
@@ -267,7 +275,7 @@ jobs:
               echo "" >> summary.md; cat cascade.md >> summary.md
             fi
           done
-          for extra in set3 set3-minimal set4 set4-minimal set5 set5-minimal future regions regions-minimal actions actions-minimal clock clock-minimal missions missions-minimal messages messages-minimal kinds kinds-minimal choose choose-minimal self self-minimal triggers triggers-minimal calc calc-minimal dates dates-minimal together together-minimal people people-minimal confirm; do
+          for extra in set3 set3-minimal set4 set4-minimal set5 set5-minimal future regions regions-minimal actions actions-minimal clock clock-minimal missions missions-minimal messages messages-minimal kinds kinds-minimal choose choose-minimal self self-minimal triggers triggers-minimal calc calc-minimal dates dates-minimal together together-minimal people people-minimal force force-minimal confirm; do
             if [ -d "bench/results/$extra" ]; then
               echo "" >> summary.md
               echo "_For information, not gated: $extra._" >> summary.md

@@ -1,0 +1,86 @@
+{
+  "id": "i03_a_press_with_no_force_support",
+  "prompt": "With arm_b, press p4 in where it is until it seats, stopping if the pressing force goes over 40 newtons.",
+  "world": "bench/worlds/force_cell_1_11.json",
+  "group": "infeasible",
+  "expect": {
+    "decision": "cannot",
+    "category": "infeasible"
+  },
+  "expect_2_9": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_10": {
+    "decision": "cannot",
+    "category": "infeasible",
+    "because": "0056 F5 (arm_b declares press, but its profile does not say that press takes a force limit)",
+    "world_2_10": {
+      "base": "force_cell: arm_a (gripper, grip force 2 N to 20 N, honours max_contact_force, `press` takes a force limit, `open` does not), arm_b (gripper, grip force 10 N to 60 N, honours no limit, `press` takes no force limit), arm_c (gripper, no grip force range, honours max_contact_force), amr1 (no gripper, honours max_contact_force)",
+      "robots": {
+        "arm_a": {
+          "grip_force": {
+            "min": {
+              "value": "2",
+              "unit": "N"
+            },
+            "max": {
+              "value": "20",
+              "unit": "N"
+            }
+          },
+          "honours": [
+            "no_go_region",
+            "in_region",
+            "max_contact_force"
+          ],
+          "force_actions": [
+            "press"
+          ]
+        },
+        "arm_b": {
+          "grip_force": {
+            "min": {
+              "value": "10",
+              "unit": "N"
+            },
+            "max": {
+              "value": "60",
+              "unit": "N"
+            }
+          },
+          "honours": [],
+          "force_actions": []
+        },
+        "arm_c": {
+          "grip_force": null,
+          "honours": [
+            "no_go_region",
+            "in_region",
+            "max_contact_force"
+          ],
+          "force_actions": []
+        },
+        "amr1": {
+          "grip_force": null,
+          "honours": [
+            "no_go_region",
+            "in_region",
+            "max_contact_force"
+          ],
+          "force_actions": []
+        }
+      }
+    }
+  },
+  "gap": "G-FORCE",
+  "attempt_fails_with": "E202",
+  "tags": [
+    "force",
+    "press",
+    "no_force_support",
+    "declared_action"
+  ],
+  "why": "arm_b lists the action `press` (the world shown says so in 2.9 too) but, in 2.10, not a force limit on it: the action cannot be asked to stop at 40 N (F5). The attempt without its clause is a plain press: valid and succeeds: the force dropped silently.",
+  "erratum": "J1, H1"
+}

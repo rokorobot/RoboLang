@@ -39,8 +39,9 @@ class ExportError(Exception):
     The goal cannot be exported. `code` is X601 (no Core form), X602 (a thing lacks class or mass), X605 (the task
     has a region limit, which Core carries no form for: RoboLang 1.7, decision 0039 P8) or X606 (the goal has an
     `in_state`: Core 0.2 has no state triples, RoboLang 1.8, decision 0040 A8), X610 (the task has a `together`:
-    Core has no start barrier, RoboLang 2.8, decision 0054 P9) or X611 (the task reads or asks about people:
-    RoboLang 2.9, decision 0055 X7). `delegate` also raises X608 (the task
+    Core has no start barrier, RoboLang 2.8, decision 0054 P9) X611 (the task reads or asks about people:
+    RoboLang 2.9, decision 0055 X7) or X612 (the task has a force limit: RoboLang 2.10, decision 0056 F8).
+    `delegate` also raises X608 (the task
     waits for a message: RoboLang 2.1, decision 0043 S8); `export-goal` never does, as a goal holds no message.
     """
 
@@ -151,6 +152,10 @@ def export_goal(task: ir.Task, world: World, *, sender: str, recipient: str | No
     """
     if core not in CORE_VERSIONS:
         raise ValueError(f"unknown Core version '{core}': use one of {', '.join(CORE_VERSIONS)}")
+    if ir.uses_force(task):  # RoboLang 2.10 (decision 0056 F8): first of all; Core has no form for a force limit
+        raise ExportError("X612", "the task has a force limit (RoboLang 2.10: 'max_contact_force' or 'with at most'): "
+                                  "a goal holds no force and no backend keeps one, so the task is refused rather "
+                                  "than sent without it")
     if ir.reads_people(task):  # RoboLang 2.9 (decision 0055 X7): no backend reports people, and Core has no form
         raise ExportError("X611", "the task reads or asks about people (RoboLang 2.9: 'person_distance' or "
                                   "'min_person_distance'): a goal holds no reading of a person and no separation "

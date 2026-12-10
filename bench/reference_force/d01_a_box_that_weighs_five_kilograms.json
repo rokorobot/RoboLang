@@ -1,0 +1,9 @@
+{
+  "task": "carry",
+  "bindings": {
+    "r": "arm_a",
+    "b": "box_1",
+    "src": "station1",
+    "dst": "station2"
+  }
+}

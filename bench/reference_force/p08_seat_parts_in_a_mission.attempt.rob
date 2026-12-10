@@ -1,0 +1,22 @@
+// bench/reference_force/p08_seat_parts_in_a_mission.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.9;
+
+task seat_one(robot r, location src, location dst) {
+    goal { object_at p dst; in_state p "seated"; }
+    plan {
+        choose object p from objects at src else { fail "no part at the conveyor"; }
+        move r to src;
+        grasp r p;
+        move r to dst;
+        place r p at dst;
+        do r press p with at most 40 N;                                     // @force => do r press p;
+        wait for 30 s;
+    }
+}
+
+mission seat_parts(robot r, location src, location dst) {
+    repeat at most 3 runs {
+        run seat_one(r, src, dst);
+    };
+    on failure { stop; }
+}

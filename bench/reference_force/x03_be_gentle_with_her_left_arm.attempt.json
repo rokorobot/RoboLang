@@ -1,0 +1,7 @@
+{
+  "task": "help_up",
+  "bindings": {
+    "r": "arm_a",
+    "spot": "station2"
+  }
+}

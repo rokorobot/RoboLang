@@ -1,0 +1,13 @@
+// RoboLang v2.10 fixture: valid
+// expect: ok
+// why: a limit in kN, kept as written and converted exactly when used.
+
+robolang 2.10;
+
+task t(robot r, object p, location a, location b, sensor s, robot q) {
+    goal { robot_at r a; }
+    plan {
+        move r to a;
+        grasp r p with at most 0.05 kN;
+    }
+}

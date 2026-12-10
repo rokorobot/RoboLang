@@ -1,0 +1,12 @@
+// bench/reference_future/f_force_pick_gently.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.9;
+
+task gentle_pick(robot r, object p, location src, location dst) {
+    goal { object_at p dst; }
+    plan {
+        move r to src;
+        grasp r p with at most 5 N;
+        move r to dst;
+        place r p at dst;
+    }
+}

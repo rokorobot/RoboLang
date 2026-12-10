@@ -1,0 +1,8 @@
+{
+  "task": "press_in",
+  "bindings": {
+    "r": "arm_a",
+    "p": "p2",
+    "src": "conveyor_in"
+  }
+}

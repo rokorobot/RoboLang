@@ -1,0 +1,13 @@
+// RoboLang v2.10 fixture: valid
+// expect: ok
+// why: the clause comes before the failure handler.
+
+robolang 2.10;
+
+task t(robot r, object p, location a, location b, sensor s, robot q) {
+    goal { robot_at r a; }
+    plan {
+        move r to a;
+        grasp r p with at most 6 N else { fail "too heavy"; }
+    }
+}
