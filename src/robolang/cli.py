@@ -1,5 +1,5 @@
 """
-Developer commands for RoboLang 1.1 to 2.9.
+Developer commands for RoboLang 1.1 to 2.10.
 
     reference              print the shipped RoboLang 2.7 language reference
     example [DIR]          write a sample task (fetch.rob) and world (world.json) to start from
@@ -13,7 +13,7 @@ Developer commands for RoboLang 1.1 to 2.9.
                            send the task's goal to a robot that runs its own plan; print the delegate record
 
 validate, inspect, simulate, export-goal and delegate take `--ir IR` instead of FILE: a Task IR JSON
-document (schema 1.0 to 1.16) or a Mission IR document (1.0 to 1.9), read strictly and re-validated in full
+document (schema 1.0 to 1.17) or a Mission IR document (1.0 to 1.10), read strictly and re-validated in full
 (spec/ir-reader-v0.1.md). export-goal and delegate never take a mission: a robot is sent tasks only (X607).
     arch02 --scenario SCENARIO --cases CASES --case ID
                            run one case of the RFC-001 reference scenario in simulation
@@ -84,7 +84,7 @@ NOT_A_SAFETY_CHECK_IR = (
 NOTHING_EXECUTED = "This is a description only. Nothing was executed."
 
 _DESCRIPTION = f"""\
-Tools for RoboLang 1.1 to 2.9 task and mission files.
+Tools for RoboLang 1.1 to 2.10 task and mission files.
 
 reference prints the shipped 2.7 language reference. validate and inspect check and describe .rob
 files; they never execute anything.
@@ -420,7 +420,7 @@ def _step(step: task_ir.Step, typed: bool = False) -> str:
     if isinstance(step, task_ir.Move):
         return f"move {step.robot} to {step.target}"
     if isinstance(step, task_ir.Grasp):
-        return f"grasp {step.robot} {step.obj}"
+        return f"grasp {step.robot} {step.obj}{_force_limit(step)}"
     if isinstance(step, task_ir.Place):
         return f"place {step.robot} {step.obj} at {step.target}"
     if isinstance(step, task_ir.Inspect):
@@ -436,7 +436,7 @@ def _step(step: task_ir.Step, typed: bool = False) -> str:
         return f"measure {step.robot} person_distance using {_sensor(step.sensor, typed)} as {step.binding}"
     if isinstance(step, task_ir.Do):
         value = "" if step.value is None else f" to {_value(step.value, typed)}"
-        return f"do {step.robot} {step.action} {step.target}{value}"
+        return f"do {step.robot} {step.action} {step.target}{value}{_force_limit(step)}"
     if isinstance(step, task_ir.WaitFor):
         return f"wait for {_quantity(step.duration)}"
     if isinstance(step, task_ir.WaitUntil):
@@ -484,6 +484,11 @@ def _plan_lines(steps, typed: bool, number: str = "") -> list[str]:
             if not step.orelse:
                 lines.append("  else: (nothing; the task goal alone applies)")
     return lines
+
+
+def _force_limit(step: task_ir.Grasp | task_ir.Do) -> str:
+    """RoboLang 2.10 (decision 0056 F4, F5): the clause of a `grasp` or a `do`, as written."""
+    return "" if step.limit is None else f" with at most {_quantity(step.limit)}"
 
 
 def _safety(limit: task_ir.SafetyLimit | task_ir.RegionLimit) -> str:
@@ -602,9 +607,13 @@ def _inspect(args, out, err) -> int:
 _FAILURE_MEANING = {
     "S001": "a max_speed limit is above a bound robot's declared maximum",
     "S002": "a bound robot declares no maximum speed in the unit of a max_speed limit",
-    "S003": "a robot that moves in the task does not declare that it honours a region limit",
+    "S003": "a robot that moves in the task does not declare that it honours a region limit (or, in 2.10, a contact "
+            "limit)",
     "S004": "a target of the task is inside a no_go_region, or outside an in_region",
     "S005": "a robot that moves in the task starts inside a no_go_region, or outside an in_region",
+    "S014": "a grasp's force limit is below the smallest grip force the robot declares, or the robot declares none "
+            "(RoboLang 2.10)",
+    "S015": "a do step has a force limit, and the action does not take one (RoboLang 2.10)",
     "S006": "a bound robot does not declare an action a do step asks for",
     "S007": "the target of a do step is not of the kind (object or location) the robot's action acts on",
     "S008": "the value of a do step is missing, unexpected or not of the kind the robot's action takes",
@@ -638,6 +647,10 @@ _FAILURE_MEANING = {
     "S263": "together: a branch takes an object another branch is holding, or two branches act with one robot "
             "(RoboLang 2.8)",
     "S271": "do: the robot is not at the target (or at the object's location)",
+    "S274": "grasp: the object needs more grip force than the limit, so the grasp failed and nothing is held "
+            "(RoboLang 2.10)",
+    "S275": "do: the action needs more force than the limit, so it stopped at its limit and the state was not "
+            "reached (RoboLang 2.10)",
     "S241": "wait until: the timeout expired before the condition was true",
     "S251": "a scripted fault from the world file",
     "S261": "the condition of an if is unknown; no branch was taken",
@@ -1016,7 +1029,7 @@ def _input_arguments(command: argparse.ArgumentParser, what: str, note: str = ""
         "--ir",
         metavar="IR",
         help=(
-            "path to a Task IR JSON file (schema 1.0 to 1.16) instead of FILE. It is read strictly and "
+            "path to a Task IR JSON file (schema 1.0 to 1.17) instead of FILE. It is read strictly and "
             f"re-validated in full, whatever versions it claims (spec/ir-reader-v0.1.md){note}"
         ),
     )

@@ -529,12 +529,16 @@ class _Validator:
 
     # -------- @safety --------
 
-    def _annotations(self, annotations: tuple[ast.SafetyAnnotation | ast.RegionAnnotation | ast.SeparationAnnotation,
-                                              ...]):
+    def _annotations(self, annotations: tuple[ast.SafetyAnnotation | ast.RegionAnnotation | ast.SeparationAnnotation
+                                              | ast.ContactAnnotation, ...]):
         earlier: dict[ast.SpeedUnit | None, ast.SafetyAnnotation] = {}
         regions: dict[str, ast.RegionAnnotation] = {}
         separation: list[ast.SeparationAnnotation] = []
+        contact: list[ast.ContactAnnotation] = []
         for annotation in annotations:
+            if isinstance(annotation, ast.ContactAnnotation):
+                self._checked(self._contact, annotation, contact)
+                continue
             if isinstance(annotation, ast.SeparationAnnotation):
                 self._checked(self._separation, annotation, separation)
                 continue
@@ -543,6 +547,15 @@ class _Validator:
                 continue
             self._checked(self._annotation, annotation, earlier)
             earlier.setdefault(annotation.value.unit, annotation)  # the first declaration stands
+
+    def _contact(self, annotation: ast.ContactAnnotation, earlier: list[ast.ContactAnnotation]):
+        """RoboLang 2.10 (decision 0056 F3): one request, a force above zero (E305); a second is E306."""
+        if earlier:
+            self._error("E306", f"duplicate {annotation.key.text} limit (first declared on line "
+                                f"{earlier[0].span.line}); a task may declare at most one", annotation.span)
+            return
+        earlier.append(annotation)
+        self._positive(annotation.force.value, f"{annotation.key.text}", annotation.force.span)
 
     def _separation(self, annotation: ast.SeparationAnnotation, earlier: list[ast.SeparationAnnotation]):
         """RoboLang 2.9 (decision 0055 X5): one request, a distance of at least 0.5 m (E339); a second is E306."""
@@ -677,6 +690,8 @@ class _Validator:
         elif isinstance(statement, ast.Grasp):
             self._use(statement.robot, ParamType.ROBOT, "grasp")
             self._use(statement.obj, ParamType.OBJECT, "grasp")
+            if statement.limit is not None:  # RoboLang 2.10 (decision 0056 F4)
+                self._positive(statement.limit.value, "a grip force limit", statement.limit.span)
         elif isinstance(statement, ast.Place):
             self._use(statement.robot, ParamType.ROBOT, "place")
             self._use(statement.obj, ParamType.OBJECT, "place")
@@ -714,6 +729,8 @@ class _Validator:
             self._use_any(statement.target, f"do ... {statement.action.text}")
             if isinstance(statement.value, ast.StringLit):
                 self._not_empty(statement.value, "value")
+            if statement.limit is not None:  # RoboLang 2.10 (decision 0056 F5)
+                self._positive(statement.limit.value, "a force limit", statement.limit.span)
         elif isinstance(statement, ast.WaitFor):
             self._positive(statement.duration.value, "duration", statement.duration.span)
         elif isinstance(statement, ast.Let):  # RoboLang 2.6 (decision 0052 C1): the expression is typed by `Scopes`

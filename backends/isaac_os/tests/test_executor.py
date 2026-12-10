@@ -111,3 +111,14 @@ def test_the_record_keeps_the_launchers_readiness_as_readiness():
     c = record["backend"]["controller"]
     assert record["backend"]["kind"] == BACKEND_KIND and c["name"] == "wbc_g1_ros2"
     assert c["readiness"]["graph_compiled"] is True and "not evidence" in c["readiness"]["note"]
+
+
+def test_force_limits_are_refused_with_s520_before_any_other_refusal():
+    """RoboLang 2.10 (decision 0056 F8): a force limit is refused first, ahead of the S508 of a `place`."""
+    source = ("robolang 2.10;\ntask t(robot r, object box, location dst) {\n  @safety max_contact_force 20 N;\n"
+              "  goal { object_at box dst; }\n"
+              "  plan { place r box at dst; }\n}\n")
+    t = ir.compile_source(source, "t.rob").ir.task("t")
+    with pytest.raises(BackendFailure, match="force") as caught:
+        refuse(t, {"r": "robot_1", "box": "box_1", "dst": "loc_b"}, PICK_PLACE_SITE)
+    assert caught.value.code == "S520"

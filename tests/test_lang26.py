@@ -538,8 +538,8 @@ def test_inspect_describes_a_let_a_template_and_an_as_in_source_form(tmp_path):
 def test_version_shows_language_2_6_ir_1_13_and_mission_ir_1_6(capsys):
     code, _, _ = cli("--version")
     out = capsys.readouterr().out
-    assert code == 0 and "2.6, 2.7, 2.8 and 2.9" in out and "1.13, 1.14, 1.15 and 1.16" in out
-    assert "1.6, 1.7, 1.8 and 1.9)" in out
+    assert code == 0 and "2.6, 2.7, 2.8, 2.9 and 2.10" in out and "1.13, 1.14, 1.15, 1.16 and 1.17" in out
+    assert "1.6, 1.7, 1.8, 1.9 and 1.10)" in out
 
 
 def test_a_mission_with_a_computing_task_is_mission_ir_1_6():
@@ -579,8 +579,8 @@ def test_the_economy_one_statement_four_operators_one_template_form_one_as_no_re
     assert tokens.RESERVED_V2_0 == RESERVED_BY_VERSION["2.6"] == RESERVED_BY_VERSION["2.7"]
     assert tokens.STATEMENTS_V1_8 == ("move", "grasp", "place", "inspect", "wait", "communicate", "measure", "do")
     assert (tokens.LET_WORD, tokens.CALC_OPERATORS) == ("let", ("+", "-", "*", "/"))
-    assert world_module.WORLD_SCHEMA_VERSIONS[-1] == "1.10"  # 2.6: no new world file (1.10 is 2.9)
-    assert since("2.6") == ("2.6", "2.7", "2.8", "2.9")
+    assert world_module.WORLD_SCHEMA_VERSIONS[-1] == "1.11"  # 2.6: no new world file (1.10 is 2.9)
+    assert since("2.6") == ("2.6", "2.7", "2.8", "2.9", "2.10")
 
 
 def test_no_dataclass_of_2_6_has_a_mutable_default_python_3_11():

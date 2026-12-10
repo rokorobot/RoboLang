@@ -1,0 +1,12 @@
+// RoboLang v2.10 fixture: invalid
+// expect: error E202 (syntax) line 10
+// why: with at most is not in 2.9.
+
+robolang 2.9;
+
+task t(robot r, object p, location a, location b, sensor s, robot q) {
+    goal { robot_at r a; }
+    plan {
+        grasp r p with at most 5 N;
+    }
+}

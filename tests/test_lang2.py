@@ -105,7 +105,7 @@ def test_versions():
 def test_unsupported_versions_list_all_supported_ones():
     raised = error("robolang 3.0;\n" + task(version=None))
     assert (raised.code, raised.line, raised.column) == ("E213", 1, 10)
-    assert ("1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 2.0, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8 and 2.9"
+    assert ("1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 2.0, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8, 2.9 and 2.10"
             in str(raised))
 
 
@@ -777,9 +777,11 @@ def test_version_lists_all_languages_and_schemas():
     from robolang import cli as cli_module
 
     assert cli_module.version_text().endswith(
-        "(language 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 2.0, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8 and 2.9, "
-        "IR schema 1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 1.10, 1.11, 1.12, 1.13, 1.14, 1.15 and 1.16, "
-        "mission IR 1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8 and 1.9)")
+        "(language 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 2.0, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8, 2.9 "
+        "and 2.10, "
+        "IR schema 1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 1.10, 1.11, 1.12, 1.13, 1.14, 1.15, 1.16 "
+        "and 1.17, "
+        "mission IR 1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9 and 1.10)")
     assert cli_module._joined(["1.1"]) == "1.1" and cli_module._joined(["1.1", "1.2"]) == "1.1 and 1.2"
 
 

@@ -17,6 +17,8 @@ RoboLang 2.7 has Task IR 1.14 (ir-schema-v1.14.md: a `day` on a time literal, th
 RoboLang 2.8 has Task IR 1.15 (ir-schema-v1.15.md: the step `together`) and Mission IR 1.8.
 RoboLang 2.9 has Task IR 1.16 (ir-schema-v1.16.md: the step `read_person`, the operand `person` and the safety kind
 `min_person_distance`) and Mission IR 1.9.
+RoboLang 2.10 has Task IR 1.17 (ir-schema-v1.17.md: a `limit` on the steps `grasp` and `do`, and the safety kind
+`max_contact_force`) and Mission IR 1.10.
 
 The IR is a description of validated tasks with source details removed:
 no spans, comments or formatting. Two sources that differ only in layout
@@ -49,12 +51,12 @@ LANGUAGE_VERSION = DEFAULT_VERSION
 IR_SCHEMA_VERSIONS = {"1.1": "1.0", "1.2": "1.1", "1.3": "1.2", "1.4": "1.3", "1.5": "1.4", "1.6": "1.5", "1.7": "1.6",
                      "1.8": "1.7", "1.9": "1.8", "2.0": "1.8", "2.1": "1.9",
                      "2.2": "1.10", "2.3": "1.11", "2.4": "1.12", "2.5": "1.12", "2.6": "1.13",
-                     "2.7": "1.14", "2.8": "1.15", "2.9": "1.16"}  # 2.0: 1.8
+                     "2.7": "1.14", "2.8": "1.15", "2.9": "1.16", "2.10": "1.17"}  # 2.0: 1.8
 MISSION_IR_SCHEMA = "robolang.mission-ir"
 # Language version (of a file that has a mission) -> Mission IR version: 1.1 holds Task IR 1.9 tasks (RoboLang 2.1),
 # 1.2 holds Task IR 1.10 tasks (RoboLang 2.2)
 MISSION_IR_SCHEMA_VERSIONS = {"2.0": "1.0", "2.1": "1.1", "2.2": "1.2", "2.3": "1.3", "2.4": "1.4", "2.5": "1.5",
-                               "2.6": "1.6", "2.7": "1.7", "2.8": "1.8", "2.9": "1.9"}
+                               "2.6": "1.6", "2.7": "1.7", "2.8": "1.8", "2.9": "1.9", "2.10": "1.10"}
 MISSION_IR_SCHEMA_VERSION = MISSION_IR_SCHEMA_VERSIONS["2.0"]  # the first version
 
 
@@ -100,6 +102,18 @@ class SeparationLimit:
     Schema 1.16 (RoboLang 2.9, decision 0055 X5): the robots of the task are asked to keep at least `limit` from any
     person (`kind` "min_person_distance"; `limit` in m, cm or mm). A request the robot must declare it honours, as a
     region limit: nothing in this package enforces it.
+    """
+
+    kind: str
+    limit: Quantity
+
+
+@dataclass(frozen=True)
+class ContactLimit:
+    """
+    Schema 1.17 (RoboLang 2.10, decision 0056 F3): the robots of the task are asked to keep any contact force at or
+    below `limit` (`kind` "max_contact_force"; `limit` in N or kN, as written). A request the robot must declare it
+    honours, as a region limit: nothing in this package enforces it.
     """
 
     kind: str
@@ -347,9 +361,12 @@ class Move:
 
 @dataclass(frozen=True)
 class Grasp:
+    """Schema 1.17 (RoboLang 2.10, decision 0056 F4): `limit`, when given, is the most grip force (N or kN)."""
+
     KIND: ClassVar[str] = "grasp"
     robot: str
     obj: str = _key("object")
+    limit: Quantity | None = field(default=None, kw_only=True, metadata={"omit_none": True})
     orelse: tuple[Step, ...] | None = _handler()
 
 
@@ -466,6 +483,7 @@ class Do:
     action: str
     target: str
     value: QuantityLit | TextLit | None = field(default=None, metadata={"omit_none": True})
+    limit: Quantity | None = field(default=None, kw_only=True, metadata={"omit_none": True})  # schema 1.17 (2.10)
     orelse: tuple[Step, ...] | None = _handler()
 
 
@@ -613,6 +631,15 @@ def reads_people(task: Task) -> bool:
         for _, step in walk(task.steps))
 
 
+def uses_force(task: Task) -> bool:
+    """
+    True when the task asks for a force limit (RoboLang 2.10, decision 0056 F8): a `max_contact_force` request, or a
+    `limit` on a `grasp` or a `do`. `delegate`, `export-goal` and the backends refuse it.
+    """
+    return bool(task.contact_limits) or any(
+        isinstance(step, (Grasp, Do)) and step.limit is not None for _, step in walk(task.steps))
+
+
 def reads_charge(task: Task) -> bool:
     """
     True when the task reads the robot's own charge (RoboLang 2.4, decision 0048 S8): a `read_charge` step, or a
@@ -680,8 +707,8 @@ def handler_of(step: Step) -> tuple[Step, ...] | None:
 class Task:
     name: str
     parameters: tuple[Parameter, ...]
-    # in source order; a RegionLimit is schema 1.6, a SeparationLimit schema 1.16
-    safety: tuple[SafetyLimit | RegionLimit | SeparationLimit, ...]
+    # in source order; a RegionLimit is schema 1.6, a SeparationLimit schema 1.16, a ContactLimit schema 1.17
+    safety: tuple[SafetyLimit | RegionLimit | SeparationLimit | ContactLimit, ...]
     preconditions: tuple[Condition, ...]
     goal: tuple[Condition, ...] | None = field(metadata={"omit_none": True})  # 1.2 on; () if only branches give goals
     verify: Verify | None = field(default=None, kw_only=True, metadata={"omit_none": True})  # schema 1.2, if declared
@@ -701,6 +728,10 @@ class Task:
     @property
     def separation_limits(self) -> tuple[SeparationLimit, ...]:
         return tuple(s for s in self.safety if isinstance(s, SeparationLimit))
+
+    @property
+    def contact_limits(self) -> tuple[ContactLimit, ...]:
+        return tuple(s for s in self.safety if isinstance(s, ContactLimit))
 
     @property
     def goal_states(self) -> tuple[InState, ...]:
@@ -866,6 +897,10 @@ def _quantity(node: ast.Duration | ast.Speed) -> Quantity:
     return Quantity(node.value, node.unit.value if node.unit else None)
 
 
+def _force(node: ast.QuantityLit | None) -> Quantity | None:
+    return None if node is None else Quantity(node.value, node.unit)
+
+
 def _condition(node: ast.Condition) -> Condition:
     if isinstance(node, (ast.And, ast.Or)):
         kind = And if isinstance(node, ast.And) else Or
@@ -973,7 +1008,7 @@ def _plain_step(node: ast.Statement, calc: bool) -> Step:
     if isinstance(node, ast.Move):
         return Move(node.robot.text, node.target.text)
     if isinstance(node, ast.Grasp):
-        return Grasp(node.robot.text, node.obj.text)
+        return Grasp(node.robot.text, node.obj.text, limit=_force(node.limit))
     if isinstance(node, ast.Place):
         return Place(node.robot.text, node.obj.text, node.target.text)
     if isinstance(node, ast.Inspect):
@@ -988,7 +1023,7 @@ def _plain_step(node: ast.Statement, calc: bool) -> Step:
         return ReadPerson(node.robot.text, _sensor(node.sensor), node.binding.text)
     if isinstance(node, ast.Do):
         return Do(node.robot.text, node.action.text, node.target.text,
-                  None if node.value is None else _operand(node.value))
+                  None if node.value is None else _operand(node.value), limit=_force(node.limit))
     if isinstance(node, ast.WaitFor):
         return WaitFor(_quantity(node.duration))
     if isinstance(node, ast.WaitUntil):
@@ -1025,7 +1060,9 @@ def _task(node: ast.Task, language: str) -> Task:
         safety=tuple(
             RegionLimit(a.key.text, a.region.text) if isinstance(a, ast.RegionAnnotation)
             else SeparationLimit(a.key.text, Quantity(a.distance.value, a.distance.unit))
-            if isinstance(a, ast.SeparationAnnotation) else SafetyLimit(a.key.text, _quantity(a.value))
+            if isinstance(a, ast.SeparationAnnotation)
+            else ContactLimit(a.key.text, Quantity(a.force.value, a.force.unit))
+            if isinstance(a, ast.ContactAnnotation) else SafetyLimit(a.key.text, _quantity(a.value))
             for a in node.annotations
         ),
         preconditions=tuple(_condition(c) for c in node.pre.conditions) if node.pre else (),

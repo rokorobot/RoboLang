@@ -1,5 +1,5 @@
 """
-World file, schemas 1.0 to 1.10 (spec/simulation-v1.0.md sections 3, 14, 15, 16, 17 and 19).
+World file, schemas 1.0 to 1.11 (spec/simulation-v1.0.md sections 3, 14, 15, 16, 17 and 19).
 
 `load_world` reads the bytes of a world file and returns a validated, immutable `World`,
 or raises `WorldError` for the first error found (codes E501 to E519, sections 3.9, 14.1, 15.1, 16.1, 17.1 and 19.1).
@@ -18,7 +18,7 @@ from types import MappingProxyType
 
 from .. import ir
 from ..measured import AREA_KINDS, COUNT, KINDS, KINDS_V2_2, LABEL, convert
-from ..tokens import KIND_UNITS_V2_2, PERSON_KIND, SEPARATION_KEY
+from ..tokens import FORCE_KEY, FORCE_UNITS, KIND_UNITS_V2_2, PERSON_KIND, SEPARATION_KEY
 from .values import DURATION_UNITS, SPEED_UNITS, Speed, duration_ms, parse_decimal
 
 WORLD_SCHEMA = "robolang.sim.world"
@@ -26,16 +26,17 @@ WORLD_SCHEMA_VERSION = "1.0"
 # 1.1 adds `class` and `mass` to objects (3.3); 1.2 measured values (14); 1.3 region limits (15); 1.4 actions (16);
 # 1.5 the clock (17); 1.6 channels and incoming messages (19); 1.7 four more measured kinds (20); 1.8 the position of
 # a location (21, decision 0045 C5)
-WORLD_SCHEMA_VERSIONS = ("1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10")
-_MEASURED = ("1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10")  # the world files with measured values
-_REGIONS = ("1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10")  # the world files with `contains` and `honours`
-_ACTIONS = ("1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10")  # `actions`, `state`, `location_states`
-_CLOCKS = ("1.5", "1.6", "1.7", "1.8", "1.9", "1.10")  # the world files with a `clock`
-_CHANNELS = ("1.6", "1.7", "1.8", "1.9", "1.10")  # the world files with `channels` and `messages`
-_KINDS = ("1.7", "1.8", "1.9", "1.10")  # fill, confidence, pressure, count, `location_properties`
-_POSITIONS = ("1.8", "1.9", "1.10")  # the world files whose `locations` may carry a `position`
-_CHARGES = ("1.9", "1.10")  # a robot's `charge`, `charge_events` (0048 S4)
-_PEOPLE = ("1.10",)  # `person_distance`, `min_person_distance`, `people_events` (0055 X6)
+WORLD_SCHEMA_VERSIONS = ("1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11")
+_MEASURED = ("1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11")  # measured values
+_REGIONS = ("1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11")  # `contains` and `honours`
+_ACTIONS = ("1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11")  # `actions`, `state`, `location_states`
+_CLOCKS = ("1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11")  # the world files with a `clock`
+_CHANNELS = ("1.6", "1.7", "1.8", "1.9", "1.10", "1.11")  # the world files with `channels` and `messages`
+_KINDS = ("1.7", "1.8", "1.9", "1.10", "1.11")  # fill, confidence, pressure, count, `location_properties`
+_POSITIONS = ("1.8", "1.9", "1.10", "1.11")  # the world files whose `locations` may carry a `position`
+_CHARGES = ("1.9", "1.10", "1.11")  # a robot's `charge`, `charge_events` (0048 S4)
+_PEOPLE = ("1.10", "1.11")  # `person_distance`, `min_person_distance`, `people_events` (0055 X6)
+_FORCES = ("1.11",)  # a robot's `grip_force`, an action's `force_limit`, an object's `grip_needed` (0056 F7)
 FACT_PERSON = "person"  # the fact of a `people_events` entry, an event like the others (decision 0055 X6)
 FACT_CHARGE = "charge"  # the fact of a `charge_events` entry, an event like the others (decision 0048 S4)
 MAX_POSITION_CHARS = 32
@@ -43,6 +44,7 @@ SENDER = re.compile(r"rl:(agent|robot):[A-Za-z0-9][A-Za-z0-9._:@-]{0,127}")  # a
 FACT_MESSAGE = "message"  # the fact of a `messages` entry, which is an event like the others (decision 0043 S6)
 HONOURS = ("no_go_region", "in_region")  # what a robot profile may declare it honours (world file 1.3)
 HONOURS_V1_10 = (*HONOURS, SEPARATION_KEY)  # world file 1.10 (decision 0055 X5): also `min_person_distance`
+HONOURS_V1_11 = (*HONOURS_V1_10, FORCE_KEY)  # world file 1.11 (decision 0056 F3): also `max_contact_force`
 ACTION_TARGETS = ("object", "location")  # what a declared action may act on (world file 1.4, decision 0040 A3)
 CLI_BINDINGS_SOURCE = "--bind"
 
@@ -91,6 +93,7 @@ class Action:
     target: str
     result: str
     value: str | None = None
+    force_limit: bool = False  # world file 1.11 (decision 0056 F5): the action takes `with at most F`
 
 
 @dataclass(frozen=True)
@@ -120,9 +123,18 @@ class Robot:
     honours: tuple[str, ...] = ()  # world file 1.3: the region limits it can honour; before 1.3 it honours none (C1)
     actions: tuple[Action, ...] = ()  # world file 1.4: the actions it declares; before 1.4 it declares none
     charge: "Charge | None" = None  # world file 1.9 (decision 0048 S4): None is an unknown charge
+    grip_force: "GripRange | None" = None  # world file 1.11 (decision 0056 F4): None: no range is declared
 
     def action(self, name: str) -> Action | None:
         return next((a for a in self.actions if a.name == name), None)
+
+
+@dataclass(frozen=True)
+class GripRange:
+    """World file 1.11 (decision 0056 F4, F7): the grip force a gripper can make, `minimum` to `maximum`, in N."""
+
+    minimum: Decimal
+    maximum: Decimal
 
 
 @dataclass(frozen=True)
@@ -161,6 +173,9 @@ class WorldObject:
     mass: Mass | None = None  # world file 1.1
     properties: tuple[Property, ...] = ()  # world file 1.2, in file order
     state: str | None = None  # world file 1.4: its state label; None: no state is known (`in_state` is unknown)
+    # world file 1.11 (decision 0056 F7): hidden forces in N; None: the world gives none (a grasp and a press succeed)
+    grip_needed: Decimal | None = None
+    press_force_needed: Decimal | None = None
 
 
 @dataclass(frozen=True)
@@ -677,7 +692,8 @@ class _Loader:
             if not _ACTION_NAME.fullmatch(name):
                 self.fail("E504", ip, f"not an action name: {name!r}; use lowercase letters, digits and '_', "
                                       "starting with a letter")
-            a = self.obj(item, ip, ("target", "result", "value"), "an action")
+            keys = ("target", "result", "value") + (("force_limit",) if self.version in _FORCES else ())
+            a = self.obj(item, ip, keys, "an action")
             self.require(a, ip, "target", "result")
             target = self.string(a["target"], ip + _pointer("target"), "a target")
             if target not in ACTION_TARGETS:
@@ -690,7 +706,8 @@ class _Loader:
                 if kind not in KINDS:
                     self.fail("E517", ip + _pointer("value"), f"unknown value kind '{kind}'; the kinds are "
                                                                f"{', '.join(KINDS)}")
-            out.append(Action(name, target, result, kind))
+            takes = self.boolean(a["force_limit"], ip + _pointer("force_limit")) if "force_limit" in a else False
+            out.append(Action(name, target, result, kind, takes))
         return tuple(out)
 
     def region(self, name, value):
@@ -712,6 +729,7 @@ class _Loader:
         allowed = ("ready", "location", "gripper", "max_speed") + (("honours",) if self.version in _REGIONS else ())
         allowed += ("actions",) if self.version in _ACTIONS else ()
         allowed += ("charge",) if self.version in _CHARGES else ()
+        allowed += ("grip_force",) if self.version in _FORCES else ()
         self.obj(value, p, allowed, "a robot")
         self.require(value, p, "location", "gripper")
         ready = self.optional_bool(value, p, "ready")
@@ -733,7 +751,8 @@ class _Loader:
             for i, item in enumerate(value["honours"]):
                 if not isinstance(item, str):
                     self.fail("E504", hp + _pointer(i), "an ability must be a string")
-                abilities = HONOURS_V1_10 if self.version in _PEOPLE else HONOURS
+                abilities = HONOURS_V1_11 if self.version in _FORCES else HONOURS_V1_10 if self.version in _PEOPLE \
+                    else HONOURS
                 if item not in abilities:
                     self.fail("E516", hp + _pointer(i), f"unknown ability '{item}'; a robot may honour "
                                                         f"{', '.join(abilities)}")
@@ -741,7 +760,24 @@ class _Loader:
                     self.fail("E504", hp + _pointer(i), f"'{item}' is listed twice")
                 honours.append(item)
         charge = self.charge(value["charge"], p + _pointer("charge")) if "charge" in value else None
-        return Robot(name, ready, location, gripper, tuple(speeds), tuple(honours), self.actions(value, p), charge)
+        grip = self.grip_force(value["grip_force"], p + _pointer("grip_force")) if "grip_force" in value else None
+        return Robot(name, ready, location, gripper, tuple(speeds), tuple(honours), self.actions(value, p), charge,
+                     grip)
+
+    def newtons(self, value, p, what) -> Decimal:
+        """A force in N or kN (world file 1.11, decision 0056 F2), as an exact number of newtons."""
+        number, unit = self.quantity(value, p, FORCE_UNITS, what)
+        return convert(number, unit, "N")
+
+    def grip_force(self, value, p) -> GripRange:
+        """`{ "min": { "value": "2", "unit": "N" }, "max": { ... } }` (world file 1.11, decision 0056 F4)."""
+        self.obj(value, p, ("min", "max"), "a grip force range")
+        self.require(value, p, "min", "max")
+        low = self.newtons(value["min"], p + _pointer("min"), "a smallest grip force")
+        high = self.newtons(value["max"], p + _pointer("max"), "a largest grip force")
+        if low > high:
+            self.fail("E504", p + _pointer("min"), "the smallest grip force is above the largest")
+        return GripRange(low, high)
 
     def charge(self, value, p) -> Charge:
         """
@@ -830,6 +866,7 @@ class _Loader:
         allowed = ("present", "location", "held_by") + (("class", "mass") if self.version != "1.0" else ())
         allowed += ("properties",) if self.version in _MEASURED else ()
         allowed += ("state",) if self.version in _ACTIONS else ()
+        allowed += ("grip_needed", "press_force_needed") if self.version in _FORCES else ()
         self.obj(value, p, allowed, "an object")
         present = self.optional_bool(value, p, "present")
         refs = []
@@ -838,8 +875,10 @@ class _Loader:
                 self.entity_id(value[field], p + _pointer(field))
             refs.append(value.get(field))
         state = self.label(value["state"], p + _pointer("state")) if "state" in value else None
+        needs = [self.newtons(value[key], p + _pointer(key), "a force") if key in value else None
+                 for key in ("grip_needed", "press_force_needed")]
         return WorldObject(name, present, refs[0], refs[1], self.object_class(value, p), self.mass(value, p),
-                           self.properties(value, p), state)
+                           self.properties(value, p), state, *needs)
 
     def kind(self, kind, pointer):
         """A measured kind (E512)."""

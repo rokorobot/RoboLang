@@ -23,6 +23,7 @@ from .choice import NO_CANDIDATE, Choice, choice_problems, choose
 from .clock import (
     DAY_S, S240, NoSuchTime, clock_problems, date_ordinal, literal_s,
 )
+from .force import contact_problems, grip_problem, grip_stops, press_problem, press_stops, step_problems
 from .regions import CHECKED, limit_problems, separation_problems
 from .messages import ReceivedMessage, message_events, message_problems, received, same_text
 from .render import render_template
@@ -43,7 +44,7 @@ class Failure:
 
 @dataclass(frozen=True)
 class LimitResult:
-    limit: ir.SafetyLimit | ir.RegionLimit | ir.SeparationLimit
+    limit: ir.SafetyLimit | ir.RegionLimit | ir.SeparationLimit | ir.ContactLimit
     # unit_unspecified_not_enforced, checked_against_profile_not_enforced (max_speed),
     # checked_against_world_not_enforced (a region limit, RoboLang 1.7), failed_check, not_checked
     status: str
@@ -692,6 +693,14 @@ def _authorize(task: ir.Task, world: World, bindings: tuple[tuple[str, str], ...
             else:
                 statuses.append(CHECKED)
             continue
+        if isinstance(limit, ir.ContactLimit):  # RoboLang 2.10 (decision 0056 F3): a request, never enforced
+            problems = contact_problems(task, world, bound, limit)
+            if problems:
+                statuses.append("failed_check")
+                failure = Failure(problems[0].code, "authorization", None, None, index, problems[0].robot)
+            else:
+                statuses.append(CHECKED)
+            continue
         if limit.limit.unit is None:
             statuses.append("unit_unspecified_not_enforced")
             continue
@@ -710,7 +719,8 @@ def _authorize(task: ir.Task, world: World, bindings: tuple[tuple[str, str], ...
             statuses.append("failed_check")
             failure = Failure(code, "authorization", None, None, index, culprit)
     if failure is None:  # RoboLang 1.8: the declared actions, after the limits (decision 0040 A6, C7)
-        problems = action_problems(task, world, bound) or clock_problems(task, world, bound, elapsed_ms) \
+        problems = step_problems(task, world, bound) or action_problems(task, world, bound) \
+            or clock_problems(task, world, bound, elapsed_ms) \
             or message_problems(task, world) or choice_problems(task, world, bound) \
             or charge_problems(task, world, bound, elapsed_ms)
         if problems:
@@ -739,8 +749,28 @@ def _region_guard(task: ir.Task, state: _State, bound: dict[str, str], step: ir.
                 raise _StepFailed("S004")
 
 
+def _force_guard(task: ir.Task, state: _State, bound: dict[str, str], step: ir.Step) -> None:
+    """
+    RoboLang 2.10 (decision 0056): the checks before the run for a robot a `choose` bound (RoboLang 2.3) are made when
+    its step runs, with the same code: a contact limit the robot does not honour (S003), a grip limit below its range
+    (S014) and an action that takes no force limit (S015).
+    """
+    if step.robot in state.params:
+        return
+    world, robot = state.world, bound[step.robot]
+    for limit in task.contact_limits:
+        if limit.kind not in world.robots[robot].honours:
+            raise _StepFailed("S003")
+    if isinstance(step, ir.Grasp) and step.limit is not None and grip_problem(world, robot, step.limit):
+        raise _StepFailed("S014")
+    if isinstance(step, ir.Do) and step.limit is not None and press_problem(world, robot, step.action):
+        raise _StepFailed("S015")
+
+
 def _execute(task: ir.Task, state: _State, bound: dict[str, str], step: ir.Step):
     """Perform one step. Returns (observation, message, condition_result, reading). Raises _StepFailed."""
+    if isinstance(step, (ir.Move, ir.Grasp, ir.Place, ir.Do)):
+        _force_guard(task, state, bound, step)
     if isinstance(step, (ir.Move, ir.Place)):
         _region_guard(task, state, bound, step)
     if isinstance(step, ir.Move):
@@ -758,6 +788,8 @@ def _execute(task: ir.Task, state: _State, bound: dict[str, str], step: ir.Step)
             raise _StepFailed("S214" if state.present[obj] is None else "S213")
         if state.at[obj] != state.location[robot]:
             raise _StepFailed("S215")
+        if step.limit is not None and grip_stops(state.world, robot, obj, step.limit):  # RoboLang 2.10 (0056 F4)
+            raise _StepFailed("S274")  # the grip cannot hold it within the limit: nothing is held
         state.at[obj] = None
         state.held_by[obj] = robot
         state.holding[robot] = obj
@@ -781,6 +813,8 @@ def _execute(task: ir.Task, state: _State, bound: dict[str, str], step: ir.Step)
         where = state.at[target] if target in state.at else target  # an object is where it is; a location is itself
         if state.held_by.get(target) != robot and where != state.location[robot]:
             raise _StepFailed("S271")
+        if step.limit is not None and press_stops(state.world, target, step.limit):  # RoboLang 2.10 (0056 F5)
+            raise _StepFailed("S275")  # it stopped at its limit: the state is not reached, the step has not succeeded
         if target in state.state:
             state.state[target] = action.result
         else:

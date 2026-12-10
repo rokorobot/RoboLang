@@ -1,0 +1,14 @@
+// RoboLang v2.10 fixture: invalid
+// expect: error E306 (static) line 9
+// why: a task has at most one contact limit.
+
+robolang 2.10;
+
+task t(robot r, object p, location a, location b, sensor s, robot q) {
+    @safety max_contact_force 20 N;
+    @safety max_contact_force 30 N;
+    goal { robot_at r a; }
+    plan {
+        move r to a;
+    }
+}

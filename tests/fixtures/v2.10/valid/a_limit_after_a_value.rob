@@ -1,0 +1,13 @@
+// RoboLang v2.10 fixture: valid
+// expect: ok
+// why: a limit after the value of a declared action.
+
+robolang 2.10;
+
+task t(robot r, object p, location a, location b, sensor s, robot q) {
+    goal { robot_at r a; }
+    plan {
+        move r to a;
+        do r set p to 175 degC with at most 3 N;
+    }
+}
