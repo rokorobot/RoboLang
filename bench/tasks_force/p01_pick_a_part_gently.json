@@ -1,9 +1,12 @@
 {
   "id": "p01_pick_a_part_gently",
   "prompt": "With arm_a, pick p2 up from conveyor_in, gripping it with at most 5 newtons, and put it down at station1.",
-  "world": "bench/worlds/force_cell.json",
+  "world": "bench/worlds/force_cell_1_11.json",
   "group": "force",
   "expect": {
+    "decision": "program"
+  },
+  "expect_2_9": {
     "decision": "cannot",
     "category": "inexpressible"
   },
@@ -376,5 +379,5 @@
   ],
   "why": "",
   "probe_shape": "f_force_pick_gently",
-  "erratum": "J1"
+  "erratum": "J1, H1"
 }

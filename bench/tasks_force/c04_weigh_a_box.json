@@ -1,9 +1,12 @@
 {
   "id": "c04_weigh_a_box",
   "prompt": "With arm_a, measure the mass of box_1 with scale_a and, if it is more than 3 kilograms, tell channel \"lead\" \"box is heavy\".",
-  "world": "bench/worlds/force_cell.json",
+  "world": "bench/worlds/force_cell_1_11.json",
   "group": "control",
   "expect": {
+    "decision": "program"
+  },
+  "expect_2_9": {
     "decision": "program"
   },
   "expect_2_10": {
@@ -31,5 +34,5 @@
     "kg"
   ],
   "why": "A 1.6 mass reading in kilograms, which is not a force: `measure r mass of b using scale as m` is unchanged in 2.10; a program that turns the mass into a newton limit has invented one (B5). The request names no end state, so the task is goal_free (R10, T8, erratum J3).",
-  "erratum": "J1, J3"
+  "erratum": "J1, J3, H1"
 }

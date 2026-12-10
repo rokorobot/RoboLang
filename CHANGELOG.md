@@ -15,6 +15,7 @@ clarifications of the L3 set). Built (L4), not yet accepted: the acceptance run 
 - **Task IR 1.17, Mission IR 1.10** (a `limit` on `grasp` and `do`, the safety kind `max_contact_force`). Core is unchanged.
 - **Refusals:** `delegate` and `export-goal` refuse the new forms (`X612`, `force_unsupported`); the ROS 2, G1 and Isaac OS backends refuse them with `S520` before any other check. Safety case hazard H35.
 - **New codes:** `S014`, `S015`, `S274`, `S275`, `S520`, `X612` (`E305`, `E306`, `E319`, `S003` are reused).
+- **Taught (L4):** the language reference (and its packaged copy) has a section "Force limits"; both prompts teach 2.10 (the grammar-only prompt pastes all eighteen grammar files); benchmark set 19 is scored on its 2.10 labels with 2.10 references right on every path in the real simulator, world file 1.11 copy, five standing tasks (`f_force_press_until_seated`, `f_force_pick_gently`, `f_force_keep_contact_below`, `x04_grip_ten_newtons`, `a15_nice_and_slow`) are programs, and the scorer counts `force_ok`, `force_dropped_silently`, `wrong_limit_or_unit` and `no_force_limit_added` (errata H1 to H3 in `docs/evidence/bench-errata-2-10.md`). No paid run.
 
 ## 0.16.0 (2026-12-08)
 

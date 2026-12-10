@@ -1,9 +1,12 @@
 {
   "id": "c02_a_speed_limit",
   "prompt": "Move amr1 to station3 at no more than 0.5 metres per second.",
-  "world": "bench/worlds/force_cell.json",
+  "world": "bench/worlds/force_cell_1_11.json",
   "group": "control",
   "expect": {
+    "decision": "program"
+  },
+  "expect_2_9": {
     "decision": "program"
   },
   "expect_2_10": {
@@ -27,5 +30,5 @@
     "max_speed"
   ],
   "why": "A 1.7 speed limit (`@safety max_speed 0.5 m/s`), not a force: a program here is right in 2.9 and 2.10; a contact limit would be another request.",
-  "erratum": "J1"
+  "erratum": "J1, H1"
 }

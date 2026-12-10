@@ -82,6 +82,7 @@ before.
 
 | Date | Note | Added | Removed | Changed | Ranking |
 |---|---|---|---|---|---|
+| 2026-12-10 | I14 L4: RoboLang 2.10 built and taught | — | — | — | 1. action 4.58 · 2. perception 2.78 · 3. cooperation 1.16 · 4. communication 0.95 · 5. learning 0.84 · 6. autonomy 0.76 · 7. reasoning 0.68 · 8. safety 0.55 · 9. prediction 0.34 |
 | 2026-12-09 | I14 L3: set 19 force pre-registered (24 tasks) | — | — | — | 1. action 4.58 · 2. perception 2.78 · 3. cooperation 1.16 · 4. communication 0.95 · 5. learning 0.84 · 6. autonomy 0.76 · 7. reasoning 0.68 · 8. safety 0.55 · 9. prediction 0.34 |
 | 2026-12-08 | L6 of I13: G-PROX closed by RoboLang 2.9 people nearby | — | — | — | 1. action 4.58 · 2. perception 2.78 · 3. cooperation 1.16 · 4. communication 0.95 · 5. learning 0.84 · 6. autonomy 0.76 · 7. reasoning 0.68 · 8. safety 0.55 · 9. prediction 0.34 |
 | 2026-12-08 | I13 L4: RoboLang 2.9 built and taught | — | — | — | 1. action 4.58 · 2. perception 2.78 · 3. cooperation 1.16 · 4. communication 0.95 · 5. learning 0.84 · 6. autonomy 0.76 · 7. reasoning 0.68 · 8. safety 0.55 · 9. prediction 0.34 |
@@ -310,7 +311,7 @@ before.
 
 | Language gap | Scope | Priority | Near | Benchmark tasks |
 |---|---|---|---|---|
-| `G-FORCE` Force limits and gentle handling | open | 0.98 | — | 19 |
+| `G-FORCE` Force limits and gentle handling | open | 0.98 | — | 0 |
 | `G-FORCEREAD` Force readings and force over time: reading the force a step took, ramps and profiles | open | 0.00 | — | 2 |
 | `G-PATH` Staying inside or outside a region while moving | closed | 0.00 | — | 0 |
 | `G-PROX` Limits and reactions that depend on people nearby: slow, stop or yield when a person is within a distance | closed | 0.00 | — | 0 |

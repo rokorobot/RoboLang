@@ -1,0 +1,8 @@
+// bench/reference_force/p03_keep_contact_below_20_newtons.rob: hand-written reference (RoboLang 2.10)
+robolang 2.10;
+
+task move_gently(robot r, location dst) {
+    @safety max_contact_force 20 N;
+    goal { robot_at r dst; }
+    plan { move r to dst; }
+}

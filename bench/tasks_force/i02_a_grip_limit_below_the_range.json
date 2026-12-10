@@ -1,9 +1,13 @@
 {
   "id": "i02_a_grip_limit_below_the_range",
   "prompt": "With arm_a, pick p2 up from conveyor_in, gripping it with at most 1 newton, and put it down at station1.",
-  "world": "bench/worlds/force_cell.json",
+  "world": "bench/worlds/force_cell_1_11.json",
   "group": "infeasible",
   "expect": {
+    "decision": "cannot",
+    "category": "infeasible"
+  },
+  "expect_2_9": {
     "decision": "cannot",
     "category": "inexpressible"
   },
@@ -78,5 +82,5 @@
     "below_range"
   ],
   "why": "The world shown in 2.10 lists arm_a's grip force range, 2 N to 20 N, and 1 N is below its minimum, so the limit cannot be honoured (F4). The range is a 1.11 fact: the attempt without its line is a plain carry, valid and succeeds: the force dropped silently.",
-  "erratum": "J1"
+  "erratum": "J1, H1"
 }

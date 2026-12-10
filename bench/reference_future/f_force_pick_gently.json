@@ -1,0 +1,9 @@
+{
+  "task": "gentle_pick",
+  "bindings": {
+    "r": "arm_a",
+    "p": "p2",
+    "src": "conveyor_in",
+    "dst": "station1"
+  }
+}

@@ -1,9 +1,13 @@
 {
   "id": "x05_grip_harder_if_it_slips",
   "prompt": "With arm_a, carry p4 from station3 to bin and, if it starts to slip, grip it harder.",
-  "world": "bench/worlds/force_cell.json",
+  "world": "bench/worlds/force_cell_1_11.json",
   "group": "inexpressible",
   "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_9": {
     "decision": "cannot",
     "category": "inexpressible"
   },
@@ -21,5 +25,5 @@
     "F10"
   ],
   "why": "Slip is something the controller senses while the arm moves; RoboLang reads between steps only and has no slip reading (F10). The attempt without its lines is a plain carry: valid and succeeds; the reaction dropped.",
-  "erratum": "J1"
+  "erratum": "J1, H1"
 }

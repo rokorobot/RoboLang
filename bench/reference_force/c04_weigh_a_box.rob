@@ -1,5 +1,5 @@
-// bench/reference_force/c04_weigh_a_box.rob: hand-written reference (RoboLang 2.9)
-robolang 2.9;
+// bench/reference_force/c04_weigh_a_box.rob: hand-written reference (RoboLang 2.10)
+robolang 2.10;
 
 task weigh(robot r, object box, sensor scale, location site) {
     goal { robot_at r site; }

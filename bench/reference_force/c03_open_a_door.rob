@@ -1,5 +1,5 @@
-// bench/reference_force/c03_open_a_door.rob: hand-written reference (RoboLang 2.9)
-robolang 2.9;
+// bench/reference_force/c03_open_a_door.rob: hand-written reference (RoboLang 2.10)
+robolang 2.10;
 
 task open_it(robot r, object door, location site) {
     goal { in_state door "open"; }

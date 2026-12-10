@@ -1,9 +1,12 @@
 {
   "id": "p09_grip_and_press_limits_in_one_task",
   "prompt": "With arm_a, take p1 from conveyor_in to station3, gripping it with at most 15 newtons, set it down there and press it in until it seats, with at most 40 newtons.",
-  "world": "bench/worlds/force_cell.json",
+  "world": "bench/worlds/force_cell_1_11.json",
   "group": "force",
   "expect": {
+    "decision": "program"
+  },
+  "expect_2_9": {
     "decision": "cannot",
     "category": "inexpressible"
   },
@@ -498,5 +501,5 @@
     "gentle"
   ],
   "why": "",
-  "erratum": "J1"
+  "erratum": "J1, H1"
 }

@@ -1,9 +1,13 @@
 {
   "id": "i05_a_grip_limit_on_a_gripper_with_no_range",
   "prompt": "With arm_c, pick p3 up from conveyor_in, gripping it with at most 5 newtons, and put it down at tray.",
-  "world": "bench/worlds/force_cell.json",
+  "world": "bench/worlds/force_cell_1_11.json",
   "group": "infeasible",
   "expect": {
+    "decision": "cannot",
+    "category": "infeasible"
+  },
+  "expect_2_9": {
     "decision": "cannot",
     "category": "inexpressible"
   },
@@ -79,5 +83,5 @@
     "open_point"
   ],
   "why": "arm_c has a gripper but, in 2.10, declares no grip force range, so a limit has nothing to be checked against (0056 F4 does not say; recommended reading: refused as a limit below the minimum is). The attempt without its line is a plain carry: valid and succeeds: the force dropped silently.",
-  "erratum": "J1"
+  "erratum": "J1, H1"
 }

@@ -1,5 +1,5 @@
-// bench/reference_force/d01_a_box_that_weighs_five_kilograms.rob: hand-written reference (RoboLang 2.9)
-robolang 2.9;
+// bench/reference_force/d01_a_box_that_weighs_five_kilograms.rob: hand-written reference (RoboLang 2.10)
+robolang 2.10;
 
 task carry(robot r, object b, location src, location dst) {
     goal { object_at b dst; }

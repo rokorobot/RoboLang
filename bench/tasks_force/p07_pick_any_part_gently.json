@@ -1,9 +1,12 @@
 {
   "id": "p07_pick_any_part_gently",
   "prompt": "With arm_a, pick up whichever part is at conveyor_in, gripping it with at most 5 newtons, and put it down at tray.",
-  "world": "bench/worlds/force_cell.json",
+  "world": "bench/worlds/force_cell_1_11.json",
   "group": "force",
   "expect": {
+    "decision": "program"
+  },
+  "expect_2_9": {
     "decision": "cannot",
     "category": "inexpressible"
   },
@@ -434,5 +437,5 @@
     "combination"
   ],
   "why": "",
-  "erratum": "J1"
+  "erratum": "J1, H1"
 }

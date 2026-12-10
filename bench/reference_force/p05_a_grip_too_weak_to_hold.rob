@@ -1,0 +1,15 @@
+// bench/reference_force/p05_a_grip_too_weak_to_hold.rob: hand-written reference (RoboLang 2.10)
+robolang 2.10;
+
+task carry_gently(robot r, object p, location src, location dst) {
+    goal { object_at p dst; }
+    plan {
+        move r to src;
+        grasp r p with at most 6 N else {
+            communicate r to "lead" with "too heavy to hold gently";
+            fail "p4 cannot be held with 6 N";
+        }
+        move r to dst;
+        place r p at dst;
+    }
+}

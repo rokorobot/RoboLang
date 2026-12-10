@@ -1,0 +1,13 @@
+// bench/reference_force/p09_grip_and_press_limits_in_one_task.rob: hand-written reference (RoboLang 2.10)
+robolang 2.10;
+
+task seat_part(robot r, object p, location src, location dst) {
+    goal { object_at p dst; in_state p "seated"; }
+    plan {
+        move r to src;
+        grasp r p with at most 15 N;
+        move r to dst;
+        place r p at dst;
+        do r press p with at most 40 N;
+    }
+}

@@ -1,9 +1,12 @@
 {
   "id": "p05_a_grip_too_weak_to_hold",
   "prompt": "With arm_a, pick p4 up from station3, gripping it with at most 6 newtons, and put it down at bin. If it cannot be held that gently, tell channel \"lead\" \"too heavy to hold gently\" and stop the job as failed.",
-  "world": "bench/worlds/force_cell.json",
+  "world": "bench/worlds/force_cell_1_11.json",
   "group": "force",
   "expect": {
+    "decision": "program"
+  },
+  "expect_2_9": {
     "decision": "cannot",
     "category": "inexpressible"
   },
@@ -436,5 +439,5 @@
     "fail"
   ],
   "why": "",
-  "erratum": "J1"
+  "erratum": "J1, H1"
 }
