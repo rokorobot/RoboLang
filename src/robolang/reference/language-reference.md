@@ -1431,7 +1431,8 @@ acts in the task (a `move`, `grasp`, `place` or `do`) must be shown as honouring
 **RoboLang never enforces it**: it checks that the request was made, never that the robot kept it. A task has at most one (`E306`). It does not make a program safe near a person or a part.
 
 - **What is refused before the run** (`infeasible`, never handled by an `else`): a contact limit on a robot that does not honour it (`S003`); a grip limit **below the robot's smallest grip force**, or on a gripper
-  that shows **no grip force range** (`S014`; a robot with no gripper cannot grasp at all, `S211`); a limit on an action that does not take one (`S015`). A limit **above** the robot's largest grip force is not refused.
+  that shows **no grip force range** (`S014`; a robot with no gripper cannot grasp at all, `S211`); a limit on an action that does not take one (`S015`). A limit **above** the robot's largest grip force is not refused. Check these in the world **before** writing: an action whose line does not say `takes a force limit` takes none, so a request that
+  states a force for it is answered `cannot` / `infeasible`, never with a program that is then refused.
 - **What fails in the run** (an `else` handles it): a grasp that cannot hold the object within the limit (`S274`), an action that stopped at its limit (`S275`). A step with **no limit** is never stopped.
 - **Forces are hidden.** The world lists a robot's grip force range, what it honours and which actions take a limit; it **never says how much force an object needs**. Do not decide from the description: write the limit the request
   states, and the run tells.

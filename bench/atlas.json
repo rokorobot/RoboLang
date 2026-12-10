@@ -69,9 +69,10 @@
       "id": "G-FORCE",
       "name": "Force limits and gentle handling",
       "direction": "safety",
-      "scope": "open",
-      "scope_note": "needed by H4 (safety case G2, H05); set 19 (I14 L3, 2026-12-09) holds 14 tasks: 9 programs and 5 infeasible requests (decision 0056). The five standing tasks are programs at L4 and stay here until L6. I14 L4 (2026-12-10): RoboLang 2.10 is built and taught (`max_contact_force`, `with at most F`, decision 0056): the five standing tasks `f_force_press_until_seated`, `f_force_pick_gently`, `f_force_keep_contact_below`, `x04_grip_ten_newtons` and `a15_nice_and_slow` and set 19's nine programs are programs, its five infeasible tasks are `infeasible` (erratum H1), so the gap holds no task until the acceptance run and L6 close it",
-      "tasks": []
+      "scope": "closed",
+      "scope_note": "Closed 2026-12-10 at L6 of iteration I14: RoboLang 2.10 force limits (`@safety max_contact_force F` as a checked request, `with at most F` on a grasp and on a declared action that takes a limit, units N and kN, a stop at a limit is a failure; decision 0056), accepted on set 19 with every bound met after errata J5 (scorer) and J6 (teaching, confirming run) (docs/evidence/bench-2-10-acceptance.md). What stays out: force readings and profiles (G-FORCEREAD), reacting inside a step to a slip or a give (G-INTERRUPT), a limit on one part of a person (G-PERSON).",
+      "tasks": [],
+      "closed_in": "RoboLang 2.10"
     },
     {
       "id": "G-FORCEREAD",
@@ -793,15 +794,13 @@
       ],
       "maturity": "demo",
       "horizon": "3-7y",
-      "basis": "Agility says Digit v5 is designed to work beside people without safety fencing ('cooperative safety'), with early-customer deployments from December 2026; it has published no certification for unguarded operation (2026-08-10 article). ISO 25785-1 (dynamically stable industrial robots) was still a working draft as of early 2026, with zoning, speed reduction near people and force limits expected; ratification was estimated at late 2026 to 2027. A2 scan 2 (2026-12-07) correction: GCN (2026-09-26; Digit 5 unveiled 2026-09-15) says early access to Digit 5 begins in the first half of 2027 and general availability for manufacturing, warehouse and distribution operators near the end of 2027, so the 'early-customer deployments from December 2026' above (an August preview) is superseded; an independent safety controller supervises the robot's response when a person is within an unsafe distance (it avoids, stops or sits); a CE mark is expected, no certification is stated as granted; the page does not mention ISO 25785-1. The DIN project page (fetched) shows a start of 2026-03-02 and no stage or publication date, and the ISO page failed to load (403): the standard's stage is still unconfirmed. L6 (2026-11-17): G-PATH closed by RoboLang 1.7 region limits. L6 (2026-12-08): G-PROX closed by RoboLang 2.9 people nearby.",
+      "basis": "Agility says Digit v5 is designed to work beside people without safety fencing ('cooperative safety'), with early-customer deployments from December 2026; it has published no certification for unguarded operation (2026-08-10 article). ISO 25785-1 (dynamically stable industrial robots) was still a working draft as of early 2026, with zoning, speed reduction near people and force limits expected; ratification was estimated at late 2026 to 2027. A2 scan 2 (2026-12-07) correction: GCN (2026-09-26; Digit 5 unveiled 2026-09-15) says early access to Digit 5 begins in the first half of 2027 and general availability for manufacturing, warehouse and distribution operators near the end of 2027, so the 'early-customer deployments from December 2026' above (an August preview) is superseded; an independent safety controller supervises the robot's response when a person is within an unsafe distance (it avoids, stops or sits); a CE mark is expected, no certification is stated as granted; the page does not mention ISO 25785-1. The DIN project page (fetched) shows a start of 2026-03-02 and no stage or publication date, and the ISO page failed to load (403): the standard's stage is still unconfirmed. L6 (2026-11-17): G-PATH closed by RoboLang 1.7 region limits. L6 (2026-12-08): G-PROX closed by RoboLang 2.9 people nearby. L6 (2026-12-10): G-FORCE closed by RoboLang 2.10 force limits.",
       "requests": [
         "Work in aisle 3, but slow to 0.2 m/s when a person is within 2 metres and stop when one is within 1 metre.",
         "Never enter the red zone while a person is in it.",
         "Hand the tote to Ana without pushing harder than the contact limit."
       ],
-      "needs": [
-        "G-FORCE"
-      ],
+      "needs": [],
       "forecast": {
         "claim": "ISO 25785-1 is published as an International Standard by 2028-12-31.",
         "due": "2028-12-31",
@@ -866,14 +865,13 @@
       ],
       "maturity": "pilot",
       "horizon": "3-7y",
-      "basis": "FreshPlaza (2026): Tokuiten's suction-type cherry-tomato robot has been in full production use on its own 2,000 m2 farm in Aichi, Japan since 2026-05-25, picking about half of what one human picker does; a 1-hectare facility with six robots is scheduled for March 2027. The company seeks pilot partners. A2 scan 2 (2026-12-07): demand: the 2026 Fruit Growers News labor survey as reprinted in Organic Grower (July 2026), nearly 200 specialty-crop producers in the US and Canada, ranks harvesting technology first among investment priorities (51%), with 29% turning to automation where possible; the page does not mention robots and the respondents are not greenhouse-specific. Needs re-judged against 2.8 from the requests: 'ripe' is a judgement of appearance (G-QUALITY) and 'the ripe tomatoes in row 4' are the members of a set chosen by a reading of each (G-EACH, x02_every_pan_above_75); 'pick gently' stays G-FORCE; 'Tuesday and Thursday evenings' with no end is an unbounded repeat and a decline, not a need. The horizon is unchanged: this page adds no news on Tokuiten. L6 (2026-11-17): G-CLOCK closed by RoboLang 1.9 clock readings. L6 (2026-11-18): G-LOOP closed by RoboLang 2.0 missions. L6 (2026-11-18): G-PERCEIVE closed by RoboLang 2.2 measured kinds. R3b (2026-11-24): G-TRIGGER and G-DATE claimed: \"Harvest on Tuesday and Thursday evenings\" starts runs on weekdays (0041 M6, 0042 T4). When G-LOOP closed at L6 of I4 this need was dropped instead of moved to G-TRIGGER (docs/evidence/rsi-r3b-new-gaps.md). L6 (2026-11-24): G-CHOOSE closed by RoboLang 2.3 choices. L6 (2026-12-06): G-TRIGGER closed by RoboLang 2.5 mission triggers. L6 (2026-12-07): G-DATE closed by RoboLang 2.7 dates and days.",
+      "basis": "FreshPlaza (2026): Tokuiten's suction-type cherry-tomato robot has been in full production use on its own 2,000 m2 farm in Aichi, Japan since 2026-05-25, picking about half of what one human picker does; a 1-hectare facility with six robots is scheduled for March 2027. The company seeks pilot partners. A2 scan 2 (2026-12-07): demand: the 2026 Fruit Growers News labor survey as reprinted in Organic Grower (July 2026), nearly 200 specialty-crop producers in the US and Canada, ranks harvesting technology first among investment priorities (51%), with 29% turning to automation where possible; the page does not mention robots and the respondents are not greenhouse-specific. Needs re-judged against 2.8 from the requests: 'ripe' is a judgement of appearance (G-QUALITY) and 'the ripe tomatoes in row 4' are the members of a set chosen by a reading of each (G-EACH, x02_every_pan_above_75); 'pick gently' stays G-FORCE; 'Tuesday and Thursday evenings' with no end is an unbounded repeat and a decline, not a need. The horizon is unchanged: this page adds no news on Tokuiten. L6 (2026-11-17): G-CLOCK closed by RoboLang 1.9 clock readings. L6 (2026-11-18): G-LOOP closed by RoboLang 2.0 missions. L6 (2026-11-18): G-PERCEIVE closed by RoboLang 2.2 measured kinds. R3b (2026-11-24): G-TRIGGER and G-DATE claimed: \"Harvest on Tuesday and Thursday evenings\" starts runs on weekdays (0041 M6, 0042 T4). When G-LOOP closed at L6 of I4 this need was dropped instead of moved to G-TRIGGER (docs/evidence/rsi-r3b-new-gaps.md). L6 (2026-11-24): G-CHOOSE closed by RoboLang 2.3 choices. L6 (2026-12-06): G-TRIGGER closed by RoboLang 2.5 mission triggers. L6 (2026-12-07): G-DATE closed by RoboLang 2.7 dates and days. L6 (2026-12-10): G-FORCE closed by RoboLang 2.10 force limits.",
       "requests": [
         "Harvest the ripe cherry tomatoes in row 4 and put them in the crate.",
         "Harvest on Tuesday and Thursday evenings.",
         "Pick gently: do not squeeze the fruit."
       ],
       "needs": [
-        "G-FORCE",
         "G-QUALITY",
         "G-EACH"
       ],
@@ -1627,15 +1625,13 @@
       ],
       "maturity": "concept",
       "horizon": "3-7y",
-      "basis": "Method: combination. A training-free control-barrier-function filter now sits between a VLA policy and the robot, reading the policy's target from its attention heads and treating the rest as obstacles (arXiv 2606.09749, 2026-06-08; simulation only, 43% better than an oracle with a moving-obstacle variant), while the standard for dynamically stable robots is in drafting (DIN EN ISO 25785-1 project from 2026-03-02) and Agility is adding onboard human detection to Digit v5 without a published certification. No source shows an assessed safety function for a learned controller. L6 (2026-11-17): G-PATH closed by RoboLang 1.7 region limits. L6 (2026-12-08): G-PROX closed by RoboLang 2.9 people nearby.",
+      "basis": "Method: combination. A training-free control-barrier-function filter now sits between a VLA policy and the robot, reading the policy's target from its attention heads and treating the rest as obstacles (arXiv 2606.09749, 2026-06-08; simulation only, 43% better than an oracle with a moving-obstacle variant), while the standard for dynamically stable robots is in drafting (DIN EN ISO 25785-1 project from 2026-03-02) and Agility is adding onboard human detection to Digit v5 without a published certification. No source shows an assessed safety function for a learned controller. L6 (2026-11-17): G-PATH closed by RoboLang 1.7 region limits. L6 (2026-12-08): G-PROX closed by RoboLang 2.9 people nearby. L6 (2026-12-10): G-FORCE closed by RoboLang 2.10 force limits.",
       "requests": [
         "Use the learned grasp, but never move faster than 0.25 m/s within 1 m of a person, whatever the model proposes.",
         "If the safety layer vetoes a move twice, stop and call me.",
         "Keep contact force below 20 N even if the policy asks for more."
       ],
-      "needs": [
-        "G-FORCE"
-      ],
+      "needs": [],
       "forecast": {
         "claim": "A vendor announces a third-party-assessed safety function for a learned (VLA or foundation-model) controller on a humanoid or mobile manipulator by 2029-12-31.",
         "due": "2029-12-31",
@@ -1675,14 +1671,13 @@
       ],
       "maturity": "concept",
       "horizon": "7y+",
-      "basis": "Method: demand pull, with combination. Japan's health ministry expects about 690,000 caregivers short by the 2040s; humanoid pilots in Japanese care homes so far take over chores (Enactic's Ena: laundry, dish collection, restocking) so caregivers can do personal care. Research robots already do sit-to-stand and toilet-transfer support (Moby, arXiv 2508.19816, a non-humanoid standing aid, RO-MAN 2025; the page gives no force results). No source shows a humanoid physically assisting a resident. A2 scan 2 (2026-12-07): Enactic (PR TIMES, 2026-06-02) began the first practical verification in Japan of NVIDIA Isaac GR00T N1.7 in care: representative care tasks evaluated for success rate, generalisation and safety, then on its own humanoid, with on-site tests at unnamed facilities starting with limited, safety-assured tasks; no tasks, dates or facilities named (more than 90 care operators in partnership). Not physical help with transfers. Needs re-judged against 2.8 from the requests: 'stop at once if she says it hurts' acts inside a run (G-INTERRUPT) on a reading of a person (G-PROX), beside the force limit (G-FORCE). L6 (2026-11-17): G-ACT closed by RoboLang 1.8 declared actions. L6 (2026-11-18): G-MSG closed by RoboLang 2.1 messages. L6 (2026-11-18): G-PERCEIVE closed by RoboLang 2.2 measured kinds. L6 (2026-12-08): G-PROX closed by RoboLang 2.9 people nearby.",
+      "basis": "Method: demand pull, with combination. Japan's health ministry expects about 690,000 caregivers short by the 2040s; humanoid pilots in Japanese care homes so far take over chores (Enactic's Ena: laundry, dish collection, restocking) so caregivers can do personal care. Research robots already do sit-to-stand and toilet-transfer support (Moby, arXiv 2508.19816, a non-humanoid standing aid, RO-MAN 2025; the page gives no force results). No source shows a humanoid physically assisting a resident. A2 scan 2 (2026-12-07): Enactic (PR TIMES, 2026-06-02) began the first practical verification in Japan of NVIDIA Isaac GR00T N1.7 in care: representative care tasks evaluated for success rate, generalisation and safety, then on its own humanoid, with on-site tests at unnamed facilities starting with limited, safety-assured tasks; no tasks, dates or facilities named (more than 90 care operators in partnership). Not physical help with transfers. Needs re-judged against 2.8 from the requests: 'stop at once if she says it hurts' acts inside a run (G-INTERRUPT) on a reading of a person (G-PROX), beside the force limit (G-FORCE). L6 (2026-11-17): G-ACT closed by RoboLang 1.8 declared actions. L6 (2026-11-18): G-MSG closed by RoboLang 2.1 messages. L6 (2026-11-18): G-PERCEIVE closed by RoboLang 2.2 measured kinds. L6 (2026-12-08): G-PROX closed by RoboLang 2.9 people nearby. L6 (2026-12-10): G-FORCE closed by RoboLang 2.10 force limits.",
       "requests": [
         "Help Mrs Lee stand from the chair, and stop at once if she says it hurts.",
         "Walk beside Mr Kim to the toilet, and never exceed the force limit in his care plan.",
         "If she is unsteady, call the nurse before you lift."
       ],
       "needs": [
-        "G-FORCE",
         "G-INTERRUPT"
       ],
       "forecast": {
@@ -1727,15 +1722,13 @@
       ],
       "maturity": "demo",
       "horizon": "1-3y",
-      "basis": "Hexagon Robotics (announcement 2026-06-12, page 2026-06-15): its AEON humanoid has begun production tasks at BMW Group Plant Leipzig (a photo caption shows it scanning a car with a laser), battery assembly is to move from BMW's Innovation Garage into the factory as a later pilot, and production deployment is slated for the end of 2026. AI News (2026-03-13): BMW announced the project on 2026-03-09; first test deployment December 2025; the summer 2026 pilot puts two AEON units on high-voltage battery assembly and exterior-component manufacturing. The pages name no production task beyond the scan, give no unit count and no metrics, and the assembly work itself has not started on the plant floor, so `demo` (LE-3), not `pilot`. Method for the forecast: extrapolation from BMW Spartanburg (ACT-MFG-001), where a Figure pilot went from tests to production work in about a year. L6 (2026-11-18): G-PERCEIVE closed by RoboLang 2.2 measured kinds.",
+      "basis": "Hexagon Robotics (announcement 2026-06-12, page 2026-06-15): its AEON humanoid has begun production tasks at BMW Group Plant Leipzig (a photo caption shows it scanning a car with a laser), battery assembly is to move from BMW's Innovation Garage into the factory as a later pilot, and production deployment is slated for the end of 2026. AI News (2026-03-13): BMW announced the project on 2026-03-09; first test deployment December 2025; the summer 2026 pilot puts two AEON units on high-voltage battery assembly and exterior-component manufacturing. The pages name no production task beyond the scan, give no unit count and no metrics, and the assembly work itself has not started on the plant floor, so `demo` (LE-3), not `pilot`. Method for the forecast: extrapolation from BMW Spartanburg (ACT-MFG-001), where a Figure pilot went from tests to production work in about a year. L6 (2026-11-18): G-PERCEIVE closed by RoboLang 2.2 measured kinds. L6 (2026-12-10): G-FORCE closed by RoboLang 2.10 force limits.",
       "requests": [
         "Take a battery module from the tray, set it into the housing and press it down until it seats; stop if the force goes over the limit.",
         "Laser-scan every finished exterior part on the cart and tell me which ones are damaged.",
         "Fit the clip on each part on the cart, and hand the cart to the tugger when all parts are done."
       ],
-      "needs": [
-        "G-FORCE"
-      ],
+      "needs": [],
       "forecast": {
         "claim": "BMW or Hexagon publicly confirms AEON humanoids doing high-voltage battery assembly or exterior-component manufacturing in series production at Plant Leipzig by 2027-12-31.",
         "due": "2027-12-31",
@@ -5214,6 +5207,66 @@
     {
       "date": "2026-12-10",
       "note": "I14 L4: RoboLang 2.10 built and taught",
+      "activities": {
+        "ACT-LOG-001": "deployment now",
+        "ACT-LOG-002": "deployment now",
+        "ACT-MFG-001": "pilot 1-3y",
+        "ACT-MFG-002": "pilot 1-3y",
+        "ACT-RET-001": "deployment now",
+        "ACT-HOS-001": "deployment now",
+        "ACT-HLTH-001": "deployment now",
+        "ACT-ELD-001": "pilot 3-7y",
+        "ACT-HOME-001": "demo 3-7y",
+        "ACT-HOME-002": "demo 3-7y",
+        "ACT-INSP-001": "demo now",
+        "ACT-INSP-002": "demo 1-3y",
+        "ACT-SEC-001": "pilot 1-3y",
+        "ACT-SAFE-001": "demo 3-7y",
+        "ACT-CON-001": "deployment now",
+        "ACT-AGR-001": "pilot 3-7y",
+        "ACT-EV-001": "pilot 1-3y",
+        "ACT-CLN-001": "deployment now",
+        "ACT-MRC-001": "demo 3-7y",
+        "ACT-MRC-002": "demo 1-3y",
+        "ACT-HRC-001": "research 3-7y",
+        "ACT-HRC-002": "research 3-7y",
+        "ACT-ASM-001": "research 7y+",
+        "ACT-PRED-001": "research 3-7y",
+        "ACT-PRED-002": "research 3-7y",
+        "ACT-AUTO-001": "deployment now",
+        "ACT-AUTO-002": "demo 1-3y",
+        "ACT-AUTO-003": "research 3-7y",
+        "ACT-MFG-003": "demo 1-3y",
+        "ACT-AGR-002": "deployment now",
+        "ACT-SOL-001": "deployment now",
+        "ACT-PRED-003": "research 3-7y",
+        "ACT-PRED-004": "concept 7y+",
+        "ACT-LRN-001": "research 3-7y",
+        "ACT-LRN-002": "concept 3-7y",
+        "ACT-AUTO-004": "concept 3-7y",
+        "ACT-SAFE-002": "concept 3-7y",
+        "ACT-CARE-001": "concept 7y+",
+        "ACT-MFG-004": "demo 1-3y",
+        "ACT-HRC-003": "concept 3-7y",
+        "ACT-SAFE-003": "research 3-7y",
+        "ACT-LRN-003": "research 3-7y",
+        "ACT-PRED-005": "concept 3-7y"
+      },
+      "directions": {
+        "perception": 2.78,
+        "reasoning": 0.68,
+        "prediction": 0.34,
+        "action": 4.58,
+        "learning": 0.84,
+        "cooperation": 1.16,
+        "safety": 0.55,
+        "communication": 0.95,
+        "autonomy": 0.76
+      }
+    },
+    {
+      "date": "2026-12-10",
+      "note": "L6 of I14: G-FORCE closed by RoboLang 2.10 force limits",
       "activities": {
         "ACT-LOG-001": "deployment now",
         "ACT-LOG-002": "deployment now",

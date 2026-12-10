@@ -2777,7 +2777,7 @@ def together_view(runs: list, world: World, keep_chosen: bool = False) -> tuple[
     acts, sends = [], []
     for offset, result, bindings in runs:
         picked = {c.name for c in getattr(result, "choices", ())} if keep_chosen else set()
-        name = lambda n: n if n in picked else bindings.get(n, n)  # noqa: E731
+        name = lambda n: CHOSEN if n in picked else bindings.get(n, n)  # noqa: E731
         for step in result.steps:
             if step.status != "succeeded":
                 continue
@@ -2802,6 +2802,17 @@ def together_view(runs: list, world: World, keep_chosen: bool = False) -> tuple[
             elif kind == "communicate" and step.message is not None:
                 sends.append((t, step.message.channel, _text_sent(step.message)))
     return acts, sends
+
+
+CHOSEN = "<chosen>"  # erratum J5: the entity a `choose` bound, whatever the program calls it
+
+
+def _chosen_in_label(text: str, world: World) -> str:
+    """Erratum J5: a label's act names a chosen entity by the reference's name (`grasp arm_a p`); any word that is not a
+    world name, a step word or a declared action is that name, and is compared as `CHOSEN`."""
+    known = {*world.locations, *world.robots, *world.objects, *world.sensors, "move", "to", "grasp", "place", "at",
+             "inspect", "do"} | {a.name for robot in world.robots.values() for a in robot.actions}
+    return " ".join(w if w in known else CHOSEN for w in text.split())
 
 
 def _by_robot(acts) -> dict[str, list]:
@@ -2836,9 +2847,13 @@ def _judge_together_path(entry: dict, path: dict, task: task_ir.Task, runs: list
         ended = (result.state, result.failure.code if result.failure else None, result.end_t_ms, None)
     outcome, code, end_ms, starts = ended
     failing = path["outcome"] in ("FAILED", "failed")  # a mission that fails closed (S402) is `failed`
-    want_acts = _by_robot([(a["robot"], a["step"], Decimal(a["at_s"]) * 1000) for a in path["acts"]])
+    label_step = (lambda t: _chosen_in_label(t, world)) if keep_chosen else (lambda t: t)  # erratum J5
+    want_acts = _by_robot([(a["robot"], label_step(a["step"]), Decimal(a["at_s"]) * 1000) for a in path["acts"]])
+    # erratum J5: an `else` that only fails after a stop at a limit fails the run with S262 and does nothing else (the
+    # acts, the messages and the end below say so): the same outcome as the stop's own code
+    codes = {path["fails"], "S262"} if path.get("fails") in ("S274", "S275") else {path.get("fails")}
     ok = people_ok and (outcome in ("SUCCEEDED", *MISSION_OUTCOMES_OK)) == (not failing) and (
-        not failing or code == path["fails"])
+        not failing or code in codes)
     optional = set(path.get("optional_acts", []))  # erratum T7: an act the request allows but does not require
     ok = ok and _by_robot([a for a in acts if a[1] not in optional]) == want_acts
     ok = ok and sorted(sends) == sorted((Decimal(m["at_s"]) * 1000, m["channel"], m["text"]) for m in path["sends"])

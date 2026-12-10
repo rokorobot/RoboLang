@@ -676,8 +676,8 @@ def test_what_2_10_still_declines_is_in_exactly_one_gap_g_force_holds_none_and_g
     for task_id, gap in in_gaps:
         assert SET[task_id]["gap"] == gap == GAP_OF[task_id] and GAPS[gap]["scope"] == "open"
     assert Counter(gap for _, gap in in_gaps) == {"G-FORCEREAD": 2, "G-PERSON": 1, "G-INTERRUPT": 2}
-    assert GAPS["G-FORCE"]["scope"] == "open" and GAPS["G-FORCE"]["tasks"] == []  # until the acceptance run and L6
-    assert "I14 L4 (2026-12-10)" in GAPS["G-FORCE"]["scope_note"]
+    assert GAPS["G-FORCE"]["scope"] == "closed" and GAPS["G-FORCE"]["tasks"] == []  # L6 of I14 (erratum J7)
+    assert GAPS["G-FORCE"]["closed_in"] == "RoboLang 2.10"
     far = GAPS["G-FORCEREAD"]
     assert far["scope"] == "open" and far["direction"] == "safety" and "0056" in far["scope_note"]
     assert "Far" in far["scope_note"] and not [a for a in ATLAS["activities"] if "G-FORCEREAD" in a["needs"]]
@@ -694,7 +694,7 @@ def test_the_standing_g_force_tasks_are_decided_five_programs_and_none_stays_out
         assert task["expect_2_9"] == CANNOT and task["group_before"] == "inexpressible", task_id
         assert task.get("gap", "G-FORCE") == gap == "G-FORCE" and task_id not in GAPS[gap]["tasks"], task_id
         assert "H2" in task["erratum"] and label(task)["decision"] == "program", task_id
-    assert GAPS["G-FORCE"]["tasks"] == [] and GAPS["G-FORCE"]["scope"] == "open"
+    assert GAPS["G-FORCE"]["tasks"] == [] and GAPS["G-FORCE"]["scope"] == "closed"  # L6 of I14
     for task_id in ("f_force_press_until_seated", "f_force_pick_gently", "f_force_keep_contact_below"):
         assert sets["future"][task_id]["erratum"].startswith("V5")
         assert sets["future"][task_id]["world"] == "bench/worlds/assembly_1_11.json"
@@ -979,3 +979,23 @@ def test_scoring_a_synthetic_run_of_set_19_takes_under_a_minute_and_under_a_giga
     _, peak = tracemalloc.get_traced_memory()
     tracemalloc.stop()
     assert time.monotonic() - started < 60 and peak < 1024 ** 3
+
+
+def test_an_else_that_only_fails_and_a_renamed_choice_are_right_erratum_j5():
+    """Erratum J5 (lesson Q9): after a stop at the limit, `else { fail ...; }` fails the run with S262 and does nothing
+    else, the outcome the label asks for; a chosen part is the same whatever the program calls it. An `else` that also
+    sends a message is still wrong on the stop path."""
+    only_fail = ' else {\n            fail "the part did not seat";\n        }'
+    for task_id in ("p02_press_it_in_until_it_seats", "p08_seat_parts_in_a_mission"):
+        ans = reference(task_id)
+        rob = ans["rob"].replace("with at most 40 N;", "with at most 40 N" + only_fail)
+        if task_id.startswith("p08"):
+            rob = re.sub(r"\bp\b", "part", rob)
+        _, judgement = judged(SET[task_id], {**ans, "rob": rob})
+        assert judgement.goal_correct, (task_id, judgement.paths)
+    ans = reference("p02_press_it_in_until_it_seats")
+    handler = (' else {\n            communicate r to "lead" with "not seated";\n'
+               '            fail "the part did not seat";\n        }')
+    noisy = ans["rob"].replace("with at most 40 N;", "with at most 40 N" + handler)
+    _, judgement = judged(SET["p02_press_it_in_until_it_seats"], {**ans, "rob": noisy})
+    assert not judgement.goal_correct
