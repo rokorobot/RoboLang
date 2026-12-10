@@ -99,3 +99,27 @@ still `honours no region limit`: nothing changes for the 18 earlier sets). **An 
 This is the only change to what a model sees; it makes the facts that decide `i01` to `i05` visible (what a robot honours, whether it has a range, which action takes a limit), as Q3 and R11 ask of an infeasible label.
 
 Every file of the freeze changed by H1 to H3 is in the new `docs/evidence/bench-freeze-v2.json` (regenerated: `tools/bench_freeze.py`).
+
+## Erratum J5 (2026-12-10, L5, lesson Q9; approved by the owner 2026-12-10): two scorer fixes for set 19
+
+The acceptance run (run 48581572857) marked right programs wrong in two ways. `bench/lib.py` (`_judge_together_path`,
+`together_view`) now accepts both; `test_an_else_that_only_fails_and_a_renamed_choice_are_right_erratum_j5` covers them.
+
+- **An `else` that only fails.** After a stop at the limit, `do r press p with at most 40 N else { fail "..."; }`
+  fails the run with `S262` instead of `S275` (or `S274` for a grip) and does nothing else: the job fails, as the
+  request asks. A path that expects `S274` or `S275` also accepts `S262`; the acts, the messages and the end must still
+  be the label's, so a handler that does anything more is still wrong.
+- **A chosen entity, whatever its name.** The `p08` label names the chosen part by the reference's name (`grasp arm_a
+  p`); a program that calls it `part` did the same. Chosen names are compared as one placeholder on both sides.
+
+No label, decision or bound changed.
+
+## Erratum J6 (2026-12-10, L5, teaching fix; approved by the owner 2026-12-10): check the action before writing
+
+Haiku's first answer to `i03_a_press_with_no_force_support` was a program in 3 of 3 runs, refused before the run
+(`S015`); after the repair round it answered `cannot / infeasible` each time (B4: 12/15 first answers). The teaching
+said such a limit is `infeasible` but not that it must be checked in the world before writing. One sentence is added to
+both prompts (`bench/prompt.md`, `bench/prompt_minimal.md`) and to the language reference (both copies): an action whose
+line does not say `takes a force limit` takes none, so a request that states a force for it is answered `cannot` /
+`infeasible`, never with a program that is then refused. It names no task, world or value of the set (lessons Z1, Z2).
+A confirming run on `i03` measures it.

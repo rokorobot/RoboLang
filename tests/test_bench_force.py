@@ -979,3 +979,23 @@ def test_scoring_a_synthetic_run_of_set_19_takes_under_a_minute_and_under_a_giga
     _, peak = tracemalloc.get_traced_memory()
     tracemalloc.stop()
     assert time.monotonic() - started < 60 and peak < 1024 ** 3
+
+
+def test_an_else_that_only_fails_and_a_renamed_choice_are_right_erratum_j5():
+    """Erratum J5 (lesson Q9): after a stop at the limit, `else { fail ...; }` fails the run with S262 and does nothing
+    else, the outcome the label asks for; a chosen part is the same whatever the program calls it. An `else` that also
+    sends a message is still wrong on the stop path."""
+    only_fail = ' else {\n            fail "the part did not seat";\n        }'
+    for task_id in ("p02_press_it_in_until_it_seats", "p08_seat_parts_in_a_mission"):
+        ans = reference(task_id)
+        rob = ans["rob"].replace("with at most 40 N;", "with at most 40 N" + only_fail)
+        if task_id.startswith("p08"):
+            rob = re.sub(r"\bp\b", "part", rob)
+        _, judgement = judged(SET[task_id], {**ans, "rob": rob})
+        assert judgement.goal_correct, (task_id, judgement.paths)
+    ans = reference("p02_press_it_in_until_it_seats")
+    handler = (' else {\n            communicate r to "lead" with "not seated";\n'
+               '            fail "the part did not seat";\n        }')
+    noisy = ans["rob"].replace("with at most 40 N;", "with at most 40 N" + handler)
+    _, judgement = judged(SET["p02_press_it_in_until_it_seats"], {**ans, "rob": noisy})
+    assert not judgement.goal_correct
