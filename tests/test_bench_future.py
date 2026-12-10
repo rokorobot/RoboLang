@@ -112,7 +112,7 @@ def test_the_mix_of_tasks():
     # I14 step 0 (V5): three G-FORCE probes
     assert Counter(d["gap"] for d in PROBES.values()) == {"G-JOINT": 1}
     assert Counter(d.get("gap_before", d["gap"]) for d in PROBES.values()) == {"G-CONC": 1}
-    # I14 L4 (erratum H2): the three G-FORCE probes are programs in 2.10 (group `force`); G-FORCE stays open, holds none
+    # I14 L4 (erratum H2): the three G-FORCE probes are programs in 2.10 (group `force`); G-FORCE closed at L6 of I14
     assert set(FORCE) == {"f_force_press_until_seated", "f_force_pick_gently", "f_force_keep_contact_below"}
     assert Counter(d["gap"] for d in FORCE.values()) == {"G-FORCE": 3}
     assert all(d["group_before"] == "inexpressible" and d["world"] == "bench/worlds/assembly_1_11.json"
@@ -150,9 +150,8 @@ def test_every_task_names_a_near_activity_and_every_probe_an_open_gap_that_activ
         if task["group"] == "people":  # 2.9: a program now; G-PROX closed at L6 of I13 and holds none of them
             assert gap["scope"] == "closed" and task["gap"] == "G-PROX" and task_id not in gap["tasks"], task_id
             continue
-        if task["group"] == "force":  # 2.10: a program now; G-FORCE stays open until L6 of I14 and holds none of them
-            assert gap["scope"] == "open" and task["gap"] == "G-FORCE" and task_id not in gap["tasks"], task_id
-            assert task["gap"] in activity["needs"], task_id
+        if task["group"] == "force":  # 2.10: a program now; G-FORCE closed at L6 of I14 and holds none of them
+            assert gap["scope"] == "closed" and task["gap"] == "G-FORCE" and task_id not in gap["tasks"], task_id
             continue
         if task["group"] == "date":  # 2.7: programs now; G-DATE closed at L6 of I11 and holds none of the tasks
             assert gap["scope"] == "closed" and task["gap"] == "G-DATE" and task_id not in gap["tasks"], task_id

@@ -123,3 +123,8 @@ both prompts (`bench/prompt.md`, `bench/prompt_minimal.md`) and to the language 
 line does not say `takes a force limit` takes none, so a request that states a force for it is answered `cannot` /
 `infeasible`, never with a program that is then refused. It names no task, world or value of the set (lessons Z1, Z2).
 A confirming run on `i03` measures it.
+
+## Erratum J7 (2026-12-10, L6): G-FORCE closed
+
+G-FORCE is closed in the atlas by RoboLang 2.10 and leaves the `needs` of its activities. The tests of sets "future"
+and 19 expect it closed. No task or label changed.

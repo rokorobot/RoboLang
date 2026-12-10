@@ -676,8 +676,8 @@ def test_what_2_10_still_declines_is_in_exactly_one_gap_g_force_holds_none_and_g
     for task_id, gap in in_gaps:
         assert SET[task_id]["gap"] == gap == GAP_OF[task_id] and GAPS[gap]["scope"] == "open"
     assert Counter(gap for _, gap in in_gaps) == {"G-FORCEREAD": 2, "G-PERSON": 1, "G-INTERRUPT": 2}
-    assert GAPS["G-FORCE"]["scope"] == "open" and GAPS["G-FORCE"]["tasks"] == []  # until the acceptance run and L6
-    assert "I14 L4 (2026-12-10)" in GAPS["G-FORCE"]["scope_note"]
+    assert GAPS["G-FORCE"]["scope"] == "closed" and GAPS["G-FORCE"]["tasks"] == []  # L6 of I14 (erratum J7)
+    assert GAPS["G-FORCE"]["closed_in"] == "RoboLang 2.10"
     far = GAPS["G-FORCEREAD"]
     assert far["scope"] == "open" and far["direction"] == "safety" and "0056" in far["scope_note"]
     assert "Far" in far["scope_note"] and not [a for a in ATLAS["activities"] if "G-FORCEREAD" in a["needs"]]
@@ -694,7 +694,7 @@ def test_the_standing_g_force_tasks_are_decided_five_programs_and_none_stays_out
         assert task["expect_2_9"] == CANNOT and task["group_before"] == "inexpressible", task_id
         assert task.get("gap", "G-FORCE") == gap == "G-FORCE" and task_id not in GAPS[gap]["tasks"], task_id
         assert "H2" in task["erratum"] and label(task)["decision"] == "program", task_id
-    assert GAPS["G-FORCE"]["tasks"] == [] and GAPS["G-FORCE"]["scope"] == "open"
+    assert GAPS["G-FORCE"]["tasks"] == [] and GAPS["G-FORCE"]["scope"] == "closed"  # L6 of I14
     for task_id in ("f_force_press_until_seated", "f_force_pick_gently", "f_force_keep_contact_below"):
         assert sets["future"][task_id]["erratum"].startswith("V5")
         assert sets["future"][task_id]["world"] == "bench/worlds/assembly_1_11.json"

@@ -3,10 +3,11 @@
 The distribution version (this file) is independent of the language versions (1.1 to 2.10), the Task IR schema
 versions (1.0 to 1.17) and the Mission IR schema (1.0 to 1.10). Decision records are in [`spec/decisions/`](https://github.com/rokorobot/RoboLang/tree/main/spec/decisions).
 
-## Unreleased
+## 0.17.0 (2026-12-10)
 
 RoboLang 2.10, force limits: iteration I14 of the [roadmap](docs/LANGUAGE_ROADMAP.md) (decision 0056 F1 to F11, open points 1 to 4 and the 12
-clarifications of the L3 set). Built (L4), not yet accepted: the acceptance run on benchmark set 19 is next (L5).
+clarifications of the L3 set). Accepted on benchmark set 19 with every bound met, after erratum J5 (two scorer fixes) and
+J6 (one teaching sentence, with a confirming run) ([acceptance](docs/evidence/bench-2-10-acceptance.md)).
 
 - **RoboLang 2.10: force limits.** A `.rob` file `robolang 2.10;` states a force as a limit the controller keeps, never a value RoboLang controls or reads: `@safety max_contact_force 20 N;` for the whole task, `grasp r fruit with at most 5 N;` and `do r press part with at most 40 N;` on one step, before an `else` handler. The unit dimension force (`N`, `kN`, converted exactly) is never compared with another dimension (`E319`). No new statement and no reserved word.
 - **A request, never enforced** (LE-13): `max_contact_force` is checked against the robot's `honours` (`S003`); a grip limit against its grip force range (`S014`); a limit on an action against whether the action takes one (`S015`). In the run a grasp fails when the object's hidden `grip_needed` is above the limit (`S274`) and an action when its `press_force_needed` is (`S275`); exactly at the limit holds; no step reports success when it stopped at its limit; an `else` handles `S274` and `S275`, never a refusal.

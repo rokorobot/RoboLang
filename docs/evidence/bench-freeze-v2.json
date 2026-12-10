@@ -1,5 +1,5 @@
 {
-  "sha256": "318a8b1451775a2a137a8e97d413a8b596c428da532ec4f26ffd8f476b177aef",
+  "sha256": "5af63350c4b34c5f8183b819f5dd0d8a094468b9c3cfd732cea959db8b9ee264",
   "schema": "robolang.bench.freeze.v2",
   "patterns": [
     "bench/tasks*/*.json",
@@ -2554,8 +2554,8 @@
     "tests/test_bench_clock.py": "f771be5448bc50a4917d464e0e9e7615f745ca536b926fe350d4337d17bb22c3",
     "tests/test_bench_dates.py": "cf9be5c2038566c774ff82c4af8c343e6393881fa69e5fe81ccc9cc93d1f4e01",
     "tests/test_bench_failure.py": "0eaf64464bcc628431f079147266c73fd23ccb746894c0e7965c6db569633958",
-    "tests/test_bench_force.py": "62d640ec97d3fd2ec48ada517ef40151c8e25648413919a2d7511ce6a54752a4",
-    "tests/test_bench_future.py": "9ea28a4e5da2abbcd77d74910b9c07a9a398702535ed62a00f8dcc7e37c79c12",
+    "tests/test_bench_force.py": "d15cba299d4ed0a2fc8896303602dc567c7502ca0d323bb10e42e75f784bd147",
+    "tests/test_bench_future.py": "f68d69081ba40b018c853100fe7445124c835bed26792a7887d9f331df63777f",
     "tests/test_bench_gate.py": "653be1ae7d454b4b93d8df99b6a999214511d76bae37c1f147108dbe98d608b9",
     "tests/test_bench_hard.py": "6c5a1a1c5f738537dae3ccc3993cc8258b4803fa5cf1a5da0bba7222f2c94c7a",
     "tests/test_bench_kinds.py": "568b808086bde9579c58bbe1bc0bce7dc4cbd8404a8b0533ad4198ff60829040",
