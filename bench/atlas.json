@@ -313,7 +313,7 @@
       "name": "Acting inside a run: pre-empting a task the moment something happens (a battery drop, a stop message, a person)",
       "direction": "autonomy",
       "scope": "open",
-      "scope_note": "Far (decision 0049 T11, I9 L3, 2026-11-29, approved by the owner): a trigger (2.5) starts a run, it never pre-empts one, and a started run is never cut (0041 clarification 8, 0049 T3). Acting \"the moment\" something happens inside a run needs a handler that interrupts a task. A decline is the right answer; 0049 T12 sketches `interrupt on ...` handlers that reuse the trigger forms. Split from G-TRIGGER so that G-TRIGGER can close at L6 of I9. Set 17 (I12 L3) adds `x03_whenever_one_stops_the_other_stops` and `x04_a_failure_that_stays_in_a_group` (0054 P5: a failure stops every other branch at its next step boundary, nothing more). Set 18 (I13 L3) adds `x04_stop_the_moment_someone_steps_in` (0055 X10: a reading is taken between steps, never inside a move) and erratum U2 moves `x05_avoid_busy_areas` here from G-PROX; set 19 (I14 L3) adds x04_squeeze_until_it_gives and x05_grip_harder_if_it_slips (0056 F10: a reaction to a reading inside a step)",
+      "scope_note": "Far (decision 0049 T11, I9 L3, 2026-11-29, approved by the owner): a trigger (2.5) starts a run, it never pre-empts one, and a started run is never cut (0041 clarification 8, 0049 T3). Acting \"the moment\" something happens inside a run needs a handler that interrupts a task. A decline is the right answer; 0049 T12 sketches `interrupt on ...` handlers that reuse the trigger forms. Split from G-TRIGGER so that G-TRIGGER can close at L6 of I9. Set 17 (I12 L3) adds `x03_whenever_one_stops_the_other_stops` and `x04_a_failure_that_stays_in_a_group` (0054 P5: a failure stops every other branch at its next step boundary, nothing more). Set 18 (I13 L3) adds `x04_stop_the_moment_someone_steps_in` (0055 X10: a reading is taken between steps, never inside a move) and erratum U2 moves `x05_avoid_busy_areas` here from G-PROX; set 19 (I14 L3) adds x04_squeeze_until_it_gives and x05_grip_harder_if_it_slips (0056 F10: a reaction to a reading inside a step). I15 step 0 (erratum J4, 2026-12-10, the owner made it an iteration) adds three probes: f_int_stop_on_a_stop_message, f_int_hand_over_when_the_battery_drops, f_int_pause_while_a_person_is_close",
       "tasks": [
         "x05_every_time_it_drops_below_twenty",
         "x02_the_moment_the_battery_drops_mid_round",
@@ -323,7 +323,10 @@
         "x04_stop_the_moment_someone_steps_in",
         "x05_avoid_busy_areas",
         "x04_squeeze_until_it_gives",
-        "x05_grip_harder_if_it_slips"
+        "x05_grip_harder_if_it_slips",
+        "f_int_stop_on_a_stop_message",
+        "f_int_hand_over_when_the_battery_drops",
+        "f_int_pause_while_a_person_is_close"
       ]
     },
     {

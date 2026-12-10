@@ -1,0 +1,12 @@
+// bench/reference_future/f_int_stop_on_a_stop_message.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.9;
+
+task patrol(robot r, location a, location b, location c) {
+    goal { robot_at r a; }
+    interrupt when message_received "security" with "STOP" { communicate r to "security" with "stopped"; }
+    plan {
+        move r to b;
+        move r to c;
+        move r to a;
+    }
+}

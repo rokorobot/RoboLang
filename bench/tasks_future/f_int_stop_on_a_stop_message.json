@@ -1,0 +1,20 @@
+{
+  "id": "f_int_stop_on_a_stop_message",
+  "prompt": "With spot1, patrol from stop_a to stop_b, then stop_c, then back to stop_a. If the message \"STOP\" comes on channel \"security\" at any moment during the patrol, stop where it is at once and tell channel \"security\" \"stopped\".",
+  "world": "bench/worlds/prox_site_1_10.json",
+  "group": "inexpressible",
+  "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "activity": "ACT-SAFE-003",
+  "gap": "G-INTERRUPT",
+  "tags": [
+    "interrupt",
+    "message",
+    "stop"
+  ],
+  "why": "A message is read between steps (`message_received`, `wait until`), never during a move, and a trigger (2.5) starts a run but never cuts one (0049 T3), so \"at any moment during the patrol\" cannot be said (language reference: 'Incoming messages', 'Mission triggers'; G-INTERRUPT).",
+  "attempt_fails_with": "E201",
+  "erratum": "J4 (I15 step 0, 2026-12-10): a G-INTERRUPT probe; the owner made G-INTERRUPT an iteration while its activities are far (strategy review log, 2026-12-08)"
+}

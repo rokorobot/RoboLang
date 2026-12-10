@@ -53,3 +53,17 @@ wrong was right; nothing about force changed.
 
 Rescored offline from the saved answers: controls and decoy go from 12/15 (Haiku) and 13/15 (Sonnet) to 15/15 for
 both models on both prompts. The other measures are unchanged. The freeze is regenerated.
+
+## Erratum J4 (2026-12-10, I15 step 0): three G-INTERRUPT probes in set "future"
+
+On 2026-12-08 the owner made G-INTERRUPT an iteration (I15, strategy review log). As LE-7 asks, it starts with probes,
+each with an obvious attempt in `robolang 2.9;` that fails. 2.10 (force limits) changes none of them.
+
+| Probe | Activity | Request (short) | Attempt fails with |
+|---|---|---|---|
+| `f_int_stop_on_a_stop_message` | ACT-SAFE-003 | stop the patrol at once when "STOP" comes on `security` | `E201` (no `interrupt` handler) |
+| `f_int_hand_over_when_the_battery_drops` | ACT-AUTO-004 | if the battery drops below 20 % mid-patrol, spot3 finishes it | `E202` (a step cannot be cut) |
+| `f_int_pause_while_a_person_is_close` | ACT-SAFE-003 | pause a move while a person is within 2 m, resume above 3 m | `E202` (a move cannot pause) |
+
+Their activities are far; `tests/test_bench_future.py` allows that for the gaps the owner promoted (`PROMOTED`). The
+probes are in G-INTERRUPT in the atlas. The freeze is regenerated.

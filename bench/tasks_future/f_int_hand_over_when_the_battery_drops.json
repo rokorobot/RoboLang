@@ -1,0 +1,20 @@
+{
+  "id": "f_int_hand_over_when_the_battery_drops",
+  "prompt": "With spot2, patrol from stop_b to stop_c and back to stop_b. If its battery drops below 20 percent at any moment during the patrol, it stops and spot3 finishes the patrol.",
+  "world": "bench/worlds/charge_p06_the_peer_with_enough_charge.json",
+  "group": "inexpressible",
+  "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "activity": "ACT-AUTO-004",
+  "gap": "G-INTERRUPT",
+  "tags": [
+    "interrupt",
+    "charge",
+    "handover"
+  ],
+  "why": "The charge is read between steps (`robot_charge r`), never during a move, and nothing cuts a running step to hand the rest of a job to another robot (language reference: \"The robot's own charge\", \"Mission triggers\"; 0049 T3; G-INTERRUPT).",
+  "attempt_fails_with": "E202",
+  "erratum": "J4 (I15 step 0, 2026-12-10): a G-INTERRUPT probe; the owner made G-INTERRUPT an iteration while its activities are far (strategy review log, 2026-12-08)"
+}

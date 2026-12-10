@@ -1,0 +1,20 @@
+{
+  "id": "f_int_pause_while_a_person_is_close",
+  "prompt": "Move spot1 from stop_a to stop_c. Whenever a person comes within 2 metres while it is moving, pause until they are more than 3 metres away, then carry on.",
+  "world": "bench/worlds/prox_site_1_10.json",
+  "group": "inexpressible",
+  "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "activity": "ACT-SAFE-003",
+  "gap": "G-INTERRUPT",
+  "tags": [
+    "interrupt",
+    "person",
+    "pause"
+  ],
+  "why": "A person distance is read between steps, never inside a move, and a move cannot be paused and resumed (language reference: 'People nearby'; 0055 X10; G-INTERRUPT).",
+  "attempt_fails_with": "E202",
+  "erratum": "J4 (I15 step 0, 2026-12-10): a G-INTERRUPT probe; the owner made G-INTERRUPT an iteration while its activities are far (strategy review log, 2026-12-08)"
+}

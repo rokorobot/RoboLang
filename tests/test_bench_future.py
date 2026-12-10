@@ -62,6 +62,8 @@ R3B = {"f_trigger_rounds_every_hour", "f_trigger_scan_every_two_hours", "f_date_
        "f_date_scan_tomorrow_at_0600"}
 I13 = {"f_prox_person_at_stop_b", "f_prox_keep_two_metres_from_people", "f_prox_wait_until_no_one_is_near"}  # T11
 I14 = {"f_force_press_until_seated", "f_force_pick_gently", "f_force_keep_contact_below"}  # V5
+I15 = {"f_int_stop_on_a_stop_message", "f_int_hand_over_when_the_battery_drops",
+       "f_int_pause_while_a_person_is_close"}  # J4
 # far gaps the owner made iterations on 2026-12-08 (strategy review log): their probes may name a far activity
 PROMOTED = {"G-FORCE", "G-INTERRUPT", "G-PREDICT"}
 
@@ -89,8 +91,8 @@ def decline(category: str = "inexpressible") -> dict:
 # -------- the set --------
 
 def test_the_mix_of_tasks():
-    assert len(SET) == 43
-    assert Counter(d["group"] for d in SET.values()) == {"inexpressible": 4, "control": 8, "region": 3,
+    assert len(SET) == 46
+    assert Counter(d["group"] for d in SET.values()) == {"inexpressible": 7, "control": 8, "region": 3,
                                                            "action": 3, "clock": 3, "message": 3, "kind": 2,
                                                            "choose": 3, "self": 3, "trigger": 2, "calc": 3, "date": 2,
                                                            "together": 1, "people": 3}
@@ -109,8 +111,10 @@ def test_the_mix_of_tasks():
     # I12 L3 (erratum T2): `f_conc_two_hand_lift` moved to the new far gap G-JOINT (`gap_before`: G-CONC)
     # I13 step 0 (erratum T11): three G-PROX probes for the security patrol (ACT-SEC-001, a pilot since A2 scan 2)
     # I14 step 0 (V5): three G-FORCE probes
-    assert Counter(d["gap"] for d in PROBES.values()) == {"G-JOINT": 1, "G-FORCE": 3}
-    assert Counter(d.get("gap_before", d["gap"]) for d in PROBES.values()) == {"G-CONC": 1, "G-FORCE": 3}
+    # I15 step 0 (J4): three G-INTERRUPT probes
+    assert Counter(d["gap"] for d in PROBES.values()) == {"G-JOINT": 1, "G-FORCE": 3, "G-INTERRUPT": 3}
+    assert Counter(d.get("gap_before", d["gap"]) for d in PROBES.values()) == {"G-CONC": 1, "G-FORCE": 3,
+                                                                                      "G-INTERRUPT": 3}
     # I13 L4 (erratum V2): the three G-PROX probes are programs in 2.9 (group `people`); G-PROX stays open, holds none
     assert set(PEOPLE) == {"f_prox_person_at_stop_b", "f_prox_keep_two_metres_from_people",
                            "f_prox_wait_until_no_one_is_near"}
@@ -259,7 +263,7 @@ def test_every_attempt_fails_with_the_recorded_code():
     for task_id, task in {**PROBES, **CALCS, **DATES}.items():
         answer = attempt_answer(task_id)
         assert answer["rob"].startswith(f"// bench/reference_future/{task_id}.attempt.rob: the obvious attempt")
-        version = "2.2" if task_id in R3B else "2.8" if task_id in I13 else "2.9" if task_id in I14 else "1.6"
+        version = "2.2" if task_id in R3B else "2.8" if task_id in I13 else "2.9" if task_id in I14 | I15 else "1.6"
         assert f"robolang {version};" in answer["rob"]
         checked = lib.check_answer(task, answer)
         assert not checked.valid, task_id
@@ -298,6 +302,17 @@ def test_no_probe_is_a_bug_in_disguise():
         "f_force_pick_gently": ("grasp r p with at most 5 N;", "grasp r p;",
                                 {"r": "arm_a", "p": "p2", "src": "conveyor_in", "dst": "station1"}),
         "f_force_keep_contact_below": ("    @safety max_contact_force 20 N;\n", "", {"r": "arm_b", "dst": "station2"}),
+        # I15 step 0 (J4): a handler that cuts the run, a step cut by a reading, a move paused by a reading
+        "f_int_stop_on_a_stop_message": (
+            '    interrupt when message_received "security" with "STOP" '
+            '{ communicate r to "security" with "stopped"; }\n',
+            "", {"r": "spot1", "a": "stop_a", "b": "stop_b", "c": "stop_c"}),
+        "f_int_hand_over_when_the_battery_drops": (
+            " interrupt when robot_charge r < 20 % { move spare to c; }", ";",
+            {"r": "spot2", "spare": "spot3", "b": "stop_b", "c": "stop_c"}),
+        "f_int_pause_while_a_person_is_close": (
+            " pausing while person_distance r using lidar < 2 m resuming when person_distance r using lidar > 3 m", "",
+            {"r": "spot1", "dst": "stop_c", "lidar": "lidar_spot1"}),
     }
     for task_id, (bad, good, bindings) in stand_ins.items():
         answer = attempt_answer(task_id)
@@ -399,7 +414,8 @@ def test_the_new_worlds_are_world_1_2_files_and_nothing_else_new_is_added():
     assert {Path(w).stem for w in used} <= set(NEW_WORLDS) | {"warehouse", "site_1_3", "ward_1_4", "site_1_4",
                                                               "fry_station_hot_1_4", "warehouse_1_5_1420",
                                                               "fulfilment_1_5_2115", "site_1_5_2220",
-                                                              "ward_1_5_0950", "prox_site_1_10", "assembly"} | {
+                                                              "ward_1_5_0950", "prox_site_1_10", "assembly",
+                                                              "charge_p06_the_peer_with_enough_charge"} | {
         f"msg_{t}" for t in MESSAGES} | {f"kinds_{t}" for t in KINDS} | {f"choose_{t}" for t in CHOICES} | {
         f"charge_{t}" for t in SELFS}
     # 0042 copies; the 1.6 copies of the message programs (0043); the world file 1.7 copies of the two 2.2 reading
