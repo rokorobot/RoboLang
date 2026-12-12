@@ -1,7 +1,9 @@
 # Decision record 0057: Interrupts (I15, G-INTERRUPT, RoboLang 2.11)
 
 **Date:** 2026-12-12
-**Status:** **draft for the owner.** Nothing here is approved. This is step L2 of iteration I15 in the
+**Status:** **APPROVED by the owner, 2026-12-12**: I1–I13 as recommended, with open points 1–4 as recommended
+(durations only in worlds that give them; the goal decides after an interrupt that reaches its end; `resume` restarts
+the cut step; a condition already true at the start fires at once). This is step L2 of iteration I15 in the
 [language roadmap](../../docs/LANGUAGE_ROADMAP.md). G-INTERRUPT is a far gap that the owner made an iteration on
 2026-12-08 (strategy review log). Its probes confirmed the gap ([evidence](../../docs/evidence/rsi-i15-interrupt-probes.md);
 both models declined all three).
@@ -110,7 +112,7 @@ task patrol(robot r, location a, location b, location c) {
   `x04_a_failure_that_stays_in_a_group`, `x05_avoid_busy_areas` (I12); `x04_squeeze_until_it_gives` and
   `x05_grip_harder_if_it_slips` (I12; G-FORCEREAD is the likely gap).
 
-## Open points for the owner
+## Open points (answered 2026-12-12)
 
 1. **Durations only in worlds that give them (I4).** I recommend it: no older label changes, and the new paths can put
    an event inside a move. The alternative gives every world durations and re-labels set 17.
@@ -121,6 +123,10 @@ task patrol(robot r, location a, location b, location c) {
    can be said. The alternative leaves pause-and-continue out of 2.11.
 4. **An interrupt that is already true at the start fires at once (I3).** I recommend it: a STOP that came before the
    start is still a STOP. The alternative ignores it until the condition becomes false and true again.
+
+## Owner's answers (2026-12-12)
+
+The owner approved I1–I13 as recommended. This answers open points 1–4.
 
 ## Pre-registration (L3), before any code
 
