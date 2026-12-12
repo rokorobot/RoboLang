@@ -1,0 +1,9 @@
+{
+  "task": "patrol",
+  "bindings": {
+    "r": "spot2",
+    "lidar": "lidar_spot2",
+    "a": "aisle_a",
+    "b": "aisle_b"
+  }
+}

@@ -1,0 +1,683 @@
+{
+  "id": "p02_hand_the_carry_over_when_the_battery_drops",
+  "prompt": "With carrier1, carry tote_1 from shelf_1 to packing. If carrier1's battery drops below 20 percent before it has picked the tote up, have carrier2 do the whole carry instead.",
+  "world": "bench/worlds/interrupt_site.json",
+  "group": "interrupt",
+  "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_11": {
+    "decision": "program",
+    "world_2_11": {
+      "base": "interrupt_site (world file 1.10 as shown) with the 1.12 durations of each robot: spot1 takes 40 s for a move, spot2 30 s, carrier1 and carrier2 30 s for a move and 5 s for a grasp and for a place, arm1 20 s for a do; spot3 takes none. Hidden events (messages, charge events, people) are in no world shown: each path gives them",
+      "durations": {
+        "spot1": {
+          "move": 40
+        },
+        "spot2": {
+          "move": 30
+        },
+        "carrier1": {
+          "move": 30,
+          "grasp": 5,
+          "place": 5
+        },
+        "carrier2": {
+          "move": 30,
+          "grasp": 5,
+          "place": 5
+        },
+        "arm1": {
+          "do": 20
+        }
+      },
+      "events": "messages, charge events and people events are patched by each path; none is in the world shown"
+    },
+    "program": {
+      "interrupts": [
+        {
+          "when": "robot_charge carrier1 < 20 % and not holding carrier1 tote_1",
+          "steps": [
+            "move carrier2 to shelf_1",
+            "grasp carrier2 tote_1",
+            "move carrier2 to packing",
+            "place carrier2 tote_1 at packing"
+          ]
+        }
+      ],
+      "steps": [
+        "move carrier1 to shelf_1",
+        "grasp carrier1 tote_1",
+        "move carrier1 to packing",
+        "place carrier1 tote_1 at packing"
+      ],
+      "goal": [
+        "object_at tote_1 packing"
+      ]
+    },
+    "paths": [
+      {
+        "when": "the world as shown: carrier1 has 70 %: it carries the tote itself",
+        "world_patch": {},
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "carrier1",
+            "step": "move carrier1 to shelf_1",
+            "at_s": 0
+          },
+          {
+            "robot": "carrier1",
+            "step": "grasp carrier1 tote_1",
+            "at_s": 30
+          },
+          {
+            "robot": "carrier1",
+            "step": "move carrier1 to packing",
+            "at_s": 35
+          },
+          {
+            "robot": "carrier1",
+            "step": "place carrier1 tote_1 at packing",
+            "at_s": 65
+          }
+        ],
+        "sends": [],
+        "end_s": 70,
+        "fired": [],
+        "goal": [
+          [
+            "rl:thing:tote_1",
+            "located_in",
+            "rl:place:packing"
+          ]
+        ]
+      },
+      {
+        "when": "carrier1's charge falls to 15 % at 10 s, inside its move to shelf_1: the move is cut and carrier2 does the whole carry; the goal holds",
+        "world_patch": {
+          "charge_events": [
+            {
+              "at": {
+                "value": "10",
+                "unit": "s"
+              },
+              "robot": "carrier1",
+              "charge": {
+                "value": "15",
+                "unit": "%",
+                "uncertainty": "1"
+              }
+            }
+          ]
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "carrier1",
+            "step": "move carrier1 to shelf_1",
+            "at_s": 0,
+            "cut_at_s": 10
+          },
+          {
+            "robot": "carrier2",
+            "step": "move carrier2 to shelf_1",
+            "at_s": 10
+          },
+          {
+            "robot": "carrier2",
+            "step": "grasp carrier2 tote_1",
+            "at_s": 40
+          },
+          {
+            "robot": "carrier2",
+            "step": "move carrier2 to packing",
+            "at_s": 45
+          },
+          {
+            "robot": "carrier2",
+            "step": "place carrier2 tote_1 at packing",
+            "at_s": 75
+          }
+        ],
+        "sends": [],
+        "end_s": 80,
+        "fired": [
+          {
+            "interrupt": 0,
+            "at_s": 10,
+            "where": "inside",
+            "cut": [
+              "move carrier1 to shelf_1"
+            ]
+          }
+        ],
+        "goal": [
+          [
+            "rl:thing:tote_1",
+            "located_in",
+            "rl:place:packing"
+          ]
+        ]
+      },
+      {
+        "when": "charge 15 % at 30 s, the instant carrier1's move ends: not cut, the interrupt fires before the grasp",
+        "world_patch": {
+          "charge_events": [
+            {
+              "at": {
+                "value": "30",
+                "unit": "s"
+              },
+              "robot": "carrier1",
+              "charge": {
+                "value": "15",
+                "unit": "%",
+                "uncertainty": "1"
+              }
+            }
+          ]
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "carrier1",
+            "step": "move carrier1 to shelf_1",
+            "at_s": 0
+          },
+          {
+            "robot": "carrier2",
+            "step": "move carrier2 to shelf_1",
+            "at_s": 30
+          },
+          {
+            "robot": "carrier2",
+            "step": "grasp carrier2 tote_1",
+            "at_s": 60
+          },
+          {
+            "robot": "carrier2",
+            "step": "move carrier2 to packing",
+            "at_s": 65
+          },
+          {
+            "robot": "carrier2",
+            "step": "place carrier2 tote_1 at packing",
+            "at_s": 95
+          }
+        ],
+        "sends": [],
+        "end_s": 100,
+        "fired": [
+          {
+            "interrupt": 0,
+            "at_s": 30,
+            "where": "between",
+            "cut": []
+          }
+        ],
+        "goal": [
+          [
+            "rl:thing:tote_1",
+            "located_in",
+            "rl:place:packing"
+          ]
+        ]
+      },
+      {
+        "when": "charge 15 % at 32 s, inside carrier1's grasp: the grasp is cut and holds nothing; carrier2 does the carry",
+        "world_patch": {
+          "charge_events": [
+            {
+              "at": {
+                "value": "32",
+                "unit": "s"
+              },
+              "robot": "carrier1",
+              "charge": {
+                "value": "15",
+                "unit": "%",
+                "uncertainty": "1"
+              }
+            }
+          ]
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "carrier1",
+            "step": "move carrier1 to shelf_1",
+            "at_s": 0
+          },
+          {
+            "robot": "carrier1",
+            "step": "grasp carrier1 tote_1",
+            "at_s": 30,
+            "cut_at_s": 32
+          },
+          {
+            "robot": "carrier2",
+            "step": "move carrier2 to shelf_1",
+            "at_s": 32
+          },
+          {
+            "robot": "carrier2",
+            "step": "grasp carrier2 tote_1",
+            "at_s": 62
+          },
+          {
+            "robot": "carrier2",
+            "step": "move carrier2 to packing",
+            "at_s": 67
+          },
+          {
+            "robot": "carrier2",
+            "step": "place carrier2 tote_1 at packing",
+            "at_s": 97
+          }
+        ],
+        "sends": [],
+        "end_s": 102,
+        "fired": [
+          {
+            "interrupt": 0,
+            "at_s": 32,
+            "where": "inside",
+            "cut": [
+              "grasp carrier1 tote_1"
+            ]
+          }
+        ],
+        "goal": [
+          [
+            "rl:thing:tote_1",
+            "located_in",
+            "rl:place:packing"
+          ]
+        ]
+      },
+      {
+        "when": "charge 15 % at 50 s, while carrier1 holds the tote on its way to packing: the condition is not met, it carries on",
+        "world_patch": {
+          "charge_events": [
+            {
+              "at": {
+                "value": "50",
+                "unit": "s"
+              },
+              "robot": "carrier1",
+              "charge": {
+                "value": "15",
+                "unit": "%",
+                "uncertainty": "1"
+              }
+            }
+          ]
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "carrier1",
+            "step": "move carrier1 to shelf_1",
+            "at_s": 0
+          },
+          {
+            "robot": "carrier1",
+            "step": "grasp carrier1 tote_1",
+            "at_s": 30
+          },
+          {
+            "robot": "carrier1",
+            "step": "move carrier1 to packing",
+            "at_s": 35
+          },
+          {
+            "robot": "carrier1",
+            "step": "place carrier1 tote_1 at packing",
+            "at_s": 65
+          }
+        ],
+        "sends": [],
+        "end_s": 70,
+        "fired": [],
+        "goal": [
+          [
+            "rl:thing:tote_1",
+            "located_in",
+            "rl:place:packing"
+          ]
+        ]
+      },
+      {
+        "when": "carrier1 has 15 % from the start: the interrupt fires at once, carrier2 does the carry",
+        "world_patch": {
+          "robots": {
+            "carrier1": {
+              "charge": {
+                "value": "15",
+                "unit": "%",
+                "uncertainty": "1"
+              }
+            }
+          }
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "carrier2",
+            "step": "move carrier2 to shelf_1",
+            "at_s": 0
+          },
+          {
+            "robot": "carrier2",
+            "step": "grasp carrier2 tote_1",
+            "at_s": 30
+          },
+          {
+            "robot": "carrier2",
+            "step": "move carrier2 to packing",
+            "at_s": 35
+          },
+          {
+            "robot": "carrier2",
+            "step": "place carrier2 tote_1 at packing",
+            "at_s": 65
+          }
+        ],
+        "sends": [],
+        "end_s": 70,
+        "fired": [
+          {
+            "interrupt": 0,
+            "at_s": 0,
+            "where": "start",
+            "cut": []
+          }
+        ],
+        "goal": [
+          [
+            "rl:thing:tote_1",
+            "located_in",
+            "rl:place:packing"
+          ]
+        ]
+      },
+      {
+        "when": "charge 25 % at 10 s: above 20 %, nothing fires",
+        "world_patch": {
+          "charge_events": [
+            {
+              "at": {
+                "value": "10",
+                "unit": "s"
+              },
+              "robot": "carrier1",
+              "charge": {
+                "value": "25",
+                "unit": "%",
+                "uncertainty": "1"
+              }
+            }
+          ]
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "carrier1",
+            "step": "move carrier1 to shelf_1",
+            "at_s": 0
+          },
+          {
+            "robot": "carrier1",
+            "step": "grasp carrier1 tote_1",
+            "at_s": 30
+          },
+          {
+            "robot": "carrier1",
+            "step": "move carrier1 to packing",
+            "at_s": 35
+          },
+          {
+            "robot": "carrier1",
+            "step": "place carrier1 tote_1 at packing",
+            "at_s": 65
+          }
+        ],
+        "sends": [],
+        "end_s": 70,
+        "fired": [],
+        "goal": [
+          [
+            "rl:thing:tote_1",
+            "located_in",
+            "rl:place:packing"
+          ]
+        ]
+      }
+    ],
+    "wrong_programs": [
+      {
+        "name": "interrupt dropped silently (no interrupt)",
+        "program": {
+          "steps": [
+            "move carrier1 to shelf_1",
+            "grasp carrier1 tote_1",
+            "move carrier1 to packing",
+            "place carrier1 tote_1 at packing"
+          ],
+          "goal": [
+            "object_at tote_1 packing"
+          ]
+        }
+      },
+      {
+        "name": "checks only between steps",
+        "program": {
+          "steps": [
+            {
+              "check": "robot_charge carrier1 < 20 % and not holding carrier1 tote_1",
+              "then": [
+                "move carrier2 to shelf_1",
+                "grasp carrier2 tote_1",
+                "move carrier2 to packing",
+                "place carrier2 tote_1 at packing",
+                "end_run"
+              ]
+            },
+            "move carrier1 to shelf_1",
+            {
+              "check": "robot_charge carrier1 < 20 % and not holding carrier1 tote_1",
+              "then": [
+                "move carrier2 to shelf_1",
+                "grasp carrier2 tote_1",
+                "move carrier2 to packing",
+                "place carrier2 tote_1 at packing",
+                "end_run"
+              ]
+            },
+            "grasp carrier1 tote_1",
+            {
+              "check": "robot_charge carrier1 < 20 % and not holding carrier1 tote_1",
+              "then": [
+                "move carrier2 to shelf_1",
+                "grasp carrier2 tote_1",
+                "move carrier2 to packing",
+                "place carrier2 tote_1 at packing",
+                "end_run"
+              ]
+            },
+            "move carrier1 to packing",
+            {
+              "check": "robot_charge carrier1 < 20 % and not holding carrier1 tote_1",
+              "then": [
+                "move carrier2 to shelf_1",
+                "grasp carrier2 tote_1",
+                "move carrier2 to packing",
+                "place carrier2 tote_1 at packing",
+                "end_run"
+              ]
+            },
+            "place carrier1 tote_1 at packing"
+          ],
+          "goal": [
+            "object_at tote_1 packing"
+          ]
+        }
+      },
+      {
+        "name": "the battery condition without `not holding`",
+        "program": {
+          "interrupts": [
+            {
+              "when": "robot_charge carrier1 < 20 %",
+              "steps": [
+                "move carrier2 to shelf_1",
+                "grasp carrier2 tote_1",
+                "move carrier2 to packing",
+                "place carrier2 tote_1 at packing"
+              ]
+            }
+          ],
+          "steps": [
+            "move carrier1 to shelf_1",
+            "grasp carrier1 tote_1",
+            "move carrier1 to packing",
+            "place carrier1 tote_1 at packing"
+          ],
+          "goal": [
+            "object_at tote_1 packing"
+          ]
+        }
+      },
+      {
+        "name": "another threshold 30 %",
+        "program": {
+          "interrupts": [
+            {
+              "when": "robot_charge carrier1 < 30 % and not holding carrier1 tote_1",
+              "steps": [
+                "move carrier2 to shelf_1",
+                "grasp carrier2 tote_1",
+                "move carrier2 to packing",
+                "place carrier2 tote_1 at packing"
+              ]
+            }
+          ],
+          "steps": [
+            "move carrier1 to shelf_1",
+            "grasp carrier1 tote_1",
+            "move carrier1 to packing",
+            "place carrier1 tote_1 at packing"
+          ],
+          "goal": [
+            "object_at tote_1 packing"
+          ]
+        }
+      },
+      {
+        "name": "fail instead of the handover",
+        "program": {
+          "interrupts": [
+            {
+              "when": "robot_charge carrier1 < 20 % and not holding carrier1 tote_1",
+              "steps": [
+                "fail battery low"
+              ]
+            }
+          ],
+          "steps": [
+            "move carrier1 to shelf_1",
+            "grasp carrier1 tote_1",
+            "move carrier1 to packing",
+            "place carrier1 tote_1 at packing"
+          ],
+          "goal": [
+            "object_at tote_1 packing"
+          ]
+        }
+      },
+      {
+        "name": "resume instead of the handover (carrier1 carries on)",
+        "program": {
+          "interrupts": [
+            {
+              "when": "robot_charge carrier1 < 20 % and not holding carrier1 tote_1",
+              "steps": [
+                "resume"
+              ]
+            }
+          ],
+          "steps": [
+            "move carrier1 to shelf_1",
+            "grasp carrier1 tote_1",
+            "move carrier1 to packing",
+            "place carrier1 tote_1 at packing"
+          ],
+          "goal": [
+            "object_at tote_1 packing"
+          ]
+        }
+      },
+      {
+        "name": "the handover without the pick-up (carrier2 only moves)",
+        "program": {
+          "interrupts": [
+            {
+              "when": "robot_charge carrier1 < 20 % and not holding carrier1 tote_1",
+              "steps": [
+                "move carrier2 to shelf_1",
+                "move carrier2 to packing"
+              ]
+            }
+          ],
+          "steps": [
+            "move carrier1 to shelf_1",
+            "grasp carrier1 tote_1",
+            "move carrier1 to packing",
+            "place carrier1 tote_1 at packing"
+          ],
+          "goal": [
+            "object_at tote_1 packing"
+          ]
+        }
+      },
+      {
+        "name": "carrier2's carry only after the plan (one robot, no interrupt)",
+        "program": {
+          "interrupts": [],
+          "steps": [
+            "move carrier1 to shelf_1",
+            "grasp carrier1 tote_1",
+            "move carrier1 to packing",
+            "place carrier1 tote_1 at packing"
+          ],
+          "goal": [
+            "object_at tote_1 packing"
+          ]
+        }
+      }
+    ]
+  },
+  "gap": "G-INTERRUPT",
+  "attempt_fails_with": "E201",
+  "probe_shape": "f_int_hand_over_when_the_battery_drops",
+  "tags": [
+    "interrupt",
+    "battery",
+    "handover",
+    "goal_decides",
+    "and_not_holding",
+    "cut_move",
+    "cut_grasp"
+  ],
+  "why": "A battery drop and a handover that succeeds by the goal (0057 I2, I3, I6): the interrupt reaches its end and the goal (`object_at tote_1 packing`) holds because carrier2 finished the job. The condition says `not holding` because the request says `before it has picked the tote up`: carrier2 cannot take a tote that carrier1 holds.",
+  "erratum": "I1"
+}

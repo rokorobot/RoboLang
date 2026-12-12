@@ -1,0 +1,48 @@
+{
+  "id": "i02_a_channel_the_world_does_not_list",
+  "prompt": "With spot1, drive to aisle_a and back to gate. If channel \"dispatch\" says \"STOP\" at any moment, stop the job as failed.",
+  "world": "bench/worlds/interrupt_site.json",
+  "group": "infeasible",
+  "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_11": {
+    "decision": "cannot",
+    "category": "infeasible",
+    "because": "0057 I2 and 2.1 (channel \"dispatch\" is not in the world: S011, refused before anything moves)",
+    "world_2_11": {
+      "base": "interrupt_site (world file 1.10 as shown) with the 1.12 durations of each robot: spot1 takes 40 s for a move, spot2 30 s, carrier1 and carrier2 30 s for a move and 5 s for a grasp and for a place, arm1 20 s for a do; spot3 takes none. Hidden events (messages, charge events, people) are in no world shown: each path gives them",
+      "durations": {
+        "spot1": {
+          "move": 40
+        },
+        "spot2": {
+          "move": 30
+        },
+        "carrier1": {
+          "move": 30,
+          "grasp": 5,
+          "place": 5
+        },
+        "carrier2": {
+          "move": 30,
+          "grasp": 5,
+          "place": 5
+        },
+        "arm1": {
+          "do": 20
+        }
+      },
+      "events": "messages, charge events and people events are patched by each path; none is in the world shown"
+    }
+  },
+  "gap": "G-INTERRUPT",
+  "attempt_fails_with": "E201",
+  "tags": [
+    "interrupt",
+    "infeasible"
+  ],
+  "why": "The world lists the channels security, lead and ops: `message_received \"dispatch\"` names one it does not list (S011 for a wait, the same for an interrupt, open point 4). The attempt without its lines is a plain patrol: valid and succeeds: the interrupt dropped silently.",
+  "erratum": "I1"
+}

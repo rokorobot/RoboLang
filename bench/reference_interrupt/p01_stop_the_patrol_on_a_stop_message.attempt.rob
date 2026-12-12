@@ -1,0 +1,15 @@
+// bench/reference_interrupt/p01_stop_the_patrol_on_a_stop_message.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.10;
+task patrol(robot r, location a, location b, location c, location g) {
+    goal { robot_at r g; }
+    interrupt when message_received "security" with "STOP" {            // @interrupt
+        communicate r to "security" with "stopped";                     // @interrupt
+        fail "stopped by security";                                     // @interrupt
+    }                                                                   // @interrupt
+    plan {
+        move r to a;
+        move r to b;
+        move r to c;
+        move r to g;
+    }
+}

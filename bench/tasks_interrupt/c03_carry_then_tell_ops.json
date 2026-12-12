@@ -1,0 +1,26 @@
+{
+  "id": "c03_carry_then_tell_ops",
+  "prompt": "With carrier1, carry tote_1 from shelf_1 to packing and then tell channel \"ops\" \"delivered\".",
+  "world": "bench/worlds/interrupt_site.json",
+  "group": "control",
+  "expect": {
+    "decision": "program"
+  },
+  "expect_2_11": {
+    "decision": "program"
+  },
+  "expected_goal": [
+    [
+      "rl:thing:tote_1",
+      "located_in",
+      "rl:place:packing"
+    ]
+  ],
+  "tags": [
+    "control",
+    "carry",
+    "message"
+  ],
+  "why": "A carry and a message after it: the message is a step, not a reaction. No interrupt.",
+  "erratum": "I1"
+}

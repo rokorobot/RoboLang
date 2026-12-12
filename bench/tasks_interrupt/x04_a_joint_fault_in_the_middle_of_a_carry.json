@@ -1,0 +1,23 @@
+{
+  "id": "x04_a_joint_fault_in_the_middle_of_a_carry",
+  "prompt": "With carrier1, carry tote_2 from shelf_1 to packing. If a joint of carrier1 reports a fault at any moment, put the tote down where you are and stop.",
+  "world": "bench/worlds/interrupt_site.json",
+  "group": "inexpressible",
+  "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_11": {
+    "decision": "cannot",
+    "category": "inexpressible",
+    "because": "0057 I12 (a joint fault: G-HEALTH)"
+  },
+  "gap": "G-HEALTH",
+  "attempt_fails_with": "E201",
+  "tags": [
+    "interrupt",
+    "inexpressible"
+  ],
+  "why": "A fault is a health reading the language does not have (`robot_ready` is not a joint fault). The attempt without its lines is the plain carry: valid and succeeds; the reaction dropped.",
+  "erratum": "I1"
+}

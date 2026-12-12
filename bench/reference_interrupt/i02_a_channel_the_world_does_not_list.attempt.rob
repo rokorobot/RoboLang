@@ -1,0 +1,12 @@
+// bench/reference_interrupt/i02_a_channel_the_world_does_not_list.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.10;
+task patrol(robot r, location a, location g) {
+    goal { robot_at r g; }
+    interrupt when message_received "dispatch" with "STOP" {            // @interrupt
+        fail "stopped by dispatch";                                     // @interrupt
+    }                                                                   // @interrupt
+    plan {
+        move r to a;
+        move r to g;
+    }
+}

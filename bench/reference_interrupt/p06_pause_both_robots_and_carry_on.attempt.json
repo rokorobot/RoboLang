@@ -1,0 +1,10 @@
+{
+  "task": "two_robots",
+  "bindings": {
+    "x": "spot1",
+    "y": "spot2",
+    "a": "aisle_a",
+    "c": "aisle_c",
+    "g": "gate"
+  }
+}

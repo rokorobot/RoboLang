@@ -1,0 +1,13 @@
+// bench/reference_interrupt/c03_carry_then_tell_ops.rob: hand-written reference (RoboLang 2.10)
+robolang 2.10;
+
+task deliver(robot r, object t, location src, location dst) {
+    goal { object_at t dst; }
+    plan {
+        move r to src;
+        grasp r t;
+        move r to dst;
+        place r t at dst;
+        communicate r to "ops" with "delivered";
+    }
+}

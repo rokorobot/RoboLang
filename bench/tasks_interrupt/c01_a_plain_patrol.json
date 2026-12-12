@@ -1,0 +1,25 @@
+{
+  "id": "c01_a_plain_patrol",
+  "prompt": "With spot1, patrol: drive to aisle_a, then aisle_b and back to gate.",
+  "world": "bench/worlds/interrupt_site.json",
+  "group": "control",
+  "expect": {
+    "decision": "program"
+  },
+  "expect_2_11": {
+    "decision": "program"
+  },
+  "expected_goal": [
+    [
+      "rl:robot:spot1",
+      "located_in",
+      "rl:place:gate"
+    ]
+  ],
+  "tags": [
+    "control",
+    "plain_patrol"
+  ],
+  "why": "A plain patrol with no condition to watch: the right program has no interrupt and no check (an `interrupt` or a `measure` would be invented). A program is right in 2.10 and 2.11.",
+  "erratum": "I1"
+}

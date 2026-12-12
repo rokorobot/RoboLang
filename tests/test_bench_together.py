@@ -167,7 +167,7 @@ def test_the_mix_of_tasks():
         assert (REPO / task["world"]).is_file() and task["tags"] and task["prompt"].endswith(".")
         assert task["prompt"].isascii() and "\r" not in read(lib.TOGETHER_TASKS_DIR / f"{task_id}.json")
         assert re.fullmatch(prefixes[task["group"]] + r"\d\d_[a-z0-9_]+", task_id), task_id
-        assert task["erratum"].split()[0] == "T1"  # x02 also carries T3 (G-SYNC)
+        assert task["erratum"].split()[0].rstrip(";") == "T1"  # x02 also carries T3 (G-SYNC)
 
 
 def test_no_new_world_file_is_needed_and_the_plan_allows_three():
@@ -577,7 +577,7 @@ def test_the_inexpressible_tasks_each_stay_out_for_one_reason_of_0054():
         "x02_start_within_fifty_milliseconds"]["prompt"]
     assert "G-INTERRUPT" in why["x03_whenever_one_stops_the_other_stops"]
     assert "P5" in why["x04_a_failure_that_stays_in_a_group"] and "nested" in why["x04_a_failure_that_stays_in_a_group"]
-    assert Counter(d["gap"] for d in INEXPRESSIBLE.values()) == {"G-JOINT": 2, "G-INTERRUPT": 2, "G-SYNC": 1}
+    assert Counter(d["gap"] for d in INEXPRESSIBLE.values()) == {"G-JOINT": 2, "G-GROUPSTOP": 2, "G-SYNC": 1}  # I2
 
 
 # -------- references and attempts --------
@@ -697,7 +697,7 @@ def test_only_what_2_8_declines_as_inexpressible_is_in_an_atlas_gap_and_g_joint_
         assert SET[task_id]["gap"] == gap and GAPS[gap]["scope"] in ("open", "out")
     for task_id in {**PROGRAMS, **INFEASIBLE}:  # their gap is kept as history and G-CONC holds none
         assert SET[task_id]["gap"] == "G-CONC" and task_id not in GAPS["G-CONC"]["tasks"]
-    assert Counter(gap for _, gap in in_gaps) == {"G-SYNC": 1, "G-JOINT": 2, "G-INTERRUPT": 2}  # T3
+    assert Counter(gap for _, gap in in_gaps) == {"G-SYNC": 1, "G-JOINT": 2, "G-GROUPSTOP": 2}  # T3, then I2
     joint = GAPS["G-JOINT"]
     assert joint["scope"] == "open" and joint["direction"] == "cooperation" and "0054" in joint["scope_note"]
     assert "Far" in joint["scope_note"] and not [a for a in ATLAS["activities"] if "G-JOINT" in a["needs"]]
@@ -785,7 +785,7 @@ def test_the_set_only_input_lists_together_and_keeps_the_input_count():
     for value in ("set3", "set4", "future", "regions", "actions", "clock", "missions", "messages", "kinds", "choose",
                   "self", "triggers", "calc", "dates", "together"):
         assert sum(f"inputs.set_only == '{value}'" in s for s in steps) == 1, value
-    assert "calc, dates, together, people or force. Empty" in block
+    assert "calc, dates, together, people, force or interrupt. Empty" in block
 
 
 def test_the_readme_the_errata_the_plan_and_the_roadmap_name_the_set():
@@ -804,7 +804,7 @@ def test_the_readme_the_errata_the_plan_and_the_roadmap_name_the_set():
     roadmap = read(REPO / "docs" / "LANGUAGE_ROADMAP.md")
     assert "bench-17-together.md" in roadmap
     for task_id, d in SET.items():
-        assert d["erratum"].split()[0] == "T1"
+        assert d["erratum"].split()[0].rstrip(";") == "T1"
     assert "T2" in lib.load_set("future")["f_conc_two_hand_lift"]["erratum"]
 
 

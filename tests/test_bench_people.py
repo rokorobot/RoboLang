@@ -54,7 +54,7 @@ STANDING = {  # task -> (set, what 2.9 makes of it, its gap after the decision)
     "f_prox_wait_until_no_one_is_near": ("future", "program at L4", "G-PROX"),
     "x03_person_distance": ("regions", "program at L4", "G-PROX"),
     "x05_nearest_person": ("kinds", "program at L4", "G-PROX"),
-    "x05_avoid_busy_areas": ("regions", "stays out", "G-INTERRUPT"),
+    "x05_avoid_busy_areas": ("regions", "stays out", "G-REPLAN"),
     "x01_hand_to_ana": ("actions", "stays out", "G-PERSON"),
     "x04_the_robot_nearest_the_caller": ("choose", "stays out", "G-PERSON"),
 }
@@ -674,7 +674,7 @@ def test_the_standing_g_prox_tasks_are_decided_five_programs_and_three_stay_out(
             assert task["expect_2_8"] == CANNOT and task["group_before"] == "inexpressible", task_id
             assert task["gap"] == "G-PROX" and task_id not in GAPS["G-PROX"]["tasks"], task_id
             assert "V2" in task["erratum"] and label(task)["decision"] == "program", task_id
-    assert Counter(g for _, _, g in STANDING.values()) == {"G-PROX": 5, "G-PERSON": 2, "G-INTERRUPT": 1}
+    assert Counter(g for _, _, g in STANDING.values()) == {"G-PROX": 5, "G-PERSON": 2, "G-REPLAN": 1}
     for task_id in ("f_prox_person_at_stop_b", "f_prox_keep_two_metres_from_people",
                     "f_prox_wait_until_no_one_is_near"):
         assert sets["future"][task_id]["world"] == "bench/worlds/prox_site_1_10.json"
@@ -760,7 +760,7 @@ def test_the_set_only_input_lists_people_and_keeps_the_input_count():
     for value in ("set3", "set4", "future", "regions", "actions", "clock", "missions", "messages", "kinds", "choose",
                   "self", "triggers", "calc", "dates", "together", "people"):
         assert sum(f"inputs.set_only == '{value}'" in s for s in steps) == 1, value
-    assert "dates, together, people or force. Empty" in block
+    assert "dates, together, people, force or interrupt. Empty" in block
 
 
 def test_the_readme_the_errata_the_plan_and_the_roadmap_name_the_set():

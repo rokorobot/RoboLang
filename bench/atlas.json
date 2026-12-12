@@ -79,10 +79,13 @@
       "name": "Force readings and force over time: reading the force a step took, ramps and profiles",
       "direction": "safety",
       "scope": "open",
-      "scope_note": "Far (decision 0056 F6 and F10, I14 L3, 2026-12-09; the gap itself is proposed in plan bench-19-force.md open point 10 and awaits the owner): 2.10 states force only as limits the controller keeps and never reads one, so \"tell me the force it took\" (a `force` kind from a force/torque sensor, F6) and \"ramp up to 40 N\" (a profile over time, F10) are declined. Split from G-FORCE so that G-FORCE can close at L6; F11 sketches a `force` kind that reuses `N` and the 1.6 machinery",
+      "scope_note": "Far (decision 0056 F6 and F10, I14 L3, 2026-12-09; the gap itself is proposed in plan bench-19-force.md open point 10 and awaits the owner): 2.10 states force only as limits the controller keeps and never reads one, so \"tell me the force it took\" (a `force` kind from a force/torque sensor, F6) and \"ramp up to 40 N\" (a profile over time, F10) are declined. Split from G-FORCE so that G-FORCE can close at L6; F11 sketches a `force` kind that reuses `N` and the 1.6 machinery; set 20 (I15 L3) adds x03_a_slip_inside_the_grip, and erratum I2 moves x04_squeeze_until_it_gives and x05_grip_harder_if_it_slips here from G-INTERRUPT (0057 I12, I13)",
       "tasks": [
         "x01_tell_me_the_force_it_took",
-        "x02_ramp_the_force_up"
+        "x02_ramp_the_force_up",
+        "x04_squeeze_until_it_gives",
+        "x05_grip_harder_if_it_slips",
+        "x03_a_slip_inside_the_grip"
       ]
     },
     {
@@ -217,7 +220,8 @@
       "tasks": [
         "x03_minutes_until_empty",
         "x04_if_you_will_not_make_it_back",
-        "x05_if_the_worker_is_about_to_reach"
+        "x05_if_the_worker_is_about_to_reach",
+        "x05_stop_when_the_chance_of_success_drops"
       ]
     },
     {
@@ -248,7 +252,8 @@
       "tasks": [
         "x02_selftest_result",
         "x01_run_your_self_test_and_report",
-        "x02_report_your_faults"
+        "x02_report_your_faults",
+        "x04_a_joint_fault_in_the_middle_of_a_carry"
       ]
     },
     {
@@ -294,20 +299,51 @@
       "name": "Acting inside a run: pre-empting a task the moment something happens (a battery drop, a stop message, a person)",
       "direction": "autonomy",
       "scope": "open",
-      "scope_note": "Far (decision 0049 T11, I9 L3, 2026-11-29, approved by the owner): a trigger (2.5) starts a run, it never pre-empts one, and a started run is never cut (0041 clarification 8, 0049 T3). Acting \"the moment\" something happens inside a run needs a handler that interrupts a task. A decline is the right answer; 0049 T12 sketches `interrupt on ...` handlers that reuse the trigger forms. Split from G-TRIGGER so that G-TRIGGER can close at L6 of I9. Set 17 (I12 L3) adds `x03_whenever_one_stops_the_other_stops` and `x04_a_failure_that_stays_in_a_group` (0054 P5: a failure stops every other branch at its next step boundary, nothing more). Set 18 (I13 L3) adds `x04_stop_the_moment_someone_steps_in` (0055 X10: a reading is taken between steps, never inside a move) and erratum U2 moves `x05_avoid_busy_areas` here from G-PROX; set 19 (I14 L3) adds x04_squeeze_until_it_gives and x05_grip_harder_if_it_slips (0056 F10: a reaction to a reading inside a step). I15 step 0 (erratum J4, 2026-12-10, the owner made it an iteration) adds three probes: f_int_stop_on_a_stop_message, f_int_hand_over_when_the_battery_drops, f_int_pause_while_a_person_is_close",
+      "scope_note": "Far (decision 0049 T11, I9 L3, 2026-11-29, approved by the owner): a trigger (2.5) starts a run, it never pre-empts one, and a started run is never cut (0041 clarification 8, 0049 T3). Acting \"the moment\" something happens inside a run needs a handler that interrupts a task. A decline is the right answer; 0049 T12 sketches `interrupt on ...` handlers that reuse the trigger forms. Split from G-TRIGGER so that G-TRIGGER can close at L6 of I9. Set 17 (I12 L3) adds `x03_whenever_one_stops_the_other_stops` and `x04_a_failure_that_stays_in_a_group` (0054 P5: a failure stops every other branch at its next step boundary, nothing more). Set 18 (I13 L3) adds `x04_stop_the_moment_someone_steps_in` (0055 X10: a reading is taken between steps, never inside a move) and erratum U2 moves `x05_avoid_busy_areas` here from G-PROX; set 19 (I14 L3) adds x04_squeeze_until_it_gives and x05_grip_harder_if_it_slips (0056 F10: a reaction to a reading inside a step). I15 step 0 (erratum J4, 2026-12-10, the owner made it an iteration) adds three probes: f_int_stop_on_a_stop_message, f_int_hand_over_when_the_battery_drops, f_int_pause_while_a_person_is_close; set 20 (I15 L3, 2026-12-12) holds 13 tasks: 9 programs and 4 infeasible requests (decision 0057). The seven standing tasks that 0057 makes expressible (the four of \"What it makes expressible\" and the three probes) are programs at L4 and stay here until L6; erratum I2 moves the five that stay out to G-FORCEREAD, G-REPLAN and G-GROUPSTOP",
       "tasks": [
         "x05_every_time_it_drops_below_twenty",
         "x02_the_moment_the_battery_drops_mid_round",
         "x05_stop_the_round_if_stop_comes",
-        "x03_whenever_one_stops_the_other_stops",
-        "x04_a_failure_that_stays_in_a_group",
         "x04_stop_the_moment_someone_steps_in",
-        "x05_avoid_busy_areas",
-        "x04_squeeze_until_it_gives",
-        "x05_grip_harder_if_it_slips",
         "f_int_stop_on_a_stop_message",
         "f_int_hand_over_when_the_battery_drops",
-        "f_int_pause_while_a_person_is_close"
+        "f_int_pause_while_a_person_is_close",
+        "p01_stop_the_patrol_on_a_stop_message",
+        "p02_hand_the_carry_over_when_the_battery_drops",
+        "p03_pause_the_presses_while_a_person_is_close",
+        "p04_report_the_charge_and_dock_when_it_is_low",
+        "p05_stop_the_whole_patrol_job_on_a_stop",
+        "p06_pause_both_robots_and_carry_on",
+        "p07_wait_for_go_then_carry_unless_stopped",
+        "p08_two_stops_and_the_stop_counts",
+        "p09_park_first_when_stopped",
+        "i01_a_person_sensor_that_is_offline",
+        "i02_a_channel_the_world_does_not_list",
+        "i03_the_battery_of_a_robot_with_no_charge_reading",
+        "i04_a_handover_to_a_robot_with_no_gripper"
+      ]
+    },
+    {
+      "id": "G-REPLAN",
+      "name": "Replanning around what changed: a new route or plan when the world changes mid-run",
+      "direction": "autonomy",
+      "scope": "open",
+      "scope_note": "Far (decision 0057 I12, I15 L3, 2026-12-12; the gap itself is proposed in plan bench-20-interrupt.md open point 11 and awaits the owner): 2.11 cuts a step and runs fixed steps; it never plans a route. \"Keep out of any area that becomes busy\" and \"plan a new route around it\" need a planner the language does not have. Split from G-INTERRUPT so that G-INTERRUPT can close at L6. Holds x05_avoid_busy_areas (erratum I2) and x01_go_round_the_area_that_becomes_busy (set 20)",
+      "tasks": [
+        "x05_avoid_busy_areas",
+        "x01_go_round_the_area_that_becomes_busy"
+      ]
+    },
+    {
+      "id": "G-GROUPSTOP",
+      "name": "A condition on another robot's run: stopping or going on when another robot stops or fails",
+      "direction": "cooperation",
+      "scope": "open",
+      "scope_note": "Far (decision 0057 I12, I15 L3, 2026-12-12; the gap itself is proposed in plan bench-20-interrupt.md open point 11 and awaits the owner): an interrupt watches the world (a message, a charge, a person), never another robot's run. \"Whenever one stops, the other stops\" and \"if either fails, the other stops but a third goes on\" need a condition on a run, or an interrupt on a branch (I13). Split from G-INTERRUPT so that G-INTERRUPT can close at L6. Holds x03_whenever_one_stops_the_other_stops and x04_a_failure_that_stays_in_a_group (erratum I2) and x02_stop_the_other_robot_when_one_stops (set 20)",
+      "tasks": [
+        "x03_whenever_one_stops_the_other_stops",
+        "x04_a_failure_that_stays_in_a_group",
+        "x02_stop_the_other_robot_when_one_stops"
       ]
     },
     {
@@ -5267,6 +5303,66 @@
     {
       "date": "2026-12-10",
       "note": "L6 of I14: G-FORCE closed by RoboLang 2.10 force limits",
+      "activities": {
+        "ACT-LOG-001": "deployment now",
+        "ACT-LOG-002": "deployment now",
+        "ACT-MFG-001": "pilot 1-3y",
+        "ACT-MFG-002": "pilot 1-3y",
+        "ACT-RET-001": "deployment now",
+        "ACT-HOS-001": "deployment now",
+        "ACT-HLTH-001": "deployment now",
+        "ACT-ELD-001": "pilot 3-7y",
+        "ACT-HOME-001": "demo 3-7y",
+        "ACT-HOME-002": "demo 3-7y",
+        "ACT-INSP-001": "demo now",
+        "ACT-INSP-002": "demo 1-3y",
+        "ACT-SEC-001": "pilot 1-3y",
+        "ACT-SAFE-001": "demo 3-7y",
+        "ACT-CON-001": "deployment now",
+        "ACT-AGR-001": "pilot 3-7y",
+        "ACT-EV-001": "pilot 1-3y",
+        "ACT-CLN-001": "deployment now",
+        "ACT-MRC-001": "demo 3-7y",
+        "ACT-MRC-002": "demo 1-3y",
+        "ACT-HRC-001": "research 3-7y",
+        "ACT-HRC-002": "research 3-7y",
+        "ACT-ASM-001": "research 7y+",
+        "ACT-PRED-001": "research 3-7y",
+        "ACT-PRED-002": "research 3-7y",
+        "ACT-AUTO-001": "deployment now",
+        "ACT-AUTO-002": "demo 1-3y",
+        "ACT-AUTO-003": "research 3-7y",
+        "ACT-MFG-003": "demo 1-3y",
+        "ACT-AGR-002": "deployment now",
+        "ACT-SOL-001": "deployment now",
+        "ACT-PRED-003": "research 3-7y",
+        "ACT-PRED-004": "concept 7y+",
+        "ACT-LRN-001": "research 3-7y",
+        "ACT-LRN-002": "concept 3-7y",
+        "ACT-AUTO-004": "concept 3-7y",
+        "ACT-SAFE-002": "concept 3-7y",
+        "ACT-CARE-001": "concept 7y+",
+        "ACT-MFG-004": "demo 1-3y",
+        "ACT-HRC-003": "concept 3-7y",
+        "ACT-SAFE-003": "research 3-7y",
+        "ACT-LRN-003": "research 3-7y",
+        "ACT-PRED-005": "concept 3-7y"
+      },
+      "directions": {
+        "perception": 2.78,
+        "reasoning": 0.68,
+        "prediction": 0.34,
+        "action": 4.58,
+        "learning": 0.84,
+        "cooperation": 1.16,
+        "safety": 0.55,
+        "communication": 0.95,
+        "autonomy": 0.76
+      }
+    },
+    {
+      "date": "2026-12-12",
+      "note": "I15 L3: set 20 interrupt pre-registered (23 tasks)",
       "activities": {
         "ACT-LOG-001": "deployment now",
         "ACT-LOG-002": "deployment now",

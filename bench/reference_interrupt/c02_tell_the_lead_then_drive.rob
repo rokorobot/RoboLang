@@ -1,0 +1,11 @@
+// bench/reference_interrupt/c02_tell_the_lead_then_drive.rob: hand-written reference (RoboLang 2.10)
+robolang 2.10;
+
+task start_and_go(robot r, location a, location g) {
+    goal { robot_at r g; }
+    plan {
+        communicate r to "lead" with "starting";
+        move r to a;
+        move r to g;
+    }
+}

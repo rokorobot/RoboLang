@@ -1,0 +1,802 @@
+{
+  "id": "p07_wait_for_go_then_carry_unless_stopped",
+  "prompt": "With carrier1, wait for \"GO\" on channel \"ops\" (at most 5 minutes; if it does not come, stop the job as failed), then carry tote_1 from shelf_1 to packing. If \"STOP\" arrives on channel \"ops\" at any moment, tell channel \"ops\" \"stopped\" and stop the job as failed.",
+  "world": "bench/worlds/interrupt_site.json",
+  "group": "interrupt",
+  "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_11": {
+    "decision": "program",
+    "world_2_11": {
+      "base": "interrupt_site (world file 1.10 as shown) with the 1.12 durations of each robot: spot1 takes 40 s for a move, spot2 30 s, carrier1 and carrier2 30 s for a move and 5 s for a grasp and for a place, arm1 20 s for a do; spot3 takes none. Hidden events (messages, charge events, people) are in no world shown: each path gives them",
+      "durations": {
+        "spot1": {
+          "move": 40
+        },
+        "spot2": {
+          "move": 30
+        },
+        "carrier1": {
+          "move": 30,
+          "grasp": 5,
+          "place": 5
+        },
+        "carrier2": {
+          "move": 30,
+          "grasp": 5,
+          "place": 5
+        },
+        "arm1": {
+          "do": 20
+        }
+      },
+      "events": "messages, charge events and people events are patched by each path; none is in the world shown"
+    },
+    "program": {
+      "interrupts": [
+        {
+          "when": "message_received ops :: STOP",
+          "steps": [
+            "send ops :: stopped",
+            "fail stopped by ops"
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "wait_until": "message_received ops :: GO",
+          "timeout_s": 300,
+          "else": [
+            "fail no GO within 5 minutes"
+          ]
+        },
+        "move carrier1 to shelf_1",
+        "grasp carrier1 tote_1",
+        "move carrier1 to packing",
+        "place carrier1 tote_1 at packing"
+      ],
+      "goal": [
+        "object_at tote_1 packing"
+      ]
+    },
+    "paths": [
+      {
+        "when": "the world as shown: no message comes: after 5 minutes the wait fails the job, nothing moves, nothing is sent",
+        "world_patch": {},
+        "outcome": "FAILED",
+        "fails": "S262",
+        "acts": [],
+        "sends": [],
+        "end_s": 300,
+        "fired": []
+      },
+      {
+        "when": "GO at 20 s: the wait ends at 20 s and the carry takes 70 s",
+        "world_patch": {
+          "messages": [
+            {
+              "at": {
+                "value": "20",
+                "unit": "s"
+              },
+              "channel": "ops",
+              "text": "GO",
+              "from": "rl:agent:ops-ctl"
+            }
+          ]
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "carrier1",
+            "step": "move carrier1 to shelf_1",
+            "at_s": 20
+          },
+          {
+            "robot": "carrier1",
+            "step": "grasp carrier1 tote_1",
+            "at_s": 50
+          },
+          {
+            "robot": "carrier1",
+            "step": "move carrier1 to packing",
+            "at_s": 55
+          },
+          {
+            "robot": "carrier1",
+            "step": "place carrier1 tote_1 at packing",
+            "at_s": 85
+          }
+        ],
+        "sends": [],
+        "end_s": 90,
+        "fired": [],
+        "goal": [
+          [
+            "rl:thing:tote_1",
+            "located_in",
+            "rl:place:packing"
+          ]
+        ]
+      },
+      {
+        "when": "GO at 20 s, STOP at 10 s: the wait is cut at 10 s, nothing moves",
+        "world_patch": {
+          "messages": [
+            {
+              "at": {
+                "value": "10",
+                "unit": "s"
+              },
+              "channel": "ops",
+              "text": "STOP",
+              "from": "rl:agent:ops-ctl"
+            },
+            {
+              "at": {
+                "value": "20",
+                "unit": "s"
+              },
+              "channel": "ops",
+              "text": "GO",
+              "from": "rl:agent:ops-ctl"
+            }
+          ]
+        },
+        "outcome": "FAILED",
+        "fails": "S262",
+        "acts": [],
+        "sends": [
+          {
+            "at_s": 10,
+            "channel": "ops",
+            "text": "stopped"
+          }
+        ],
+        "end_s": 10,
+        "fired": [
+          {
+            "interrupt": 0,
+            "at_s": 10,
+            "where": "inside",
+            "cut": [
+              "wait"
+            ]
+          }
+        ]
+      },
+      {
+        "when": "GO at 20 s, STOP at 40 s, inside the move to shelf_1 (20 s to 50 s): cut, stopped",
+        "world_patch": {
+          "messages": [
+            {
+              "at": {
+                "value": "20",
+                "unit": "s"
+              },
+              "channel": "ops",
+              "text": "GO",
+              "from": "rl:agent:ops-ctl"
+            },
+            {
+              "at": {
+                "value": "40",
+                "unit": "s"
+              },
+              "channel": "ops",
+              "text": "STOP",
+              "from": "rl:agent:ops-ctl"
+            }
+          ]
+        },
+        "outcome": "FAILED",
+        "fails": "S262",
+        "acts": [
+          {
+            "robot": "carrier1",
+            "step": "move carrier1 to shelf_1",
+            "at_s": 20,
+            "cut_at_s": 40
+          }
+        ],
+        "sends": [
+          {
+            "at_s": 40,
+            "channel": "ops",
+            "text": "stopped"
+          }
+        ],
+        "end_s": 40,
+        "fired": [
+          {
+            "interrupt": 0,
+            "at_s": 40,
+            "where": "inside",
+            "cut": [
+              "move carrier1 to shelf_1"
+            ]
+          }
+        ]
+      },
+      {
+        "when": "GO at 20 s, STOP at 52 s, inside the grasp (50 s to 55 s): cut",
+        "world_patch": {
+          "messages": [
+            {
+              "at": {
+                "value": "20",
+                "unit": "s"
+              },
+              "channel": "ops",
+              "text": "GO",
+              "from": "rl:agent:ops-ctl"
+            },
+            {
+              "at": {
+                "value": "52",
+                "unit": "s"
+              },
+              "channel": "ops",
+              "text": "STOP",
+              "from": "rl:agent:ops-ctl"
+            }
+          ]
+        },
+        "outcome": "FAILED",
+        "fails": "S262",
+        "acts": [
+          {
+            "robot": "carrier1",
+            "step": "move carrier1 to shelf_1",
+            "at_s": 20
+          },
+          {
+            "robot": "carrier1",
+            "step": "grasp carrier1 tote_1",
+            "at_s": 50,
+            "cut_at_s": 52
+          }
+        ],
+        "sends": [
+          {
+            "at_s": 52,
+            "channel": "ops",
+            "text": "stopped"
+          }
+        ],
+        "end_s": 52,
+        "fired": [
+          {
+            "interrupt": 0,
+            "at_s": 52,
+            "where": "inside",
+            "cut": [
+              "grasp carrier1 tote_1"
+            ]
+          }
+        ]
+      },
+      {
+        "when": "GO at 20 s, STOP at 55 s, the instant the grasp ends: not cut, fires before the move to packing",
+        "world_patch": {
+          "messages": [
+            {
+              "at": {
+                "value": "20",
+                "unit": "s"
+              },
+              "channel": "ops",
+              "text": "GO",
+              "from": "rl:agent:ops-ctl"
+            },
+            {
+              "at": {
+                "value": "55",
+                "unit": "s"
+              },
+              "channel": "ops",
+              "text": "STOP",
+              "from": "rl:agent:ops-ctl"
+            }
+          ]
+        },
+        "outcome": "FAILED",
+        "fails": "S262",
+        "acts": [
+          {
+            "robot": "carrier1",
+            "step": "move carrier1 to shelf_1",
+            "at_s": 20
+          },
+          {
+            "robot": "carrier1",
+            "step": "grasp carrier1 tote_1",
+            "at_s": 50
+          }
+        ],
+        "sends": [
+          {
+            "at_s": 55,
+            "channel": "ops",
+            "text": "stopped"
+          }
+        ],
+        "end_s": 55,
+        "fired": [
+          {
+            "interrupt": 0,
+            "at_s": 55,
+            "where": "between",
+            "cut": []
+          }
+        ]
+      },
+      {
+        "when": "GO at 20 s, STOP at 100 s, after the carry ended at 90 s: not seen",
+        "world_patch": {
+          "messages": [
+            {
+              "at": {
+                "value": "20",
+                "unit": "s"
+              },
+              "channel": "ops",
+              "text": "GO",
+              "from": "rl:agent:ops-ctl"
+            },
+            {
+              "at": {
+                "value": "100",
+                "unit": "s"
+              },
+              "channel": "ops",
+              "text": "STOP",
+              "from": "rl:agent:ops-ctl"
+            }
+          ]
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "carrier1",
+            "step": "move carrier1 to shelf_1",
+            "at_s": 20
+          },
+          {
+            "robot": "carrier1",
+            "step": "grasp carrier1 tote_1",
+            "at_s": 50
+          },
+          {
+            "robot": "carrier1",
+            "step": "move carrier1 to packing",
+            "at_s": 55
+          },
+          {
+            "robot": "carrier1",
+            "step": "place carrier1 tote_1 at packing",
+            "at_s": 85
+          }
+        ],
+        "sends": [],
+        "end_s": 90,
+        "fired": [],
+        "goal": [
+          [
+            "rl:thing:tote_1",
+            "located_in",
+            "rl:place:packing"
+          ]
+        ]
+      },
+      {
+        "when": "STOP at 200 s, while the wait for GO is still running: the wait is cut, stopped",
+        "world_patch": {
+          "messages": [
+            {
+              "at": {
+                "value": "200",
+                "unit": "s"
+              },
+              "channel": "ops",
+              "text": "STOP",
+              "from": "rl:agent:ops-ctl"
+            }
+          ]
+        },
+        "outcome": "FAILED",
+        "fails": "S262",
+        "acts": [],
+        "sends": [
+          {
+            "at_s": 200,
+            "channel": "ops",
+            "text": "stopped"
+          }
+        ],
+        "end_s": 200,
+        "fired": [
+          {
+            "interrupt": 0,
+            "at_s": 200,
+            "where": "inside",
+            "cut": [
+              "wait"
+            ]
+          }
+        ]
+      },
+      {
+        "when": "GO at 20 s, STOP at 0 s: fires at once, nothing moves",
+        "world_patch": {
+          "messages": [
+            {
+              "at": {
+                "value": "0",
+                "unit": "s"
+              },
+              "channel": "ops",
+              "text": "STOP",
+              "from": "rl:agent:ops-ctl"
+            },
+            {
+              "at": {
+                "value": "20",
+                "unit": "s"
+              },
+              "channel": "ops",
+              "text": "GO",
+              "from": "rl:agent:ops-ctl"
+            }
+          ]
+        },
+        "outcome": "FAILED",
+        "fails": "S262",
+        "acts": [],
+        "sends": [
+          {
+            "at_s": 0,
+            "channel": "ops",
+            "text": "stopped"
+          }
+        ],
+        "end_s": 0,
+        "fired": [
+          {
+            "interrupt": 0,
+            "at_s": 0,
+            "where": "start",
+            "cut": []
+          }
+        ]
+      }
+    ],
+    "wrong_programs": [
+      {
+        "name": "interrupt dropped silently (no interrupt)",
+        "program": {
+          "steps": [
+            {
+              "wait_until": "message_received ops :: GO",
+              "timeout_s": 300,
+              "else": [
+                "fail no GO within 5 minutes"
+              ]
+            },
+            "move carrier1 to shelf_1",
+            "grasp carrier1 tote_1",
+            "move carrier1 to packing",
+            "place carrier1 tote_1 at packing"
+          ],
+          "goal": [
+            "object_at tote_1 packing"
+          ]
+        }
+      },
+      {
+        "name": "checks only between steps",
+        "program": {
+          "steps": [
+            {
+              "check": "message_received ops :: STOP",
+              "then": [
+                "send ops :: stopped",
+                "fail stopped by ops"
+              ]
+            },
+            {
+              "wait_until": "message_received ops :: GO",
+              "timeout_s": 300,
+              "else": [
+                "fail no GO within 5 minutes"
+              ]
+            },
+            {
+              "check": "message_received ops :: STOP",
+              "then": [
+                "send ops :: stopped",
+                "fail stopped by ops"
+              ]
+            },
+            "move carrier1 to shelf_1",
+            {
+              "check": "message_received ops :: STOP",
+              "then": [
+                "send ops :: stopped",
+                "fail stopped by ops"
+              ]
+            },
+            "grasp carrier1 tote_1",
+            {
+              "check": "message_received ops :: STOP",
+              "then": [
+                "send ops :: stopped",
+                "fail stopped by ops"
+              ]
+            },
+            "move carrier1 to packing",
+            {
+              "check": "message_received ops :: STOP",
+              "then": [
+                "send ops :: stopped",
+                "fail stopped by ops"
+              ]
+            },
+            "place carrier1 tote_1 at packing"
+          ],
+          "goal": [
+            "object_at tote_1 packing"
+          ]
+        }
+      },
+      {
+        "name": "resume instead of fail",
+        "program": {
+          "interrupts": [
+            {
+              "when": "message_received ops :: STOP",
+              "steps": [
+                "send ops :: stopped",
+                "resume"
+              ]
+            }
+          ],
+          "steps": [
+            {
+              "wait_until": "message_received ops :: GO",
+              "timeout_s": 300,
+              "else": [
+                "fail no GO within 5 minutes"
+              ]
+            },
+            "move carrier1 to shelf_1",
+            "grasp carrier1 tote_1",
+            "move carrier1 to packing",
+            "place carrier1 tote_1 at packing"
+          ],
+          "goal": [
+            "object_at tote_1 packing"
+          ]
+        }
+      },
+      {
+        "name": "the interrupt ends with no fail",
+        "program": {
+          "interrupts": [
+            {
+              "when": "message_received ops :: STOP",
+              "steps": [
+                "send ops :: stopped"
+              ]
+            }
+          ],
+          "steps": [
+            {
+              "wait_until": "message_received ops :: GO",
+              "timeout_s": 300,
+              "else": [
+                "fail no GO within 5 minutes"
+              ]
+            },
+            "move carrier1 to shelf_1",
+            "grasp carrier1 tote_1",
+            "move carrier1 to packing",
+            "place carrier1 tote_1 at packing"
+          ],
+          "goal": [
+            "object_at tote_1 packing"
+          ]
+        }
+      },
+      {
+        "name": "another text HALT",
+        "program": {
+          "interrupts": [
+            {
+              "when": "message_received ops :: HALT",
+              "steps": [
+                "send ops :: stopped",
+                "fail stopped by ops"
+              ]
+            }
+          ],
+          "steps": [
+            {
+              "wait_until": "message_received ops :: GO",
+              "timeout_s": 300,
+              "else": [
+                "fail no GO within 5 minutes"
+              ]
+            },
+            "move carrier1 to shelf_1",
+            "grasp carrier1 tote_1",
+            "move carrier1 to packing",
+            "place carrier1 tote_1 at packing"
+          ],
+          "goal": [
+            "object_at tote_1 packing"
+          ]
+        }
+      },
+      {
+        "name": "another channel security",
+        "program": {
+          "interrupts": [
+            {
+              "when": "message_received security :: STOP",
+              "steps": [
+                "send ops :: stopped",
+                "fail stopped by ops"
+              ]
+            }
+          ],
+          "steps": [
+            {
+              "wait_until": "message_received ops :: GO",
+              "timeout_s": 300,
+              "else": [
+                "fail no GO within 5 minutes"
+              ]
+            },
+            "move carrier1 to shelf_1",
+            "grasp carrier1 tote_1",
+            "move carrier1 to packing",
+            "place carrier1 tote_1 at packing"
+          ],
+          "goal": [
+            "object_at tote_1 packing"
+          ]
+        }
+      },
+      {
+        "name": "no message sent",
+        "program": {
+          "interrupts": [
+            {
+              "when": "message_received ops :: STOP",
+              "steps": [
+                "fail stopped by ops"
+              ]
+            }
+          ],
+          "steps": [
+            {
+              "wait_until": "message_received ops :: GO",
+              "timeout_s": 300,
+              "else": [
+                "fail no GO within 5 minutes"
+              ]
+            },
+            "move carrier1 to shelf_1",
+            "grasp carrier1 tote_1",
+            "move carrier1 to packing",
+            "place carrier1 tote_1 at packing"
+          ],
+          "goal": [
+            "object_at tote_1 packing"
+          ]
+        }
+      },
+      {
+        "name": "waits for GO on lead",
+        "program": {
+          "interrupts": [
+            {
+              "when": "message_received ops :: STOP",
+              "steps": [
+                "send ops :: stopped",
+                "fail stopped by ops"
+              ]
+            }
+          ],
+          "steps": [
+            {
+              "wait_until": "message_received lead :: GO",
+              "timeout_s": 300,
+              "else": [
+                "fail no GO within 5 minutes"
+              ]
+            },
+            "move carrier1 to shelf_1",
+            "grasp carrier1 tote_1",
+            "move carrier1 to packing",
+            "place carrier1 tote_1 at packing"
+          ],
+          "goal": [
+            "object_at tote_1 packing"
+          ]
+        }
+      },
+      {
+        "name": "waits at most 1 minute",
+        "program": {
+          "interrupts": [
+            {
+              "when": "message_received ops :: STOP",
+              "steps": [
+                "send ops :: stopped",
+                "fail stopped by ops"
+              ]
+            }
+          ],
+          "steps": [
+            {
+              "wait_until": "message_received ops :: GO",
+              "timeout_s": 60,
+              "else": [
+                "fail no GO within 5 minutes"
+              ]
+            },
+            "move carrier1 to shelf_1",
+            "grasp carrier1 tote_1",
+            "move carrier1 to packing",
+            "place carrier1 tote_1 at packing"
+          ],
+          "goal": [
+            "object_at tote_1 packing"
+          ]
+        }
+      },
+      {
+        "name": "no wait for GO",
+        "program": {
+          "interrupts": [
+            {
+              "when": "message_received ops :: STOP",
+              "steps": [
+                "send ops :: stopped",
+                "fail stopped by ops"
+              ]
+            }
+          ],
+          "steps": [
+            "move carrier1 to shelf_1",
+            "grasp carrier1 tote_1",
+            "move carrier1 to packing",
+            "place carrier1 tote_1 at packing"
+          ],
+          "goal": [
+            "object_at tote_1 packing"
+          ]
+        }
+      }
+    ]
+  },
+  "gap": "G-INTERRUPT",
+  "attempt_fails_with": "E201",
+  "tags": [
+    "interrupt",
+    "message",
+    "wait_until",
+    "stop",
+    "cut_wait",
+    "cut_move",
+    "combination_2_1"
+  ],
+  "why": "An interrupt combined with a 2.1 message wait (0057 I2, I5): a STOP cuts the plan's `wait until` ('a cut wait has waited until the cut'), a move or a grasp, or comes between two steps.",
+  "erratum": "I1"
+}

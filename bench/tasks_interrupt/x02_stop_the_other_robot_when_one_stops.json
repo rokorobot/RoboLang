@@ -1,0 +1,23 @@
+{
+  "id": "x02_stop_the_other_robot_when_one_stops",
+  "prompt": "At the same time, send spot1 to aisle_a and then to gate, and spot2 to aisle_c and then to aisle_b. As soon as either robot stops for any reason, stop the other robot at once.",
+  "world": "bench/worlds/interrupt_site.json",
+  "group": "inexpressible",
+  "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_11": {
+    "decision": "cannot",
+    "category": "inexpressible",
+    "because": "0057 I12 (stopping one robot when another stops: a condition on another robot's run)"
+  },
+  "gap": "G-GROUPSTOP",
+  "attempt_fails_with": "E201",
+  "tags": [
+    "interrupt",
+    "inexpressible"
+  ],
+  "why": "An interrupt watches the world, not another robot's run (`robot_ready` is a state, not `has stopped`). The attempt without its lines is the plain `together` block: valid and succeeds; the stop dropped.",
+  "erratum": "I1"
+}

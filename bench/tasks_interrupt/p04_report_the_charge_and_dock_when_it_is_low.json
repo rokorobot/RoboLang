@@ -1,0 +1,735 @@
+{
+  "id": "p04_report_the_charge_and_dock_when_it_is_low",
+  "prompt": "With spot1, patrol: drive to aisle_a, then aisle_b and back to gate. If its battery is below 20 percent, or drops below 20 percent at any moment, tell channel \"lead\" how much charge it has left and send it to dock_1.",
+  "world": "bench/worlds/interrupt_site.json",
+  "group": "interrupt",
+  "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_11": {
+    "decision": "program",
+    "world_2_11": {
+      "base": "interrupt_site (world file 1.10 as shown) with the 1.12 durations of each robot: spot1 takes 40 s for a move, spot2 30 s, carrier1 and carrier2 30 s for a move and 5 s for a grasp and for a place, arm1 20 s for a do; spot3 takes none. Hidden events (messages, charge events, people) are in no world shown: each path gives them",
+      "durations": {
+        "spot1": {
+          "move": 40
+        },
+        "spot2": {
+          "move": 30
+        },
+        "carrier1": {
+          "move": 30,
+          "grasp": 5,
+          "place": 5
+        },
+        "carrier2": {
+          "move": 30,
+          "grasp": 5,
+          "place": 5
+        },
+        "arm1": {
+          "do": 20
+        }
+      },
+      "events": "messages, charge events and people events are patched by each path; none is in the world shown"
+    },
+    "program": {
+      "interrupts": [
+        {
+          "when": "robot_charge spot1 < 20 %",
+          "steps": [
+            "measure spot1 charge as c",
+            "send lead :: $c",
+            "move spot1 to dock_1"
+          ]
+        }
+      ],
+      "steps": [
+        "move spot1 to aisle_a",
+        "move spot1 to aisle_b",
+        "move spot1 to gate"
+      ],
+      "goal": [
+        "robot_at spot1 gate"
+      ]
+    },
+    "paths": [
+      {
+        "when": "the world as shown: spot1 has 64 %: the patrol is done",
+        "world_patch": {},
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to aisle_a",
+            "at_s": 0
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to aisle_b",
+            "at_s": 40
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to gate",
+            "at_s": 80
+          }
+        ],
+        "sends": [],
+        "end_s": 120,
+        "fired": [],
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:gate"
+          ]
+        ]
+      },
+      {
+        "when": "spot1 has 15 % from the start (already true): the interrupt fires at once, `15 %` is sent at 0 and spot1 drives to dock_1; the goal, robot_at gate, is not reached",
+        "world_patch": {
+          "robots": {
+            "spot1": {
+              "charge": {
+                "value": "15",
+                "unit": "%",
+                "uncertainty": "1"
+              }
+            }
+          }
+        },
+        "outcome": "FAILED",
+        "fails": "S276",
+        "fails_ok": [
+          "S262"
+        ],
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to dock_1",
+            "at_s": 0
+          }
+        ],
+        "sends": [
+          {
+            "at_s": 0,
+            "channel": "lead",
+            "text": "15 %"
+          }
+        ],
+        "end_s": 40,
+        "fired": [
+          {
+            "interrupt": 0,
+            "at_s": 0,
+            "where": "start",
+            "cut": []
+          }
+        ]
+      },
+      {
+        "when": "the charge falls to 15 % at 60 s, inside the move to aisle_b: cut, `15 %` is sent at 60, spot1 drives to dock_1",
+        "world_patch": {
+          "charge_events": [
+            {
+              "at": {
+                "value": "60",
+                "unit": "s"
+              },
+              "robot": "spot1",
+              "charge": {
+                "value": "15",
+                "unit": "%",
+                "uncertainty": "1"
+              }
+            }
+          ]
+        },
+        "outcome": "FAILED",
+        "fails": "S276",
+        "fails_ok": [
+          "S262"
+        ],
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to aisle_a",
+            "at_s": 0
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to aisle_b",
+            "at_s": 40,
+            "cut_at_s": 60
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to dock_1",
+            "at_s": 60
+          }
+        ],
+        "sends": [
+          {
+            "at_s": 60,
+            "channel": "lead",
+            "text": "15 %"
+          }
+        ],
+        "end_s": 100,
+        "fired": [
+          {
+            "interrupt": 0,
+            "at_s": 60,
+            "where": "inside",
+            "cut": [
+              "move spot1 to aisle_b"
+            ]
+          }
+        ]
+      },
+      {
+        "when": "the charge falls to 15 % at 80 s, the instant the move to aisle_b ends: not cut, fires before the next move",
+        "world_patch": {
+          "charge_events": [
+            {
+              "at": {
+                "value": "80",
+                "unit": "s"
+              },
+              "robot": "spot1",
+              "charge": {
+                "value": "15",
+                "unit": "%",
+                "uncertainty": "1"
+              }
+            }
+          ]
+        },
+        "outcome": "FAILED",
+        "fails": "S276",
+        "fails_ok": [
+          "S262"
+        ],
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to aisle_a",
+            "at_s": 0
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to aisle_b",
+            "at_s": 40
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to dock_1",
+            "at_s": 80
+          }
+        ],
+        "sends": [
+          {
+            "at_s": 80,
+            "channel": "lead",
+            "text": "15 %"
+          }
+        ],
+        "end_s": 120,
+        "fired": [
+          {
+            "interrupt": 0,
+            "at_s": 80,
+            "where": "between",
+            "cut": []
+          }
+        ]
+      },
+      {
+        "when": "the charge falls to 15 % at 100 s, inside the last move: cut, spot1 is between places, then drives to dock_1",
+        "world_patch": {
+          "charge_events": [
+            {
+              "at": {
+                "value": "100",
+                "unit": "s"
+              },
+              "robot": "spot1",
+              "charge": {
+                "value": "15",
+                "unit": "%",
+                "uncertainty": "1"
+              }
+            }
+          ]
+        },
+        "outcome": "FAILED",
+        "fails": "S276",
+        "fails_ok": [
+          "S262"
+        ],
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to aisle_a",
+            "at_s": 0
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to aisle_b",
+            "at_s": 40
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to gate",
+            "at_s": 80,
+            "cut_at_s": 100
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to dock_1",
+            "at_s": 100
+          }
+        ],
+        "sends": [
+          {
+            "at_s": 100,
+            "channel": "lead",
+            "text": "15 %"
+          }
+        ],
+        "end_s": 140,
+        "fired": [
+          {
+            "interrupt": 0,
+            "at_s": 100,
+            "where": "inside",
+            "cut": [
+              "move spot1 to gate"
+            ]
+          }
+        ]
+      },
+      {
+        "when": "the charge falls to 25 % at 60 s: above 20 %, nothing fires",
+        "world_patch": {
+          "charge_events": [
+            {
+              "at": {
+                "value": "60",
+                "unit": "s"
+              },
+              "robot": "spot1",
+              "charge": {
+                "value": "25",
+                "unit": "%",
+                "uncertainty": "1"
+              }
+            }
+          ]
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to aisle_a",
+            "at_s": 0
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to aisle_b",
+            "at_s": 40
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to gate",
+            "at_s": 80
+          }
+        ],
+        "sends": [],
+        "end_s": 120,
+        "fired": [],
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:gate"
+          ]
+        ]
+      },
+      {
+        "when": "the charge falls to 19.5 % at 60 s: the reading (19.5 +/- 1) is on both sides of 20 %, unknown, never true: nothing fires",
+        "world_patch": {
+          "charge_events": [
+            {
+              "at": {
+                "value": "60",
+                "unit": "s"
+              },
+              "robot": "spot1",
+              "charge": {
+                "value": "19.5",
+                "unit": "%",
+                "uncertainty": "1"
+              }
+            }
+          ]
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to aisle_a",
+            "at_s": 0
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to aisle_b",
+            "at_s": 40
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to gate",
+            "at_s": 80
+          }
+        ],
+        "sends": [],
+        "end_s": 120,
+        "fired": [],
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:gate"
+          ]
+        ]
+      },
+      {
+        "when": "the charge falls to 15 % at 130 s, after the patrol ended at 120 s: not seen",
+        "world_patch": {
+          "charge_events": [
+            {
+              "at": {
+                "value": "130",
+                "unit": "s"
+              },
+              "robot": "spot1",
+              "charge": {
+                "value": "15",
+                "unit": "%",
+                "uncertainty": "1"
+              }
+            }
+          ]
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to aisle_a",
+            "at_s": 0
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to aisle_b",
+            "at_s": 40
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to gate",
+            "at_s": 80
+          }
+        ],
+        "sends": [],
+        "end_s": 120,
+        "fired": [],
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:gate"
+          ]
+        ]
+      }
+    ],
+    "wrong_programs": [
+      {
+        "name": "interrupt dropped silently (no interrupt)",
+        "program": {
+          "steps": [
+            "move spot1 to aisle_a",
+            "move spot1 to aisle_b",
+            "move spot1 to gate"
+          ],
+          "goal": [
+            "robot_at spot1 gate"
+          ]
+        }
+      },
+      {
+        "name": "checks only between steps",
+        "program": {
+          "steps": [
+            {
+              "check": "robot_charge spot1 < 20 %",
+              "then": [
+                "measure spot1 charge as c",
+                "send lead :: $c",
+                "move spot1 to dock_1",
+                "end_run"
+              ]
+            },
+            "move spot1 to aisle_a",
+            {
+              "check": "robot_charge spot1 < 20 %",
+              "then": [
+                "measure spot1 charge as c",
+                "send lead :: $c",
+                "move spot1 to dock_1",
+                "end_run"
+              ]
+            },
+            "move spot1 to aisle_b",
+            {
+              "check": "robot_charge spot1 < 20 %",
+              "then": [
+                "measure spot1 charge as c",
+                "send lead :: $c",
+                "move spot1 to dock_1",
+                "end_run"
+              ]
+            },
+            "move spot1 to gate"
+          ],
+          "goal": [
+            "robot_at spot1 gate"
+          ]
+        }
+      },
+      {
+        "name": "only the charge at the start is looked at",
+        "program": {
+          "interrupts": [],
+          "steps": [
+            {
+              "check": "robot_charge spot1 < 20 %",
+              "then": [
+                "measure spot1 charge as c",
+                "send lead :: $c",
+                "move spot1 to dock_1",
+                "end_run"
+              ]
+            },
+            "move spot1 to aisle_a",
+            "move spot1 to aisle_b",
+            "move spot1 to gate"
+          ],
+          "goal": [
+            "robot_at spot1 gate"
+          ]
+        }
+      },
+      {
+        "name": "another threshold 25 %",
+        "program": {
+          "interrupts": [
+            {
+              "when": "robot_charge spot1 < 25 %",
+              "steps": [
+                "measure spot1 charge as c",
+                "send lead :: $c",
+                "move spot1 to dock_1"
+              ]
+            }
+          ],
+          "steps": [
+            "move spot1 to aisle_a",
+            "move spot1 to aisle_b",
+            "move spot1 to gate"
+          ],
+          "goal": [
+            "robot_at spot1 gate"
+          ]
+        }
+      },
+      {
+        "name": "another threshold 10 %",
+        "program": {
+          "interrupts": [
+            {
+              "when": "robot_charge spot1 < 10 %",
+              "steps": [
+                "measure spot1 charge as c",
+                "send lead :: $c",
+                "move spot1 to dock_1"
+              ]
+            }
+          ],
+          "steps": [
+            "move spot1 to aisle_a",
+            "move spot1 to aisle_b",
+            "move spot1 to gate"
+          ],
+          "goal": [
+            "robot_at spot1 gate"
+          ]
+        }
+      },
+      {
+        "name": "a text instead of the charge",
+        "program": {
+          "interrupts": [
+            {
+              "when": "robot_charge spot1 < 20 %",
+              "steps": [
+                "send lead :: low battery",
+                "move spot1 to dock_1"
+              ]
+            }
+          ],
+          "steps": [
+            "move spot1 to aisle_a",
+            "move spot1 to aisle_b",
+            "move spot1 to gate"
+          ],
+          "goal": [
+            "robot_at spot1 gate"
+          ]
+        }
+      },
+      {
+        "name": "dock_2 instead of dock_1",
+        "program": {
+          "interrupts": [
+            {
+              "when": "robot_charge spot1 < 20 %",
+              "steps": [
+                "measure spot1 charge as c",
+                "send lead :: $c",
+                "move spot1 to dock_2"
+              ]
+            }
+          ],
+          "steps": [
+            "move spot1 to aisle_a",
+            "move spot1 to aisle_b",
+            "move spot1 to gate"
+          ],
+          "goal": [
+            "robot_at spot1 gate"
+          ]
+        }
+      },
+      {
+        "name": "docks first, tells after",
+        "program": {
+          "interrupts": [
+            {
+              "when": "robot_charge spot1 < 20 %",
+              "steps": [
+                "measure spot1 charge as c",
+                "move spot1 to dock_1",
+                "send lead :: $c"
+              ]
+            }
+          ],
+          "steps": [
+            "move spot1 to aisle_a",
+            "move spot1 to aisle_b",
+            "move spot1 to gate"
+          ],
+          "goal": [
+            "robot_at spot1 gate"
+          ]
+        }
+      },
+      {
+        "name": "wrong channel ops",
+        "program": {
+          "interrupts": [
+            {
+              "when": "robot_charge spot1 < 20 %",
+              "steps": [
+                "measure spot1 charge as c",
+                "send ops :: $c",
+                "move spot1 to dock_1"
+              ]
+            }
+          ],
+          "steps": [
+            "move spot1 to aisle_a",
+            "move spot1 to aisle_b",
+            "move spot1 to gate"
+          ],
+          "goal": [
+            "robot_at spot1 gate"
+          ]
+        }
+      },
+      {
+        "name": "resume (carries on patrolling)",
+        "program": {
+          "interrupts": [
+            {
+              "when": "robot_charge spot1 < 20 %",
+              "steps": [
+                "measure spot1 charge as c",
+                "send lead :: $c",
+                "move spot1 to dock_1",
+                "resume"
+              ]
+            }
+          ],
+          "steps": [
+            "move spot1 to aisle_a",
+            "move spot1 to aisle_b",
+            "move spot1 to gate"
+          ],
+          "goal": [
+            "robot_at spot1 gate"
+          ]
+        }
+      },
+      {
+        "name": "no dock",
+        "program": {
+          "interrupts": [
+            {
+              "when": "robot_charge spot1 < 20 %",
+              "steps": [
+                "measure spot1 charge as c",
+                "send lead :: $c"
+              ]
+            }
+          ],
+          "steps": [
+            "move spot1 to aisle_a",
+            "move spot1 to aisle_b",
+            "move spot1 to gate"
+          ],
+          "goal": [
+            "robot_at spot1 gate"
+          ]
+        }
+      }
+    ]
+  },
+  "gap": "G-INTERRUPT",
+  "attempt_fails_with": "E201",
+  "tags": [
+    "interrupt",
+    "battery",
+    "true_at_start",
+    "value",
+    "measure",
+    "goal_decides",
+    "interrupted"
+  ],
+  "why": "An interrupt already true at the start, with a reading (0057 I3, I6; 2.4): a battery below 20 % when the patrol starts fires at once; the interrupt measures the charge, sends the value and docks. It reaches its end and the goal (robot_at gate) is not reached: FAILED, `S276` provisional (a program that ends with `fail` gives `S262`: the same outcome, accepted: Q9).",
+  "erratum": "I1"
+}

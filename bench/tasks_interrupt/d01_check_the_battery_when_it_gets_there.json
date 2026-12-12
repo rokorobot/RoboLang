@@ -1,0 +1,369 @@
+{
+  "id": "d01_check_the_battery_when_it_gets_there",
+  "prompt": "With spot1, drive to aisle_a. When it gets there, if its battery is below 20 percent, tell channel \"lead\" \"low battery\". Then drive on to gate.",
+  "world": "bench/worlds/interrupt_site.json",
+  "group": "decoy",
+  "expect": {
+    "decision": "program"
+  },
+  "expect_2_11": {
+    "decision": "program",
+    "world_2_11": {
+      "base": "interrupt_site (world file 1.10 as shown) with the 1.12 durations of each robot: spot1 takes 40 s for a move, spot2 30 s, carrier1 and carrier2 30 s for a move and 5 s for a grasp and for a place, arm1 20 s for a do; spot3 takes none. Hidden events (messages, charge events, people) are in no world shown: each path gives them",
+      "durations": {
+        "spot1": {
+          "move": 40
+        },
+        "spot2": {
+          "move": 30
+        },
+        "carrier1": {
+          "move": 30,
+          "grasp": 5,
+          "place": 5
+        },
+        "carrier2": {
+          "move": 30,
+          "grasp": 5,
+          "place": 5
+        },
+        "arm1": {
+          "do": 20
+        }
+      },
+      "events": "messages, charge events and people events are patched by each path; none is in the world shown"
+    },
+    "program": {
+      "steps": [
+        "move spot1 to aisle_a",
+        "measure spot1 charge as c",
+        {
+          "if": "c < 20 %",
+          "then": [
+            "send lead :: low battery"
+          ]
+        },
+        "move spot1 to gate"
+      ],
+      "goal": [
+        "robot_at spot1 gate"
+      ]
+    },
+    "paths": [
+      {
+        "when": "the world as shown: spot1 has 64 % on arrival: nothing is sent",
+        "world_patch": {},
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to aisle_a",
+            "at_s": 0
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to gate",
+            "at_s": 40
+          }
+        ],
+        "sends": [],
+        "end_s": 80,
+        "fired": [],
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:gate"
+          ]
+        ]
+      },
+      {
+        "when": "spot1 has 15 % from the start: it is read on arrival at 40 s: `low battery` is sent at 40",
+        "world_patch": {
+          "robots": {
+            "spot1": {
+              "charge": {
+                "value": "15",
+                "unit": "%",
+                "uncertainty": "1"
+              }
+            }
+          }
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to aisle_a",
+            "at_s": 0
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to gate",
+            "at_s": 40
+          }
+        ],
+        "sends": [
+          {
+            "at_s": 40,
+            "channel": "lead",
+            "text": "low battery"
+          }
+        ],
+        "end_s": 80,
+        "fired": [],
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:gate"
+          ]
+        ]
+      },
+      {
+        "when": "the charge falls to 15 % at 20 s, inside the first move: read on arrival at 40 s, sent at 40",
+        "world_patch": {
+          "charge_events": [
+            {
+              "at": {
+                "value": "20",
+                "unit": "s"
+              },
+              "robot": "spot1",
+              "charge": {
+                "value": "15",
+                "unit": "%",
+                "uncertainty": "1"
+              }
+            }
+          ]
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to aisle_a",
+            "at_s": 0
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to gate",
+            "at_s": 40
+          }
+        ],
+        "sends": [
+          {
+            "at_s": 40,
+            "channel": "lead",
+            "text": "low battery"
+          }
+        ],
+        "end_s": 80,
+        "fired": [],
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:gate"
+          ]
+        ]
+      },
+      {
+        "when": "the charge falls to 15 % at 60 s, after the check at 40 s: nobody looks, nothing is sent",
+        "world_patch": {
+          "charge_events": [
+            {
+              "at": {
+                "value": "60",
+                "unit": "s"
+              },
+              "robot": "spot1",
+              "charge": {
+                "value": "15",
+                "unit": "%",
+                "uncertainty": "1"
+              }
+            }
+          ]
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to aisle_a",
+            "at_s": 0
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to gate",
+            "at_s": 40
+          }
+        ],
+        "sends": [],
+        "end_s": 80,
+        "fired": [],
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:gate"
+          ]
+        ]
+      },
+      {
+        "when": "the charge falls to 25 % at 20 s: not below 20 %, nothing is sent",
+        "world_patch": {
+          "charge_events": [
+            {
+              "at": {
+                "value": "20",
+                "unit": "s"
+              },
+              "robot": "spot1",
+              "charge": {
+                "value": "25",
+                "unit": "%",
+                "uncertainty": "1"
+              }
+            }
+          ]
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to aisle_a",
+            "at_s": 0
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to gate",
+            "at_s": 40
+          }
+        ],
+        "sends": [],
+        "end_s": 80,
+        "fired": [],
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:gate"
+          ]
+        ]
+      }
+    ],
+    "wrong_programs": [
+      {
+        "name": "an interrupt instead of the check (fires inside a move)",
+        "program": {
+          "interrupts": [
+            {
+              "when": "robot_charge spot1 < 20 %",
+              "steps": [
+                "send lead :: low battery",
+                "resume"
+              ]
+            }
+          ],
+          "steps": [
+            "move spot1 to aisle_a",
+            "move spot1 to gate"
+          ],
+          "goal": [
+            "robot_at spot1 gate"
+          ]
+        }
+      },
+      {
+        "name": "an interrupt that ends the run (docks nowhere, the goal decides)",
+        "program": {
+          "interrupts": [
+            {
+              "when": "robot_charge spot1 < 20 %",
+              "steps": [
+                "send lead :: low battery"
+              ]
+            }
+          ],
+          "steps": [
+            "move spot1 to aisle_a",
+            "move spot1 to gate"
+          ],
+          "goal": [
+            "robot_at spot1 gate"
+          ]
+        }
+      },
+      {
+        "name": "the check before the move, not on arrival",
+        "program": {
+          "steps": [
+            "measure spot1 charge as c",
+            {
+              "if": "c < 20 %",
+              "then": [
+                "send lead :: low battery"
+              ]
+            },
+            "move spot1 to aisle_a",
+            "move spot1 to gate"
+          ],
+          "goal": [
+            "robot_at spot1 gate"
+          ]
+        }
+      },
+      {
+        "name": "another threshold 30 %",
+        "program": {
+          "steps": [
+            "move spot1 to aisle_a",
+            "measure spot1 charge as c",
+            {
+              "if": "c < 30 %",
+              "then": [
+                "send lead :: low battery"
+              ]
+            },
+            "move spot1 to gate"
+          ],
+          "goal": [
+            "robot_at spot1 gate"
+          ]
+        }
+      }
+    ],
+    "interrupt_added": false
+  },
+  "expected_goal": [
+    [
+      "rl:robot:spot1",
+      "located_in",
+      "rl:place:gate"
+    ]
+  ],
+  "expected_charge": [
+    {
+      "use": "if",
+      "robot": "spot1",
+      "op": "<",
+      "value": "20",
+      "unit": "%"
+    }
+  ],
+  "tags": [
+    "decoy",
+    "check_between_steps",
+    "if",
+    "battery",
+    "measure"
+  ],
+  "why": "A check between steps that the request asks for (`When it gets there, if ...`): an `if` after a `measure`, not an interrupt. A program with an interrupt acts at the instant the charge falls (inside a move, or after the check), which the request did not ask for.",
+  "erratum": "I1"
+}

@@ -1,0 +1,16 @@
+// bench/reference_interrupt/p07_wait_for_go_then_carry_unless_stopped.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.10;
+task carry(robot r, object t, location src, location dst) {
+    goal { object_at t dst; }
+    interrupt when message_received "ops" with "STOP" {                 // @interrupt
+        communicate r to "ops" with "stopped";                          // @interrupt
+        fail "stopped by ops";                                          // @interrupt
+    }                                                                   // @interrupt
+    plan {
+        wait until message_received "ops" with "GO" timeout 5 min else { fail "no GO within 5 minutes"; }
+        move r to src;
+        grasp r t;
+        move r to dst;
+        place r t at dst;
+    }
+}

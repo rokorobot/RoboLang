@@ -82,6 +82,7 @@ before.
 
 | Date | Note | Added | Removed | Changed | Ranking |
 |---|---|---|---|---|---|
+| 2026-12-12 | I15 L3: set 20 interrupt pre-registered (23 tasks) | — | — | — | 1. action 4.58 · 2. perception 2.78 · 3. cooperation 1.16 · 4. communication 0.95 · 5. learning 0.84 · 6. autonomy 0.76 · 7. reasoning 0.68 · 8. safety 0.55 · 9. prediction 0.34 |
 | 2026-12-10 | L6 of I14: G-FORCE closed by RoboLang 2.10 force limits | — | — | — | 1. action 4.58 · 2. perception 2.78 · 3. cooperation 1.16 · 4. communication 0.95 · 5. learning 0.84 · 6. autonomy 0.76 · 7. reasoning 0.68 · 8. safety 0.55 · 9. prediction 0.34 |
 | 2026-12-10 | I14 L4: RoboLang 2.10 built and taught | — | — | — | 1. action 4.58 · 2. perception 2.78 · 3. cooperation 1.16 · 4. communication 0.95 · 5. learning 0.84 · 6. autonomy 0.76 · 7. reasoning 0.68 · 8. safety 0.55 · 9. prediction 0.34 |
 | 2026-12-09 | I14 L3: set 19 force pre-registered (24 tasks) | — | — | — | 1. action 4.58 · 2. perception 2.78 · 3. cooperation 1.16 · 4. communication 0.95 · 5. learning 0.84 · 6. autonomy 0.76 · 7. reasoning 0.68 · 8. safety 0.55 · 9. prediction 0.34 |
@@ -220,6 +221,7 @@ before.
 | Language gap | Scope | Priority | Near | Benchmark tasks |
 |---|---|---|---|---|
 | `G-CONC` Several robots acting at the same time | closed | 0.00 | — | 0 |
+| `G-GROUPSTOP` A condition on another robot's run: stopping or going on when another robot stops or fails | open | 0.00 | — | 3 |
 | `G-JOINT` Two robots holding one object: joint lifts and carries (force sharing, a common frame) | open | 0.00 | — | 3 |
 | `G-PERSON` People as individuals: naming or identifying a person, following one, handing an object to one, choosing one as a place to go | open | 0.00 | — | 6 |
 | `G-SYNC` A start tolerance between robots, and a start barrier in Core: start within N ms of each other | open | 0.00 | — | 1 |
@@ -270,8 +272,9 @@ before.
 
 | Language gap | Scope | Priority | Near | Benchmark tasks |
 |---|---|---|---|---|
-| `G-INTERRUPT` Acting inside a run: pre-empting a task the moment something happens (a battery drop, a stop message, a person) | open | 0.57 | — | 12 |
-| `G-HEALTH` The robot's own health beyond readiness and the battery: faults, self-test results, requests for service | open | 0.18 | — | 3 |
+| `G-INTERRUPT` Acting inside a run: pre-empting a task the moment something happens (a battery drop, a stop message, a person) | open | 0.57 | — | 20 |
+| `G-HEALTH` The robot's own health beyond readiness and the battery: faults, self-test results, requests for service | open | 0.18 | — | 4 |
+| `G-REPLAN` Replanning around what changed: a new route or plan when the world changes mid-run | open | 0.00 | — | 2 |
 | `G-SELF` The robot's own state as readings and conditions: battery level, health, faults; acting on them and asking for service | closed | 0.00 | — | 0 |
 
 ## Reasoning
@@ -313,7 +316,7 @@ before.
 | Language gap | Scope | Priority | Near | Benchmark tasks |
 |---|---|---|---|---|
 | `G-FORCE` Force limits and gentle handling | closed | 0.00 | — | 0 |
-| `G-FORCEREAD` Force readings and force over time: reading the force a step took, ramps and profiles | open | 0.00 | — | 2 |
+| `G-FORCEREAD` Force readings and force over time: reading the force a step took, ramps and profiles | open | 0.00 | — | 5 |
 | `G-PATH` Staying inside or outside a region while moving | closed | 0.00 | — | 0 |
 | `G-PROX` Limits and reactions that depend on people nearby: slow, stop or yield when a person is within a distance | closed | 0.00 | — | 0 |
 | `G-STEPLIMIT` A region or speed limit on one step or one stretch of a route, not the whole task | open | 0.00 | — | 1 |
@@ -331,4 +334,4 @@ before.
 
 | Language gap | Scope | Priority | Near | Benchmark tasks |
 |---|---|---|---|---|
-| `G-PREDICT` Acting on a predicted future: a person's next move, the outcome of a plan, time to failure | open | 0.68 | — | 3 |
+| `G-PREDICT` Acting on a predicted future: a person's next move, the outcome of a plan, time to failure | open | 0.68 | — | 4 |

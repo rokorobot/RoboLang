@@ -1,0 +1,11 @@
+// bench/reference_interrupt/c04_press_and_wait_then_press.rob: hand-written reference (RoboLang 2.10)
+robolang 2.10;
+
+task press_two(robot r, object a, object b) {
+    goal { in_state a "seated"; in_state b "seated"; }
+    plan {
+        do r press a;
+        wait for 30 s;
+        do r press b;
+    }
+}

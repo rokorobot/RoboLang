@@ -1,0 +1,9 @@
+{
+  "task": "",
+  "mission": "patrol_job",
+  "bindings": {
+    "r": "spot1",
+    "a": "aisle_a",
+    "g": "gate"
+  }
+}

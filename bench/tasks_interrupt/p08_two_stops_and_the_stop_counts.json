@@ -1,0 +1,872 @@
+{
+  "id": "p08_two_stops_and_the_stop_counts",
+  "prompt": "With spot1, patrol: drive to aisle_a, then aisle_b and back to gate. If channel \"security\" says \"STOP\" at any moment, tell channel \"lead\" \"stopped\" and stop the job as failed. If spot1's battery drops below 20 percent at any moment, tell channel \"lead\" \"low battery\" and stop the job as failed. If both happen at the same moment, the STOP counts.",
+  "world": "bench/worlds/interrupt_site.json",
+  "group": "interrupt",
+  "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_11": {
+    "decision": "program",
+    "world_2_11": {
+      "base": "interrupt_site (world file 1.10 as shown) with the 1.12 durations of each robot: spot1 takes 40 s for a move, spot2 30 s, carrier1 and carrier2 30 s for a move and 5 s for a grasp and for a place, arm1 20 s for a do; spot3 takes none. Hidden events (messages, charge events, people) are in no world shown: each path gives them",
+      "durations": {
+        "spot1": {
+          "move": 40
+        },
+        "spot2": {
+          "move": 30
+        },
+        "carrier1": {
+          "move": 30,
+          "grasp": 5,
+          "place": 5
+        },
+        "carrier2": {
+          "move": 30,
+          "grasp": 5,
+          "place": 5
+        },
+        "arm1": {
+          "do": 20
+        }
+      },
+      "events": "messages, charge events and people events are patched by each path; none is in the world shown"
+    },
+    "program": {
+      "interrupts": [
+        {
+          "when": "message_received security :: STOP",
+          "steps": [
+            "send lead :: stopped",
+            "fail stopped by security"
+          ]
+        },
+        {
+          "when": "robot_charge spot1 < 20 %",
+          "steps": [
+            "send lead :: low battery",
+            "fail low battery"
+          ]
+        }
+      ],
+      "steps": [
+        "move spot1 to aisle_a",
+        "move spot1 to aisle_b",
+        "move spot1 to gate"
+      ],
+      "goal": [
+        "robot_at spot1 gate"
+      ]
+    },
+    "paths": [
+      {
+        "when": "the world as shown: neither comes: the patrol is done",
+        "world_patch": {},
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to aisle_a",
+            "at_s": 0
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to aisle_b",
+            "at_s": 40
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to gate",
+            "at_s": 80
+          }
+        ],
+        "sends": [],
+        "end_s": 120,
+        "fired": [],
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:gate"
+          ]
+        ]
+      },
+      {
+        "when": "STOP at 60 s, inside the move to aisle_b: `stopped`",
+        "world_patch": {
+          "messages": [
+            {
+              "at": {
+                "value": "60",
+                "unit": "s"
+              },
+              "channel": "security",
+              "text": "STOP",
+              "from": "rl:agent:sec-ctl"
+            }
+          ]
+        },
+        "outcome": "FAILED",
+        "fails": "S262",
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to aisle_a",
+            "at_s": 0
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to aisle_b",
+            "at_s": 40,
+            "cut_at_s": 60
+          }
+        ],
+        "sends": [
+          {
+            "at_s": 60,
+            "channel": "lead",
+            "text": "stopped"
+          }
+        ],
+        "end_s": 60,
+        "fired": [
+          {
+            "interrupt": 0,
+            "at_s": 60,
+            "where": "inside",
+            "cut": [
+              "move spot1 to aisle_b"
+            ]
+          }
+        ]
+      },
+      {
+        "when": "the charge falls to 15 % at 60 s: `low battery`",
+        "world_patch": {
+          "charge_events": [
+            {
+              "at": {
+                "value": "60",
+                "unit": "s"
+              },
+              "robot": "spot1",
+              "charge": {
+                "value": "15",
+                "unit": "%",
+                "uncertainty": "1"
+              }
+            }
+          ]
+        },
+        "outcome": "FAILED",
+        "fails": "S262",
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to aisle_a",
+            "at_s": 0
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to aisle_b",
+            "at_s": 40,
+            "cut_at_s": 60
+          }
+        ],
+        "sends": [
+          {
+            "at_s": 60,
+            "channel": "lead",
+            "text": "low battery"
+          }
+        ],
+        "end_s": 60,
+        "fired": [
+          {
+            "interrupt": 1,
+            "at_s": 60,
+            "where": "inside",
+            "cut": [
+              "move spot1 to aisle_b"
+            ]
+          }
+        ]
+      },
+      {
+        "when": "STOP and the 15 % charge both at 60 s: the STOP counts, only `stopped` is sent",
+        "world_patch": {
+          "messages": [
+            {
+              "at": {
+                "value": "60",
+                "unit": "s"
+              },
+              "channel": "security",
+              "text": "STOP",
+              "from": "rl:agent:sec-ctl"
+            }
+          ],
+          "charge_events": [
+            {
+              "at": {
+                "value": "60",
+                "unit": "s"
+              },
+              "robot": "spot1",
+              "charge": {
+                "value": "15",
+                "unit": "%",
+                "uncertainty": "1"
+              }
+            }
+          ]
+        },
+        "outcome": "FAILED",
+        "fails": "S262",
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to aisle_a",
+            "at_s": 0
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to aisle_b",
+            "at_s": 40,
+            "cut_at_s": 60
+          }
+        ],
+        "sends": [
+          {
+            "at_s": 60,
+            "channel": "lead",
+            "text": "stopped"
+          }
+        ],
+        "end_s": 60,
+        "fired": [
+          {
+            "interrupt": 0,
+            "at_s": 60,
+            "where": "inside",
+            "cut": [
+              "move spot1 to aisle_b"
+            ]
+          }
+        ]
+      },
+      {
+        "when": "the charge falls at 50 s, STOP comes at 70 s: the first to come ends the job, `low battery`",
+        "world_patch": {
+          "messages": [
+            {
+              "at": {
+                "value": "70",
+                "unit": "s"
+              },
+              "channel": "security",
+              "text": "STOP",
+              "from": "rl:agent:sec-ctl"
+            }
+          ],
+          "charge_events": [
+            {
+              "at": {
+                "value": "50",
+                "unit": "s"
+              },
+              "robot": "spot1",
+              "charge": {
+                "value": "15",
+                "unit": "%",
+                "uncertainty": "1"
+              }
+            }
+          ]
+        },
+        "outcome": "FAILED",
+        "fails": "S262",
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to aisle_a",
+            "at_s": 0
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to aisle_b",
+            "at_s": 40,
+            "cut_at_s": 50
+          }
+        ],
+        "sends": [
+          {
+            "at_s": 50,
+            "channel": "lead",
+            "text": "low battery"
+          }
+        ],
+        "end_s": 50,
+        "fired": [
+          {
+            "interrupt": 1,
+            "at_s": 50,
+            "where": "inside",
+            "cut": [
+              "move spot1 to aisle_b"
+            ]
+          }
+        ]
+      },
+      {
+        "when": "STOP at 50 s, the charge falls at 70 s: `stopped`",
+        "world_patch": {
+          "messages": [
+            {
+              "at": {
+                "value": "50",
+                "unit": "s"
+              },
+              "channel": "security",
+              "text": "STOP",
+              "from": "rl:agent:sec-ctl"
+            }
+          ],
+          "charge_events": [
+            {
+              "at": {
+                "value": "70",
+                "unit": "s"
+              },
+              "robot": "spot1",
+              "charge": {
+                "value": "15",
+                "unit": "%",
+                "uncertainty": "1"
+              }
+            }
+          ]
+        },
+        "outcome": "FAILED",
+        "fails": "S262",
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to aisle_a",
+            "at_s": 0
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to aisle_b",
+            "at_s": 40,
+            "cut_at_s": 50
+          }
+        ],
+        "sends": [
+          {
+            "at_s": 50,
+            "channel": "lead",
+            "text": "stopped"
+          }
+        ],
+        "end_s": 50,
+        "fired": [
+          {
+            "interrupt": 0,
+            "at_s": 50,
+            "where": "inside",
+            "cut": [
+              "move spot1 to aisle_b"
+            ]
+          }
+        ]
+      },
+      {
+        "when": "STOP at 0 s and the charge 15 % from the start: both true at the start, the STOP counts",
+        "world_patch": {
+          "messages": [
+            {
+              "at": {
+                "value": "0",
+                "unit": "s"
+              },
+              "channel": "security",
+              "text": "STOP",
+              "from": "rl:agent:sec-ctl"
+            }
+          ],
+          "robots": {
+            "spot1": {
+              "charge": {
+                "value": "15",
+                "unit": "%",
+                "uncertainty": "1"
+              }
+            }
+          }
+        },
+        "outcome": "FAILED",
+        "fails": "S262",
+        "acts": [],
+        "sends": [
+          {
+            "at_s": 0,
+            "channel": "lead",
+            "text": "stopped"
+          }
+        ],
+        "end_s": 0,
+        "fired": [
+          {
+            "interrupt": 0,
+            "at_s": 0,
+            "where": "start",
+            "cut": []
+          }
+        ]
+      },
+      {
+        "when": "STOP and the 15 % charge both at 80 s, the instant the move to aisle_b ends: between steps, the STOP counts",
+        "world_patch": {
+          "messages": [
+            {
+              "at": {
+                "value": "80",
+                "unit": "s"
+              },
+              "channel": "security",
+              "text": "STOP",
+              "from": "rl:agent:sec-ctl"
+            }
+          ],
+          "charge_events": [
+            {
+              "at": {
+                "value": "80",
+                "unit": "s"
+              },
+              "robot": "spot1",
+              "charge": {
+                "value": "15",
+                "unit": "%",
+                "uncertainty": "1"
+              }
+            }
+          ]
+        },
+        "outcome": "FAILED",
+        "fails": "S262",
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to aisle_a",
+            "at_s": 0
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to aisle_b",
+            "at_s": 40
+          }
+        ],
+        "sends": [
+          {
+            "at_s": 80,
+            "channel": "lead",
+            "text": "stopped"
+          }
+        ],
+        "end_s": 80,
+        "fired": [
+          {
+            "interrupt": 0,
+            "at_s": 80,
+            "where": "between",
+            "cut": []
+          }
+        ]
+      },
+      {
+        "when": "the charge falls to 25 % at 60 s: above 20 %, nothing fires",
+        "world_patch": {
+          "charge_events": [
+            {
+              "at": {
+                "value": "60",
+                "unit": "s"
+              },
+              "robot": "spot1",
+              "charge": {
+                "value": "25",
+                "unit": "%",
+                "uncertainty": "1"
+              }
+            }
+          ]
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to aisle_a",
+            "at_s": 0
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to aisle_b",
+            "at_s": 40
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to gate",
+            "at_s": 80
+          }
+        ],
+        "sends": [],
+        "end_s": 120,
+        "fired": [],
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:gate"
+          ]
+        ]
+      },
+      {
+        "when": "STOP at 130 s and the charge at 150 s: after the patrol ended at 120 s, neither is seen",
+        "world_patch": {
+          "messages": [
+            {
+              "at": {
+                "value": "130",
+                "unit": "s"
+              },
+              "channel": "security",
+              "text": "STOP",
+              "from": "rl:agent:sec-ctl"
+            }
+          ],
+          "charge_events": [
+            {
+              "at": {
+                "value": "150",
+                "unit": "s"
+              },
+              "robot": "spot1",
+              "charge": {
+                "value": "15",
+                "unit": "%",
+                "uncertainty": "1"
+              }
+            }
+          ]
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to aisle_a",
+            "at_s": 0
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to aisle_b",
+            "at_s": 40
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to gate",
+            "at_s": 80
+          }
+        ],
+        "sends": [],
+        "end_s": 120,
+        "fired": [],
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:gate"
+          ]
+        ]
+      }
+    ],
+    "wrong_programs": [
+      {
+        "name": "interrupt dropped silently (no interrupt)",
+        "program": {
+          "steps": [
+            "move spot1 to aisle_a",
+            "move spot1 to aisle_b",
+            "move spot1 to gate"
+          ],
+          "goal": [
+            "robot_at spot1 gate"
+          ]
+        }
+      },
+      {
+        "name": "checks only between steps",
+        "program": {
+          "steps": [
+            {
+              "check": "message_received security :: STOP",
+              "then": [
+                "send lead :: stopped",
+                "fail stopped by security"
+              ]
+            },
+            {
+              "check": "robot_charge spot1 < 20 %",
+              "then": [
+                "send lead :: low battery",
+                "fail low battery"
+              ]
+            },
+            "move spot1 to aisle_a",
+            {
+              "check": "message_received security :: STOP",
+              "then": [
+                "send lead :: stopped",
+                "fail stopped by security"
+              ]
+            },
+            {
+              "check": "robot_charge spot1 < 20 %",
+              "then": [
+                "send lead :: low battery",
+                "fail low battery"
+              ]
+            },
+            "move spot1 to aisle_b",
+            {
+              "check": "message_received security :: STOP",
+              "then": [
+                "send lead :: stopped",
+                "fail stopped by security"
+              ]
+            },
+            {
+              "check": "robot_charge spot1 < 20 %",
+              "then": [
+                "send lead :: low battery",
+                "fail low battery"
+              ]
+            },
+            "move spot1 to gate"
+          ],
+          "goal": [
+            "robot_at spot1 gate"
+          ]
+        }
+      },
+      {
+        "name": "the battery interrupt written first (it wins a tie)",
+        "program": {
+          "interrupts": [
+            {
+              "when": "robot_charge spot1 < 20 %",
+              "steps": [
+                "send lead :: low battery",
+                "fail low battery"
+              ]
+            },
+            {
+              "when": "message_received security :: STOP",
+              "steps": [
+                "send lead :: stopped",
+                "fail stopped by security"
+              ]
+            }
+          ],
+          "steps": [
+            "move spot1 to aisle_a",
+            "move spot1 to aisle_b",
+            "move spot1 to gate"
+          ],
+          "goal": [
+            "robot_at spot1 gate"
+          ]
+        }
+      },
+      {
+        "name": "the STOP interrupt only",
+        "program": {
+          "interrupts": [
+            {
+              "when": "message_received security :: STOP",
+              "steps": [
+                "send lead :: stopped",
+                "fail stopped by security"
+              ]
+            }
+          ],
+          "steps": [
+            "move spot1 to aisle_a",
+            "move spot1 to aisle_b",
+            "move spot1 to gate"
+          ],
+          "goal": [
+            "robot_at spot1 gate"
+          ]
+        }
+      },
+      {
+        "name": "the battery interrupt only",
+        "program": {
+          "interrupts": [
+            {
+              "when": "robot_charge spot1 < 20 %",
+              "steps": [
+                "send lead :: low battery",
+                "fail low battery"
+              ]
+            }
+          ],
+          "steps": [
+            "move spot1 to aisle_a",
+            "move spot1 to aisle_b",
+            "move spot1 to gate"
+          ],
+          "goal": [
+            "robot_at spot1 gate"
+          ]
+        }
+      },
+      {
+        "name": "another threshold 30 %",
+        "program": {
+          "interrupts": [
+            {
+              "when": "message_received security :: STOP",
+              "steps": [
+                "send lead :: stopped",
+                "fail stopped by security"
+              ]
+            },
+            {
+              "when": "robot_charge spot1 < 30 %",
+              "steps": [
+                "send lead :: low battery",
+                "fail low battery"
+              ]
+            }
+          ],
+          "steps": [
+            "move spot1 to aisle_a",
+            "move spot1 to aisle_b",
+            "move spot1 to gate"
+          ],
+          "goal": [
+            "robot_at spot1 gate"
+          ]
+        }
+      },
+      {
+        "name": "wrong text for the battery",
+        "program": {
+          "interrupts": [
+            {
+              "when": "message_received security :: STOP",
+              "steps": [
+                "send lead :: stopped",
+                "fail stopped by security"
+              ]
+            },
+            {
+              "when": "robot_charge spot1 < 20 %",
+              "steps": [
+                "send lead :: low charge",
+                "fail low battery"
+              ]
+            }
+          ],
+          "steps": [
+            "move spot1 to aisle_a",
+            "move spot1 to aisle_b",
+            "move spot1 to gate"
+          ],
+          "goal": [
+            "robot_at spot1 gate"
+          ]
+        }
+      },
+      {
+        "name": "one text for both",
+        "program": {
+          "interrupts": [
+            {
+              "when": "message_received security :: STOP",
+              "steps": [
+                "send lead :: stopped",
+                "fail stopped by security"
+              ]
+            },
+            {
+              "when": "robot_charge spot1 < 20 %",
+              "steps": [
+                "send lead :: stopped",
+                "fail low battery"
+              ]
+            }
+          ],
+          "steps": [
+            "move spot1 to aisle_a",
+            "move spot1 to aisle_b",
+            "move spot1 to gate"
+          ],
+          "goal": [
+            "robot_at spot1 gate"
+          ]
+        }
+      },
+      {
+        "name": "resume after the battery message",
+        "program": {
+          "interrupts": [
+            {
+              "when": "message_received security :: STOP",
+              "steps": [
+                "send lead :: stopped",
+                "fail stopped by security"
+              ]
+            },
+            {
+              "when": "robot_charge spot1 < 20 %",
+              "steps": [
+                "send lead :: low battery",
+                "resume"
+              ]
+            }
+          ],
+          "steps": [
+            "move spot1 to aisle_a",
+            "move spot1 to aisle_b",
+            "move spot1 to gate"
+          ],
+          "goal": [
+            "robot_at spot1 gate"
+          ]
+        }
+      }
+    ]
+  },
+  "gap": "G-INTERRUPT",
+  "attempt_fails_with": "E201",
+  "tags": [
+    "interrupt",
+    "message",
+    "battery",
+    "two_interrupts",
+    "first_written_wins",
+    "tie",
+    "fail"
+  ],
+  "why": "Two interrupts that fire at the same instant: the first written runs (0057 I8). The request states which counts (the STOP), so the order is not a free choice on the tie paths: `robot_charge ... and not message_received ...` is another way to write the same answer. Both end with `fail`, so what happens to the one that lost the tie (lost or queued, open point 5) does not change any label.",
+  "erratum": "I1"
+}

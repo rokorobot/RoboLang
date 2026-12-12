@@ -1,0 +1,18 @@
+// bench/reference_interrupt/p06_pause_both_robots_and_carry_on.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.10;
+task two_robots(robot x, robot y, location a, location c, location g) {
+    goal { robot_at x g; robot_at y g; }
+    interrupt when message_received "security" with "PAUSE" {           // @interrupt
+        wait until message_received "security" with "GO" timeout 5 min else { fail "no GO within 5 minutes"; }// @interrupt
+        resume;                                                         // @interrupt
+    }                                                                   // @interrupt
+    plan {
+        together {
+            move x to a;
+            move x to g;
+        } and {
+            move y to c;
+            move y to g;
+        }
+    }
+}

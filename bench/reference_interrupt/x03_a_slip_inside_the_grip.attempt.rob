@@ -1,0 +1,15 @@
+// bench/reference_interrupt/x03_a_slip_inside_the_grip.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.10;
+task carry(robot r, object t, location src, location dst) {
+    goal { object_at t dst; }
+    interrupt when slipping r t {                                       // @interrupt
+        grasp r t with at most 20 N;                                    // @interrupt
+        resume;                                                         // @interrupt
+    }                                                                   // @interrupt
+    plan {
+        move r to src;
+        grasp r t;
+        move r to dst;
+        place r t at dst;
+    }
+}

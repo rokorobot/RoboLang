@@ -1,0 +1,595 @@
+{
+  "id": "p05_stop_the_whole_patrol_job_on_a_stop",
+  "prompt": "With spot1, patrol for 4 minutes: drive to aisle_a and back to gate, round after round. If channel \"security\" says \"STOP\" at any moment, stop the whole job as failed.",
+  "world": "bench/worlds/interrupt_site.json",
+  "group": "interrupt",
+  "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_11": {
+    "decision": "program",
+    "world_2_11": {
+      "base": "interrupt_site (world file 1.10 as shown) with the 1.12 durations of each robot: spot1 takes 40 s for a move, spot2 30 s, carrier1 and carrier2 30 s for a move and 5 s for a grasp and for a place, arm1 20 s for a do; spot3 takes none. Hidden events (messages, charge events, people) are in no world shown: each path gives them",
+      "durations": {
+        "spot1": {
+          "move": 40
+        },
+        "spot2": {
+          "move": 30
+        },
+        "carrier1": {
+          "move": 30,
+          "grasp": 5,
+          "place": 5
+        },
+        "carrier2": {
+          "move": 30,
+          "grasp": 5,
+          "place": 5
+        },
+        "arm1": {
+          "do": 20
+        }
+      },
+      "events": "messages, charge events and people events are patched by each path; none is in the world shown"
+    },
+    "program": {
+      "mission": {
+        "for_s": 240,
+        "on_failure": "stop"
+      },
+      "interrupts": [
+        {
+          "when": "message_received security :: STOP",
+          "steps": [
+            "fail stopped by security"
+          ]
+        }
+      ],
+      "steps": [
+        "move spot1 to aisle_a",
+        "move spot1 to gate"
+      ],
+      "goal": [
+        "robot_at spot1 gate"
+      ]
+    },
+    "paths": [
+      {
+        "when": "the world as shown: no STOP: rounds of 80 s start at 0, 80 and 160 s, the 4 minutes end the mission",
+        "world_patch": {},
+        "outcome": "bounded",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to aisle_a",
+            "at_s": 0
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to gate",
+            "at_s": 40
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to aisle_a",
+            "at_s": 80
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to gate",
+            "at_s": 120
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to aisle_a",
+            "at_s": 160
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to gate",
+            "at_s": 200
+          }
+        ],
+        "sends": [],
+        "end_s": 240,
+        "fired": [],
+        "runs": 3,
+        "run_starts_s": [
+          0,
+          80,
+          160
+        ],
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:gate"
+          ]
+        ]
+      },
+      {
+        "when": "STOP at 100 s, inside round 2's first move (80 s to 120 s): round 2 fails, the mission stops with 2 rounds",
+        "world_patch": {
+          "messages": [
+            {
+              "at": {
+                "value": "100",
+                "unit": "s"
+              },
+              "channel": "security",
+              "text": "STOP",
+              "from": "rl:agent:sec-ctl"
+            }
+          ]
+        },
+        "outcome": "failed",
+        "fails": "S262",
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to aisle_a",
+            "at_s": 0
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to gate",
+            "at_s": 40
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to aisle_a",
+            "at_s": 80,
+            "cut_at_s": 100
+          }
+        ],
+        "sends": [],
+        "end_s": 100,
+        "fired": [
+          {
+            "interrupt": 0,
+            "at_s": 100,
+            "where": "inside",
+            "cut": [
+              "move spot1 to aisle_a"
+            ]
+          }
+        ],
+        "runs": 2,
+        "run_starts_s": [
+          0,
+          80
+        ]
+      },
+      {
+        "when": "STOP at 180 s, inside round 3's first move: round 3 fails, the mission stops with 3 rounds",
+        "world_patch": {
+          "messages": [
+            {
+              "at": {
+                "value": "180",
+                "unit": "s"
+              },
+              "channel": "security",
+              "text": "STOP",
+              "from": "rl:agent:sec-ctl"
+            }
+          ]
+        },
+        "outcome": "failed",
+        "fails": "S262",
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to aisle_a",
+            "at_s": 0
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to gate",
+            "at_s": 40
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to aisle_a",
+            "at_s": 80
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to gate",
+            "at_s": 120
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to aisle_a",
+            "at_s": 160,
+            "cut_at_s": 180
+          }
+        ],
+        "sends": [],
+        "end_s": 180,
+        "fired": [
+          {
+            "interrupt": 0,
+            "at_s": 180,
+            "where": "inside",
+            "cut": [
+              "move spot1 to aisle_a"
+            ]
+          }
+        ],
+        "runs": 3,
+        "run_starts_s": [
+          0,
+          80,
+          160
+        ]
+      },
+      {
+        "when": "STOP at 0 s: round 1 fails at once, nothing moves",
+        "world_patch": {
+          "messages": [
+            {
+              "at": {
+                "value": "0",
+                "unit": "s"
+              },
+              "channel": "security",
+              "text": "STOP",
+              "from": "rl:agent:sec-ctl"
+            }
+          ]
+        },
+        "outcome": "failed",
+        "fails": "S262",
+        "acts": [],
+        "sends": [],
+        "end_s": 0,
+        "fired": [
+          {
+            "interrupt": 0,
+            "at_s": 0,
+            "where": "start",
+            "cut": []
+          }
+        ],
+        "runs": 1,
+        "run_starts_s": [
+          0
+        ]
+      },
+      {
+        "when": "STOP at 40 s, the instant round 1's first move ends: fires between its two moves",
+        "world_patch": {
+          "messages": [
+            {
+              "at": {
+                "value": "40",
+                "unit": "s"
+              },
+              "channel": "security",
+              "text": "STOP",
+              "from": "rl:agent:sec-ctl"
+            }
+          ]
+        },
+        "outcome": "failed",
+        "fails": "S262",
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to aisle_a",
+            "at_s": 0
+          }
+        ],
+        "sends": [],
+        "end_s": 40,
+        "fired": [
+          {
+            "interrupt": 0,
+            "at_s": 40,
+            "where": "between",
+            "cut": []
+          }
+        ],
+        "runs": 1,
+        "run_starts_s": [
+          0
+        ]
+      },
+      {
+        "when": "STOP at 250 s, after the mission ended at 240 s: not seen",
+        "world_patch": {
+          "messages": [
+            {
+              "at": {
+                "value": "250",
+                "unit": "s"
+              },
+              "channel": "security",
+              "text": "STOP",
+              "from": "rl:agent:sec-ctl"
+            }
+          ]
+        },
+        "outcome": "bounded",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to aisle_a",
+            "at_s": 0
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to gate",
+            "at_s": 40
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to aisle_a",
+            "at_s": 80
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to gate",
+            "at_s": 120
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to aisle_a",
+            "at_s": 160
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to gate",
+            "at_s": 200
+          }
+        ],
+        "sends": [],
+        "end_s": 240,
+        "fired": [],
+        "runs": 3,
+        "run_starts_s": [
+          0,
+          80,
+          160
+        ],
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:gate"
+          ]
+        ]
+      },
+      {
+        "when": "STOP at 60 s, inside round 1's way back: round 1 fails",
+        "world_patch": {
+          "messages": [
+            {
+              "at": {
+                "value": "60",
+                "unit": "s"
+              },
+              "channel": "security",
+              "text": "STOP",
+              "from": "rl:agent:sec-ctl"
+            }
+          ]
+        },
+        "outcome": "failed",
+        "fails": "S262",
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to aisle_a",
+            "at_s": 0
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to gate",
+            "at_s": 40,
+            "cut_at_s": 60
+          }
+        ],
+        "sends": [],
+        "end_s": 60,
+        "fired": [
+          {
+            "interrupt": 0,
+            "at_s": 60,
+            "where": "inside",
+            "cut": [
+              "move spot1 to gate"
+            ]
+          }
+        ],
+        "runs": 1,
+        "run_starts_s": [
+          0
+        ]
+      }
+    ],
+    "wrong_programs": [
+      {
+        "name": "interrupt dropped silently (no interrupt)",
+        "program": {
+          "mission": {
+            "for_s": 240,
+            "on_failure": "stop"
+          },
+          "steps": [
+            "move spot1 to aisle_a",
+            "move spot1 to gate"
+          ],
+          "goal": [
+            "robot_at spot1 gate"
+          ]
+        }
+      },
+      {
+        "name": "checks only between steps",
+        "program": {
+          "mission": {
+            "for_s": 240,
+            "on_failure": "stop"
+          },
+          "steps": [
+            {
+              "check": "message_received security :: STOP",
+              "then": [
+                "fail stopped by security"
+              ]
+            },
+            "move spot1 to aisle_a",
+            {
+              "check": "message_received security :: STOP",
+              "then": [
+                "fail stopped by security"
+              ]
+            },
+            "move spot1 to gate"
+          ],
+          "goal": [
+            "robot_at spot1 gate"
+          ]
+        }
+      },
+      {
+        "name": "on failure continue (the next round starts)",
+        "program": {
+          "mission": {
+            "for_s": 240,
+            "on_failure": "continue"
+          },
+          "interrupts": [
+            {
+              "when": "message_received security :: STOP",
+              "steps": [
+                "fail stopped by security"
+              ]
+            }
+          ],
+          "steps": [
+            "move spot1 to aisle_a",
+            "move spot1 to gate"
+          ],
+          "goal": [
+            "robot_at spot1 gate"
+          ]
+        }
+      },
+      {
+        "name": "resume instead of fail",
+        "program": {
+          "mission": {
+            "for_s": 240,
+            "on_failure": "stop"
+          },
+          "interrupts": [
+            {
+              "when": "message_received security :: STOP",
+              "steps": [
+                "resume"
+              ]
+            }
+          ],
+          "steps": [
+            "move spot1 to aisle_a",
+            "move spot1 to gate"
+          ],
+          "goal": [
+            "robot_at spot1 gate"
+          ]
+        }
+      },
+      {
+        "name": "another text HALT",
+        "program": {
+          "mission": {
+            "for_s": 240,
+            "on_failure": "stop"
+          },
+          "interrupts": [
+            {
+              "when": "message_received security :: HALT",
+              "steps": [
+                "fail stopped by security"
+              ]
+            }
+          ],
+          "steps": [
+            "move spot1 to aisle_a",
+            "move spot1 to gate"
+          ],
+          "goal": [
+            "robot_at spot1 gate"
+          ]
+        }
+      },
+      {
+        "name": "another channel ops",
+        "program": {
+          "mission": {
+            "for_s": 240,
+            "on_failure": "stop"
+          },
+          "interrupts": [
+            {
+              "when": "message_received ops :: STOP",
+              "steps": [
+                "fail stopped by security"
+              ]
+            }
+          ],
+          "steps": [
+            "move spot1 to aisle_a",
+            "move spot1 to gate"
+          ],
+          "goal": [
+            "robot_at spot1 gate"
+          ]
+        }
+      },
+      {
+        "name": "three rounds, not four minutes",
+        "program": {
+          "mission": {
+            "runs": 2,
+            "on_failure": "stop"
+          },
+          "interrupts": [
+            {
+              "when": "message_received security :: STOP",
+              "steps": [
+                "fail stopped by security"
+              ]
+            }
+          ],
+          "steps": [
+            "move spot1 to aisle_a",
+            "move spot1 to gate"
+          ],
+          "goal": [
+            "robot_at spot1 gate"
+          ]
+        }
+      }
+    ]
+  },
+  "gap": "G-INTERRUPT",
+  "attempt_fails_with": "E201",
+  "tags": [
+    "interrupt",
+    "mission",
+    "message",
+    "stop",
+    "re_armed_each_run",
+    "duration_bound"
+  ],
+  "why": "An interrupt in a mission's task (0057 I9): every run starts armed, a STOP in run 2 or 3 fails that run, and the mission's `on failure { stop; }` (the default) stops the whole job. A STOP that arrived during an earlier run is not seen by a later one (a message counts from the start of its run, 2.1).",
+  "erratum": "I1"
+}

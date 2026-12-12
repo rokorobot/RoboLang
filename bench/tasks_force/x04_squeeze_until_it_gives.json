@@ -16,7 +16,7 @@
     "category": "inexpressible",
     "because": "0056 F10 (squeeze until it gives: a force that rises until an event the robot reads inside the step)"
   },
-  "gap": "G-INTERRUPT",
+  "gap": "G-FORCEREAD",
   "attempt_fails_with": "E203",
   "tags": [
     "force",
@@ -25,5 +25,6 @@
     "F10"
   ],
   "why": "No limit says when to stop: the squeeze ends when the object gives, which needs a reading and a reaction inside a step (F10). The attempt without its line is a plain carry: valid and succeeds; the squeeze dropped.",
-  "erratum": "J1, H1"
+  "erratum": "J1, H1; I2 (0057 I12, I15 L3, 2026-12-12): a squeeze that ends when the object gives needs a force reading inside the step (G-FORCEREAD, I13), not a cut; the old gap is kept here as history",
+  "gap_before": "G-INTERRUPT"
 }

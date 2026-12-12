@@ -1,0 +1,8 @@
+{
+  "task": "press_two",
+  "bindings": {
+    "r": "arm1",
+    "a": "part_1",
+    "b": "part_2"
+  }
+}

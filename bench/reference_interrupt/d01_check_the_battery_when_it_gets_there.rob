@@ -1,0 +1,14 @@
+// bench/reference_interrupt/d01_check_the_battery_when_it_gets_there.rob: hand-written reference (RoboLang 2.10)
+robolang 2.10;
+
+task check(robot r, location a, location g) {
+    goal { robot_at r g; }
+    plan {
+        move r to a;
+        measure r charge as c;
+        if c < 20 % {
+            communicate r to "lead" with "low battery";
+        }
+        move r to g;
+    }
+}

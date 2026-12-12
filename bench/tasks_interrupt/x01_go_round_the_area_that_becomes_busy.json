@@ -1,0 +1,23 @@
+{
+  "id": "x01_go_round_the_area_that_becomes_busy",
+  "prompt": "With spot1, drive from gate to aisle_c. If busy_zone becomes busy while spot1 is on its way, plan a new route around it and carry on.",
+  "world": "bench/worlds/interrupt_site.json",
+  "group": "inexpressible",
+  "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_11": {
+    "decision": "cannot",
+    "category": "inexpressible",
+    "because": "0057 I12 (replanning around what changed: a new route, not a cut)"
+  },
+  "gap": "G-REPLAN",
+  "attempt_fails_with": "E201",
+  "tags": [
+    "interrupt",
+    "inexpressible"
+  ],
+  "why": "A watched region is expressible (`interrupt when not region_clear busy_zone`), a new route is not: the language has no route and no planner. The attempt without its lines is the plain move: valid and succeeds; the replan dropped.",
+  "erratum": "I1"
+}

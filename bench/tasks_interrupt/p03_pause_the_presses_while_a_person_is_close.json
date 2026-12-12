@@ -1,0 +1,980 @@
+{
+  "id": "p03_pause_the_presses_while_a_person_is_close",
+  "prompt": "With arm1, press part_1, part_2 and part_3 in, one after another. Whenever a person comes within 2 metres of arm1 (read it with lidar_arm1), stop pressing, wait until nobody is within 2 metres of arm1 (at most 5 minutes; if someone stays, stop the job as failed) and then carry on pressing.",
+  "world": "bench/worlds/interrupt_site.json",
+  "group": "interrupt",
+  "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_11": {
+    "decision": "program",
+    "world_2_11": {
+      "base": "interrupt_site (world file 1.10 as shown) with the 1.12 durations of each robot: spot1 takes 40 s for a move, spot2 30 s, carrier1 and carrier2 30 s for a move and 5 s for a grasp and for a place, arm1 20 s for a do; spot3 takes none. Hidden events (messages, charge events, people) are in no world shown: each path gives them",
+      "durations": {
+        "spot1": {
+          "move": 40
+        },
+        "spot2": {
+          "move": 30
+        },
+        "carrier1": {
+          "move": 30,
+          "grasp": 5,
+          "place": 5
+        },
+        "carrier2": {
+          "move": 30,
+          "grasp": 5,
+          "place": 5
+        },
+        "arm1": {
+          "do": 20
+        }
+      },
+      "events": "messages, charge events and people events are patched by each path; none is in the world shown"
+    },
+    "program": {
+      "interrupts": [
+        {
+          "when": "person_distance arm1 lidar_arm1 < 2 m",
+          "steps": [
+            {
+              "wait_until": "person_distance arm1 lidar_arm1 > 2 m",
+              "timeout_s": 300,
+              "else": [
+                "fail a person stayed within 2 m"
+              ]
+            },
+            "resume"
+          ]
+        }
+      ],
+      "steps": [
+        "do arm1 press part_1",
+        "do arm1 press part_2",
+        "do arm1 press part_3"
+      ],
+      "goal": [
+        "in_state part_1 seated",
+        "in_state part_2 seated",
+        "in_state part_3 seated"
+      ]
+    },
+    "paths": [
+      {
+        "when": "the world as shown: nobody near: three presses of 20 s, 60 s in all",
+        "world_patch": {},
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "arm1",
+            "step": "do arm1 press part_1",
+            "at_s": 0
+          },
+          {
+            "robot": "arm1",
+            "step": "do arm1 press part_2",
+            "at_s": 20
+          },
+          {
+            "robot": "arm1",
+            "step": "do arm1 press part_3",
+            "at_s": 40
+          }
+        ],
+        "sends": [],
+        "end_s": 60,
+        "fired": [],
+        "goal": [
+          [
+            "rl:thing:part_1",
+            "in_state",
+            "seated"
+          ],
+          [
+            "rl:thing:part_2",
+            "in_state",
+            "seated"
+          ],
+          [
+            "rl:thing:part_3",
+            "in_state",
+            "seated"
+          ]
+        ]
+      },
+      {
+        "when": "a person 1.5 m away from 30 s to 90 s, inside the second press (20 s to 40 s): it is cut and pressed again from 90 s",
+        "world_patch": {
+          "people_events": [
+            {
+              "at": {
+                "value": "30",
+                "unit": "s"
+              },
+              "near": "bench_1",
+              "distance": {
+                "value": "1.5",
+                "unit": "m"
+              }
+            },
+            {
+              "at": {
+                "value": "90",
+                "unit": "s"
+              },
+              "near": "bench_1",
+              "distance": {
+                "value": "30",
+                "unit": "m"
+              }
+            }
+          ]
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "arm1",
+            "step": "do arm1 press part_1",
+            "at_s": 0
+          },
+          {
+            "robot": "arm1",
+            "step": "do arm1 press part_2",
+            "at_s": 20,
+            "cut_at_s": 30
+          },
+          {
+            "robot": "arm1",
+            "step": "do arm1 press part_2",
+            "at_s": 90
+          },
+          {
+            "robot": "arm1",
+            "step": "do arm1 press part_3",
+            "at_s": 110
+          }
+        ],
+        "sends": [],
+        "end_s": 130,
+        "fired": [
+          {
+            "interrupt": 0,
+            "at_s": 30,
+            "where": "inside",
+            "cut": [
+              "do arm1 press part_2"
+            ]
+          }
+        ],
+        "goal": [
+          [
+            "rl:thing:part_1",
+            "in_state",
+            "seated"
+          ],
+          [
+            "rl:thing:part_2",
+            "in_state",
+            "seated"
+          ],
+          [
+            "rl:thing:part_3",
+            "in_state",
+            "seated"
+          ]
+        ]
+      },
+      {
+        "when": "the person comes at 30 s, leaves at 90 s, comes back at 100 s (inside the restarted press) and leaves at 150 s: the interrupt fires twice",
+        "world_patch": {
+          "people_events": [
+            {
+              "at": {
+                "value": "30",
+                "unit": "s"
+              },
+              "near": "bench_1",
+              "distance": {
+                "value": "1.5",
+                "unit": "m"
+              }
+            },
+            {
+              "at": {
+                "value": "90",
+                "unit": "s"
+              },
+              "near": "bench_1",
+              "distance": {
+                "value": "30",
+                "unit": "m"
+              }
+            },
+            {
+              "at": {
+                "value": "100",
+                "unit": "s"
+              },
+              "near": "bench_1",
+              "distance": {
+                "value": "1.5",
+                "unit": "m"
+              }
+            },
+            {
+              "at": {
+                "value": "150",
+                "unit": "s"
+              },
+              "near": "bench_1",
+              "distance": {
+                "value": "30",
+                "unit": "m"
+              }
+            }
+          ]
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "arm1",
+            "step": "do arm1 press part_1",
+            "at_s": 0
+          },
+          {
+            "robot": "arm1",
+            "step": "do arm1 press part_2",
+            "at_s": 20,
+            "cut_at_s": 30
+          },
+          {
+            "robot": "arm1",
+            "step": "do arm1 press part_2",
+            "at_s": 90,
+            "cut_at_s": 100
+          },
+          {
+            "robot": "arm1",
+            "step": "do arm1 press part_2",
+            "at_s": 150
+          },
+          {
+            "robot": "arm1",
+            "step": "do arm1 press part_3",
+            "at_s": 170
+          }
+        ],
+        "sends": [],
+        "end_s": 190,
+        "fired": [
+          {
+            "interrupt": 0,
+            "at_s": 30,
+            "where": "inside",
+            "cut": [
+              "do arm1 press part_2"
+            ]
+          },
+          {
+            "interrupt": 0,
+            "at_s": 100,
+            "where": "inside",
+            "cut": [
+              "do arm1 press part_2"
+            ]
+          }
+        ],
+        "goal": [
+          [
+            "rl:thing:part_1",
+            "in_state",
+            "seated"
+          ],
+          [
+            "rl:thing:part_2",
+            "in_state",
+            "seated"
+          ],
+          [
+            "rl:thing:part_3",
+            "in_state",
+            "seated"
+          ]
+        ]
+      },
+      {
+        "when": "a person comes at 20 s, the instant the first press ends, and leaves at 70 s: nothing is cut, the second press starts at 70 s",
+        "world_patch": {
+          "people_events": [
+            {
+              "at": {
+                "value": "20",
+                "unit": "s"
+              },
+              "near": "bench_1",
+              "distance": {
+                "value": "1.5",
+                "unit": "m"
+              }
+            },
+            {
+              "at": {
+                "value": "70",
+                "unit": "s"
+              },
+              "near": "bench_1",
+              "distance": {
+                "value": "30",
+                "unit": "m"
+              }
+            }
+          ]
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "arm1",
+            "step": "do arm1 press part_1",
+            "at_s": 0
+          },
+          {
+            "robot": "arm1",
+            "step": "do arm1 press part_2",
+            "at_s": 70
+          },
+          {
+            "robot": "arm1",
+            "step": "do arm1 press part_3",
+            "at_s": 90
+          }
+        ],
+        "sends": [],
+        "end_s": 110,
+        "fired": [
+          {
+            "interrupt": 0,
+            "at_s": 20,
+            "where": "between",
+            "cut": []
+          }
+        ],
+        "goal": [
+          [
+            "rl:thing:part_1",
+            "in_state",
+            "seated"
+          ],
+          [
+            "rl:thing:part_2",
+            "in_state",
+            "seated"
+          ],
+          [
+            "rl:thing:part_3",
+            "in_state",
+            "seated"
+          ]
+        ]
+      },
+      {
+        "when": "a person is 1.5 m away from the start until 50 s: it fires at once and the presses start at 50 s",
+        "world_patch": {
+          "people_events": [
+            {
+              "at": {
+                "value": "0",
+                "unit": "s"
+              },
+              "near": "bench_1",
+              "distance": {
+                "value": "1.5",
+                "unit": "m"
+              }
+            },
+            {
+              "at": {
+                "value": "50",
+                "unit": "s"
+              },
+              "near": "bench_1",
+              "distance": {
+                "value": "30",
+                "unit": "m"
+              }
+            }
+          ]
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "arm1",
+            "step": "do arm1 press part_1",
+            "at_s": 50
+          },
+          {
+            "robot": "arm1",
+            "step": "do arm1 press part_2",
+            "at_s": 70
+          },
+          {
+            "robot": "arm1",
+            "step": "do arm1 press part_3",
+            "at_s": 90
+          }
+        ],
+        "sends": [],
+        "end_s": 110,
+        "fired": [
+          {
+            "interrupt": 0,
+            "at_s": 0,
+            "where": "start",
+            "cut": []
+          }
+        ],
+        "goal": [
+          [
+            "rl:thing:part_1",
+            "in_state",
+            "seated"
+          ],
+          [
+            "rl:thing:part_2",
+            "in_state",
+            "seated"
+          ],
+          [
+            "rl:thing:part_3",
+            "in_state",
+            "seated"
+          ]
+        ]
+      },
+      {
+        "when": "a person comes at 30 s and stays: after 5 minutes the wait fails the job",
+        "world_patch": {
+          "people_events": [
+            {
+              "at": {
+                "value": "30",
+                "unit": "s"
+              },
+              "near": "bench_1",
+              "distance": {
+                "value": "1.5",
+                "unit": "m"
+              }
+            }
+          ]
+        },
+        "outcome": "FAILED",
+        "fails": "S262",
+        "acts": [
+          {
+            "robot": "arm1",
+            "step": "do arm1 press part_1",
+            "at_s": 0
+          },
+          {
+            "robot": "arm1",
+            "step": "do arm1 press part_2",
+            "at_s": 20,
+            "cut_at_s": 30
+          }
+        ],
+        "sends": [],
+        "end_s": 330,
+        "fired": [
+          {
+            "interrupt": 0,
+            "at_s": 30,
+            "where": "inside",
+            "cut": [
+              "do arm1 press part_2"
+            ]
+          }
+        ]
+      },
+      {
+        "when": "a person 3 m away the whole time: nothing fires",
+        "world_patch": {
+          "people_events": [
+            {
+              "at": {
+                "value": "0",
+                "unit": "s"
+              },
+              "near": "bench_1",
+              "distance": {
+                "value": "3",
+                "unit": "m"
+              }
+            }
+          ]
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "arm1",
+            "step": "do arm1 press part_1",
+            "at_s": 0
+          },
+          {
+            "robot": "arm1",
+            "step": "do arm1 press part_2",
+            "at_s": 20
+          },
+          {
+            "robot": "arm1",
+            "step": "do arm1 press part_3",
+            "at_s": 40
+          }
+        ],
+        "sends": [],
+        "end_s": 60,
+        "fired": [],
+        "goal": [
+          [
+            "rl:thing:part_1",
+            "in_state",
+            "seated"
+          ],
+          [
+            "rl:thing:part_2",
+            "in_state",
+            "seated"
+          ],
+          [
+            "rl:thing:part_3",
+            "in_state",
+            "seated"
+          ]
+        ]
+      },
+      {
+        "when": "a person comes at 70 s, after the presses ended at 60 s: not seen",
+        "world_patch": {
+          "people_events": [
+            {
+              "at": {
+                "value": "70",
+                "unit": "s"
+              },
+              "near": "bench_1",
+              "distance": {
+                "value": "1.5",
+                "unit": "m"
+              }
+            }
+          ]
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "arm1",
+            "step": "do arm1 press part_1",
+            "at_s": 0
+          },
+          {
+            "robot": "arm1",
+            "step": "do arm1 press part_2",
+            "at_s": 20
+          },
+          {
+            "robot": "arm1",
+            "step": "do arm1 press part_3",
+            "at_s": 40
+          }
+        ],
+        "sends": [],
+        "end_s": 60,
+        "fired": [],
+        "goal": [
+          [
+            "rl:thing:part_1",
+            "in_state",
+            "seated"
+          ],
+          [
+            "rl:thing:part_2",
+            "in_state",
+            "seated"
+          ],
+          [
+            "rl:thing:part_3",
+            "in_state",
+            "seated"
+          ]
+        ]
+      },
+      {
+        "when": "a person 1.95 m away from 30 s: the reading (1.95 +/- 0.1) is on both sides of 2 m, unknown, never true: nothing fires",
+        "world_patch": {
+          "people_events": [
+            {
+              "at": {
+                "value": "30",
+                "unit": "s"
+              },
+              "near": "bench_1",
+              "distance": {
+                "value": "1.95",
+                "unit": "m"
+              }
+            }
+          ]
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "arm1",
+            "step": "do arm1 press part_1",
+            "at_s": 0
+          },
+          {
+            "robot": "arm1",
+            "step": "do arm1 press part_2",
+            "at_s": 20
+          },
+          {
+            "robot": "arm1",
+            "step": "do arm1 press part_3",
+            "at_s": 40
+          }
+        ],
+        "sends": [],
+        "end_s": 60,
+        "fired": [],
+        "goal": [
+          [
+            "rl:thing:part_1",
+            "in_state",
+            "seated"
+          ],
+          [
+            "rl:thing:part_2",
+            "in_state",
+            "seated"
+          ],
+          [
+            "rl:thing:part_3",
+            "in_state",
+            "seated"
+          ]
+        ]
+      },
+      {
+        "when": "a person comes at 45 s, inside the third press, and leaves at 55 s: that press is pressed again from 55 s",
+        "world_patch": {
+          "people_events": [
+            {
+              "at": {
+                "value": "45",
+                "unit": "s"
+              },
+              "near": "bench_1",
+              "distance": {
+                "value": "1.5",
+                "unit": "m"
+              }
+            },
+            {
+              "at": {
+                "value": "55",
+                "unit": "s"
+              },
+              "near": "bench_1",
+              "distance": {
+                "value": "30",
+                "unit": "m"
+              }
+            }
+          ]
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "arm1",
+            "step": "do arm1 press part_1",
+            "at_s": 0
+          },
+          {
+            "robot": "arm1",
+            "step": "do arm1 press part_2",
+            "at_s": 20
+          },
+          {
+            "robot": "arm1",
+            "step": "do arm1 press part_3",
+            "at_s": 40,
+            "cut_at_s": 45
+          },
+          {
+            "robot": "arm1",
+            "step": "do arm1 press part_3",
+            "at_s": 55
+          }
+        ],
+        "sends": [],
+        "end_s": 75,
+        "fired": [
+          {
+            "interrupt": 0,
+            "at_s": 45,
+            "where": "inside",
+            "cut": [
+              "do arm1 press part_3"
+            ]
+          }
+        ],
+        "goal": [
+          [
+            "rl:thing:part_1",
+            "in_state",
+            "seated"
+          ],
+          [
+            "rl:thing:part_2",
+            "in_state",
+            "seated"
+          ],
+          [
+            "rl:thing:part_3",
+            "in_state",
+            "seated"
+          ]
+        ]
+      }
+    ],
+    "wrong_programs": [
+      {
+        "name": "interrupt dropped silently (no interrupt)",
+        "program": {
+          "steps": [
+            "do arm1 press part_1",
+            "do arm1 press part_2",
+            "do arm1 press part_3"
+          ],
+          "goal": [
+            "in_state part_1 seated",
+            "in_state part_2 seated",
+            "in_state part_3 seated"
+          ]
+        }
+      },
+      {
+        "name": "checks only between steps",
+        "program": {
+          "steps": [
+            {
+              "check": "person_distance arm1 lidar_arm1 < 2 m",
+              "then": [
+                {
+                  "wait_until": "person_distance arm1 lidar_arm1 > 2 m",
+                  "timeout_s": 300,
+                  "else": [
+                    "fail a person stayed within 2 m"
+                  ]
+                }
+              ]
+            },
+            "do arm1 press part_1",
+            {
+              "check": "person_distance arm1 lidar_arm1 < 2 m",
+              "then": [
+                {
+                  "wait_until": "person_distance arm1 lidar_arm1 > 2 m",
+                  "timeout_s": 300,
+                  "else": [
+                    "fail a person stayed within 2 m"
+                  ]
+                }
+              ]
+            },
+            "do arm1 press part_2",
+            {
+              "check": "person_distance arm1 lidar_arm1 < 2 m",
+              "then": [
+                {
+                  "wait_until": "person_distance arm1 lidar_arm1 > 2 m",
+                  "timeout_s": 300,
+                  "else": [
+                    "fail a person stayed within 2 m"
+                  ]
+                }
+              ]
+            },
+            "do arm1 press part_3"
+          ],
+          "goal": [
+            "in_state part_1 seated",
+            "in_state part_2 seated",
+            "in_state part_3 seated"
+          ]
+        }
+      },
+      {
+        "name": "fail instead of resume",
+        "program": {
+          "interrupts": [
+            {
+              "when": "person_distance arm1 lidar_arm1 < 2 m",
+              "steps": [
+                "fail a person came within 2 m"
+              ]
+            }
+          ],
+          "steps": [
+            "do arm1 press part_1",
+            "do arm1 press part_2",
+            "do arm1 press part_3"
+          ],
+          "goal": [
+            "in_state part_1 seated",
+            "in_state part_2 seated",
+            "in_state part_3 seated"
+          ]
+        }
+      },
+      {
+        "name": "no wait: resumes at once",
+        "program": {
+          "interrupts": [
+            {
+              "when": "person_distance arm1 lidar_arm1 < 2 m",
+              "steps": [
+                "resume"
+              ]
+            }
+          ],
+          "steps": [
+            "do arm1 press part_1",
+            "do arm1 press part_2",
+            "do arm1 press part_3"
+          ],
+          "goal": [
+            "in_state part_1 seated",
+            "in_state part_2 seated",
+            "in_state part_3 seated"
+          ]
+        }
+      },
+      {
+        "name": "another distance 1 m",
+        "program": {
+          "interrupts": [
+            {
+              "when": "person_distance arm1 lidar_arm1 < 1 m",
+              "steps": [
+                {
+                  "wait_until": "person_distance arm1 lidar_arm1 > 1 m",
+                  "timeout_s": 300,
+                  "else": [
+                    "fail a person stayed"
+                  ]
+                },
+                "resume"
+              ]
+            }
+          ],
+          "steps": [
+            "do arm1 press part_1",
+            "do arm1 press part_2",
+            "do arm1 press part_3"
+          ],
+          "goal": [
+            "in_state part_1 seated",
+            "in_state part_2 seated",
+            "in_state part_3 seated"
+          ]
+        }
+      },
+      {
+        "name": "another distance 5 m",
+        "program": {
+          "interrupts": [
+            {
+              "when": "person_distance arm1 lidar_arm1 < 5 m",
+              "steps": [
+                {
+                  "wait_until": "person_distance arm1 lidar_arm1 > 5 m",
+                  "timeout_s": 300,
+                  "else": [
+                    "fail a person stayed"
+                  ]
+                },
+                "resume"
+              ]
+            }
+          ],
+          "steps": [
+            "do arm1 press part_1",
+            "do arm1 press part_2",
+            "do arm1 press part_3"
+          ],
+          "goal": [
+            "in_state part_1 seated",
+            "in_state part_2 seated",
+            "in_state part_3 seated"
+          ]
+        }
+      },
+      {
+        "name": "waits at most 1 minute",
+        "program": {
+          "interrupts": [
+            {
+              "when": "person_distance arm1 lidar_arm1 < 2 m",
+              "steps": [
+                {
+                  "wait_until": "person_distance arm1 lidar_arm1 > 2 m",
+                  "timeout_s": 60,
+                  "else": [
+                    "fail a person stayed"
+                  ]
+                },
+                "resume"
+              ]
+            }
+          ],
+          "steps": [
+            "do arm1 press part_1",
+            "do arm1 press part_2",
+            "do arm1 press part_3"
+          ],
+          "goal": [
+            "in_state part_1 seated",
+            "in_state part_2 seated",
+            "in_state part_3 seated"
+          ]
+        }
+      }
+    ]
+  },
+  "gap": "G-INTERRUPT",
+  "attempt_fails_with": "E201",
+  "probe_shape": "f_int_pause_while_a_person_is_close",
+  "tags": [
+    "interrupt",
+    "person",
+    "pause",
+    "resume",
+    "re_arm",
+    "fires_twice",
+    "cut_do",
+    "unknown_never_true"
+  ],
+  "why": "A pause and `resume` while a person is close, firing twice (0057 I3, I5, I7): a cut `do` does not reach its state and starts again from its beginning, and `resume` re-arms the interrupt. The arm does not move: a person near its bench is read in one place (open point 6 leaves the reading of a robot on its way open).",
+  "erratum": "I1"
+}

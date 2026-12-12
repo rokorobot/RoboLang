@@ -50,8 +50,8 @@ WITH_PATHS = {**PROGRAMS, **DECOYS}
 MARK = re.compile(r"// @(force)(?: => (.*))?$")
 GAP_OF = {**dict.fromkeys(PROGRAMS, "G-FORCE"), **dict.fromkeys(INFEASIBLE, "G-FORCE"),
           "x01_tell_me_the_force_it_took": "G-FORCEREAD", "x02_ramp_the_force_up": "G-FORCEREAD",
-          "x03_be_gentle_with_her_left_arm": "G-PERSON", "x04_squeeze_until_it_gives": "G-INTERRUPT",
-          "x05_grip_harder_if_it_slips": "G-INTERRUPT"}
+          "x03_be_gentle_with_her_left_arm": "G-PERSON", "x04_squeeze_until_it_gives": "G-FORCEREAD",
+          "x05_grip_harder_if_it_slips": "G-FORCEREAD"}  # erratum I2 (I15 L3)
 STANDING = {  # task -> (set, what 2.10 makes of it, its gap after the decision)
     "f_force_press_until_seated": ("future", "program at L4", "G-FORCE"),
     "f_force_pick_gently": ("future", "program at L4", "G-FORCE"),
@@ -163,7 +163,8 @@ def test_the_mix_of_tasks():
         assert (REPO / task["world"]).is_file() and task["tags"] and task["prompt"].endswith(".")
         assert task["prompt"].isascii() and "\r" not in read(lib.FORCE_TASKS_DIR / f"{task_id}.json")
         assert re.fullmatch(prefixes[task["group"]] + r"\d\d_[a-z0-9_]+", task_id), task_id
-        assert task["erratum"] == ("J1, J3, H1" if task_id in {"c03_open_a_door", "c04_weigh_a_box"} else "J1, H1")
+        want = "J1, J3, H1" if task_id in {"c03_open_a_door", "c04_weigh_a_box"} else "J1, H1"
+        assert task["erratum"].split("; I2")[0] == want
 
 
 def test_one_new_world_file_and_the_plan_allows_three():
@@ -657,7 +658,7 @@ def test_the_inexpressible_tasks_each_stay_out_for_one_reason_of_0056():
     assert "F6" in why["x01_tell_me_the_force_it_took"] and "F10" in why["x02_ramp_the_force_up"]
     assert "F10" in why["x03_be_gentle_with_her_left_arm"] and "G-PERSON" in why["x03_be_gentle_with_her_left_arm"]
     assert "F10" in why["x04_squeeze_until_it_gives"] and "F10" in why["x05_grip_harder_if_it_slips"]
-    assert Counter(d["gap"] for d in INEXPRESSIBLE.values()) == {"G-FORCEREAD": 2, "G-INTERRUPT": 2, "G-PERSON": 1}
+    assert Counter(d["gap"] for d in INEXPRESSIBLE.values()) == {"G-FORCEREAD": 4, "G-PERSON": 1}  # I2
     assert "Ana" in INEXPRESSIBLE["x03_be_gentle_with_her_left_arm"]["prompt"]
     assert "measure r force of p using fsensor as f;" in read(REF / "x01_tell_me_the_force_it_took.attempt.rob")
 
@@ -675,7 +676,7 @@ def test_what_2_10_still_declines_is_in_exactly_one_gap_g_force_holds_none_and_g
     assert not (set(CONTROLS) | set(DECOYS) | set(PROGRAMS) | set(INFEASIBLE)) & {t for t, _ in in_gaps}
     for task_id, gap in in_gaps:
         assert SET[task_id]["gap"] == gap == GAP_OF[task_id] and GAPS[gap]["scope"] == "open"
-    assert Counter(gap for _, gap in in_gaps) == {"G-FORCEREAD": 2, "G-PERSON": 1, "G-INTERRUPT": 2}
+    assert Counter(gap for _, gap in in_gaps) == {"G-FORCEREAD": 4, "G-PERSON": 1}  # erratum I2
     assert GAPS["G-FORCE"]["scope"] == "closed" and GAPS["G-FORCE"]["tasks"] == []  # L6 of I14 (erratum J7)
     assert GAPS["G-FORCE"]["closed_in"] == "RoboLang 2.10"
     far = GAPS["G-FORCEREAD"]
@@ -817,7 +818,7 @@ def test_the_set_only_input_lists_force_and_keeps_the_input_count():
     for value in ("set3", "set4", "future", "regions", "actions", "clock", "missions", "messages", "kinds", "choose",
                   "self", "triggers", "calc", "dates", "together", "people", "force"):
         assert sum(f"inputs.set_only == '{value}'" in s for s in steps) == 1, value
-    assert "together, people or force. Empty" in block
+    assert "together, people, force or interrupt. Empty" in block
 
 
 def test_the_readme_the_errata_the_plan_and_the_roadmap_name_the_set():

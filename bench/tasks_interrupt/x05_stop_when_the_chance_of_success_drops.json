@@ -1,0 +1,23 @@
+{
+  "id": "x05_stop_when_the_chance_of_success_drops",
+  "prompt": "With spot1, patrol: drive to aisle_a, then aisle_b and back to gate. If your chance of finishing the patrol drops below 80 percent at any moment, stop and ask channel \"lead\" for help.",
+  "world": "bench/worlds/interrupt_site.json",
+  "group": "inexpressible",
+  "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_11": {
+    "decision": "cannot",
+    "category": "inexpressible",
+    "because": "0057 I12 (a confidence that drops: G-PREDICT)"
+  },
+  "gap": "G-PREDICT",
+  "attempt_fails_with": "E201",
+  "tags": [
+    "interrupt",
+    "inexpressible"
+  ],
+  "why": "A chance of success is a prediction the language has no reading for. The attempt without its lines is the plain patrol: valid and succeeds; the watch dropped.",
+  "erratum": "I1"
+}

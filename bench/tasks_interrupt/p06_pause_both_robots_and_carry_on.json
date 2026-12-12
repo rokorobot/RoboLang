@@ -1,0 +1,897 @@
+{
+  "id": "p06_pause_both_robots_and_carry_on",
+  "prompt": "At the same time, send spot1 to aisle_a and then to gate, and spot2 to aisle_c and then to gate. If channel \"security\" says \"PAUSE\" at any moment, stop both robots, wait until it says \"GO\" (at most 5 minutes; if it does not, stop the job as failed) and then carry on.",
+  "world": "bench/worlds/interrupt_site.json",
+  "group": "interrupt",
+  "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_11": {
+    "decision": "program",
+    "world_2_11": {
+      "base": "interrupt_site (world file 1.10 as shown) with the 1.12 durations of each robot: spot1 takes 40 s for a move, spot2 30 s, carrier1 and carrier2 30 s for a move and 5 s for a grasp and for a place, arm1 20 s for a do; spot3 takes none. Hidden events (messages, charge events, people) are in no world shown: each path gives them",
+      "durations": {
+        "spot1": {
+          "move": 40
+        },
+        "spot2": {
+          "move": 30
+        },
+        "carrier1": {
+          "move": 30,
+          "grasp": 5,
+          "place": 5
+        },
+        "carrier2": {
+          "move": 30,
+          "grasp": 5,
+          "place": 5
+        },
+        "arm1": {
+          "do": 20
+        }
+      },
+      "events": "messages, charge events and people events are patched by each path; none is in the world shown"
+    },
+    "program": {
+      "interrupts": [
+        {
+          "when": "message_received security :: PAUSE",
+          "steps": [
+            {
+              "wait_until": "message_received security :: GO",
+              "timeout_s": 300,
+              "else": [
+                "fail no GO within 5 minutes"
+              ]
+            },
+            "resume"
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "together": [
+            [
+              "move spot1 to aisle_a",
+              "move spot1 to gate"
+            ],
+            [
+              "move spot2 to aisle_c",
+              "move spot2 to gate"
+            ]
+          ]
+        }
+      ],
+      "goal": [
+        "robot_at spot1 gate",
+        "robot_at spot2 gate"
+      ]
+    },
+    "paths": [
+      {
+        "when": "the world as shown: no PAUSE: spot1 needs 80 s, spot2 60 s, the block ends at 80 s",
+        "world_patch": {},
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to aisle_a",
+            "at_s": 0
+          },
+          {
+            "robot": "spot2",
+            "step": "move spot2 to aisle_c",
+            "at_s": 0
+          },
+          {
+            "robot": "spot2",
+            "step": "move spot2 to gate",
+            "at_s": 30
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to gate",
+            "at_s": 40
+          }
+        ],
+        "sends": [],
+        "end_s": 80,
+        "fired": [],
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:gate"
+          ],
+          [
+            "rl:robot:spot2",
+            "located_in",
+            "rl:place:gate"
+          ]
+        ]
+      },
+      {
+        "when": "PAUSE at 20 s, GO at 100 s: both moves are cut at 20 s and both start again at 100 s",
+        "world_patch": {
+          "messages": [
+            {
+              "at": {
+                "value": "20",
+                "unit": "s"
+              },
+              "channel": "security",
+              "text": "PAUSE",
+              "from": "rl:agent:sec-ctl"
+            },
+            {
+              "at": {
+                "value": "100",
+                "unit": "s"
+              },
+              "channel": "security",
+              "text": "GO",
+              "from": "rl:agent:sec-ctl"
+            }
+          ]
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to aisle_a",
+            "at_s": 0,
+            "cut_at_s": 20
+          },
+          {
+            "robot": "spot2",
+            "step": "move spot2 to aisle_c",
+            "at_s": 0,
+            "cut_at_s": 20
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to aisle_a",
+            "at_s": 100
+          },
+          {
+            "robot": "spot2",
+            "step": "move spot2 to aisle_c",
+            "at_s": 100
+          },
+          {
+            "robot": "spot2",
+            "step": "move spot2 to gate",
+            "at_s": 130
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to gate",
+            "at_s": 140
+          }
+        ],
+        "sends": [],
+        "end_s": 180,
+        "fired": [
+          {
+            "interrupt": 0,
+            "at_s": 20,
+            "where": "inside",
+            "cut": [
+              "move spot1 to aisle_a",
+              "move spot2 to aisle_c"
+            ]
+          }
+        ],
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:gate"
+          ],
+          [
+            "rl:robot:spot2",
+            "located_in",
+            "rl:place:gate"
+          ]
+        ]
+      },
+      {
+        "when": "PAUSE at 45 s, inside both second moves; GO at 100 s: both second moves start again at 100 s",
+        "world_patch": {
+          "messages": [
+            {
+              "at": {
+                "value": "45",
+                "unit": "s"
+              },
+              "channel": "security",
+              "text": "PAUSE",
+              "from": "rl:agent:sec-ctl"
+            },
+            {
+              "at": {
+                "value": "100",
+                "unit": "s"
+              },
+              "channel": "security",
+              "text": "GO",
+              "from": "rl:agent:sec-ctl"
+            }
+          ]
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to aisle_a",
+            "at_s": 0
+          },
+          {
+            "robot": "spot2",
+            "step": "move spot2 to aisle_c",
+            "at_s": 0
+          },
+          {
+            "robot": "spot2",
+            "step": "move spot2 to gate",
+            "at_s": 30,
+            "cut_at_s": 45
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to gate",
+            "at_s": 40,
+            "cut_at_s": 45
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to gate",
+            "at_s": 100
+          },
+          {
+            "robot": "spot2",
+            "step": "move spot2 to gate",
+            "at_s": 100
+          }
+        ],
+        "sends": [],
+        "end_s": 140,
+        "fired": [
+          {
+            "interrupt": 0,
+            "at_s": 45,
+            "where": "inside",
+            "cut": [
+              "move spot1 to gate",
+              "move spot2 to gate"
+            ]
+          }
+        ],
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:gate"
+          ],
+          [
+            "rl:robot:spot2",
+            "located_in",
+            "rl:place:gate"
+          ]
+        ]
+      },
+      {
+        "when": "PAUSE at 70 s, after spot2 finished at 60 s: only spot1's move is cut; GO at 90 s",
+        "world_patch": {
+          "messages": [
+            {
+              "at": {
+                "value": "70",
+                "unit": "s"
+              },
+              "channel": "security",
+              "text": "PAUSE",
+              "from": "rl:agent:sec-ctl"
+            },
+            {
+              "at": {
+                "value": "90",
+                "unit": "s"
+              },
+              "channel": "security",
+              "text": "GO",
+              "from": "rl:agent:sec-ctl"
+            }
+          ]
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to aisle_a",
+            "at_s": 0
+          },
+          {
+            "robot": "spot2",
+            "step": "move spot2 to aisle_c",
+            "at_s": 0
+          },
+          {
+            "robot": "spot2",
+            "step": "move spot2 to gate",
+            "at_s": 30
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to gate",
+            "at_s": 40,
+            "cut_at_s": 70
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to gate",
+            "at_s": 90
+          }
+        ],
+        "sends": [],
+        "end_s": 130,
+        "fired": [
+          {
+            "interrupt": 0,
+            "at_s": 70,
+            "where": "inside",
+            "cut": [
+              "move spot1 to gate"
+            ]
+          }
+        ],
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:gate"
+          ],
+          [
+            "rl:robot:spot2",
+            "located_in",
+            "rl:place:gate"
+          ]
+        ]
+      },
+      {
+        "when": "PAUSE at 40 s, the instant spot1's first move ends and inside spot2's second: only spot2's move is cut; GO at 100 s",
+        "world_patch": {
+          "messages": [
+            {
+              "at": {
+                "value": "40",
+                "unit": "s"
+              },
+              "channel": "security",
+              "text": "PAUSE",
+              "from": "rl:agent:sec-ctl"
+            },
+            {
+              "at": {
+                "value": "100",
+                "unit": "s"
+              },
+              "channel": "security",
+              "text": "GO",
+              "from": "rl:agent:sec-ctl"
+            }
+          ]
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to aisle_a",
+            "at_s": 0
+          },
+          {
+            "robot": "spot2",
+            "step": "move spot2 to aisle_c",
+            "at_s": 0
+          },
+          {
+            "robot": "spot2",
+            "step": "move spot2 to gate",
+            "at_s": 30,
+            "cut_at_s": 40
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to gate",
+            "at_s": 100
+          },
+          {
+            "robot": "spot2",
+            "step": "move spot2 to gate",
+            "at_s": 100
+          }
+        ],
+        "sends": [],
+        "end_s": 140,
+        "fired": [
+          {
+            "interrupt": 0,
+            "at_s": 40,
+            "where": "inside",
+            "cut": [
+              "move spot2 to gate"
+            ]
+          }
+        ],
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:gate"
+          ],
+          [
+            "rl:robot:spot2",
+            "located_in",
+            "rl:place:gate"
+          ]
+        ]
+      },
+      {
+        "when": "PAUSE at 20 s and no GO: after 5 minutes the wait fails the job",
+        "world_patch": {
+          "messages": [
+            {
+              "at": {
+                "value": "20",
+                "unit": "s"
+              },
+              "channel": "security",
+              "text": "PAUSE",
+              "from": "rl:agent:sec-ctl"
+            }
+          ]
+        },
+        "outcome": "FAILED",
+        "fails": "S262",
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to aisle_a",
+            "at_s": 0,
+            "cut_at_s": 20
+          },
+          {
+            "robot": "spot2",
+            "step": "move spot2 to aisle_c",
+            "at_s": 0,
+            "cut_at_s": 20
+          }
+        ],
+        "sends": [],
+        "end_s": 320,
+        "fired": [
+          {
+            "interrupt": 0,
+            "at_s": 20,
+            "where": "inside",
+            "cut": [
+              "move spot1 to aisle_a",
+              "move spot2 to aisle_c"
+            ]
+          }
+        ]
+      },
+      {
+        "when": "PAUSE at 0 s, GO at 50 s: fires at once, both start at 50 s",
+        "world_patch": {
+          "messages": [
+            {
+              "at": {
+                "value": "0",
+                "unit": "s"
+              },
+              "channel": "security",
+              "text": "PAUSE",
+              "from": "rl:agent:sec-ctl"
+            },
+            {
+              "at": {
+                "value": "50",
+                "unit": "s"
+              },
+              "channel": "security",
+              "text": "GO",
+              "from": "rl:agent:sec-ctl"
+            }
+          ]
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to aisle_a",
+            "at_s": 50
+          },
+          {
+            "robot": "spot2",
+            "step": "move spot2 to aisle_c",
+            "at_s": 50
+          },
+          {
+            "robot": "spot2",
+            "step": "move spot2 to gate",
+            "at_s": 80
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to gate",
+            "at_s": 90
+          }
+        ],
+        "sends": [],
+        "end_s": 130,
+        "fired": [
+          {
+            "interrupt": 0,
+            "at_s": 0,
+            "where": "start",
+            "cut": []
+          }
+        ],
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:gate"
+          ],
+          [
+            "rl:robot:spot2",
+            "located_in",
+            "rl:place:gate"
+          ]
+        ]
+      },
+      {
+        "when": "PAUSE at 100 s, after the block ended at 80 s: not seen",
+        "world_patch": {
+          "messages": [
+            {
+              "at": {
+                "value": "100",
+                "unit": "s"
+              },
+              "channel": "security",
+              "text": "PAUSE",
+              "from": "rl:agent:sec-ctl"
+            }
+          ]
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to aisle_a",
+            "at_s": 0
+          },
+          {
+            "robot": "spot2",
+            "step": "move spot2 to aisle_c",
+            "at_s": 0
+          },
+          {
+            "robot": "spot2",
+            "step": "move spot2 to gate",
+            "at_s": 30
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to gate",
+            "at_s": 40
+          }
+        ],
+        "sends": [],
+        "end_s": 80,
+        "fired": [],
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:gate"
+          ],
+          [
+            "rl:robot:spot2",
+            "located_in",
+            "rl:place:gate"
+          ]
+        ]
+      }
+    ],
+    "wrong_programs": [
+      {
+        "name": "interrupt dropped silently (no interrupt)",
+        "program": {
+          "steps": [
+            {
+              "together": [
+                [
+                  "move spot1 to aisle_a",
+                  "move spot1 to gate"
+                ],
+                [
+                  "move spot2 to aisle_c",
+                  "move spot2 to gate"
+                ]
+              ]
+            }
+          ],
+          "goal": [
+            "robot_at spot1 gate",
+            "robot_at spot2 gate"
+          ]
+        }
+      },
+      {
+        "name": "checks only between steps (before the block)",
+        "program": {
+          "steps": [
+            {
+              "check": "message_received security :: PAUSE",
+              "then": [
+                {
+                  "wait_until": "message_received security :: GO",
+                  "timeout_s": 300,
+                  "else": [
+                    "fail no GO within 5 minutes"
+                  ]
+                }
+              ]
+            },
+            {
+              "together": [
+                [
+                  "move spot1 to aisle_a",
+                  "move spot1 to gate"
+                ],
+                [
+                  "move spot2 to aisle_c",
+                  "move spot2 to gate"
+                ]
+              ]
+            }
+          ],
+          "goal": [
+            "robot_at spot1 gate",
+            "robot_at spot2 gate"
+          ]
+        }
+      },
+      {
+        "name": "fail instead of resume",
+        "program": {
+          "interrupts": [
+            {
+              "when": "message_received security :: PAUSE",
+              "steps": [
+                "fail paused"
+              ]
+            }
+          ],
+          "steps": [
+            {
+              "together": [
+                [
+                  "move spot1 to aisle_a",
+                  "move spot1 to gate"
+                ],
+                [
+                  "move spot2 to aisle_c",
+                  "move spot2 to gate"
+                ]
+              ]
+            }
+          ],
+          "goal": [
+            "robot_at spot1 gate",
+            "robot_at spot2 gate"
+          ]
+        }
+      },
+      {
+        "name": "no wait: resumes at once",
+        "program": {
+          "interrupts": [
+            {
+              "when": "message_received security :: PAUSE",
+              "steps": [
+                "resume"
+              ]
+            }
+          ],
+          "steps": [
+            {
+              "together": [
+                [
+                  "move spot1 to aisle_a",
+                  "move spot1 to gate"
+                ],
+                [
+                  "move spot2 to aisle_c",
+                  "move spot2 to gate"
+                ]
+              ]
+            }
+          ],
+          "goal": [
+            "robot_at spot1 gate",
+            "robot_at spot2 gate"
+          ]
+        }
+      },
+      {
+        "name": "waits for START, not GO",
+        "program": {
+          "interrupts": [
+            {
+              "when": "message_received security :: PAUSE",
+              "steps": [
+                {
+                  "wait_until": "message_received security :: START",
+                  "timeout_s": 300,
+                  "else": [
+                    "fail no GO within 5 minutes"
+                  ]
+                },
+                "resume"
+              ]
+            }
+          ],
+          "steps": [
+            {
+              "together": [
+                [
+                  "move spot1 to aisle_a",
+                  "move spot1 to gate"
+                ],
+                [
+                  "move spot2 to aisle_c",
+                  "move spot2 to gate"
+                ]
+              ]
+            }
+          ],
+          "goal": [
+            "robot_at spot1 gate",
+            "robot_at spot2 gate"
+          ]
+        }
+      },
+      {
+        "name": "watches the channel lead",
+        "program": {
+          "interrupts": [
+            {
+              "when": "message_received lead :: PAUSE",
+              "steps": [
+                {
+                  "wait_until": "message_received security :: GO",
+                  "timeout_s": 300,
+                  "else": [
+                    "fail no GO within 5 minutes"
+                  ]
+                },
+                "resume"
+              ]
+            }
+          ],
+          "steps": [
+            {
+              "together": [
+                [
+                  "move spot1 to aisle_a",
+                  "move spot1 to gate"
+                ],
+                [
+                  "move spot2 to aisle_c",
+                  "move spot2 to gate"
+                ]
+              ]
+            }
+          ],
+          "goal": [
+            "robot_at spot1 gate",
+            "robot_at spot2 gate"
+          ]
+        }
+      },
+      {
+        "name": "waits at most 1 minute",
+        "program": {
+          "interrupts": [
+            {
+              "when": "message_received security :: PAUSE",
+              "steps": [
+                {
+                  "wait_until": "message_received security :: GO",
+                  "timeout_s": 60,
+                  "else": [
+                    "fail no GO within 5 minutes"
+                  ]
+                },
+                "resume"
+              ]
+            }
+          ],
+          "steps": [
+            {
+              "together": [
+                [
+                  "move spot1 to aisle_a",
+                  "move spot1 to gate"
+                ],
+                [
+                  "move spot2 to aisle_c",
+                  "move spot2 to gate"
+                ]
+              ]
+            }
+          ],
+          "goal": [
+            "robot_at spot1 gate",
+            "robot_at spot2 gate"
+          ]
+        }
+      },
+      {
+        "name": "one robot after the other (no together)",
+        "program": {
+          "interrupts": [
+            {
+              "when": "message_received security :: PAUSE",
+              "steps": [
+                {
+                  "wait_until": "message_received security :: GO",
+                  "timeout_s": 300,
+                  "else": [
+                    "fail no GO within 5 minutes"
+                  ]
+                },
+                "resume"
+              ]
+            }
+          ],
+          "steps": [
+            "move spot1 to aisle_a",
+            "move spot1 to gate",
+            "move spot2 to aisle_c",
+            "move spot2 to gate"
+          ],
+          "goal": [
+            "robot_at spot1 gate",
+            "robot_at spot2 gate"
+          ]
+        }
+      }
+    ]
+  },
+  "gap": "G-INTERRUPT",
+  "attempt_fails_with": "E201",
+  "tags": [
+    "interrupt",
+    "together",
+    "message",
+    "pause",
+    "resume",
+    "cuts_every_branch"
+  ],
+  "why": "An interrupt in a task with `together` (0057 I9): it cuts the running step of every branch at that instant (it belongs to the task), runs once, and `resume` starts every cut step again. A branch that is between steps or already ended is not cut.",
+  "erratum": "I1"
+}

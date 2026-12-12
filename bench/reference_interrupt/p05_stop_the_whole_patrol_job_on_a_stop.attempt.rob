@@ -1,0 +1,19 @@
+// bench/reference_interrupt/p05_stop_the_whole_patrol_job_on_a_stop.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.10;
+task round(robot r, location a, location g) {
+    goal { robot_at r g; }
+    interrupt when message_received "security" with "STOP" {            // @interrupt
+        fail "stopped by security";                                     // @interrupt
+    }                                                                   // @interrupt
+    plan {
+        move r to a;
+        move r to g;
+    }
+}
+
+mission patrol_job(robot r, location a, location g) {
+    repeat for at most 4 min {
+        run round(r, a, g);
+    };
+    on failure { stop; }
+}

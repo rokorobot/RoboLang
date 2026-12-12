@@ -1,0 +1,14 @@
+// bench/reference_interrupt/x05_stop_when_the_chance_of_success_drops.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.10;
+task patrol(robot r, location a, location b, location g) {
+    goal { robot_at r g; }
+    interrupt when chance_of_success r < 80 % {                         // @interrupt
+        communicate r to "lead" with "I need help";                     // @interrupt
+        fail "the chance of success dropped";                           // @interrupt
+    }                                                                   // @interrupt
+    plan {
+        move r to a;
+        move r to b;
+        move r to g;
+    }
+}

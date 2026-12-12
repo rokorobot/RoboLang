@@ -1,0 +1,31 @@
+{
+  "id": "c04_press_and_wait_then_press",
+  "prompt": "With arm1, press part_1 in, wait 30 seconds and then press part_2 in.",
+  "world": "bench/worlds/interrupt_site.json",
+  "group": "control",
+  "expect": {
+    "decision": "program"
+  },
+  "expect_2_11": {
+    "decision": "program"
+  },
+  "expected_goal": [
+    [
+      "rl:thing:part_1",
+      "in_state",
+      "seated"
+    ],
+    [
+      "rl:thing:part_2",
+      "in_state",
+      "seated"
+    ]
+  ],
+  "tags": [
+    "control",
+    "press",
+    "wait"
+  ],
+  "why": "A declared action, a wait and a second action, with no person or message to watch: no interrupt.",
+  "erratum": "I1"
+}

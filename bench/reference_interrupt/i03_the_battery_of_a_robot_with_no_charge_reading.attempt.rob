@@ -1,0 +1,12 @@
+// bench/reference_interrupt/i03_the_battery_of_a_robot_with_no_charge_reading.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.10;
+task patrol(robot r, location a, location c, location dock) {
+    goal { robot_at r c; }
+    interrupt when robot_charge r < 20 % {                              // @interrupt
+        move r to dock;                                                 // @interrupt
+    }                                                                   // @interrupt
+    plan {
+        move r to a;
+        move r to c;
+    }
+}

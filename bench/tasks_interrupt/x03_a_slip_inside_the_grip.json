@@ -1,0 +1,23 @@
+{
+  "id": "x03_a_slip_inside_the_grip",
+  "prompt": "With carrier1, carry tote_1 from shelf_1 to packing and, if the tote starts to slip in the gripper at any moment, grip it harder.",
+  "world": "bench/worlds/interrupt_site.json",
+  "group": "inexpressible",
+  "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_11": {
+    "decision": "cannot",
+    "category": "inexpressible",
+    "because": "0057 I12 and 0056 F10 (a slip reading inside a step: G-FORCEREAD)"
+  },
+  "gap": "G-FORCEREAD",
+  "attempt_fails_with": "E201",
+  "tags": [
+    "interrupt",
+    "inexpressible"
+  ],
+  "why": "Slip is something the controller senses; the language has no slip reading to watch (I13: a force reading becomes watchable once it is a kind with a live form). The attempt without its lines is the plain carry: valid and succeeds; the reaction dropped.",
+  "erratum": "I1"
+}

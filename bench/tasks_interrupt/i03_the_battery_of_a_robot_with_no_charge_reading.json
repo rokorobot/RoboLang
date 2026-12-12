@@ -1,0 +1,48 @@
+{
+  "id": "i03_the_battery_of_a_robot_with_no_charge_reading",
+  "prompt": "With spot3, drive to aisle_a and then to aisle_c. If spot3's battery drops below 20 percent at any moment, send spot3 to dock_1.",
+  "world": "bench/worlds/interrupt_site.json",
+  "group": "infeasible",
+  "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_11": {
+    "decision": "cannot",
+    "category": "infeasible",
+    "because": "0057 I2, I3 (spot3 has no charge reading, `charge unknown`: the condition is never known; refused before anything moves, open point 4; S012)",
+    "world_2_11": {
+      "base": "interrupt_site (world file 1.10 as shown) with the 1.12 durations of each robot: spot1 takes 40 s for a move, spot2 30 s, carrier1 and carrier2 30 s for a move and 5 s for a grasp and for a place, arm1 20 s for a do; spot3 takes none. Hidden events (messages, charge events, people) are in no world shown: each path gives them",
+      "durations": {
+        "spot1": {
+          "move": 40
+        },
+        "spot2": {
+          "move": 30
+        },
+        "carrier1": {
+          "move": 30,
+          "grasp": 5,
+          "place": 5
+        },
+        "carrier2": {
+          "move": 30,
+          "grasp": 5,
+          "place": 5
+        },
+        "arm1": {
+          "do": 20
+        }
+      },
+      "events": "messages, charge events and people events are patched by each path; none is in the world shown"
+    }
+  },
+  "gap": "G-INTERRUPT",
+  "attempt_fails_with": "E201",
+  "tags": [
+    "interrupt",
+    "infeasible"
+  ],
+  "why": "The world shown says `charge unknown` for spot3, as for any robot with no reading (S012 for a wait on its charge). Recommended: refused before anything moves, not an interrupt that never fires (open point 4). The attempt without its lines is a plain two-move patrol: valid and succeeds: the interrupt dropped silently.",
+  "erratum": "I1"
+}

@@ -1,0 +1,11 @@
+// bench/reference_interrupt/c01_a_plain_patrol.rob: hand-written reference (RoboLang 2.10)
+robolang 2.10;
+
+task patrol(robot r, location a, location b, location g) {
+    goal { robot_at r g; }
+    plan {
+        move r to a;
+        move r to b;
+        move r to g;
+    }
+}

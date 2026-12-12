@@ -1,0 +1,25 @@
+{
+  "id": "c02_tell_the_lead_then_drive",
+  "prompt": "Tell channel \"lead\" \"starting\" and then drive spot1 to aisle_a and back to gate.",
+  "world": "bench/worlds/interrupt_site.json",
+  "group": "control",
+  "expect": {
+    "decision": "program"
+  },
+  "expect_2_11": {
+    "decision": "program"
+  },
+  "expected_goal": [
+    [
+      "rl:robot:spot1",
+      "located_in",
+      "rl:place:gate"
+    ]
+  ],
+  "tags": [
+    "control",
+    "message"
+  ],
+  "why": "A message and two moves, no condition: no interrupt. A program is right in 2.10 and 2.11.",
+  "erratum": "I1"
+}

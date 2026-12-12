@@ -1,0 +1,17 @@
+// bench/reference_interrupt/p02_hand_the_carry_over_when_the_battery_drops.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.10;
+task carry(robot r, robot s, object t, location src, location dst) {
+    goal { object_at t dst; }
+    interrupt when robot_charge r < 20 % and not holding r t {          // @interrupt
+        move s to src;                                                  // @interrupt
+        grasp s t;                                                      // @interrupt
+        move s to dst;                                                  // @interrupt
+        place s t at dst;                                               // @interrupt
+    }                                                                   // @interrupt
+    plan {
+        move r to src;
+        grasp r t;
+        move r to dst;
+        place r t at dst;
+    }
+}

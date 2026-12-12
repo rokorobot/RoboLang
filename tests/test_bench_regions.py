@@ -395,7 +395,7 @@ def test_only_the_tasks_1_7_still_declines_as_inexpressible_are_in_the_atlas_gap
         assert INEXPRESSIBLE[task_id]["gap"] == gap and GAPS[gap]["scope"] == "open"
     # erratum U2 (I13 L3): x05_avoid_busy_areas moved from G-PROX to G-INTERRUPT
     # I13 L4 (erratum V2): x03_person_distance is a 2.9 program; G-PROX stays open and holds none
-    assert Counter(gap for _, gap in in_gaps) == {"G-STEPLIMIT": 1, "G-WORKSPACE": 1, "G-INTERRUPT": 1}
+    assert Counter(gap for _, gap in in_gaps) == {"G-STEPLIMIT": 1, "G-WORKSPACE": 1, "G-REPLAN": 1}  # I2
     # I14 L4 (erratum H2): x04_grip_ten_newtons is a 2.10 program; G-FORCE stays open and holds none
     assert {t["gap"] for t in REGION.values()} | {t["gap"] for t in INFEASIBLE.values()} == {"G-PATH"}
     assert GAPS["G-PATH"]["scope"] == "closed" and GAPS["G-PATH"]["closed_in"] == "RoboLang 1.7"
