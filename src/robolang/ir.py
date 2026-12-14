@@ -19,6 +19,7 @@ RoboLang 2.9 has Task IR 1.16 (ir-schema-v1.16.md: the step `read_person`, the o
 `min_person_distance`) and Mission IR 1.9.
 RoboLang 2.10 has Task IR 1.17 (ir-schema-v1.17.md: a `limit` on the steps `grasp` and `do`, and the safety kind
 `max_contact_force`) and Mission IR 1.10.
+RoboLang 2.11 has Task IR 1.18 (ir-schema-v1.18.md: a task's `interrupts`, and the step `resume`) and Mission IR 1.11.
 
 The IR is a description of validated tasks with source details removed:
 no spans, comments or formatting. Two sources that differ only in layout
@@ -51,12 +52,12 @@ LANGUAGE_VERSION = DEFAULT_VERSION
 IR_SCHEMA_VERSIONS = {"1.1": "1.0", "1.2": "1.1", "1.3": "1.2", "1.4": "1.3", "1.5": "1.4", "1.6": "1.5", "1.7": "1.6",
                      "1.8": "1.7", "1.9": "1.8", "2.0": "1.8", "2.1": "1.9",
                      "2.2": "1.10", "2.3": "1.11", "2.4": "1.12", "2.5": "1.12", "2.6": "1.13",
-                     "2.7": "1.14", "2.8": "1.15", "2.9": "1.16", "2.10": "1.17"}  # 2.0: 1.8
+                     "2.7": "1.14", "2.8": "1.15", "2.9": "1.16", "2.10": "1.17", "2.11": "1.18"}  # 2.0: 1.8
 MISSION_IR_SCHEMA = "robolang.mission-ir"
 # Language version (of a file that has a mission) -> Mission IR version: 1.1 holds Task IR 1.9 tasks (RoboLang 2.1),
 # 1.2 holds Task IR 1.10 tasks (RoboLang 2.2)
 MISSION_IR_SCHEMA_VERSIONS = {"2.0": "1.0", "2.1": "1.1", "2.2": "1.2", "2.3": "1.3", "2.4": "1.4", "2.5": "1.5",
-                               "2.6": "1.6", "2.7": "1.7", "2.8": "1.8", "2.9": "1.9", "2.10": "1.10"}
+                               "2.6": "1.6", "2.7": "1.7", "2.8": "1.8", "2.9": "1.9", "2.10": "1.10", "2.11": "1.11"}
 MISSION_IR_SCHEMA_VERSION = MISSION_IR_SCHEMA_VERSIONS["2.0"]  # the first version
 
 
@@ -607,8 +608,18 @@ class Together:
     orelse: tuple[Step, ...] | None = _handler()
 
 
+@dataclass(frozen=True)
+class Resume:
+    """
+    Schema 1.18 (RoboLang 2.11, decision 0057 I7): the last step of an interrupt. The step the interrupt cut starts
+    again from its beginning, and the plan carries on; with nothing cut the plan carries on with the next step.
+    """
+
+    KIND: ClassVar[str] = "resume"
+
+
 Step = Union[Move, Grasp, Place, Inspect, Measure, ReadClock, ReadCharge, ReadPerson, Do, WaitFor, WaitUntil,
-             Communicate, If, Fail, Choose, Let, Together]
+             Communicate, If, Fail, Choose, Let, Together, Resume]
 # the step kinds with a failure handler
 HANDLED = (Move, Grasp, Place, Inspect, Measure, ReadClock, ReadCharge, ReadPerson, Do, WaitUntil, Choose, Together)
 
@@ -638,6 +649,14 @@ def uses_force(task: Task) -> bool:
     """
     return bool(task.contact_limits) or any(
         isinstance(step, (Grasp, Do)) and step.limit is not None for _, step in walk(task.steps))
+
+
+def uses_interrupt(task: Task) -> bool:
+    """
+    True when the task has an interrupt (RoboLang 2.11, decision 0057 I10). `delegate`, `export-goal` and the ROS 2, G1
+    and Isaac OS backends refuse it before any other check: no backend can show that its stop is what the request means.
+    """
+    return bool(task.interrupts)
 
 
 def reads_charge(task: Task) -> bool:
@@ -704,6 +723,17 @@ def handler_of(step: Step) -> tuple[Step, ...] | None:
 # -------- structure --------
 
 @dataclass(frozen=True)
+class Interrupt:
+    """
+    Schema 1.18 (RoboLang 2.11, decision 0057 I1): while the plan runs, the first instant `condition` becomes true cuts
+    the running step and runs `steps`, which end in a `fail`, a `resume`, or their end (the goal then decides).
+    """
+
+    condition: Condition
+    steps: tuple[Step, ...]
+
+
+@dataclass(frozen=True)
 class Task:
     name: str
     parameters: tuple[Parameter, ...]
@@ -712,6 +742,8 @@ class Task:
     preconditions: tuple[Condition, ...]
     goal: tuple[Condition, ...] | None = field(metadata={"omit_none": True})  # 1.2 on; () if only branches give goals
     verify: Verify | None = field(default=None, kw_only=True, metadata={"omit_none": True})  # schema 1.2, if declared
+    # schema 1.18 (RoboLang 2.11, decision 0057 I1): at most four, in the order written; None (no key) without one
+    interrupts: tuple[Interrupt, ...] | None = field(default=None, kw_only=True, metadata={"omit_none": True})
     steps: tuple[Step, ...]
     # RoboLang 2.7 (decision 0053 D5): the task is of a 2.7 file or a schema 1.14 document: a time carries its date and
     # may cross midnight. Not part of the IR text (it is the schema version's meaning), and not compared.
@@ -787,6 +819,17 @@ def walk(steps: tuple[Step, ...], prefix: str = ""):
                 yield from walk(step.orelse, f"{label}.else.")
         elif handler_of(step) is not None:
             yield from walk(step.orelse, f"{label}.else.")
+
+
+def walk_task(task: Task):
+    """
+    The plan's steps as `walk` gives them, then the steps of each interrupt in the order written, each under the label
+    prefix `i1.`, `i2.`, ... (schema 1.18). The index of a step is its 1-based place in this order: the plan first, then
+    the interrupts, which is the numbering of a run's steps.
+    """
+    yield from walk(task.steps)
+    for number, interrupt in enumerate(task.interrupts or (), start=1):
+        yield from walk(interrupt.steps, f"i{number}.")
 
 
 @dataclass(frozen=True)
@@ -995,6 +1038,8 @@ def _message(node: ast.Communicate, calc: bool) -> Communicate:
 
 
 def _plain_step(node: ast.Statement, calc: bool) -> Step:
+    if isinstance(node, ast.Resume):
+        return Resume()
     if isinstance(node, ast.Together):
         return Together(tuple(tuple(_step(s, calc) for s in b.statements) for b in node.branches))
     if isinstance(node, ast.Let):
@@ -1069,6 +1114,8 @@ def _task(node: ast.Task, language: str) -> Task:
         # 1.4 on: no task goal, the branches give them
         goal=() if goal is None and language in _BRANCHING else goal,
         steps=tuple(_step(s, calc) for s in node.plan.statements),
+        interrupts=tuple(Interrupt(_condition(i.condition), tuple(_step(s, calc) for s in i.body.statements))
+                         for i in node.interrupts) or None,
         verify=_verify(node),
         dated=language in since("2.7"),
     )

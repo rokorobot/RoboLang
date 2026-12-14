@@ -29,6 +29,9 @@ from .lexer import Lexer
 from .nodes import Span
 from .tokens import (
     CHARGE_KIND,
+    INTERRUPT_WORD,
+    MAX_INTERRUPTS,
+    RESUME_WORD,
     FORCE_KEY,
     FORCE_UNITS,
     PERSON_KIND,
@@ -221,6 +224,11 @@ class _Parser:
     def _forces(self) -> bool:
         """True in 2.10 files: `@safety max_contact_force` and `with at most F` (decision 0056), by position."""
         return self._language in since("2.10")
+
+    @property
+    def _interrupting(self) -> bool:
+        """True in 2.11 files: the task clause `interrupt when` and the step `resume` (decision 0057), by position."""
+        return self._language in since("2.11")
 
     @property
     def _kind_units(self) -> dict[str, tuple[str, ...]]:
@@ -599,10 +607,13 @@ class _Parser:
                 self._resync(error)
         pre = self._pre() if self._at_keyword("pre") else None
         goal = self._goal() if self._typed and self._at_keyword("goal") else None
+        interrupts = self._interrupt_clauses() if self._interrupting else ()
 
         if not self._at_keyword("plan"):
             if self._at(TokenKind.AT_SAFETY) or self._at(TokenKind.AT_VERIFY):
                 self._error("E208", f"{self._tok.text} annotations must come before the pre block")
+            if self._interrupting and self._at_word(INTERRUPT_WORD):
+                self._error("E208", "the interrupt clauses must come right after the goal block and before the plan")
             if self._at_keyword("pre"):
                 if goal is not None:
                     self._error("E208", "the pre block must come before the goal block")
@@ -615,6 +626,8 @@ class _Parser:
         plan = self._plan()
 
         blocks = ("pre", "goal", "plan") if self._typed else ("pre", "plan")
+        if self._interrupting and self._at_word(INTERRUPT_WORD):
+            self._error("E208", "the interrupt clauses must come before the plan block")
         if self._at(TokenKind.AT_SAFETY) or self._at(TokenKind.AT_VERIFY) or self._at_keyword(*blocks):
             order = "pre, goal, then one plan" if self._typed else "pre, then one plan"
             annotations_text = "@safety and @verify annotations" if self._typed else "@safety annotations"
@@ -624,7 +637,22 @@ class _Parser:
             )
         end = self._expect(TokenKind.RBRACE, "'}' to close the task")
         span = start.span.to(end.span)
-        return ast.Task(name, tuple(params), tuple(annotations), pre, plan, span, goal, tuple(verify))
+        return ast.Task(name, tuple(params), tuple(annotations), pre, plan, span, goal, tuple(verify), interrupts)
+
+    def _interrupt_clauses(self) -> tuple[ast.Interrupt, ...]:
+        """`interrupt when CONDITION { STEPS }`, up to four (RoboLang 2.11, decision 0057 I1), after the goal."""
+        found: list[ast.Interrupt] = []
+        while self._at_word(INTERRUPT_WORD):
+            start = self._advance()
+            self._expect_word("when", "after 'interrupt'")
+            condition = self._condition("a condition after 'interrupt when'")
+            body = self._branch("interrupt", handler=True)
+            found.append(ast.Interrupt(condition, body, start.span.to(body.span)))
+            if len(found) == MAX_INTERRUPTS + 1:  # recorded, not raised: the clause is read
+                self._record(Diagnostic(
+                    "E340", f"a task has at most {MAX_INTERRUPTS} interrupts (decision 0057 I1); this one has a "
+                    "fifth", start.span, filename=self._filename))
+        return tuple(found)
 
     def _param(self) -> ast.Param:
         token = self._tok
@@ -1033,6 +1061,10 @@ class _Parser:
         if self._choosing and self._at(TokenKind.IDENT) and token.text == "choose":  # RoboLang 2.3 (decision 0045 C1)
             self._advance()
             return self._choose(token)
+        if self._interrupting and self._at(TokenKind.IDENT) and token.text == RESUME_WORD:  # RoboLang 2.11 (0057 I7)
+            self._advance()
+            end = self._semicolon("the resume statement")
+            return ast.Resume(token.span.to(end.span))
         if self._concurrent and self._at(TokenKind.IDENT) and token.text == TOGETHER_WORD:  # RoboLang 2.8 (0054 P1)
             self._advance()
             return self._together(token)

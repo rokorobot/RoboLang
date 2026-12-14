@@ -51,7 +51,10 @@ def _actual(condition: ir.Condition, bound: dict[str, str], world: FinalWorld) -
     """What is actually true of the subject of an outcome atom in the final world; None if unknown or no Core form."""
     if isinstance(condition, ir.RobotAt):
         robot = bound[condition.robot]
-        return Triple(core_id("robot", robot), "located_in", core_id("location", dict(world.robots)[robot].location))
+        place = dict(world.robots)[robot].location
+        if place is None:  # RoboLang 2.11: an interrupt cut its move; the robot is between places, nowhere known
+            return None
+        return Triple(core_id("robot", robot), "located_in", core_id("location", place))
     return object_triple(bound[condition.obj], world)
 
 

@@ -104,6 +104,7 @@ Exit 6 prints one diagnostic, `FILE: error[CODE]: task 'T': …`:
 | `X610` | RoboLang 2.8: the task has a `together` (decision 0054 P9). Core carries no start barrier, so two robots that must start together cannot be sent two goals; the task is refused rather than sent as goals that would not start at the same time. `export-goal` and `delegate` of the AI's file, exit 6 |
 | `X611` | RoboLang 2.9: the task reads a person (`measure r person_distance`, `person_distance r using S`) or has a `min_person_distance` request (decision 0055 X7). A goal holds no reading of a person and no separation request, and no backend reports people yet, so the task is refused rather than sent without them. `export-goal` and `delegate` of the AI's file, exit 6 |
 | `X612` | RoboLang 2.10: the task has a force limit (`@safety max_contact_force`, or `with at most F` on a `grasp` or a `do`; decision 0056 F8). A goal holds no force and no backend keeps one, so the task is refused rather than sent without it; refused first of all. `export-goal` and `delegate` of the AI's file, exit 6 |
+| `X613` | RoboLang 2.11: the task has an interrupt (`interrupt when`; decision 0057 I10). A goal holds no stop that cuts a step and no backend keeps one, so the task is refused rather than sent without it. Checked before every other refusal |
 
 Warnings (skipped limits) never change the exit status.
 

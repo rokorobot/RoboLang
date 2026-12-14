@@ -528,8 +528,15 @@ class Together:
     handler: Branch | None = None
 
 
+@dataclass(frozen=True)
+class Resume:
+    """RoboLang 2.11 (decision 0057 I7): `resume;`, the last step of an interrupt: the cut step starts again."""
+
+    span: Span
+
+
 Statement = Union[Move, Grasp, Place, Inspect, Measure, MeasureClock, MeasureCharge, MeasurePerson, Do, WaitFor,
-                  WaitUntil, Communicate, If, Fail, Choose, Let, Together]
+                  WaitUntil, Communicate, If, Fail, Choose, Let, Together, Resume]
 # the statements with a failure handler
 HANDLED = (Move, Grasp, Place, Inspect, Measure, MeasureClock, MeasureCharge, MeasurePerson, Do, WaitUntil, Choose,
            Together)
@@ -611,6 +618,18 @@ class PlanBlock:
 
 
 @dataclass(frozen=True)
+class Interrupt:
+    """
+    RoboLang 2.11 (decision 0057 I1): `interrupt when CONDITION { STEPS }`. `body` is a branch with no goal block, as a
+    failure handler is.
+    """
+
+    condition: Condition
+    body: Branch
+    span: Span
+
+
+@dataclass(frozen=True)
 class Task:
     name: Name
     params: tuple[Param, ...]
@@ -620,6 +639,7 @@ class Task:
     span: Span
     goal: GoalBlock | None = None  # required in 1.3 (E309), absent before
     verify: tuple[VerifyAnnotation, ...] = ()  # 1.3 only
+    interrupts: tuple[Interrupt, ...] = ()  # RoboLang 2.11 (decision 0057), after the goal and before the plan
 
 
 @dataclass(frozen=True)

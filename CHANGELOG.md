@@ -1,7 +1,21 @@
 # Changelog
 
-The distribution version (this file) is independent of the language versions (1.1 to 2.10), the Task IR schema
-versions (1.0 to 1.17) and the Mission IR schema (1.0 to 1.10). Decision records are in [`spec/decisions/`](https://github.com/rokorobot/RoboLang/tree/main/spec/decisions).
+The distribution version (this file) is independent of the language versions (1.1 to 2.11), the Task IR schema
+versions (1.0 to 1.18) and the Mission IR schema (1.0 to 1.11). Decision records are in [`spec/decisions/`](https://github.com/rokorobot/RoboLang/tree/main/spec/decisions).
+
+## Unreleased
+
+RoboLang 2.11, interrupts: iteration I15 of the [roadmap](docs/LANGUAGE_ROADMAP.md) (decision 0057 I1 to I13, open points 1 to 4 and the 12
+clarifications of set 20). Built (L4); the acceptance run on set 20 (L5) is next.
+
+- **RoboLang 2.11: interrupts.** A task may have up to four clauses `interrupt when CONDITION { STEPS }`, after the `goal` and before `plan`. The condition is anything a `wait until` can wait on. The first instant it becomes true (or at once, when it is already true at the start) the running step is cut, and the interrupt's steps run. It ends in a `fail` (`S262`), in `resume;` (the whole cut step runs again; with nothing cut, the plan carries on) or at its end (the goal decides, otherwise `S276`). No new reserved word.
+- **A cut step is not done and changes nothing;** a cut `move` leaves its robot between places. In a `together` a cut stops every branch's running step. Interrupts are masked while one runs. A mission's runs each start armed.
+- **An interrupt on a fact that can never be known is refused before the run** (`S011`, `S012`, `S231`, `S232`, `S233`, `S237`).
+- **Not in 2.11** (stated in the spec and the grammar): replanning (G-REPLAN), one robot stopping because another does (G-GROUPSTOP), force or slip read inside a step (G-FORCEREAD), a joint fault (G-HEALTH), a confidence (G-PREDICT), a person's words (G-PERSON). An interrupt is never an emergency stop.
+- **World file 1.12:** a robot's optional `durations` (`move`, `travel` between two locations, `grasp`, `place`, `do`). A world with none gives every step 0 s, as before.
+- **Task IR 1.18, Mission IR 1.11** (`interrupts` on a task, the step `resume`), run record 1.18, mission record 1.11 (`interruptions` and `attempts`). Core is unchanged.
+- **Refusals:** `delegate` and `export-goal` refuse the new forms (`X613`, `interrupt_unsupported`); the ROS 2, G1 and Isaac OS backends refuse them with `S521` before any other check. Safety case hazard H36.
+- **New codes:** `E340`, `I240`, `S276`, `S277`, `S521`, `X613` (`S011`, `S012`, `S231`, `S232`, `S233`, `S237`, `E208`, `E316`, `E335` are reused).
 
 ## 0.17.0 (2026-12-10)
 

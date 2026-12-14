@@ -73,10 +73,13 @@ def _conditions(task: ir.Task) -> Iterator[tuple[int | None, int | None, str, ir
     for number, condition in enumerate(task.preconditions, start=1):
         for atom in atoms(condition):
             yield number, None, "", atom
-    for index, (label, step) in enumerate(ir.walk(task.steps), start=1):
+    for index, (label, step) in enumerate(ir.walk_task(task), start=1):
         if isinstance(step, (ir.If, ir.WaitUntil)):
             for atom in atoms(step.condition):
                 yield None, index, label, atom
+    for number, interrupt in enumerate(task.interrupts or (), start=1):  # RoboLang 2.11: the condition of an interrupt
+        for atom in atoms(interrupt.condition):
+            yield None, None, f"i{number}", atom
 
 
 def message_problems(task: ir.Task, world: World) -> list[ActionProblem]:

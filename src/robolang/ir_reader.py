@@ -29,6 +29,7 @@ from .measured import (
 from .parser import MAX_CONDITION_DEPTH, MAX_IF_DEPTH
 from .paths import double_grasps, goalless_path
 from .tokens import (
+    MAX_INTERRUPTS,
     CHOOSE_TYPES,
     CLOCK_KINDS,
     CLOCK_KINDS_V2_7,
@@ -77,6 +78,7 @@ _DATES_RANK = 14  # the first schema with a `day` on a time, the `date` operand 
 _TOGETHER_RANK = 15  # the first schema with the step `together` (RoboLang 2.8, decision 0054)
 _PEOPLE_RANK = 16  # the first schema with `read_person`, the `person` operand and `min_person_distance` (2.9, 0055)
 _FORCE_RANK = 17  # the first schema with a `limit` on `grasp` and `do` and `max_contact_force` (2.10, 0056)
+_INTERRUPT_RANK = 18  # the first schema with a task's `interrupts` and the step `resume` (2.11, decision 0057)
 MAX_DECIMAL_CHARS = 64
 _POLICIES = ("stop", "continue", "retry")  # a mission's failure policy (Mission IR 1.0)
 _TRIGGER_MISSION_SCHEMA = "1.5"  # the first Mission IR with a `trigger` in a `repeat` (RoboLang 2.5, decision 0049)
@@ -234,6 +236,7 @@ class _Reader:
         self._mission_names: set = set()
         self._chosen: set[str] = set()  # schema 1.11: the names a `choose` binds, visible here (also in _params)
         self._measured: set[str] = set()  # the names a `measure` has bound so far in the task
+        self._resume_last: dict | None = None  # schema 1.18: the `resume` that ends the interrupt being checked
         self._as_ok = 0  # id() of the `message_received` that is the whole condition read now
         self._owner = "task"  # what the names in scope are parameters of: "task", or "mission" (Mission IR)
         self._in_together = False  # schema 1.15: the steps being read are in a branch of a `together`
@@ -561,6 +564,9 @@ class _Reader:
             return False
         if kind == "fail":
             return self.strings(node, ptr, ("kind", "reason"), ("reason",))
+        if kind == "resume":  # schema 1.18 (RoboLang 2.11, decision 0057 I7)
+            known = self._needs("step kind 'resume'", _INTERRUPT_RANK, _pointer(ptr, "kind"))
+            return self.shape(node, ptr, ("kind",)) and known
         if kind == "if":
             if ifs >= MAX_IF_DEPTH:
                 self.error("I123", f"'if' nested deeper than {MAX_IF_DEPTH} levels", ptr)
@@ -822,6 +828,7 @@ class _Reader:
 
     def task_form(self, task, ptr: str) -> bool:
         optional = ("goal", "verify") if self._rank >= 2 else ()
+        optional += ("interrupts",) if self._rank >= _INTERRUPT_RANK else ()
         ok = self.shape(task, ptr, ("name", "parameters", "safety", "preconditions", "steps"), optional)
         if not isinstance(task, dict):
             return False
@@ -837,8 +844,30 @@ class _Reader:
             ok = self.goal(task, ptr) and ok
             if "verify" in task:
                 ok = self.verify(task["verify"], _pointer(ptr, "verify")) and ok
+        if "interrupts" in task:
+            ok = self.interrupts(task["interrupts"], _pointer(ptr, "interrupts")) and ok
         if "steps" in task:
             ok = self.steps(task["steps"], _pointer(ptr, "steps"), 0) and ok
+        return ok
+
+    def interrupts(self, value, ptr: str) -> bool:
+        """Schema 1.18 (RoboLang 2.11, decision 0057 I1): one to four `{ condition, steps }`, in the order written."""
+        if not self.array(value, ptr):
+            return False
+        ok = True
+        if not value or len(value) > MAX_INTERRUPTS:
+            self.error("I240", f"a task has one to {MAX_INTERRUPTS} interrupts (E340); this one has {len(value)} "
+                               "(leave the key out for none)", ptr)
+            ok = False
+        for i, item in enumerate(value):
+            at = _pointer(ptr, i)
+            ok = self.shape(item, at, ("condition", "steps")) and ok
+            if not isinstance(item, dict):
+                continue
+            if "condition" in item:
+                ok = self.condition(item["condition"], _pointer(at, "condition")) and ok
+            if "steps" in item:
+                ok = self.steps(item["steps"], _pointer(at, "steps"), 0) and ok
         return ok
 
     def goal(self, task: dict, ptr: str) -> bool:
@@ -939,11 +968,23 @@ class _Reader:
                 self.goal_list(task.get("goal", []), _pointer(ptr, "goal"))
         params = dict(self._params)  # the parameters alone: a name a `choose` binds is no parameter of the task
         before = len(self.errors)
+        for i, interrupt in enumerate(task.get("interrupts", ())):  # schema 1.18: checked as a failure handler is
+            at = _pointer(_pointer(ptr, "interrupts"), i)
+            self._params, self._chosen, self._measured = dict(params), set(), set()
+            self._as_ok = None  # `as NAME` is allowed only in an `if` and a `wait_until` (E335)
+            self.condition_meaning(interrupt["condition"], _pointer(at, "condition"))
+            steps = interrupt["steps"]
+            self._resume_last = steps[-1] if steps and steps[-1]["kind"] == "resume" else None
+            self.steps_meaning(steps, _pointer(at, "steps"), branch=True)
+            self._resume_last = None
+        self._params, self._chosen, self._measured = dict(params), set(), set()
         self.steps_meaning(task["steps"], _pointer(ptr, "steps"), branch=False)
         if self._rank >= _VALUES_RANK:
             self.bindings(task, ptr, params)
         if len(self.errors) == before:  # names and types are right, so the grasps can be followed
             self.holders(task["steps"], _pointer(ptr, "steps"))
+            for i, interrupt in enumerate(task.get("interrupts", ())):
+                self.holders(interrupt["steps"], _pointer(_pointer(_pointer(ptr, "interrupts"), i), "steps"))
         if self._rank >= 3 and "goal" in task and not task["goal"]:  # a missing key was reported as I209 above
             label = goalless_path(task["steps"], False, _parts)
             if label is not None:
@@ -959,6 +1000,11 @@ class _Reader:
         scopes.forbid(_handles(task["preconditions"], _pointer(ptr, "preconditions")), "a 'pre' or 'goal' block")
         scopes.forbid(_handles(task.get("goal", []), _pointer(ptr, "goal")), "a 'pre' or 'goal' block")
         scopes.plan(_handles(task["steps"], _pointer(ptr, "steps")))
+        for i, interrupt in enumerate(task.get("interrupts", ())):  # schema 1.18: its own bindings
+            at = _pointer(_pointer(ptr, "interrupts"), i)
+            own = Scopes(params, _view, _atoms, report)
+            own.plan((({"kind": "wait_until", "condition": interrupt["condition"]}, at),
+                      *_handles(interrupt["steps"], _pointer(at, "steps"))))
 
     def holders(self, steps: list, ptr: str):
         """E315 (decision 0032): a grasp that fails whenever its path is taken, as the object or robot is held."""
@@ -988,6 +1034,10 @@ class _Reader:
         outer_params, outer_chosen = dict(self._params), set(self._chosen)
         for i, step in enumerate(steps):
             at = _pointer(ptr, i)
+            if step["kind"] == "resume":  # schema 1.18 (decision 0057 I7)
+                if step is not self._resume_last:
+                    self.error("I240", "'resume' is allowed only as the last step of an interrupt (E340)", at)
+                continue
             if step["kind"] == "fail" and not (branch and i == len(steps) - 1):
                 self.error("I214", "'fail' is allowed only as the last step of an if or else branch", at)
             self.step_meaning(step, at)
@@ -1930,6 +1980,8 @@ def _plain_step(node: dict) -> ir.Step:
             None if order is None else ir.Order(order["mode"], order["reference"]), ())
     if kind == "together":
         return ir.Together(tuple(tuple(_step(s) for s in branch) for branch in node["branches"]))
+    if kind == "resume":
+        return ir.Resume()
     if kind == "wait_for":
         return ir.WaitFor(_quantity(node["duration"]))
     if kind == "wait_until":
@@ -1966,6 +2018,8 @@ def _task(node: dict, rank: int) -> ir.Task:
         preconditions=tuple(_condition(c) for c in node["preconditions"]),
         goal=tuple(_condition(c) for c in node["goal"]) if rank >= 2 else None,
         verify=_verify(node.get("verify")),
+        interrupts=tuple(ir.Interrupt(_condition(i["condition"]), tuple(_step(s) for s in i["steps"]))
+                         for i in node["interrupts"]) if "interrupts" in node else None,
         steps=tuple(_step(s) for s in node["steps"]),
         dated=rank >= _DATES_RANK,
     )

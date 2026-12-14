@@ -18,6 +18,7 @@ from decimal import Decimal
 
 from .. import ir
 from .values import Truth
+from .interrupt import BETWEEN
 from .world import World
 
 NO_CANDIDATE = "S272"  # a choice left no candidate: its `else` runs (a handled step failure, decision 0045 C6)
@@ -62,7 +63,8 @@ def entity_location(state, entity: str) -> str | None:
     if entity in world.locations:
         return entity
     if entity in world.robots:
-        return state.location[entity]
+        place = state.location[entity]
+        return None if place == BETWEEN else place  # RoboLang 2.11: between places (an interrupt cut its move)
     if entity in world.objects:
         if state.present[entity] is not True:
             return None
@@ -138,7 +140,7 @@ def choice_problems(task: ir.Task, world: World, bound: dict[str, str]) -> list[
     that depends on the run; it is checked when the choice is made.
     """
     problems = []
-    for index, (label, step) in enumerate(ir.walk(task.steps), start=1):
+    for index, (label, step) in enumerate(ir.walk_task(task), start=1):
         if isinstance(step, ir.Choose) and step.order is not None:
             reference = bound[step.order.reference]
             if reference in world.locations and reference not in world.positions:

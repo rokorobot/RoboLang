@@ -1,0 +1,13 @@
+// RoboLang v2.11 fixture: invalid
+// expect: error E208 (syntax) line 12
+// why: interrupt clauses come after goal and before plan.
+
+robolang 2.11;
+
+task t(robot r, object p, location a, location b, sensor s, robot q) {
+    goal { robot_at r a; }
+    plan {
+        move r to a;
+    }
+    interrupt when message_received "rl:agent:lead" with "STOP" { fail "stopped"; }
+}

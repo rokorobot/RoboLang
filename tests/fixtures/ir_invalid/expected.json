@@ -274,5 +274,9 @@
   "I239_a_separation_under_half_a_metre.json": [
     "I239",
     "/tasks/0/safety/0/limit/value"
+  ],
+  "I240_a_resume_that_is_not_last.json": [
+    "I240",
+    "/tasks/0/interrupts/0/steps/0"
   ]
 }

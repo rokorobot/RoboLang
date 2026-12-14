@@ -1,5 +1,5 @@
 """
-Developer commands for RoboLang 1.1 to 2.10.
+Developer commands for RoboLang 1.1 to 2.11.
 
     reference              print the shipped RoboLang 2.7 language reference
     example [DIR]          write a sample task (fetch.rob) and world (world.json) to start from
@@ -84,7 +84,7 @@ NOT_A_SAFETY_CHECK_IR = (
 NOTHING_EXECUTED = "This is a description only. Nothing was executed."
 
 _DESCRIPTION = f"""\
-Tools for RoboLang 1.1 to 2.10 task and mission files.
+Tools for RoboLang 1.1 to 2.11 task and mission files.
 
 reference prints the shipped 2.7 language reference. validate and inspect check and describe .rob
 files; they never execute anything.
@@ -276,6 +276,8 @@ def _world_diagnostic(args, inputs: _RunInputs, finding: Finding):
     """A world-check finding at its source position, or at its JSON Pointer in a Task IR file."""
     part, index = finding.where
     parts = finding.label.split(".") if finding.label else []  # "3.else.2" -> 3, else, 2
+    if part == "interrupts":  # RoboLang 2.11: "i1" is the condition of the first interrupt, "i1.2.then.1" a step of it
+        return _interrupt_diagnostic(args, inputs, finding, index, parts[1:])
     if inputs.loaded.program is None:
         task_index = inputs.document.tasks.index(inputs.task)
         pointer = f"/tasks/{task_index}/{part}/{index}"
@@ -294,6 +296,27 @@ def _world_diagnostic(args, inputs: _RunInputs, finding: Finding):
         statement = branch.statements[int(position) - 1]
     span = statement.span
     return Diagnostic(finding.code, finding.message, span, filename=args.file)
+
+
+def _interrupt_diagnostic(args, inputs: _RunInputs, finding: Finding, index: int, parts: list[str]):
+    """A finding in an interrupt (RoboLang 2.11): its condition (`parts` empty) or a step of it, at its position."""
+    if inputs.loaded.program is None:
+        task_index = inputs.document.tasks.index(inputs.task)
+        pointer = f"/tasks/{task_index}/interrupts/{index}"
+        pointer += f"/steps/{int(parts[0]) - 1}" if parts else "/condition"
+        for side, position in zip(parts[1::2], parts[2::2]):
+            pointer += f"/{side}/{int(position) - 1}"
+        return IRDiagnostic(finding.code, finding.message, pointer, args.file)
+    node = next(t for t in inputs.loaded.program.tasks if t.name.text == inputs.task.name)
+    interrupt = node.interrupts[index]
+    if not parts:
+        return Diagnostic(finding.code, finding.message, interrupt.condition.span, filename=args.file)
+    statement = interrupt.body.statements[int(parts[0]) - 1]
+    for side, position in zip(parts[1::2], parts[2::2]):
+        branch = statement.then if side == "then" else statement.orelse if hasattr(statement, "then") \
+            else statement.handler
+        statement = branch.statements[int(position) - 1]
+    return Diagnostic(finding.code, finding.message, statement.span, filename=args.file)
 
 
 def _validate(args, out, err) -> int:
@@ -445,6 +468,8 @@ def _step(step: task_ir.Step, typed: bool = False) -> str:
         return f"if {_condition(step.condition, typed)}"
     if isinstance(step, task_ir.Fail):
         return f"fail {_quoted(step.reason)}"
+    if isinstance(step, task_ir.Resume):  # RoboLang 2.11 (decision 0057 I6)
+        return "resume (the cut step again)"
     if isinstance(step, task_ir.Choose):  # RoboLang 2.3 (decision 0045 C1)
         return _choose(step, typed)
     if isinstance(step, task_ir.Together):  # RoboLang 2.8 (decision 0054 P1)
@@ -525,6 +550,9 @@ def _describe(task: task_ir.Task) -> list[str]:
     lines += _section("preconditions", [_condition(c, typed) for c in task.preconditions])
     if task.goal is not None:
         lines += _section("goal", [_condition(c, typed) for c in task.goal])
+    for number, interrupt in enumerate(task.interrupts or (), start=1):  # RoboLang 2.11 (decision 0057 I1)
+        lines += _section(f"interrupt {number} when {_condition(interrupt.condition, typed)}",
+                          _plan_lines(interrupt.steps, typed, f"i{number}."))
     lines += _section("plan", _plan_lines(task.steps, typed))
     return lines
 
@@ -647,6 +675,8 @@ _FAILURE_MEANING = {
     "S263": "together: a branch takes an object another branch is holding, or two branches act with one robot "
             "(RoboLang 2.8)",
     "S271": "do: the robot is not at the target (or at the object's location)",
+    "S276": "an interrupt reached its end, and a goal condition is false (RoboLang 2.11)",
+    "S277": "a person is read by a robot an interrupt cut between places: it reads nothing (RoboLang 2.11)",
     "S274": "grasp: the object needs more grip force than the limit, so the grasp failed and nothing is held "
             "(RoboLang 2.10)",
     "S275": "do: the action needs more force than the limit, so it stopped at its limit and the state was not "

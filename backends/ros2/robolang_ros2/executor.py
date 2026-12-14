@@ -159,6 +159,9 @@ def execute(task: ir.Task, bindings: dict[str, str], site: Site, ops: Operations
         ops.guard(site.model)
         if stop is not None:
             stop.start(raw_ops.now_ms())
+        if ir.uses_interrupt(task):  # before everything (RoboLang 2.11, decision 0057 I10)
+            raise BackendFailure("S521", "interrupt when (RoboLang 2.11) is refused: a stop that cuts a running step "
+                                         "is the robot controller's, and no backend keeps one (decision 0057 I10)")
         if ir.uses_force(task):  # first of all, before every refusal that reads the bindings (RoboLang 2.10, 0056 F8)
             raise BackendFailure("S520", "max_contact_force and 'with at most' (RoboLang 2.10) are refused: no backend "
                                          "keeps a force, and a force limit is the robot controller's (decision 0056 "

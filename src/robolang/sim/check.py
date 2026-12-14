@@ -18,6 +18,7 @@ from .clock import clock_problems
 from ..measured import PERSON
 from .executor import _sensor_id
 from .force import contact_problems, step_problems
+from .interrupt import interrupt_problems
 from .messages import message_problems
 from .regions import limit_problems, separation_problems
 from .world import World
@@ -78,27 +79,33 @@ def check_task(task: ir.Task, world: World) -> list[Finding]:
     for problem in (*step_problems(task, world, bound), *action_problems(task, world, bound),
                     *clock_problems(task, world, bound),
                     *message_problems(task, world), *choice_problems(task, world, bound),
-                    *charge_problems(task, world, bound)):
+                    *charge_problems(task, world, bound), *interrupt_problems(task, world, bound)):
         if problem.goal is not None:
             findings.append(Finding(problem.code, problem.message, ("goal", problem.goal)))
             continue
         if problem.precondition is not None:
             findings.append(Finding(problem.code, problem.message, ("preconditions", problem.precondition - 1)))
             continue
-        nested = "." in problem.label
-        findings.append(Finding(problem.code, f"{problem.message} (on path {_branch_of(problem.label)})" if nested
-                                else problem.message, ("steps", int(problem.label.split(".")[0]) - 1),
-                                problem.label if nested else ""))
-    for label, step in ir.walk(task.steps):  # section 4.5; every step of every branch, each reported once
-        where = ("steps", int(label.split(".")[0]) - 1)
+        findings.append(_finding(problem.code, problem.message, problem.label))
+    for label, step in ir.walk_task(task):  # section 4.5; every step of every branch, each reported once
         problem = _step_problem(task, world, bound, step)
         if problem:
-            code, message = problem
-            nested = "." in label
-            on = _branch_of(label)
-            findings.append(Finding(code, f"{message} (on path {on})" if nested else message, where,
-                                    label if nested else ""))
+            findings.append(_finding(problem[0], problem[1], label))
     return findings
+
+
+def _finding(code: str, message: str, label: str) -> Finding:
+    """
+    The finding of a problem at `label`. A step of an interrupt (RoboLang 2.11) has the label `i1.2` (the second step of
+    the first interrupt) and a finding is at ("interrupts", 0) with that label; the condition of an interrupt is `i1`.
+    """
+    if label.startswith("i"):
+        nested = "." in label
+        return Finding(code, f"{message} (on path {_branch_of(label)})" if nested and label.count(".") > 1 else message,
+                       ("interrupts", int(label[1:].split(".")[0]) - 1), label)
+    nested = "." in label
+    return Finding(code, f"{message} (on path {_branch_of(label)})" if nested else message,
+                   ("steps", int(label.split(".")[0]) - 1), label if nested else "")
 
 
 def _branch_of(label: str) -> str:

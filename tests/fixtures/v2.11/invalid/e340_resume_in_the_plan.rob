@@ -1,0 +1,13 @@
+// RoboLang v2.11 fixture: invalid
+// expect: error E340 (static) line 11
+// why: resume is only the last step of an interrupt.
+
+robolang 2.11;
+
+task t(robot r, object p, location a, location b, sensor s, robot q) {
+    goal { robot_at r a; }
+    plan {
+        move r to b;
+        resume;
+    }
+}

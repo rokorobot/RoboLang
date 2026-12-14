@@ -105,7 +105,7 @@ def _goal_problems(task: ir.Task, world: World, bound: dict[str, str]) -> list[A
 def action_problems(task: ir.Task, world: World, bound: dict[str, str]) -> list[ActionProblem]:
     """Every problem of the task's `do` steps (in step order) and then of its required goal states."""
     problems = []
-    for index, (label, step) in enumerate(ir.walk(task.steps), start=1):
+    for index, (label, step) in enumerate(ir.walk_task(task), start=1):
         if isinstance(step, ir.Do) and step.robot in bound and step.target in bound:  # else a `choose` binds it (2.3)
             found = _step_problem(world, bound, step)
             if found is not None:

@@ -204,7 +204,7 @@ def clock_problems(task: ir.Task, world: World, bound: dict[str, str],
         return []
     now = world.clock.start_s + elapsed_ms / 1000
     problems = []
-    for index, (label, step) in enumerate(ir.walk(task.steps), start=1):
+    for index, (label, step) in enumerate(ir.walk_task(task), start=1):
         if not isinstance(step, ir.WaitUntil) or "." in label:
             continue
         for atom in _required(step.condition):

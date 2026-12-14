@@ -40,7 +40,8 @@ class ExportError(Exception):
     has a region limit, which Core carries no form for: RoboLang 1.7, decision 0039 P8) or X606 (the goal has an
     `in_state`: Core 0.2 has no state triples, RoboLang 1.8, decision 0040 A8), X610 (the task has a `together`:
     Core has no start barrier, RoboLang 2.8, decision 0054 P9) X611 (the task reads or asks about people:
-    RoboLang 2.9, decision 0055 X7) or X612 (the task has a force limit: RoboLang 2.10, decision 0056 F8).
+    RoboLang 2.9, decision 0055 X7), X612 (the task has a force limit: RoboLang 2.10, decision 0056 F8) or X613 (the
+    task has an interrupt: RoboLang 2.11, decision 0057 I10).
     `delegate` also raises X608 (the task
     waits for a message: RoboLang 2.1, decision 0043 S8); `export-goal` never does, as a goal holds no message.
     """
@@ -142,6 +143,14 @@ def _goal_01(task: ir.Task, bindings: dict[str, str]) -> tuple[bridge.Triple, ..
         raise error if count < 2 else bridge.NeedsCore02(error, count) from None
 
 
+def refuse_interrupt(task: ir.Task) -> None:
+    """X613: the task has an interrupt (RoboLang 2.11). `delegate` calls it first, as `export_goal` does."""
+    if ir.uses_interrupt(task):
+        raise ExportError("X613", "the task has an interrupt (RoboLang 2.11: 'interrupt when'): a goal holds no "
+                                  "stop that cuts a step and no backend keeps one, so the task is refused rather "
+                                  "than sent without it")
+
+
 def export_goal(task: ir.Task, world: World, *, sender: str, recipient: str | None = None,
                 sent_at: str | None = None, core: str = "0.1") -> Exported:
     """
@@ -152,6 +161,7 @@ def export_goal(task: ir.Task, world: World, *, sender: str, recipient: str | No
     """
     if core not in CORE_VERSIONS:
         raise ValueError(f"unknown Core version '{core}': use one of {', '.join(CORE_VERSIONS)}")
+    refuse_interrupt(task)  # RoboLang 2.11 (decision 0057 I10): before everything; Core has no form for a stop
     if ir.uses_force(task):  # RoboLang 2.10 (decision 0056 F8): first of all; Core has no form for a force limit
         raise ExportError("X612", "the task has a force limit (RoboLang 2.10: 'max_contact_force' or 'with at most'): "
                                   "a goal holds no force and no backend keeps one, so the task is refused rather "

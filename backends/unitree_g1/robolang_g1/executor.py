@@ -142,6 +142,9 @@ def _check_atoms(condition, names: dict[str, str], site: dict) -> None:
 def refuse(task: ir.Task, bindings: dict[str, str], site: dict) -> dict[str, str]:
     """Everything this backend cannot run or observe, refused before any motion. Returns {parameter: site name}."""
     # first of all, before resolve() and any other refusal: no backend keeps a force (0056 F8), none reports people
+    if ir.uses_interrupt(task):  # RoboLang 2.11 (decision 0057 I10): before everything, as the force check below
+        raise BackendFailure("S521", "interrupt when (RoboLang 2.11) is refused: a stop that cuts a running step is "
+                                     "the controller's, and no backend keeps one (decision 0057 I10)")
     if ir.uses_force(task):
         raise BackendFailure("S520", "max_contact_force and 'with at most' (RoboLang 2.10) are refused: no backend "
                                      "keeps a force, and a force limit is the controller's (decision 0056 F8)")
