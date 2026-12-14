@@ -128,6 +128,16 @@ task patrol(robot r, location a, location b, location c) {
 
 The owner approved I1–I13 as recommended. This answers open points 1–4.
 
+**Clarifications from set 20 (approved 2026-12-14, `docs/plans/bench-20-interrupt.md` points 1–12):** a step occupies
+[start, end), so an event at its end is between steps, and one at the instant the plan or a run ends is not seen; a
+resumed step takes its whole duration again; `resume` with nothing cut carries on with the next step; an interrupt on
+a fact that can never be known (an unavailable sensor, a robot with no charge reading, an unlisted channel) is refused
+before the run; an edge while an interrupt runs is lost, and at one instant the first written runs; a moving robot
+reads the people of its target, a robot cut between places reads nothing; `message_received` stays sticky (2.1), so
+a message interrupt fires once per run, and only a message at or after the start counts; `S276` (provisional) is
+"interrupted: the goal was not reached"; an interrupt's steps and condition are checked like a handler's and a wait's;
+the new far gaps G-REPLAN and G-GROUPSTOP take the replanning and group-stop tasks.
+
 ## Pre-registration (L3), before any code
 
 - **Set 20 "interrupt":** the probes and the standing tasks above, relabelled for 2.11, plus new tasks:
