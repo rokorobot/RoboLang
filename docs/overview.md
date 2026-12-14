@@ -1,7 +1,7 @@
 # RoboLang documentation map
 
-The current language is **RoboLang 2.8** (files of 1.1 to 2.7 keep their meaning), with Task IR
-1.0 to 1.15, Mission IR 1.0 to 1.8, simulation-only execution and RoboLang Core 0.1 and 0.2
+The current language is **RoboLang 2.10** (files of 1.1 to 2.9 keep their meaning), with Task IR
+1.0 to 1.17, Mission IR 1.0 to 1.10, simulation-only execution and RoboLang Core 0.1 and 0.2
 messages in simulation. The installed package is `robolang` 0.17.0. Physical robot execution is
 not implemented or authorized. Start with the [home page](index.md) or the
 [README](https://github.com/rokorobot/RoboLang#readme).
@@ -10,16 +10,16 @@ not implemented or authorized. Start with the [home page](index.md) or the
 
 These define what the implemented tooling does. They live in the repository's `spec/` folder.
 
-- [Language reference (2.8)](language-reference.md): what `robolang reference` prints; the
+- [Language reference (2.10)](language-reference.md): what `robolang reference` prints; the
   page for task authors
 - RoboLang language [1.1](https://github.com/rokorobot/RoboLang/blob/main/spec/robolang-v1.1.md) to
-  [2.8](https://github.com/rokorobot/RoboLang/blob/main/spec/robolang-v2.8.md) (goals, typed
+  [2.10](https://github.com/rokorobot/RoboLang/blob/main/spec/robolang-v2.10.md) (goals, typed
   sensors, bounded branching, failure handlers, measured values, region limits, declared actions,
   clock readings, missions, incoming messages, runtime selection, robot charge, mission triggers,
-  calculation/text, dates/days, concurrent robots), with [grammars (EBNF)](https://github.com/rokorobot/RoboLang/tree/main/spec)
+  calculation/text, dates/days, concurrent robots, people nearby, force limits), with [grammars (EBNF)](https://github.com/rokorobot/RoboLang/tree/main/spec)
 - [Task IR schema 1.0](https://github.com/rokorobot/RoboLang/blob/main/spec/ir-schema-v1.0.md) to
-  [1.15](https://github.com/rokorobot/RoboLang/blob/main/spec/ir-schema-v1.15.md),
-  [Mission IR](https://github.com/rokorobot/RoboLang/blob/main/spec/mission-ir-v1.0.md) (1.0 to 1.8),
+  [1.17](https://github.com/rokorobot/RoboLang/blob/main/spec/ir-schema-v1.17.md),
+  [Mission IR](https://github.com/rokorobot/RoboLang/blob/main/spec/mission-ir-v1.0.md) (1.0 to 1.10),
   and the [IR reader](https://github.com/rokorobot/RoboLang/blob/main/spec/ir-reader-v0.1.md) behind `--ir`
 - [Simulation semantics, world files and run records](https://github.com/rokorobot/RoboLang/blob/main/spec/simulation-v1.0.md): what
   `robolang simulate` does
@@ -58,10 +58,11 @@ These define what the implemented tooling does. They live in the repository's `s
   [Core 0.1 reference simulation (gate 1)](evidence/rl-arch-02-exit-gate.md),
   [gate 2 independent interoperability](interop/interop-4-run-2.md)
 - Benchmark: [history](evidence/benchmark-history.md), acceptances from
-  [1.4](evidence/bench-set3-acceptance.md) through [2.8](evidence/bench-2-8-acceptance.md),
+  [1.4](evidence/bench-set3-acceptance.md) through [2.10](evidence/bench-2-10-acceptance.md),
   [A2 horizon scan 2](evidence/rsi-a2-horizon-scan-2.md),
-  [I13 G-PROX probes](evidence/rsi-i13-prox-probes.md), and
-  [open-weight model pre-registration](evidence/open-models/models.md)
+  [I13 G-PROX probes](evidence/rsi-i13-prox-probes.md),
+  [open-weight model pre-registration](evidence/open-models/models.md) and
+  [EgoVerse pilot](https://github.com/rokorobot/RoboLang/blob/main/research/egoverse/README.md)
 - Physics backends: [ROS 2 / Gazebo acceptance](evidence/h3-phase4-acceptance.md),
   [Isaac OS spike](evidence/isaac-os-spike.md),
   [Isaac OS phase 2/2b](evidence/isaac-backend-phase2.md),
