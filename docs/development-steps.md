@@ -1,18 +1,18 @@
 # RoboLang development steps
 
-A one-page history of RoboLang, from the legacy v1 code to RoboLang 2.8, iteration I12 of the
-[language roadmap](LANGUAGE_ROADMAP.md) (all 12 original near gaps closed), RSI horizon scan 2
-(`G-PROX` promoted to near), the Unitree G1 and NVIDIA Isaac OS humanoid backends, the
-open-model benchmark pre-registration and the bench pilot. Sources:
+A one-page history of RoboLang, from the legacy v1 code to RoboLang 2.10, iteration I14 of the
+[language roadmap](LANGUAGE_ROADMAP.md) (`G-PROX` and `G-FORCE` closed), the EgoVerse dataset
+pilot (`RL-DATA-01`), the Unitree G1 and NVIDIA Isaac OS humanoid backends, the open-model
+benchmark pre-registration and the bench pilot. Sources:
 [development plan](DEVELOPMENT_PLAN.md), [strategy](STRATEGY.md), [language roadmap](LANGUAGE_ROADMAP.md),
-[decision records](../spec/decisions/) 0001–0054 and git history up to 2026-12-08.
+[decision records](../spec/decisions/) 0001–0056 and git history up to 2026-12-14.
 
 > ⚠️ Everything below is simulation only. Physical execution is not authorized.
 
 The Mermaid diagram below is the editable source. Update it when a step lands.
-[`development-steps.png`](development-steps.png) is a snapshot as of 2026-12-08, rendered from
+[`development-steps.png`](development-steps.png) is a snapshot as of 2026-12-14, rendered from
 [`development-steps.html`](development-steps.html): update the `steps` list there too, then re-render with
-`chromium --headless --screenshot=docs/development-steps.png --window-size=1500,2320 docs/development-steps.html`.
+`chromium --headless --screenshot=docs/development-steps.png --window-size=1500,2480 docs/development-steps.html`.
 
 ```mermaid
 timeline
@@ -38,16 +38,16 @@ timeline
     2026-12-06 : 36 · I9 G-TRIGGER → 2.5 mission triggers (0049), 0.12.0 : 37 · NVIDIA Isaac OS spike go (0051) on rented RTX 4090
     2026-12-07 : 38 · I10 G-CALC → 2.6 calculation and text (0052), 0.13.0 : 39 · I11 G-DATE → 2.7 dates and days (0053), 0.14.0 : 40 · Isaac OS phase 3 + K5 passed (10/10 RT walking runs, arm targets ≤ 0.04 rad) : 41 · Open-model benchmark steps 1–2 (0050: provider merged, M1–M9 approved)
     2026-12-07 : 42 · I12 G-CONC → 2.8 robots acting at the same time (0054), 0.15.0: all 12 original near gaps closed : 43 · RSI A2 horizon scan 2 (G-PROX promoted to near) & I13 G-PROX probes (LE-7 met)
-    2026-12-08 : 44 · I13 G-PROX → 2.9 people nearby (0055), 0.16.0
-    2026-12-10 : 45 · I14 G-FORCE → 2.10 force limits (0056), 0.17.0
-    Next : 46 · Isaac OS phase 4 grasp/place (#226) & open-model sweep (0050) : 47 · Owner ISO check & bench pilot (0047 steps 3–5) : 48 · Partner pilot G7 (not authorized)
+    2026-12-08 : 44 · I13 G-PROX → 2.9 people nearby (0055), 0.16.0 : 45 · EgoVerse metadata survey & pilot (RL-DATA-01, #232/#234)
+    2026-12-10 : 46 · I14 G-FORCE → 2.10 force limits (0056), 0.17.0 (G-INTERRUPT & G-PREDICT promoted)
+    Next : 47 · I15 G-INTERRUPT → 2.11 (0057 approved, set 20) & I16 G-PREDICT : 48 · Isaac OS phase 4 grasp/place (#226) & open-model sweep (0050) : 49 · Owner ISO check & bench pilot (0047 steps 3–5) : 50 · Partner pilot G7 (not authorized)
 ```
 
 ## Horizons ([strategy](STRATEGY.md) section 3)
 
-| Horizon | Target | State on 2026-12-08 |
+| Horizon | Target | State on 2026-12-14 |
 |---|---|---|
 | H1 Trust the basics | ~Nov 2026 | Nearly met: reference shipped, PyPI live; the 2026-11-16 weekly run passed but is not recorded in the strategy; the 11-23 run failed on an API error |
-| H2 Express real requests | ~Q1 2027 | Met 2026-10-30. Since then 1.5 to 2.8 built and accepted on pre-registered sets (all 12 original near gaps closed; `G-PROX` promoted to near by A2 scan 2) |
+| H2 Express real requests | ~Q1 2027 | Met 2026-10-30. Since then 1.5 to 2.10 built and accepted on pre-registered sets (14 iterations closed: I1–I14; I15 `G-INTERRUPT` & I16 `G-PREDICT` next) |
 | H3 Leave the symbolic world | ~Q2 2027 | Met 2026-11-10: Gazebo task family passes; gate 2 passed with an independent Core 0.2 implementation |
-| H4 Earn hardware | ~H2 2027 | Current horizon since 2026-11-12: safety case draft (33 hazards), 0038 steps 1–3, G1 backend accepted in MuJoCo (2026-11-29), bench pilot approved (0047 steps 1–2), Isaac OS phase 3 + K5 passed & phase 4 prepared (#226), open-model M1–M9 pre-registration approved (0050). Physical mode not authorized |
+| H4 Earn hardware | ~H2 2027 | Current horizon since 2026-11-12: safety case draft (35 hazards), 0038 steps 1–3, G1 backend accepted in MuJoCo (2026-11-29), bench pilot approved (0047 steps 1–2), Isaac OS phase 3 + K5 passed & phase 4 dev runs 12/13 (#226), open-model M1–M9 pre-registration approved (0050), EgoVerse pilot (`RL-DATA-01`). Physical mode not authorized |
