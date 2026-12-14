@@ -60,4 +60,5 @@ cuts carrier1's move and grasp at the instant of the drop, which the request nev
 
 The request now reads: "If carrier1's battery drops below 20 percent **at any moment** before it has picked the tote
 up, **stop it at once** and have carrier2 do the whole carry instead." The labels, paths and attempt are unchanged.
-A confirming run on `p02` (2.10, both models) measures the new request. The freeze is regenerated.
+A confirming run on `p02` (2.10, full prompt, both models, 3 repeats, run 49314367952, $0.15) measures the new
+request: **6/6 `cannot / inexpressible`**, each naming the missing interrupt. The freeze is regenerated.
