@@ -1,6 +1,6 @@
 # Benchmark set 20: interrupt (pre-registration draft)
 
-**Status:** open points 1–12 and the baseline run **approved by the owner** (2026-12-14); bounds B1–B9 are proposed and wait for the baseline. [0057](../../spec/decisions/0057-interrupts.md) is approved (I1–I13 as recommended, 2026-12-12).
+**Status:** open points 1–12 and the baseline run **approved by the owner** (2026-12-14); bounds B1–B9 are proposed and wait for the baseline. [0057](../../spec/decisions/0057-interrupts.md) is approved (I1–I13 as recommended, and its open points 1–4, 2026-12-12); this plan is its
 "Pre-registration (L3)" section made concrete: 23 tasks, labels for 2.10 (baseline) and 2.11 (acceptance), the 12 standing G-INTERRUPT tasks decided, placeholder bounds and the open points where 0057 does not decide what a label needs.
 `tests/test_bench_interrupt.py`; run with `python bench/run.py --set interrupt`. Modelled on set 19, [bench-19-force.md](bench-19-force.md), and set 17, robots at the same time (`bench/tasks_together/`). No model was run and no money was
 spent. **The labels follow 0057 I1–I13 as approved. Where 0057 does not decide what a label needs, the label states the reading used and the question is listed under "Open points" below: an owner answer
