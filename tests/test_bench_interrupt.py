@@ -160,7 +160,7 @@ def test_the_mix_of_tasks():
         assert (REPO / task["world"]).is_file() and task["tags"] and task["prompt"].endswith(".")
         assert task["prompt"].isascii() and "\r" not in read(lib.INTERRUPT_TASKS_DIR / f"{task_id}.json")
         assert re.fullmatch(prefixes[task["group"]] + r"\d\d_[a-z0-9_]+", task_id), task_id
-        assert task["erratum"] in ("I1",)
+        assert task["erratum"] == ("I1, L1" if task_id.startswith("p02") else "I1")  # L1: p02 asks for the cut
 
 
 def test_one_new_world_file_and_the_plan_allows_two():

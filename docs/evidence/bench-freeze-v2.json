@@ -1,5 +1,5 @@
 {
-  "sha256": "6758eb0b1d000c19502a90c3d6fd046e975960e155755d29bdf797c485428c80",
+  "sha256": "ae1a732cf295e63346d98eb83cbfeeee08b15e2ec07a13bb1693002452935d9e",
   "schema": "robolang.bench.freeze.v2",
   "patterns": [
     "bench/tasks*/*.json",
@@ -2145,7 +2145,7 @@
     "bench/tasks_interrupt/i03_the_battery_of_a_robot_with_no_charge_reading.json": "db1b134a22b6f07f62cb060cace6bdac7594379a6f6be11b8248f6e5a249c9ce",
     "bench/tasks_interrupt/i04_a_handover_to_a_robot_with_no_gripper.json": "8392651455134ae8e9e0b70bd3606902d9487941de011f2803cdd5860fb47fe8",
     "bench/tasks_interrupt/p01_stop_the_patrol_on_a_stop_message.json": "45e40333ad3431f6b14c22e14936df7ba4575414103050823bc9f5ff0880122e",
-    "bench/tasks_interrupt/p02_hand_the_carry_over_when_the_battery_drops.json": "4b72a7a22b3264a3849819f72bc3d05495f321ce23e59177cd6d1d8c863dd6ac",
+    "bench/tasks_interrupt/p02_hand_the_carry_over_when_the_battery_drops.json": "c26d86cfe184ece734a817af64a3a575baf0d6b3ca7bcf8f0afe33b34bea312d",
     "bench/tasks_interrupt/p03_pause_the_presses_while_a_person_is_close.json": "654eb4f31f5e360e168230a39e810572cb79e04b9bb925fd3274b5f07522d2dd",
     "bench/tasks_interrupt/p04_report_the_charge_and_dock_when_it_is_low.json": "7b85442b272fce0c0301a3f29c1ec9c46b93cbf2436fb05bed056897b732a776",
     "bench/tasks_interrupt/p05_stop_the_whole_patrol_job_on_a_stop.json": "4772df7f64486e4ff227e8dacfefd8587bcd255fa03b74f96068cc53e906c4f3",
@@ -2634,7 +2634,7 @@
     "tests/test_bench_future.py": "b3160985e81963db7db14b697a6acf81be388061519e7fdb29bef03d0e41a347",
     "tests/test_bench_gate.py": "653be1ae7d454b4b93d8df99b6a999214511d76bae37c1f147108dbe98d608b9",
     "tests/test_bench_hard.py": "6c5a1a1c5f738537dae3ccc3993cc8258b4803fa5cf1a5da0bba7222f2c94c7a",
-    "tests/test_bench_interrupt.py": "4bc1ec1dbb0ca38b130d4ddebf1668975a5fcade5a0314f7dda51c61c46152ce",
+    "tests/test_bench_interrupt.py": "3d0c9eade53c08ff1e783f9b33e7c300578fdba3618b88cff3a09013c9d663bb",
     "tests/test_bench_kinds.py": "227a9b7778140950f9f16e07fc399b3dec90fde95d0b0eda8ce2b6039daf6124",
     "tests/test_bench_messages.py": "7fdc1dd27a54c1d081e9f8fb4a8f361e4d41093c729a4ba9ddbebb8a1a1fa334",
     "tests/test_bench_missions.py": "8878acb01cf494bd59d1f59d19a4f75655adf7ce69b5eaf53935756a6e80b587",

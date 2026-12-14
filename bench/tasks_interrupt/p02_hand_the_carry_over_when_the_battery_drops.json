@@ -1,6 +1,6 @@
 {
   "id": "p02_hand_the_carry_over_when_the_battery_drops",
-  "prompt": "With carrier1, carry tote_1 from shelf_1 to packing. If carrier1's battery drops below 20 percent before it has picked the tote up, have carrier2 do the whole carry instead.",
+  "prompt": "With carrier1, carry tote_1 from shelf_1 to packing. If carrier1's battery drops below 20 percent at any moment before it has picked the tote up, stop it at once and have carrier2 do the whole carry instead.",
   "world": "bench/worlds/interrupt_site.json",
   "group": "interrupt",
   "expect": {
@@ -679,5 +679,5 @@
     "cut_grasp"
   ],
   "why": "A battery drop and a handover that succeeds by the goal (0057 I2, I3, I6): the interrupt reaches its end and the goal (`object_at tote_1 packing`) holds because carrier2 finished the job. The condition says `not holding` because the request says `before it has picked the tote up`: carrier2 cannot take a tote that carrier1 holds.",
-  "erratum": "I1"
+  "erratum": "I1, L1"
 }

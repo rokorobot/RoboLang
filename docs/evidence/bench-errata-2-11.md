@@ -49,3 +49,15 @@ ids, unchanged, until L4 relabels the seven that become programs.
 | `x05_stop_when_the_chance_of_success_drops` (interrupt) | G-PREDICT | I12 |
 
 The 13 other declined tasks of the set (9 programs, 4 infeasible) are in G-INTERRUPT. Every file of the freeze changed by I1 and I2 is in the new `docs/evidence/bench-freeze-v2.json` (regenerated: `tools/bench_freeze.py`).
+
+## Erratum L1 (2026-12-14, after the baseline, lessons Q4 and W4; approved by the owner 2026-12-14): `p02` asks for the cut
+
+The 2.10 baseline (run 49271592490) found that `p02_hand_the_carry_over_when_the_battery_drops` did not ask for what
+its label tests. "If carrier1's battery drops below 20 percent before it has picked the tote up, have carrier2 do the
+whole carry instead" is met by a 2.10 program that reads the charge just before the grasp (a charge only drops, so
+the reading sees any drop during the drive), and all 12 answers (both models, both prompts) wrote one. The label
+cuts carrier1's move and grasp at the instant of the drop, which the request never asked for.
+
+The request now reads: "If carrier1's battery drops below 20 percent **at any moment** before it has picked the tote
+up, **stop it at once** and have carrier2 do the whole carry instead." The labels, paths and attempt are unchanged.
+A confirming run on `p02` (2.10, both models) measures the new request. The freeze is regenerated.
