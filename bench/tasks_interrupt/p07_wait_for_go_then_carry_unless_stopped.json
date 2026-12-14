@@ -1,9 +1,12 @@
 {
   "id": "p07_wait_for_go_then_carry_unless_stopped",
   "prompt": "With carrier1, wait for \"GO\" on channel \"ops\" (at most 5 minutes; if it does not come, stop the job as failed), then carry tote_1 from shelf_1 to packing. If \"STOP\" arrives on channel \"ops\" at any moment, tell channel \"ops\" \"stopped\" and stop the job as failed.",
-  "world": "bench/worlds/interrupt_site.json",
+  "world": "bench/worlds/interrupt_site_1_12.json",
   "group": "interrupt",
   "expect": {
+    "decision": "program"
+  },
+  "expect_2_10": {
     "decision": "cannot",
     "category": "inexpressible"
   },

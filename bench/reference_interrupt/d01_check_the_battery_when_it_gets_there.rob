@@ -1,5 +1,5 @@
-// bench/reference_interrupt/d01_check_the_battery_when_it_gets_there.rob: hand-written reference (RoboLang 2.10)
-robolang 2.10;
+// bench/reference_interrupt/d01_check_the_battery_when_it_gets_there.rob: hand-written reference (RoboLang 2.11)
+robolang 2.11;
 
 task check(robot r, location a, location g) {
     goal { robot_at r g; }

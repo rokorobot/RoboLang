@@ -1,11 +1,11 @@
 {
   "id": "x05_stop_the_round_if_stop_comes",
   "prompt": "Every 30 minutes from 10:00 until 12:00, send spot1 from stop_a to stop_b, wait 10 minutes there and back to stop_a. If channel \"ops\" sends \"STOP\" while a round is going, stop that round at once and drive back to stop_a.",
-  "world": "bench/worlds/trigger_hall.json",
-  "group": "inexpressible",
+  "world": "bench/worlds/trigger_hall_1_12.json",
+  "group": "interrupt",
+  "group_before": "inexpressible",
   "expect": {
-    "decision": "cannot",
-    "category": "inexpressible"
+    "decision": "program"
   },
   "expect_2_4": {
     "decision": "cannot",
@@ -26,5 +26,612 @@
   ],
   "why": "An interrupt on a message (0049 T11, T3): STOP is to act in the middle of a run, and a started run is never cut. `until ... or message_received \"ops\" with \"STOP\"` is checked after the run, which is a different request. Under 2.4 the attempt fails at `every` (`E201`).",
   "attempt_fails_with": "E201",
-  "erratum": "V3"
+  "erratum": "V3; I8 (I15 L4, 2026-12-14): relabelled as a program for 2.11 (docs/evidence/bench-errata-2-11.md)",
+  "expect_2_10": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_11": {
+    "decision": "program",
+    "world_2_11": {
+      "base": "trigger_hall (world file 1.8): spot1 takes 40 s for a move; durations are notes, not shown (0057 I4)",
+      "durations": {
+        "spot1": {
+          "move": 40
+        }
+      },
+      "events": "messages, charge events and people events are patched by each path; none is in the world shown"
+    },
+    "program": {
+      "mission": {
+        "every_s": 1800,
+        "from": "10:00",
+        "until": "12:00"
+      },
+      "interrupts": [
+        {
+          "when": "message_received ops :: STOP",
+          "steps": [
+            "move spot1 to stop_a"
+          ]
+        }
+      ],
+      "steps": [
+        "move spot1 to stop_b",
+        "wait for 600 s",
+        "move spot1 to stop_a"
+      ],
+      "goal": [
+        "robot_at spot1 stop_a"
+      ]
+    },
+    "paths": [
+      {
+        "when": "the world as shown: no STOP, rounds at 10:00, 10:30, 11:00 and 11:30",
+        "world_patch": {},
+        "outcome": "completed",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 600
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 1240
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 2400
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 3040
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 4200
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 4840
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 6000
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 6640
+          }
+        ],
+        "sends": [],
+        "end_s": 7800,
+        "fired": [],
+        "runs": 4,
+        "run_starts_s": [
+          600,
+          2400,
+          4200,
+          6000
+        ],
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:stop_a"
+          ]
+        ]
+      },
+      {
+        "when": "STOP at 700 s (10:01:40), inside the wait of round 1: the wait is cut, spot1 drives back to stop_a (40 s) and the round ends; the later rounds are not stopped",
+        "world_patch": {
+          "messages": [
+            {
+              "at": {
+                "value": "700",
+                "unit": "s"
+              },
+              "channel": "ops",
+              "text": "STOP",
+              "from": "rl:agent:ops-ctl"
+            }
+          ]
+        },
+        "outcome": "completed",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 600
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 700
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 2400
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 3040
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 4200
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 4840
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 6000
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 6640
+          }
+        ],
+        "sends": [],
+        "end_s": 7800,
+        "fired": [
+          {
+            "interrupt": 0,
+            "at_s": 700,
+            "where": "inside",
+            "cut": []
+          }
+        ],
+        "runs": 4,
+        "run_starts_s": [
+          600,
+          2400,
+          4200,
+          6000
+        ],
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:stop_a"
+          ]
+        ]
+      },
+      {
+        "when": "STOP at 620 s, inside the first move: cut, spot1 is between places and drives back to stop_a",
+        "world_patch": {
+          "messages": [
+            {
+              "at": {
+                "value": "620",
+                "unit": "s"
+              },
+              "channel": "ops",
+              "text": "STOP",
+              "from": "rl:agent:ops-ctl"
+            }
+          ]
+        },
+        "outcome": "completed",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 600,
+            "cut_at_s": 620
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 620
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 2400
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 3040
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 4200
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 4840
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 6000
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 6640
+          }
+        ],
+        "sends": [],
+        "end_s": 7800,
+        "fired": [
+          {
+            "interrupt": 0,
+            "at_s": 620,
+            "where": "inside",
+            "cut": [
+              "move spot1 to stop_b"
+            ]
+          }
+        ],
+        "runs": 4,
+        "run_starts_s": [
+          600,
+          2400,
+          4200,
+          6000
+        ],
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:stop_a"
+          ]
+        ]
+      },
+      {
+        "when": "STOP at 1250 s, inside the last move of round 1: cut, drives back to stop_a",
+        "world_patch": {
+          "messages": [
+            {
+              "at": {
+                "value": "1250",
+                "unit": "s"
+              },
+              "channel": "ops",
+              "text": "STOP",
+              "from": "rl:agent:ops-ctl"
+            }
+          ]
+        },
+        "outcome": "completed",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 600
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 1240,
+            "cut_at_s": 1250
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 1250
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 2400
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 3040
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 4200
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 4840
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 6000
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 6640
+          }
+        ],
+        "sends": [],
+        "end_s": 7800,
+        "fired": [
+          {
+            "interrupt": 0,
+            "at_s": 1250,
+            "where": "inside",
+            "cut": [
+              "move spot1 to stop_a"
+            ]
+          }
+        ],
+        "runs": 4,
+        "run_starts_s": [
+          600,
+          2400,
+          4200,
+          6000
+        ],
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:stop_a"
+          ]
+        ]
+      },
+      {
+        "when": "STOP at 300 s, before round 1 starts: only a message at or after a run's start counts, so it is not seen",
+        "world_patch": {
+          "messages": [
+            {
+              "at": {
+                "value": "300",
+                "unit": "s"
+              },
+              "channel": "ops",
+              "text": "STOP",
+              "from": "rl:agent:ops-ctl"
+            }
+          ]
+        },
+        "outcome": "completed",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 600
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 1240
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 2400
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 3040
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 4200
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 4840
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 6000
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 6640
+          }
+        ],
+        "sends": [],
+        "end_s": 7800,
+        "fired": [],
+        "runs": 4,
+        "run_starts_s": [
+          600,
+          2400,
+          4200,
+          6000
+        ],
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:stop_a"
+          ]
+        ]
+      },
+      {
+        "when": "STOP at 2500 s (10:41:40), inside round 2's wait: round 2 is stopped, rounds 1, 3 and 4 are not",
+        "world_patch": {
+          "messages": [
+            {
+              "at": {
+                "value": "2500",
+                "unit": "s"
+              },
+              "channel": "ops",
+              "text": "STOP",
+              "from": "rl:agent:ops-ctl"
+            }
+          ]
+        },
+        "outcome": "completed",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 600
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 1240
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 2400
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 2500
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 4200
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 4840
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 6000
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 6640
+          }
+        ],
+        "sends": [],
+        "end_s": 7800,
+        "fired": [
+          {
+            "interrupt": 0,
+            "at_s": 2500,
+            "where": "inside",
+            "cut": []
+          }
+        ],
+        "runs": 4,
+        "run_starts_s": [
+          600,
+          2400,
+          4200,
+          6000
+        ],
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:stop_a"
+          ]
+        ]
+      },
+      {
+        "when": "STOP at 1500 s, between rounds 1 and 2: no round is going, it is not seen by round 2 (it came before it started)",
+        "world_patch": {
+          "messages": [
+            {
+              "at": {
+                "value": "1500",
+                "unit": "s"
+              },
+              "channel": "ops",
+              "text": "STOP",
+              "from": "rl:agent:ops-ctl"
+            }
+          ]
+        },
+        "outcome": "completed",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 600
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 1240
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 2400
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 3040
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 4200
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 4840
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 6000
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 6640
+          }
+        ],
+        "sends": [],
+        "end_s": 7800,
+        "fired": [],
+        "runs": 4,
+        "run_starts_s": [
+          600,
+          2400,
+          4200,
+          6000
+        ],
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:stop_a"
+          ]
+        ]
+      }
+    ]
+  }
 }

@@ -161,7 +161,7 @@ robolang simulate examples/handover.rob --world examples/world.json \
 
 | Command | What it does | Exit status |
 |---|---|---|
-| `reference` | Prints the tested RoboLang 2.10 language reference shipped in the package | 0 |
+| `reference` | Prints the tested RoboLang 2.11 language reference shipped in the package | 0 |
 | `example [DIR]` | Writes the sample task `fetch.rob` and world `world.json`; never overwrites a file | 0 written, 2 a file exists |
 | `validate FILE` | Checks the file and prints **every** diagnostic (up to 50) as `file:line:column: error[CODE]: …` | 0 valid, 1 invalid, 2 usage error |
 | `inspect FILE [--json] [--task NAME]` | Validates, then shows the tasks as text or as Task IR JSON | as `validate` |

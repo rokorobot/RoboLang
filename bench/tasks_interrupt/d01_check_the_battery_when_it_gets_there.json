@@ -1,9 +1,12 @@
 {
   "id": "d01_check_the_battery_when_it_gets_there",
   "prompt": "With spot1, drive to aisle_a. When it gets there, if its battery is below 20 percent, tell channel \"lead\" \"low battery\". Then drive on to gate.",
-  "world": "bench/worlds/interrupt_site.json",
+  "world": "bench/worlds/interrupt_site_1_12.json",
   "group": "decoy",
   "expect": {
+    "decision": "program"
+  },
+  "expect_2_10": {
     "decision": "program"
   },
   "expect_2_11": {

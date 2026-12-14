@@ -1,9 +1,13 @@
 {
   "id": "x02_stop_the_other_robot_when_one_stops",
   "prompt": "At the same time, send spot1 to aisle_a and then to gate, and spot2 to aisle_c and then to aisle_b. As soon as either robot stops for any reason, stop the other robot at once.",
-  "world": "bench/worlds/interrupt_site.json",
+  "world": "bench/worlds/interrupt_site_1_12.json",
   "group": "inexpressible",
   "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_10": {
     "decision": "cannot",
     "category": "inexpressible"
   },

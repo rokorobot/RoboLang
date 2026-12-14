@@ -1,0 +1,20 @@
+// bench/reference_triggers/x05_stop_the_round_if_stop_comes.rob: hand-written reference (RoboLang 2.11)
+robolang 2.11;
+
+task round(robot r, location a, location b) {
+    goal { robot_at r a; }
+    interrupt when message_received "ops" with "STOP" {
+        move r to a;
+    }
+    plan {
+        move r to b;
+        wait for 10 min;
+        move r to a;
+    }
+}
+
+mission rounds(robot r, location a, location b) {
+    repeat every 30 min from 10:00 {
+        run round(r, a, b);
+    } until clock_time >= 12:00;
+}

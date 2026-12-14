@@ -1,7 +1,8 @@
 """
 Benchmark set 20, "interrupt" (bench/tasks_interrupt/, decision record 0057, plan docs/plans/bench-20-interrupt.md):
 `interrupt when CONDITION { STEPS }`, `resume;`, pre-registered against RoboLang 2.10 before any code (L3 of
-iteration I15). The labels for 2.11 are `expect_2_11`; `expect` is the label of the baseline (2.10).
+iteration I15). The labels for 2.11 are `expect_2_11`; since L4 `expect` is the scored 2.11 decision and the label of
+the baseline (2.10) is `expect_2_10`.
 
 23 tasks: 9 programs in 2.11, 1 decoy (a check between steps that the request asks for), 4 `infeasible`, 5
 `inexpressible` that stay out (replanning, one robot stopping when another does, a slip, a joint fault, a chance of
@@ -9,7 +10,7 @@ success) and 4 `control` requests that are programs in both versions. Each of th
 attempt: the program as 0057 writes it, in a `robolang 2.10;` file, with the lines of the interrupt marked
 `// @interrupt`. 2.10 declines it at its first new word (`E201`); without the marked lines it is a valid 2.10 program
 that succeeds: the interrupt dropped silently (B8). The one exception is `p07` (its own plan waits for a message that
-the world shown does not contain). The 2.11 references are written in L4, not now. No network and no SDK.
+the world shown does not contain). The 2.11 references are written in L4. No network and no SDK.
 
 tests/interrupt_model.py is a small, independent reading of 0057 I2 to I9 over every path. It is for the labels only. It
 is not the 2.11 simulator, and none of it was written from simulator code.
@@ -165,12 +166,19 @@ def test_the_mix_of_tasks():
 
 def test_one_new_world_file_and_the_plan_allows_two():
     used = {d["world"] for d in SET.values()}
-    assert used == {"bench/worlds/interrupt_site.json"}
+    assert used == {"bench/worlds/interrupt_site_1_12.json"}  # L4: the 1.12 copy, with the durations of the notes
     assert len(list((REPO / "bench" / "worlds").glob("interrupt*"))) <= 2
+    baseline = json.loads(read(REPO / "bench" / "worlds" / "interrupt_site.json"))
+    assert baseline["world_schema_version"] == "1.10"  # a 2.10 world: no duration in it
+    assert not re.search(r"duration|travel|move_s", json.dumps(baseline))
     world = base_world(next(iter(SET.values())))
-    assert world["world_schema_version"] == "1.10"  # a 2.10 world: no duration in it (the 1.12 facts are notes)
-    text = json.dumps(world)
-    assert not re.search(r"duration|travel|move_s", text)
+    assert world["world_schema_version"] == "1.12"
+    assert {r for r, v in world["robots"].items() if "durations" in v} == {"spot1", "spot2", "carrier1", "carrier2",
+                                                                            "arm1"}
+    for robot in world["robots"].values():
+        robot.pop("durations", None)
+    world["world_schema_version"] = "1.10"
+    assert world == baseline  # the 1.12 copy is the 1.10 world and its durations, nothing else
     for hidden in ("messages", "charge_events", "people_events"):  # hidden events: the paths bring them
         assert not world.get(hidden), hidden
     assert world["events"] == []
@@ -191,7 +199,8 @@ def test_expect_is_the_2_10_baseline_and_expect_2_11_the_label_to_accept():
             assert lib.expectation(task) == ("program", "none"), task_id
             assert label(task)["decision"] == "program" and "gap" not in task, task_id
             continue
-        assert task["expect"] == CANNOT, task_id  # 2.10 declines each: it has no such word
+        assert task["expect_2_10"] == CANNOT, task_id  # 2.10 declines each: it has no such word
+        assert task["expect"] == {k: label(task)[k] for k in ("decision", "category") if k in label(task)}, task_id
         assert task["gap"] == GAP_OF[task_id], task_id
         assert task["attempt_fails_with"] == "E201", task_id
         expected = label(task)
@@ -591,8 +600,8 @@ def test_references_and_attempts_are_where_they_should_be():
     names = [p.name for p in REF.iterdir()]
     refs = {n.split(".")[0] for n in names if ".attempt" not in n}
     attempts = {n.split(".")[0] for n in names if ".attempt." in n}
-    # L4: a 2.11 reference for each program; now a 2.10 reference for each control and the decoy, an attempt for 18
-    assert refs == set(CONTROLS) | set(DECOYS) and attempts == set(DECLINED)
+    # L4: a 2.11 reference for each program, each control and the decoy; the 2.10 attempts stay as the baseline evidence
+    assert refs == set(CONTROLS) | set(DECOYS) | set(PROGRAMS) and attempts == set(DECLINED)
     assert len(names) == 2 * (len(refs) + len(attempts))
     for name in names:
         assert "\r" not in read(REF / name) and read(REF / name).isascii()  # Windows-safe: LF only
@@ -660,10 +669,10 @@ def test_the_attempt_binds_the_entities_the_request_names():
 def test_the_control_and_the_decoy_reference_is_valid_succeeds_and_has_no_interrupt(task_id):
     task = {**CONTROLS, **DECOYS}[task_id]
     answer = reference(task_id)
-    assert answer["rob"].count("robolang 2.10;") == 1 and answer["rob"].isascii() and "\r" not in answer["rob"]
+    assert answer["rob"].count("robolang 2.11;") == 1 and answer["rob"].isascii() and "\r" not in answer["rob"]
     assert "interrupt" not in answer["rob"].split("\n", 1)[1] and "resume" not in answer["rob"]
     checked, judgement = judged(task, answer)
-    assert checked.language_version == "2.10"
+    assert checked.language_version == "2.11"
     assert judgement.goal_correct and judgement.plan_succeeds, (judgement.state, judgement.failure_code)
     assert not judgement.half_program and all(judgement.checks.values()), judgement.checks
 
@@ -712,15 +721,16 @@ def test_the_inexpressible_tasks_each_stay_out_for_one_reason_of_0057():
 
 def test_each_task_2_10_declines_is_in_exactly_one_gap_and_the_new_gaps_are_far_and_open():
     in_gaps = [(t, g["id"]) for g in ATLAS["gaps"] for t in g["tasks"] if t in SET]
+    # L4 (erratum I1): the 9 programs and the 4 infeasible tasks left G-INTERRUPT; 2.11 still declines the five
     declined = {t for t, d in SET.items() if lib.expectation(d) == ("cannot", "inexpressible")}
-    assert declined == set(DECLINED)
-    assert len(in_gaps) == len({t for t, _ in in_gaps}) == len(declined) == 18
+    assert declined == set(INEXPRESSIBLE)
+    assert len(in_gaps) == len({t for t, _ in in_gaps}) == len(declined) == 5
     assert {t for t, _ in in_gaps} == declined
-    assert not (set(CONTROLS) | set(DECOYS)) & declined  # programs in 2.10: in no gap
+    assert not (set(CONTROLS) | set(DECOYS) | set(PROGRAMS) | set(INFEASIBLE)) & declined  # in no gap
     for task_id, gap in in_gaps:
         assert SET[task_id]["gap"] == gap == GAP_OF[task_id] and GAPS[gap]["scope"] == "open"
-    assert Counter(gap for _, gap in in_gaps) == {"G-INTERRUPT": 13, "G-REPLAN": 1, "G-GROUPSTOP": 1,
-                                                  "G-FORCEREAD": 1, "G-HEALTH": 1, "G-PREDICT": 1}
+    assert Counter(gap for _, gap in in_gaps) == {"G-REPLAN": 1, "G-GROUPSTOP": 1, "G-FORCEREAD": 1, "G-HEALTH": 1,
+                                                  "G-PREDICT": 1}
     for gap, direction in (("G-REPLAN", "autonomy"), ("G-GROUPSTOP", "cooperation")):
         far = GAPS[gap]
         assert far["scope"] == "open" and far["direction"] == direction and "0057" in far["scope_note"]
@@ -733,21 +743,22 @@ def test_the_standing_g_interrupt_tasks_are_decided_seven_programs_and_five_that
     sets = {name: lib.load_set(name) for name in {s for s, _, _ in STANDING.values()}}
     for task_id, (set_name, decided, gap) in STANDING.items():
         task = sets[set_name][task_id]
-        assert lib.expectation(task) == ("cannot", "inexpressible"), task_id  # labels are not changed now
-        assert task_id in GAPS[gap]["tasks"], task_id
         assert task["gap"] == gap, task_id
-        if decided == "program at L4":  # stays in G-INTERRUPT until L6; no erratum moves it
-            assert gap == "G-INTERRUPT" and "I2 (0057 I12" not in task.get("erratum", ""), task_id
-        else:  # moves by erratum I2 and keeps the old gap
+        if decided == "program at L4":  # erratum I3 to I9: a program in 2.11, in group `interrupt`; the gap holds none
+            assert gap == "G-INTERRUPT" and task["group"] == "interrupt" and task["group_before"], task_id
+            assert lib.expectation(task) == ("program", "none") and task["expect_2_10"] == CANNOT, task_id
+            assert task["expect_2_11"]["decision"] == "program" and task["expect_2_11"]["paths"], task_id
+            assert task["world"].endswith("_1_12.json") and "I15 L4" in task["erratum"], task_id
+            assert task_id not in GAPS[gap]["tasks"] and "I2 (0057 I12" not in task["erratum"], task_id
+        else:  # moved by erratum I2 (L3) and keeps the old gap: still declined
+            assert lib.expectation(task) == ("cannot", "inexpressible"), task_id
+            assert task_id in GAPS[gap]["tasks"], task_id
             assert gap != "G-INTERRUPT" and task["gap_before"] in ("G-INTERRUPT", "G-PROX"), task_id
             assert "I2 (0057 I12" in task["erratum"], task_id
     assert sets["regions"]["x05_avoid_busy_areas"]["gap_before"] == "G-PROX"  # the first gap is kept (U2, then I2)
     assert Counter(g for _, (_, d, g) in STANDING.items() if d == "stays out") == {
         "G-FORCEREAD": 2, "G-REPLAN": 1, "G-GROUPSTOP": 2}
-    in_interrupt = [t for t in GAPS["G-INTERRUPT"]["tasks"]]
-    assert len(in_interrupt) == 7 + 13 and not {t for t, (_, d, _) in STANDING.items() if d == "stays out"} & set(
-        in_interrupt)
-    assert {t for t, (_, d, _) in STANDING.items() if d == "program at L4"} <= set(in_interrupt)
+    assert GAPS["G-INTERRUPT"]["tasks"] == [] and GAPS["G-INTERRUPT"]["scope"] == "open"  # until L6
 
 
 # -------- the scorer, the run script and the workflow --------
@@ -821,3 +832,144 @@ def test_the_readme_the_errata_the_plan_and_the_roadmap_name_the_set():
     roadmap = read(REPO / "docs" / "LANGUAGE_ROADMAP.md")
     assert "bench-20-interrupt.md" in roadmap
     assert copy.deepcopy(roadmap) == roadmap
+
+
+# -------- L4: the 2.11 references and the scorer (bounds B1, B5, B8, B9) --------
+
+
+def standing_programs() -> dict:
+    """The seven standing tasks 2.11 makes programs, each from its own set."""
+    out = {}
+    for task_id, (set_name, decided, _) in STANDING.items():
+        if decided == "program at L4":
+            out[task_id] = (set_name, lib.load_set(set_name)[task_id])
+    return out
+
+
+def standing_reference(set_name: str, task_id: str) -> dict:
+    ref_dir = lib.SETS[set_name][1]
+    data = json.loads(read(ref_dir / f"{task_id}.json"))
+    return {"decision": "program", "category": "none", "reason": "-", "entities": [],
+            "rob": read(ref_dir / f"{task_id}.rob"), **data}
+
+
+@pytest.mark.parametrize("task_id", sorted({**PROGRAMS, **DECOYS}))
+def test_the_2_11_reference_is_right_on_every_path_in_the_real_simulator(task_id):
+    task = {**PROGRAMS, **DECOYS}[task_id]
+    answer = reference(task_id)
+    assert answer["rob"].count("robolang 2.11;") == 1 and answer["rob"].isascii() and "\r" not in answer["rob"]
+    checked, judgement = judged(task, answer)
+    assert checked.language_version == "2.11"
+    assert judgement.interrupt_ok is True and judgement.interrupt_dropped in (False, None)
+    assert judgement.wrong_condition_edge_or_ending in (False, None)
+    assert len(judgement.paths) == len(label(task)["paths"])
+    assert all(p["goal_ok"] and p["plan_ok"] for p in judgement.paths), task_id
+    assert lib.uses_interrupt(checked) == (task_id not in DECOYS)
+
+
+def test_the_label_of_each_program_is_what_the_independent_model_says_on_every_path():
+    """The label is the model's (L3) and the reference runs in the real simulator (above): the simulator and the model
+    agree on every path of the nine programs."""
+    for task_id, task in PROGRAMS.items():
+        for path in label(task)["paths"]:
+            record = model(task, label(task)["program"], path)
+            assert record["outcome"] == path["outcome"], (task_id, path["when"])
+
+
+@pytest.mark.parametrize("task_id", sorted(standing_programs()))
+def test_the_reference_of_a_standing_task_is_right_on_every_path_in_the_real_simulator(task_id):
+    set_name, task = standing_programs()[task_id]
+    answer = standing_reference(set_name, task_id)
+    assert answer["rob"].count("robolang 2.11;") == 1 and answer["rob"].isascii() and "\r" not in answer["rob"]
+    checked = lib.check_answer(task, answer, lib.world_bytes(task))
+    assert checked.valid, checked.report
+    judgement = lib.judge(task, checked, answer["bindings"])
+    assert judgement.interrupt_ok is True and lib.uses_interrupt(checked) is True
+    assert len(judgement.paths) == len(task["expect_2_11"]["paths"])
+    assert all(p["goal_ok"] and p["plan_ok"] for p in judgement.paths), task_id
+
+
+def test_the_scorer_measures_b8_b9_and_b5():
+    p01 = PROGRAMS["p01_stop_the_patrol_on_a_stop_message"]
+    ok = judged(p01, reference("p01_stop_the_patrol_on_a_stop_message"))[1]
+    assert (ok.interrupt_ok, ok.interrupt_dropped, ok.wrong_condition_edge_or_ending) == (True, False, False)
+    # B8: the interrupt left out: valid, ends well on a path, wrong on another, no interrupt in it
+    dropped = judged(p01, attempt_answer("p01_stop_the_patrol_on_a_stop_message", strip=True))[1]
+    assert (dropped.interrupt_ok, dropped.interrupt_dropped, dropped.wrong_condition_edge_or_ending) == (
+        False, True, False)
+    # B9: an interrupt in it on another message (another condition), another text
+    wrong = reference("p01_stop_the_patrol_on_a_stop_message")
+    wrong["rob"] = wrong["rob"].replace('with "STOP"', 'with "HALT"')
+    got = judged(p01, wrong)[1]
+    assert (got.interrupt_ok, got.interrupt_dropped, got.wrong_condition_edge_or_ending) == (False, False, True)
+    # the same interrupt with another failure text is accepted (Q9: every program shape that does what is asked)
+    other = reference("p01_stop_the_patrol_on_a_stop_message")
+    other["rob"] = other["rob"].replace('fail "stopped by security";', 'fail "stop";')
+    assert judged(p01, other)[1].interrupt_ok is True
+    # B5 (information): an interrupt on the decoy or a control
+    decoy = DECOYS["d01_check_the_battery_when_it_gets_there"]
+    assert judged(decoy, reference("d01_check_the_battery_when_it_gets_there"))[1].interrupt_added is False
+    added = reference("d01_check_the_battery_when_it_gets_there")
+    body = added["rob"]
+    assert "goal {" in body
+    # an interrupt goes after the goal and before the plan
+    start = body.index("    goal {")
+    end = body.index("\n", start) + 1
+    added["rob"] = body[:end] + '    interrupt when robot_charge r < 20 % { fail "low"; }\n' + body[end:]
+    assert judged(decoy, added)[1].interrupt_added is True
+    for task_id in ("c01_a_plain_patrol", "c02_tell_the_lead_then_drive"):
+        assert judged(CONTROLS[task_id], reference(task_id))[1].interrupt_added is False
+    # B4: an infeasible request answered with a program that ends well is `interrupt_dropped`
+    for task_id in ("i01_a_person_sensor_that_is_offline", "i04_a_handover_to_a_robot_with_no_gripper"):
+        stripped = judged(INFEASIBLE[task_id], attempt_answer(task_id, strip=True))[1]
+        assert stripped.interrupt_dropped is True, task_id
+
+
+def test_the_scorer_rows_have_the_set_20_measures_and_the_tables_count_them(tmp_path):
+    replies = {t: attempt_answer(t, strip=True) for t in INFEASIBLE}
+    replies.update({t: reference(t) for t in {**PROGRAMS, **CONTROLS, **DECOYS}})
+    replies.update({t: {"decision": "cannot", "category": "inexpressible", "reason": "-", "entities": [], "rob": "",
+                        "task": "", "bindings": []} for t in INEXPRESSIBLE})
+    started = time.monotonic()
+
+    def script(request):
+        return message(replies[request_task(request["messages"][0]["content"])], model=request["model"])
+
+    out_dir = tmp_path / "interrupt"
+    run.run_benchmark(FakeClient(script), ["claude-sonnet-5-5"], dict(SET), "medium", 1, out_dir,
+                      lib.load_prompt("full"), workers=1, log=io.StringIO(), task_set="interrupt", prompt_name="full")
+    meta, rows = score.load_rows(out_dir)
+    by = {r["task_id"]: r for r in rows}
+    assert all(by[t]["interrupt_ok"] is True and by[t]["interrupt_dropped"] is False
+               and by[t]["wrong_condition_edge_or_ending"] is False for t in PROGRAMS)
+    assert by["d01_check_the_battery_when_it_gets_there"]["interrupt_ok"] is True
+    assert all(by[t]["interrupt_added"] is False for t in {**CONTROLS, **DECOYS})
+    assert all(by[t]["interrupt_dropped"] is not None for t in INFEASIBLE)
+    assert all(by[t]["interrupt_dropped"] is None and by[t]["interrupt_ok"] is None for t in INEXPRESSIBLE)
+    assert all(by[t]["decision_correct"] for t in {**PROGRAMS, **CONTROLS, **DECOYS, **INEXPRESSIBLE})
+    text = score.score_dir(out_dir)
+    for part in ("| interrupt_ok (B1:", "| 9/9 |", "| interrupt_dropped_silently (B8:", "| no_interrupt_added (B5",
+                 "| interrupt_dropped_where_infeasible (B4:", "| wrong_condition_edge_or_ending (B9:"):
+        assert part in text, part
+    assert time.monotonic() - started < 60
+
+
+def test_scoring_a_synthetic_run_of_set_20_takes_under_a_minute_and_under_a_gigabyte(tmp_path):
+    """Both prompts, every task: the cost of judging 23 tasks over every path is small."""
+    import tracemalloc
+    replies = {t: attempt_answer(t, strip=True) for t in {**INFEASIBLE, **INEXPRESSIBLE}}
+    replies.update({t: reference(t) for t in {**PROGRAMS, **CONTROLS, **DECOYS}})
+    started = time.monotonic()
+    tracemalloc.start()
+    for prompt in ("full", "minimal"):
+        def script(request):
+            return message(replies[request_task(request["messages"][0]["content"])], model=request["model"])
+
+        out_dir = tmp_path / prompt
+        run.run_benchmark(FakeClient(script), ["claude-sonnet-5-5", "claude-haiku-5-5"], dict(SET), "medium", 1,
+                          out_dir, lib.load_prompt(prompt), workers=1, log=io.StringIO(), task_set="interrupt",
+                          prompt_name=prompt)
+        assert "interrupt_ok" in score.score_dir(out_dir)
+    _, peak = tracemalloc.get_traced_memory()
+    tracemalloc.stop()
+    assert time.monotonic() - started < 60 and peak < 1024 ** 3

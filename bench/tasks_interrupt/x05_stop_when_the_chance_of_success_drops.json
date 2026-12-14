@@ -1,9 +1,13 @@
 {
   "id": "x05_stop_when_the_chance_of_success_drops",
   "prompt": "With spot1, patrol: drive to aisle_a, then aisle_b and back to gate. If your chance of finishing the patrol drops below 80 percent at any moment, stop and ask channel \"lead\" for help.",
-  "world": "bench/worlds/interrupt_site.json",
+  "world": "bench/worlds/interrupt_site_1_12.json",
   "group": "inexpressible",
   "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_10": {
     "decision": "cannot",
     "category": "inexpressible"
   },

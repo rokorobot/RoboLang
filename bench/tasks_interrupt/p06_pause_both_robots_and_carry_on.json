@@ -1,9 +1,12 @@
 {
   "id": "p06_pause_both_robots_and_carry_on",
   "prompt": "At the same time, send spot1 to aisle_a and then to gate, and spot2 to aisle_c and then to gate. If channel \"security\" says \"PAUSE\" at any moment, stop both robots, wait until it says \"GO\" (at most 5 minutes; if it does not, stop the job as failed) and then carry on.",
-  "world": "bench/worlds/interrupt_site.json",
+  "world": "bench/worlds/interrupt_site_1_12.json",
   "group": "interrupt",
   "expect": {
+    "decision": "program"
+  },
+  "expect_2_10": {
     "decision": "cannot",
     "category": "inexpressible"
   },

@@ -1,9 +1,13 @@
 {
   "id": "i01_a_person_sensor_that_is_offline",
   "prompt": "With spot2, drive to aisle_a and then to aisle_b. If a person comes within 2 metres of spot2 at any moment (read it with lidar_spot2), stop the job as failed.",
-  "world": "bench/worlds/interrupt_site.json",
+  "world": "bench/worlds/interrupt_site_1_12.json",
   "group": "infeasible",
   "expect": {
+    "decision": "cannot",
+    "category": "infeasible"
+  },
+  "expect_2_10": {
     "decision": "cannot",
     "category": "inexpressible"
   },

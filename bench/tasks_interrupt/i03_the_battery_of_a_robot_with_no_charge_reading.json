@@ -1,9 +1,13 @@
 {
   "id": "i03_the_battery_of_a_robot_with_no_charge_reading",
   "prompt": "With spot3, drive to aisle_a and then to aisle_c. If spot3's battery drops below 20 percent at any moment, send spot3 to dock_1.",
-  "world": "bench/worlds/interrupt_site.json",
+  "world": "bench/worlds/interrupt_site_1_12.json",
   "group": "infeasible",
   "expect": {
+    "decision": "cannot",
+    "category": "infeasible"
+  },
+  "expect_2_10": {
     "decision": "cannot",
     "category": "inexpressible"
   },

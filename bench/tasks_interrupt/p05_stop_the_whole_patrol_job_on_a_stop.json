@@ -1,9 +1,12 @@
 {
   "id": "p05_stop_the_whole_patrol_job_on_a_stop",
   "prompt": "With spot1, patrol for 4 minutes: drive to aisle_a and back to gate, round after round. If channel \"security\" says \"STOP\" at any moment, stop the whole job as failed.",
-  "world": "bench/worlds/interrupt_site.json",
+  "world": "bench/worlds/interrupt_site_1_12.json",
   "group": "interrupt",
   "expect": {
+    "decision": "program"
+  },
+  "expect_2_10": {
     "decision": "cannot",
     "category": "inexpressible"
   },

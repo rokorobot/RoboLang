@@ -1,9 +1,12 @@
 {
   "id": "c04_press_and_wait_then_press",
   "prompt": "With arm1, press part_1 in, wait 30 seconds and then press part_2 in.",
-  "world": "bench/worlds/interrupt_site.json",
+  "world": "bench/worlds/interrupt_site_1_12.json",
   "group": "control",
   "expect": {
+    "decision": "program"
+  },
+  "expect_2_10": {
     "decision": "program"
   },
   "expect_2_11": {

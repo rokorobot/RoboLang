@@ -1,9 +1,12 @@
 {
   "id": "c03_carry_then_tell_ops",
   "prompt": "With carrier1, carry tote_1 from shelf_1 to packing and then tell channel \"ops\" \"delivered\".",
-  "world": "bench/worlds/interrupt_site.json",
+  "world": "bench/worlds/interrupt_site_1_12.json",
   "group": "control",
   "expect": {
+    "decision": "program"
+  },
+  "expect_2_10": {
     "decision": "program"
   },
   "expect_2_11": {

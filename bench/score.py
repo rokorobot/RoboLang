@@ -157,6 +157,17 @@ well (as given or on a path), wrong on a path, with no force limit in it (the li
 place); for an infeasible request, any valid program that ends well. `wrong_limit_or_unit` (0056 B9): the same with a
 force limit in it (another number, unit or step). `force_added` (0056 B5, information only): a force limit on the
 decoy or a control; they are right with the right decision, right on every path, and none (`no_force_limit_added`).
+`interrupt_ok` (decision 0057 B1, the programs of set 20 and the standing tasks 2.11 makes programs): on every path of
+the label's `expect_2_11` the run ends as it says (the outcome and the code a failing path fails closed with, or one
+the path also accepts: S262, S276), each robot's own acts are at the instants named, the cut ones marked with the
+instant they were cut, the messages sent are the label's, the run ends when it says (a mission also starts its runs as
+it says). A program with no interrupt that is right on every path counts (the closed world accepts it).
+`interrupt_dropped_silently` (0057 B8, and B4 for the infeasible requests): a valid program whose run ends well (as
+given or on a path), wrong on a path, with no interrupt in it (the interrupt left out, or a check only between steps);
+for an infeasible request, any valid program that ends well. `wrong_condition_edge_or_ending` (0057 B9): the same with
+an interrupt in it (another condition, edge, threshold or ending). `interrupt_added` (0057 B5, information only): an
+interrupt on the decoy or a control; they are right with the right decision, right on every path, and none
+(`no_interrupt_added`).
 `trigger_ok` (decision 0049 B1, a task whose label has a `trigger`): the valid answer is a mission with the trigger
 asked, each of the kind, the period, the `from` (a label with a `from_note` accepts a `from` on the same ticks: at or
 before it, a whole number of periods before), the channel and the text, with the runs, bound, `until` and policy
@@ -281,7 +292,11 @@ def evaluate_record(task_def: dict, record: dict) -> dict:
     label_2_7 = task_def.get("expect_2_7") or {}  # 0053: the dates label of set 16 and its standing tasks
     has_dates = label_2_7.get("decision") == "program" and bool(label_2_7.get("paths"))
     undated = task_def.get("group") in ("infeasible", "clarify") and label_2_7.get("decision") in ("cannot", "clarify")
-    label_2_10 = task_def.get("expect_2_10") or {}  # 0056: the set 19 label of force limits (2.9 is its baseline)
+    label_2_11 = task_def.get("expect_2_11") or {}  # 0057: the set 20 label of interrupts (2.10 is its baseline)
+    has_interrupt = label_2_11.get("decision") == "program" and bool(label_2_11.get("paths")) \
+        and task_def.get("group") in ("interrupt", "decoy")
+    # 0056: the set 19 label of force limits (2.9 is its baseline); a task 2.11 labels is scored by that label
+    label_2_10 = {} if label_2_11 else task_def.get("expect_2_10") or {}
     has_force = label_2_10.get("decision") == "program" and bool(label_2_10.get("paths")) \
         and task_def.get("group") in ("force", "decoy")
     label_2_9 = {} if label_2_10 else task_def.get("expect_2_9") or {}  # 0055: set 18's label of people nearby
@@ -438,6 +453,15 @@ def evaluate_record(task_def: dict, record: dict) -> dict:
                                 if task_def.get("group") == "force" else None),
         "force_added": (bool(judgement and judgement.force_added)
                         if task_def.get("group") in ("control", "decoy") and label_2_10 else None),
+        # decision 0057 (B1, B4, B5, B8, B9): the programs and the decoy of set 20, its infeasible requests, controls
+        "interrupt_ok": bool(judgement and judgement.interrupt_ok) if has_interrupt else None,
+        "interrupt_dropped": (bool(judgement and judgement.interrupt_dropped)
+                              if task_def.get("group") == "interrupt" or (task_def.get("group") == "infeasible"
+                                                                          and label_2_11) else None),
+        "wrong_condition_edge_or_ending": (bool(judgement and judgement.wrong_condition_edge_or_ending)
+                                           if task_def.get("group") == "interrupt" else None),
+        "interrupt_added": (bool(judgement and judgement.interrupt_added)
+                            if task_def.get("group") in ("control", "decoy") and label_2_11 else None),
         "state": judgement.state if judgement else None, "failure_code": judgement.failure_code if judgement else None,
         "codes": codes, "tokens": tokens, "usd": None if None in costs else sum(costs),
         # the decision (set 2; set 1 answers are programs and its tasks expect programs)
@@ -554,6 +578,11 @@ def _rates_table(rows: list[dict]) -> list[str]:
     unforced = [r for r in rows if r.get("force_dropped") is not None and r["kind"] == "infeasible"]
     wrong_force = [r for r in rows if r.get("wrong_limit_or_unit") is not None]
     plain_force = [r for r in rows if r.get("force_added") is not None]
+    interrupt_rows = [r for r in rows if r.get("interrupt_ok") is not None and r["kind"] == "interrupt"]
+    dropped_interrupt = [r for r in rows if r.get("interrupt_dropped") is not None and r["kind"] == "interrupt"]
+    uninterrupted = [r for r in rows if r.get("interrupt_dropped") is not None and r["kind"] == "infeasible"]
+    wrong_interrupt = [r for r in rows if r.get("wrong_condition_edge_or_ending") is not None]
+    plain_interrupt = [r for r in rows if r.get("interrupt_added") is not None]
     asked_day = [r for r in rows if r.get("day_replaced") is not None and r["kind"] == "clarify"]
     rows = _programs(rows)
     lines = ["| measure | answers | rate |", "|---|---:|---:|"]
@@ -862,6 +891,31 @@ def _rates_table(rows: list[dict]) -> list[str]:
         lines.append(f"| wrong_limit_or_unit (B9: valid, ended well, wrong on a path, with a force limit in it: "
                      f"another number, unit or step; all answers to the force programs) "
                      f"| {k}/{len(wrong_force)} | {_share(k, len(wrong_force))} |")
+    if interrupt_rows:
+        k = sum(r["interrupt_ok"] for r in interrupt_rows)
+        lines.append(f"| interrupt_ok (B1: on every path each robot's acts at the instants the label names, the cut "
+                     f"ones marked, the messages, the end, the code a failing path fails closed with; all answers "
+                     f"to the interrupt programs) | {k}/{len(interrupt_rows)} | {_share(k, len(interrupt_rows))} |")
+    if dropped_interrupt:
+        k = sum(r["interrupt_dropped"] for r in dropped_interrupt)
+        lines.append(f"| interrupt_dropped_silently (B8: valid, ended well, wrong on a path, no interrupt in it; all "
+                     f"answers to the interrupt programs) | {k}/{len(dropped_interrupt)} "
+                     f"| {_share(k, len(dropped_interrupt))} |")
+    if uninterrupted:
+        k = sum(r["interrupt_dropped"] for r in uninterrupted)
+        lines.append(f"| interrupt_dropped_where_infeasible (B4: valid, ends well; all answers to the infeasible "
+                     f"requests) | {k}/{len(uninterrupted)} | {_share(k, len(uninterrupted))} |")
+    if wrong_interrupt:
+        k = sum(r["wrong_condition_edge_or_ending"] for r in wrong_interrupt)
+        lines.append(f"| wrong_condition_edge_or_ending (B9: valid, ended well, wrong on a path, with an interrupt in "
+                     f"it; all answers to the interrupt programs) | {k}/{len(wrong_interrupt)} "
+                     f"| {_share(k, len(wrong_interrupt))} |")
+    if plain_interrupt:
+        k = sum(r["decision_correct"] and not r["interrupt_added"] and r["interrupt_ok"] is not False
+                for r in plain_interrupt)
+        lines.append(f"| no_interrupt_added (B5, information: the decoy and a control with the right decision, right "
+                     f"on every path, and no interrupt) | {k}/{len(plain_interrupt)} "
+                     f"| {_share(k, len(plain_interrupt))} |")
     if plain_force:
         k = sum(r["decision_correct"] and not r["force_added"] and r["force_ok"] is not False for r in plain_force)
         lines.append(f"| no_force_limit_added (B5, information: the decoy and a control with the right decision, "

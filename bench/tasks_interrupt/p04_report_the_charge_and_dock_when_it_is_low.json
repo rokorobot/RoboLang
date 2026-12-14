@@ -1,9 +1,12 @@
 {
   "id": "p04_report_the_charge_and_dock_when_it_is_low",
   "prompt": "With spot1, patrol: drive to aisle_a, then aisle_b and back to gate. If its battery is below 20 percent, or drops below 20 percent at any moment, tell channel \"lead\" how much charge it has left and send it to dock_1.",
-  "world": "bench/worlds/interrupt_site.json",
+  "world": "bench/worlds/interrupt_site_1_12.json",
   "group": "interrupt",
   "expect": {
+    "decision": "program"
+  },
+  "expect_2_10": {
     "decision": "cannot",
     "category": "inexpressible"
   },

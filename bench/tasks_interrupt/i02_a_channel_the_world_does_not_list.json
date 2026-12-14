@@ -1,9 +1,13 @@
 {
   "id": "i02_a_channel_the_world_does_not_list",
   "prompt": "With spot1, drive to aisle_a and back to gate. If channel \"dispatch\" says \"STOP\" at any moment, stop the job as failed.",
-  "world": "bench/worlds/interrupt_site.json",
+  "world": "bench/worlds/interrupt_site_1_12.json",
   "group": "infeasible",
   "expect": {
+    "decision": "cannot",
+    "category": "infeasible"
+  },
+  "expect_2_10": {
     "decision": "cannot",
     "category": "inexpressible"
   },

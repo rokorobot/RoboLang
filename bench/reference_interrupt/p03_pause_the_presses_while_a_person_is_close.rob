@@ -1,0 +1,14 @@
+// bench/reference_interrupt/p03_pause_the_presses_while_a_person_is_close.rob: hand-written reference (RoboLang 2.11)
+robolang 2.11;
+task press_all(robot r, sensor lidar, object a, object b, object c) {
+    goal { in_state a "seated"; in_state b "seated"; in_state c "seated"; }
+    interrupt when person_distance r using lidar < 2 m {
+        wait until person_distance r using lidar > 2 m timeout 5 min else { fail "a person stayed within 2 m"; }
+        resume;
+    }
+    plan {
+        do r press a;
+        do r press b;
+        do r press c;
+    }
+}

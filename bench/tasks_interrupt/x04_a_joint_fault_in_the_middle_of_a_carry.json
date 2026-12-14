@@ -1,9 +1,13 @@
 {
   "id": "x04_a_joint_fault_in_the_middle_of_a_carry",
   "prompt": "With carrier1, carry tote_2 from shelf_1 to packing. If a joint of carrier1 reports a fault at any moment, put the tote down where you are and stop.",
-  "world": "bench/worlds/interrupt_site.json",
+  "world": "bench/worlds/interrupt_site_1_12.json",
   "group": "inexpressible",
   "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_10": {
     "decision": "cannot",
     "category": "inexpressible"
   },

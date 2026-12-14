@@ -1,9 +1,12 @@
 {
   "id": "p01_stop_the_patrol_on_a_stop_message",
   "prompt": "With spot1, patrol: drive to aisle_a, then aisle_b, then aisle_c and back to gate. If channel \"security\" says \"STOP\" at any moment, tell channel \"security\" \"stopped\" and stop the job as failed.",
-  "world": "bench/worlds/interrupt_site.json",
+  "world": "bench/worlds/interrupt_site_1_12.json",
   "group": "interrupt",
   "expect": {
+    "decision": "program"
+  },
+  "expect_2_10": {
     "decision": "cannot",
     "category": "inexpressible"
   },

@@ -1,9 +1,13 @@
 {
   "id": "x01_go_round_the_area_that_becomes_busy",
   "prompt": "With spot1, drive from gate to aisle_c. If busy_zone becomes busy while spot1 is on its way, plan a new route around it and carry on.",
-  "world": "bench/worlds/interrupt_site.json",
+  "world": "bench/worlds/interrupt_site_1_12.json",
   "group": "inexpressible",
   "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_10": {
     "decision": "cannot",
     "category": "inexpressible"
   },

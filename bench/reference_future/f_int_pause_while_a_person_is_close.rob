@@ -1,0 +1,13 @@
+// bench/reference_future/f_int_pause_while_a_person_is_close.rob: hand-written reference (RoboLang 2.11)
+robolang 2.11;
+
+task go(robot r, sensor lidar, location c) {
+    goal { robot_at r c; }
+    interrupt when person_distance r using lidar < 2 m {
+        wait until person_distance r using lidar > 3 m timeout 10 min else { fail "the person stayed close"; }
+        resume;
+    }
+    plan {
+        move r to c;
+    }
+}

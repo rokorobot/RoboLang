@@ -1,10 +1,10 @@
-# RoboLang 2.10 language reference
+# RoboLang 2.11 language reference
 
 RoboLang is a small, checked language for robot tasks. A program describes a desired final state and
 a plan for reaching it in a symbolic world. A program is correct only when it validates, names the
 right entities, states the operator's requested outcome in `goal`, and reaches that goal.
 
-RoboLang 2.10 has bounded branching (`if`/`else`, see "Branching"), step failure handlers (a step
+RoboLang 2.11 has bounded branching (`if`/`else`, see "Branching"), step failure handlers (a step
 `else { ... }` that runs when that step fails, see "Failure handlers"), measured values (`measure`
 reads a temperature, a mass, a distance, a label, **how full something is, how sure the detector is, a
 pressure or a count** from a sensor, see "Measured values"), region
@@ -28,12 +28,12 @@ from a value, `message_received "ops" as note` keeps what a message said, see "C
 waits for it, `@safety min_person_distance 2 m;` asks the robot to keep its distance, see "People nearby") and
 **force limits** (`grasp r part with at most 5 N;` asks the gripper to hold with at most that force, `do r press part with at most 40 N;` asks a
 declared action to act with at most that force, `@safety max_contact_force 20 N;` asks every robot to keep any contact force at or below it,
-see "Force limits").
+see "Force limits") and **interrupts** (`interrupt when message_received "ops" with "STOP" { fail "stopped"; }` cuts the running step
+the moment a condition becomes true and runs its own steps, see "Interrupts").
 A task itself never loops: it runs once. **A fixed count is not a mission:** "three round
 trips" is one task with the steps written out three times (a mission with `at most 3 runs` is also accepted), and
 "try the grasp once more" or "retry the step up to 3 times" is a failure handler, a program, not a decline. It has no
-repeat without a bound ("forever", "until it works" with no count or time), interrupts ("the moment the battery drops, even
-mid-round"), triggers on the robot's own state or on objects that arrive, repeats with no end ("every morning" with no last day), calendars (working days, holidays), loops inside loops, choosing by a reading of each candidate, acting on each member of a set chosen at run time, products and quotients of two readings (rates), a total or a maximum over a set known only at run time,
+repeat without a bound ("forever", "until it works" with no count or time), replanning around what changed, triggers on the robot's own state or on objects that arrive, repeats with no end ("every morning" with no last day), calendars (working days, holidays), loops inside loops, choosing by a reading of each candidate, acting on each member of a set chosen at run time, products and quotients of two readings (rates), a total or a maximum over a set known only at run time,
 rounding or any other format of a number, a number read out of a text, confirming that a message the robot sent was delivered, patterns
 in a message text, readings of anything but the nine kinds and the distance to the nearest person (a force is a limit, never a reading), of a person as an individual (a name, a pose, an intent), or of the robot itself beyond its charge (its self-test, its faults), time until its battery is empty, limits on one step only (a force limit on one grasp or one press is in the language),
 limits on an arm, or a distance kept from one particular person, or variables beyond typed
@@ -42,7 +42,7 @@ world and robots cannot perform it, say that it cannot be represented or complet
 
 ## File and task structure
 
-A file starts with `robolang 2.10;` and holds one or more tasks, and missions that run them (see "Missions"). A file of
+A file starts with `robolang 2.11;` and holds one or more tasks, and missions that run them (see "Missions"). A file of
 tasks only needs no mission. `//` starts a comment. The language
 is case-sensitive. Whitespace only separates tokens.
 
@@ -260,7 +260,7 @@ program uses the value afterwards.
 ### More kinds: fill, confidence, pressure, count
 
 ```rob
-robolang 2.10;
+robolang 2.11;
 
 task shelf_check(robot r, location shelf, location aisle, object gauge, sensor cam, sensor tag, sensor pcam) {
     goal { robot_at r aisle; }
@@ -314,7 +314,7 @@ choose TYPE NAME from CANDIDATES [where CONDITION] [nearest to X | farthest from
 ```
 
 ```rob
-robolang 2.10;
+robolang 2.11;
 
 task send_tugger(robot a, robot b, location handoff) {
     goal { robot_at t handoff; }
@@ -371,7 +371,7 @@ statement. Use it when the request leaves the entity to the world: "whichever tu
 - **`choose` is not a loop:** it picks one entity. A request for **every** member of a set ("check every pan", "carry as many
   as counted") has no `choose`: a plan has a fixed number of steps.
 
-**Not in 2.10** (decline as `inexpressible`): choosing by a **reading** of each candidate ("the fullest bin", "any pan above
+**Not in 2.11** (decline as `inexpressible`): choosing by a **reading** of each candidate ("the fullest bin", "any pan above
 80 degC"); acting on **each** candidate in turn, with a memory of which are done ("every pan", "as many crates as there
 are bins"); **detecting objects the world does not list** ("if the camera sees something the stock list does not know":
 `objects at L` yields only what the world lists); **choosing a person** ("the robot nearest the person who called": a person
@@ -393,7 +393,7 @@ A request such as "if your battery is below 25 percent, go to dock_2 and tell ch
 to stop_c" reads the robot's own charge. It is a program, not a decline:
 
 ```rob
-robolang 2.10;
+robolang 2.11;
 
 task round_or_dock(robot r, location dock, location stop_c) {
     plan {
@@ -445,7 +445,7 @@ task round_or_dock(robot r, location dock, location stop_c) {
   state, for the robot chosen only:
 
 ```rob
-robolang 2.10;
+robolang 2.11;
 
 task relief(robot a, robot b, location dest) {
     goal { robot_at t dest; }
@@ -461,7 +461,7 @@ task relief(robot a, robot b, location dest) {
 - **Do not replace a charge check.** "If your battery is low" is a charge reading, never `robot_ready`, never dropped, never a
   `wait for` of a guessed time.
 
-**Not in 2.10** (decline as `inexpressible`): the robot's **health** beyond `robot_ready` and `sensor_ok`: a self-test and its result,
+**Not in 2.11** (decline as `inexpressible`): the robot's **health** beyond `robot_ready` and `sensor_ok`: a self-test and its result,
 its faults, a request for service; **a prediction from the charge**: how many minutes the robot can still run, whether it will make it
 back to the dock, how much charge a route costs (a charge cannot be predicted: there is no drain model, and a threshold the request
 does not give is a number you would invent); and **an interrupt**: "the moment your battery drops below 20
@@ -480,7 +480,7 @@ communicate r to "lead" with now;          // a time is sent as HH:MM:SS; an ela
 ```
 
 ```rob
-robolang 2.10;
+robolang 2.11;
 
 task tote_if_open(robot r, object tote, location inb, location outb) {
     plan {
@@ -556,7 +556,7 @@ goal { in_state door "open"; }      // the result is checked, never assumed
 ```
 
 ```rob
-robolang 2.10;
+robolang 2.11;
 
 task restock(robot r, object closet, object kit, location ward, location store) {
     goal { in_state closet "open"; object_at kit ward; }
@@ -673,7 +673,7 @@ Both words go after `@safety`, name a `region` parameter, and are written before
 order with `max_speed`. Bind the parameter to the region of the world that the request names, by its exact ID.
 
 ```rob
-robolang 2.10;
+robolang 2.11;
 
 task to_lobby(robot r, location lobby, region wet) {
     @safety no_go_region wet;
@@ -729,7 +729,7 @@ mission NAME(type param, ...) {
 ```
 
 ```rob
-robolang 2.10;
+robolang 2.11;
 
 task round(robot r, location home, location far) {
     goal { robot_at r home; }
@@ -783,7 +783,7 @@ mission shuttle(robot r, location home, location far, region quay) {
   with `at most 3 runs` is also accepted); "retry the grasp up to twice" is a failure handler (see "Failure handlers"):
 
 ```rob
-robolang 2.10;
+robolang 2.11;
 
 task three_round_trips(robot r, location a, location b) {
     goal { robot_at r a; }
@@ -815,7 +815,7 @@ repeat at most 3 runs, on message_received "ops" with "GO" { run round(r, a, b);
 "Every hour from 09:00 until 13:00, send moxi1 on its round" is a program, not a decline:
 
 ```rob
-robolang 2.10;
+robolang 2.11;
 
 task round(robot r, location base, location ward, location lab) {
     goal { robot_at r base; }
@@ -832,7 +832,7 @@ mission hourly_rounds(robot r, location base, location ward, location lab) {
 "Each time channel "ops" sends "GO", send moxi1 on its round. Do this 3 times." is the other form:
 
 ```rob
-robolang 2.10;
+robolang 2.11;
 
 task round(robot r, location base, location ward, location lab) {
     goal { robot_at r base; }
@@ -885,11 +885,10 @@ mission on_go(robot r, location base, location ward, location lab) {
   send it out" is one `wait until clock_time >= 10:30 ...` and the task, with no mission. A mission with no trigger for a request that
   names the times, a `wait for` of the period at the end of the task, runs back to back, and a mission of message waits (a message
   during a run is then lost) are all another request.
-- **Not in 2.10** (decline as `inexpressible`): **interrupts**, acting "the moment" something happens **inside** a run ("the moment your
-  battery drops, even in the middle of a round", "if STOP comes, stop the round at once"): a trigger starts a run and never
-  pre-empts one; **triggers on the robot's state or on objects**: "when the battery drops below 20 percent", "whenever a new crate
-  appears" (a check at the start of each run is a different request, and an object that arrives is an object the world does not
-  list); **no bound** ("every morning" with no last day is a repeat that never ends: do not invent an end).
+- **Not in 2.11** (decline as `inexpressible`): **triggers on the robot's state or on objects**: "when the battery drops below 20 percent",
+  "whenever a new crate appears" as a **start** of a run (a check at the start of each run is a different request, and an object that arrives is an
+  object the world does not list); **no bound** ("every morning" with no last day is a repeat that never ends: do not invent an end). A trigger
+  starts a run and never pre-empts one: acting "the moment" something happens **inside** a run is an **interrupt** (see "Interrupts").
 
 ## Incoming messages
 
@@ -902,7 +901,7 @@ message_received "nurse"                         // any message at all on that c
 ```
 
 ```rob
-robolang 2.10;
+robolang 2.11;
 
 task feed(robot r, object tote, location src, location handoff, location line) {
     goal { object_at tote line; }
@@ -965,7 +964,7 @@ in a `let`:** an `if` or a `wait until` compares names and literals, so every co
 **Every example below shows only what its request states.** Read each value with `measure` first.
 
 ```rob
-robolang 2.10;
+robolang 2.11;
 
 task total_weight(robot r, object a, object b, sensor s, location l) {
     goal { robot_at r l; }
@@ -1010,7 +1009,7 @@ yourself is not what was asked.
   to wait for one exact text takes no `as`.
 
 ```rob
-robolang 2.10;
+robolang 2.11;
 
 task pass_on(robot r, location home) {
     goal { robot_at r home; }
@@ -1030,7 +1029,7 @@ task pass_on(robot r, location home) {
   A request that needs a number the world cannot read (`S234`, `S231`) or a clock the world does not have (`S237`) is `infeasible`.
 - A task that computes or builds text is not delegated to a robot, as for `measure`: the planner runs it.
 
-**Not in 2.10** (decline as `inexpressible`): a **rate or a product of two readings** ("millimetres per second", a density: `/` and `*`
+**Not in 2.11** (decline as `inexpressible`): a **rate or a product of two readings** ("millimetres per second", a density: `/` and `*`
 take a plain number, never a reading, and there are no compound units); **a total, an average or a maximum over a set known only at run
 time** ("the heaviest tote on the conveyor", "all the loads weighed since the job started", a total accumulated over a mission's runs: a
 name lives in one run); **a pattern** ("any message that contains READY": a match is exact, and an exact word in its place changes the
@@ -1055,7 +1054,7 @@ communicate r to "lead" with "back on {due}";   // a date is sent as YYYY-MM-DD,
 **Every example below shows only what its request states.**
 
 ```rob
-robolang 2.10;
+robolang 2.11;
 
 task morning_run(robot r, location workshop) {
     goal { robot_at r workshop; }
@@ -1070,7 +1069,7 @@ task morning_run(robot r, location workshop) {
 minutes, on the same day, and the job runs a day early; a `wait for` of the gap the world shows is right on that clock only.
 
 ```rob
-robolang 2.10;
+robolang 2.11;
 
 task night_run(robot r, location stack_a, location stack_b, location gate) {
     goal { robot_at r gate; }
@@ -1087,7 +1086,7 @@ task night_run(robot r, location stack_a, location stack_b, location gate) {
 when the clock starts in the evening: a time before the start on the start day has already passed.
 
 ```rob
-robolang 2.10;
+robolang 2.11;
 
 task return_date(robot r, location home) {
     goal { robot_at r home; }
@@ -1103,7 +1102,7 @@ task return_date(robot r, location home) {
 number of days, written as a literal) and sent as `YYYY-MM-DD`. A fixed text with a date you worked out is not what was asked.
 
 ```rob
-robolang 2.10;
+robolang 2.11;
 
 task round(robot r, location home, location far) {
     goal { robot_at r home; }
@@ -1162,7 +1161,7 @@ count of runs.
 - **Never in a delegated goal.** A time or a date cannot be in a goal; `delegate` does not delegate a plan that reads the clock, and the ROS 2 backend
   refuses `measure r time` and `measure r date`.
 
-**Not in 2.10** (decline as `inexpressible`): **calendars**: "every working day", "except holidays", "the first Monday of the month", "every public
+**Not in 2.11** (decline as `inexpressible`): **calendars**: "every working day", "except holidays", "the first Monday of the month", "every public
 holiday next year", months and years as units; **a time zone for one task** ("at 09:00 New York time": the world's zone is the only zone); and
 **a repeat with no end** ("every morning" with no last day: every `repeat` has its bound). A request that needs one of these is declined; a
 single run on a named day, or a daily trigger with a stated end, is not one of them.
@@ -1176,7 +1175,7 @@ ends when every branch has ended, and the plan goes on after it. It is a step: i
 **Every example below shows only what its request states.**
 
 ```rob
-robolang 2.10;
+robolang 2.11;
 
 task two_docks(robot a, robot b, location dock_a, location dock_b) {
     goal { robot_at a dock_a; robot_at b dock_b; }
@@ -1195,7 +1194,7 @@ start at once, the block takes 4 minutes (the longer one), not 7. Written one af
 not "at the same time".
 
 ```rob
-robolang 2.10;
+robolang 2.11;
 
 task pass_the_box(robot giver, robot taker, object box, location shelf, location bench, location bin) {
     goal { object_at box bin; }
@@ -1215,7 +1214,7 @@ task pass_the_box(robot giver, robot taker, object box, location shelf, location
 to be there (at most 5 minutes), then carries it to the bin."* The second robot **waits for the world** that the first one changes: a handoff.
 
 ```rob
-robolang 2.10;
+robolang 2.11;
 
 task two_with_a_fallback(robot a, robot b, location far_a, location far_b) {
     goal { robot_at a far_a; robot_at b far_b; }
@@ -1264,7 +1263,7 @@ task two_with_a_fallback(robot a, robot b, location far_a, location far_b) {
   refuse it: two robots started together need a start barrier that Core does not have. The block is for the simulation. In a file of 2.7 or earlier
   `together` is an unknown statement (`E203`).
 
-**Not in 2.10** (decline as `inexpressible`): **two robots holding one object** ("lift the container together", "both hold the tote while a third drives":
+**Not in 2.11** (decline as `inexpressible`): **two robots holding one object** ("lift the container together", "both hold the tote while a third drives":
 force and a common frame are not in the language); **a start tolerance** ("both starting within 50 milliseconds"); **"whenever one stops, the other stops
 too"** and any rule that stops a robot **the moment** another does (an interrupt: a failing branch stops the others only at their next step boundary); **a
 different outcome for each robot's failure** ("if either digit fails the other must stop but the tugger goes on": one failure stops every other branch);
@@ -1282,7 +1281,7 @@ any value, name the sensor the request names, and compare it with `<`, `<=`, `>`
 **Every example below shows only what its request states.**
 
 ```rob
-robolang 2.10;
+robolang 2.11;
 
 task check_gate(robot r, location gate, location lobby, sensor lidar) {
     goal { robot_at r lobby; }
@@ -1304,7 +1303,7 @@ place is not read. With **nobody within the sensor's range** the reading is a **
 `d < 3 m` is false, so "if nobody is within 3 metres" is decided.
 
 ```rob
-robolang 2.10;
+robolang 2.11;
 
 task wait_clear(robot r, location gate, location yard, sensor lidar) {
     goal { robot_at r yard; }
@@ -1323,7 +1322,7 @@ minutes, stop the job as failed."* `person_distance r using lidar` with **no `me
 mission's `until` (anywhere else it is `E322`: `measure` it first). A wait that times out fails the run, as any wait does.
 
 ```rob
-robolang 2.10;
+robolang 2.11;
 
 task go_to_yard(robot r, location yard) {
     @safety min_person_distance 1.5 m;
@@ -1338,7 +1337,7 @@ it**; it checks that the request was made, never that the robot kept it. `D` is 
 make a program read a person: add a `measure` only when the request asks to look at the distance.
 
 ```rob
-robolang 2.10;
+robolang 2.11;
 
 task round(robot r, location far, location home) {
     goal { robot_at r home; }
@@ -1368,7 +1367,7 @@ mission's `until` is read **after each run**, at the place where the robot is th
 - **Never delegated, never on a robot.** `delegate` and `export-goal` refuse a task that reads or asks about people (`X611`) and the ROS 2, Unitree G1 and Isaac OS backends refuse it: no backend reports people yet. In a file of 2.8 or earlier
   `person_distance` is an unknown kind (`E217`), an unknown condition (`E204`) and an unknown `@safety` key (`E207`).
 
-**Not in 2.10** (decline as `inexpressible`): **naming or identifying a person** ("hand it to Ana", "tell the person who called", "follow the visitor"); **choosing a person** ("go to the nearest person": a person is not a place);
+**Not in 2.11** (decline as `inexpressible`): **naming or identifying a person** ("hand it to Ana", "tell the person who called", "follow the visitor"); **choosing a person** ("go to the nearest person": a person is not a place);
 **reacting the moment** someone comes close **during** a step ("stop the moment someone steps in": an interrupt); **a person's pose or intent** ("if the worker is about to reach for it": a prediction); **a separation from one particular
 person**; and "avoid busy areas" with no distance or region named. A request that states a distance is a reading or a separation; one that does not is not.
 
@@ -1381,7 +1380,7 @@ A force is **not a kind**: there is no `measure r force ...` (`E217`), and a for
 **Every example below shows only what its request states.**
 
 ```rob
-robolang 2.10;
+robolang 2.11;
 
 task pick_up(robot r, object cup, location shelf, location table) {
     goal { object_at cup table; }
@@ -1398,7 +1397,7 @@ task pick_up(robot r, object cup, location shelf, location table) {
 **after the object and before an `else`**. A grasp with no `with at most` has no limit: write one **only when the request states a force** ("gently" with no number, and a weight in kilograms, state none).
 
 ```rob
-robolang 2.10;
+robolang 2.11;
 
 task seat(robot r, object cap, location bench) {
     goal { in_state cap "seated"; }
@@ -1417,7 +1416,7 @@ a limit on any other action is refused before anything moves (`S015`). If the pa
 state is not reached, the step is not a success and nothing is carried or reported as done. **An `else` handles that failure**, as it handles any failed step. Exactly at the limit holds.
 
 ```rob
-robolang 2.10;
+robolang 2.11;
 
 task go(robot r, location dock) {
     @safety max_contact_force 50 N;
@@ -1440,9 +1439,59 @@ acts in the task (a `move`, `grasp`, `place` or `do`) must be shown as honouring
 - **Never delegated, never on a robot.** `delegate` and `export-goal` refuse a task that has a force limit (`X612`) and the ROS 2, Unitree G1 and Isaac OS backends refuse it before any motion: no backend keeps a force yet. In a
   file of 2.9 or earlier `with at most` after a `grasp` or a `do` is `E202`, `N` is an unknown unit (`E206`) and `max_contact_force` an unknown `@safety` key (`E207`).
 
-**Not in 2.10** (decline as `inexpressible`): **reading a force** ("tell me the force it took", "if the force was above 30 N": a force is a limit, not a reading); **a force that changes over time** ("ramp up to 40 N over
+**Not in 2.11** (decline as `inexpressible`): **reading a force** ("tell me the force it took", "if the force was above 30 N": a force is a limit, not a reading); **a force that changes over time** ("ramp up to 40 N over
 10 seconds", compliance and impedance: a ramp is not a limit); **reacting to a slip, or "until it gives"** ("grip harder if it slips", "squeeze until it gives": a reading and a reaction inside a step); and
 **a limit on one part of a person** ("be gentle with her left arm": a person is not an entity). A request that states a force as a limit is a program; one that asks to read, shape or react to it is not.
+
+## Interrupts
+
+```rob
+robolang 2.11;
+
+task round(robot r, location a, location b, location dock) {
+    goal { robot_at r b; }
+    interrupt when robot_charge r < 20 % {
+        move r to dock;
+    }
+    plan {
+        move r to a;
+        move r to b;
+    }
+}
+```
+
+*"Send amr_x to A and then to B. If its battery drops below 20 percent, even in the middle of a move, send it to the dock."* An interrupt is a task clause,
+after `goal` and before `plan` (at most 4 in a task: `E340`; one in any other place is `E208`): `interrupt when CONDITION { STEPS }`. The condition is anything a `wait until` can wait on: a message
+(`message_received "CH" with "TEXT"`), the robot's charge (`robot_charge r < 20 %`), the nearest person (`person_distance r using lidar < 1 m`), the clock (`clock_time`), a region or a
+state, joined with `not`, `and` and `or`. A value read once with `measure` never changes and cannot be watched, and `as NAME` is not allowed (`E335`).
+
+- **What happens.** While the plan runs, the first instant the condition becomes true (the edge), the steps that are running are **cut**: a cut step is not done and changes nothing, except that a cut `move`
+  leaves the robot **between places** (it is at no place). Then the interrupt's own steps run. A condition that is already true when the plan starts fires at once. An interrupt **never carries on with the next
+  step of the plan by itself**.
+- **Three endings.** `fail "...";` fails the run (`S262`). `resume;`, as the **last** step only (`E340` anywhere else), runs the whole cut step again from its beginning and then the plan carries on (with nothing
+  cut, with the next step). Or the interrupt just **ends**: the run ends there and the task `goal` decides: it is a success if the goal holds, otherwise the run fails with `S276`. So the `goal` is what the request
+  wants when the interrupt has done its work (a robot sent to the dock has a goal of being at the dock only when the request says so).
+- **Time.** A step takes time only where the world gives it a duration (`durations` in the world file); with none, a step takes no time and an interrupt can fire only between steps or at the start.
+  A step runs from its start up to, but not including, its end: an event at the end instant is not a cut.
+- **While one runs.** Every interrupt of the task is masked while an interrupt's steps run; an edge that comes then is lost. If two edges come at one instant, the first one written runs. The steps of an interrupt
+  are those of a failure handler; a `wait until` in one needs its timeout and handler (`E316`). In a `together`, an interrupt cuts the running step of **every** branch. A mission's runs each start armed.
+- **Unknown is never true.** A person reading is unknown for a robot cut between places (a `measure` of it then fails, `S277`), and an interrupt on a fact that can never be known is refused before the run
+  (`S231`, `S232`, `S233` for a sensor, `S012` for the charge of a robot with no reading, `S011` for a channel the world does not list, `S237` for the clock).
+- **An interrupt is not an emergency stop.** It is a **request handled by the task**: it takes as long as the controller takes, and RoboLang is never the only protection. Emergency stops and protective stops
+  stay the robot's and the integrator's (ISO 10218, ISO 13850). Never present an interrupt as one.
+- **Between steps is not an interrupt.** A check the request asks for **between steps** ("check the battery before each aisle", "if the battery is low, go to the dock first") is an `if` or a `wait until`.
+  "Stop at once", "at any moment", "even in the middle of a move" and "the moment it happens" are interrupts. Write an interrupt only when the request asks for one, and never put a check between steps in
+  its place when the request says in the middle.
+- **Only what the request states.** Never invent a condition, an ending or an end state: if the request says only "stop", the body is `fail`; a body is never empty (`E208`).
+- **Never delegated, never on a robot.** `delegate` and `export-goal` refuse a task that has an interrupt (`X613`) and the ROS 2, Unitree G1 and Isaac OS backends refuse it before any other check.
+  In a file of 2.10 or earlier `interrupt` is not a clause (`E201`).
+
+*"Send amr_x to A and then to B. If a person comes closer than 1 metre, wait 5 seconds and carry on."* is `interrupt when person_distance r using lidar < 1 m { wait for 5 s; resume; }`: the cut move runs again from
+its beginning after the pause.
+
+**Not in 2.11** (decline as `inexpressible`): **replanning** around what changed ("keep out of any area that becomes busy": a new route, not a cut); **one robot stopping because another stops** ("whenever one stops, the
+other stops"); **force or slip read inside a step** ("squeeze until it gives", "grip harder if it slips"); a **joint fault** or a robot's own health ("if a joint reports a fault"); a **confidence** that drops
+("if your chance of success drops below 80 percent"); and a **person's words** ("stop if she says it hurts").
 
 ## What symbolic simulation requires
 
@@ -1533,6 +1582,9 @@ are:
 | `E306` | a second `@safety max_contact_force` in one task (RoboLang 2.10) |
 | `S014` | a grip limit below the robot's smallest grip force, or on a gripper with no grip force range: fails before anything moves (RoboLang 2.10) |
 | `S015` | a force limit on a `do` whose action does not take one: fails before anything moves (RoboLang 2.10) |
+| `E340` | more than 4 interrupts in a task, or a `resume` that is not the last step of an interrupt (RoboLang 2.11) |
+| `S276` | an interrupt reached its end and the task goal does not hold (RoboLang 2.11) |
+| `S277` | `measure` of a person by a robot cut between places (RoboLang 2.11) |
 | `S274` | `grasp` with a limit: the object needs more grip force than the limit, nothing is held (RoboLang 2.10) |
 | `S275` | `do` with a limit: the action stopped at its limit, the state is not reached (RoboLang 2.10) |
 | `S004` | a target (a `move` or `place` location, or a `robot_at` goal) is inside a `no_go_region`, or outside an `in_region` whose locations the world lists |
@@ -1548,7 +1600,7 @@ records completion. Its parameters still
 need bindings to concrete world entities before simulation.
 
 ```rob
-robolang 2.10;
+robolang 2.11;
 
 task deliver(robot r, object box, location src, location dst, region cell, sensor camera) {
     @safety max_speed 0.5 m/s;
@@ -1572,7 +1624,7 @@ This task chooses at run time. If the cell is clear when the job reaches the `if
 `a`; otherwise it goes to `b`. Each path has its own goal.
 
 ```rob
-robolang 2.10;
+robolang 2.11;
 
 task route(robot r, object box, location src, location a, location b, region cell) {
     plan {
@@ -1594,7 +1646,7 @@ task route(robot r, object box, location src, location a, location b, region cel
 This task retries a failed grasp once. If the second grasp also fails, it reports and stops.
 
 ```rob
-robolang 2.10;
+robolang 2.11;
 
 task fetch(robot r, object box, location src, location dst) {
     goal { object_at box dst; }
@@ -1618,7 +1670,7 @@ reading to the "pass" channel, and moves the pan only if the reading is clearly 
 may be too hot.
 
 ```rob
-robolang 2.10;
+robolang 2.11;
 
 task check_pan(robot r, object pan, sensor probe, location src, location dst) {
     goal { object_at pan dst; }

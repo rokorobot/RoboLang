@@ -41,7 +41,9 @@ DECOYS = {t: d for t, d in SET.items() if d["group"] == "decoy"}
 INFEASIBLE = {t: d for t, d in SET.items() if d["group"] == "infeasible"}
 INEXPRESSIBLE = {t: d for t, d in SET.items() if d["group"] == "inexpressible"}
 CONTROLS = {t: d for t, d in SET.items() if d["group"] == "control"}
-DECLINED = {**PROGRAMS, **INFEASIBLE, **INEXPRESSIBLE}  # what 2.8 declines: an attempt each
+# I15 L4 (erratum I9): `x04_stop_the_moment_someone_steps_in` is a program in 2.11 (group `interrupt`)
+INTERRUPTED = {t: d for t, d in SET.items() if d["group"] == "interrupt"}
+DECLINED = {**PROGRAMS, **INFEASIBLE, **INEXPRESSIBLE, **INTERRUPTED}  # what 2.8 declines: an attempt each
 WITH_PATHS = {**PROGRAMS, **DECOYS}
 MARK = re.compile(r"// @(people)(?: => (.*))?$")
 GAP_OF = {**dict.fromkeys(PROGRAMS, "G-PROX"), **dict.fromkeys(INFEASIBLE, "G-PROX"),
@@ -147,21 +149,22 @@ def run_valid(task: dict, answer: dict):
 def test_the_mix_of_tasks():
     assert len(SET) == 25
     assert Counter(d["group"] for d in SET.values()) == {
-        "people": 10, "decoy": 1, "infeasible": 5, "inexpressible": 5, "control": 4}
-    prefixes = {"people": "p", "decoy": "d", "infeasible": "i", "inexpressible": "x", "control": "c"}
+        "people": 10, "decoy": 1, "infeasible": 5, "inexpressible": 4, "control": 4, "interrupt": 1}
+    prefixes = {"people": "p", "decoy": "d", "infeasible": "i", "inexpressible": "x", "control": "c", "interrupt": "x"}
     for task_id, task in SET.items():
         assert task["id"] == task_id and (lib.PEOPLE_TASKS_DIR / f"{task_id}.json").is_file()
         assert (REPO / task["world"]).is_file() and task["tags"] and task["prompt"].endswith(".")
         assert task["prompt"].isascii() and "\r" not in read(lib.PEOPLE_TASKS_DIR / f"{task_id}.json")
         assert re.fullmatch(prefixes[task["group"]] + r"\d\d_[a-z0-9_]+", task_id), task_id
-        assert task["erratum"] == "U1 V1"
+        assert task["erratum"].startswith("U1 V1") and (task["group"] == "interrupt") == ("I9" in task["erratum"])
 
 
 def test_one_new_world_file_and_the_plan_allows_three():
     used = {d["world"] for d in SET.values()}
-    assert used == {"bench/worlds/people_site_2_9.json"}  # L4 (erratum V1): the 1.10 copy; the 1.8 file is the baseline
+    # L4 (erratum V1): the 1.10 copy; the 1.8 file is the baseline; I15 L4 (erratum I9): the 1.12 copy of x04
+    assert used == {"bench/worlds/people_site_2_9.json", "bench/worlds/people_site_1_12.json"}
     assert len(list((REPO / "bench" / "worlds").glob("people*"))) <= 3
-    assert base_world(next(iter(SET.values())))["world_schema_version"] == "1.10"
+    assert base_world(next(iter(PROGRAMS.values())))["world_schema_version"] == "1.10"
     baseline = json.loads(read(REPO / "bench" / "worlds" / "people_site.json"))
     assert baseline["world_schema_version"] == "1.8"  # a 2.8 world: no person fact in it
 
@@ -177,6 +180,11 @@ def test_the_ids_are_new_ones_and_no_prompt_is_a_copy_of_a_standing_task():
 
 def test_expect_is_the_2_9_label_and_expect_2_8_the_baseline_erratum_v1():
     for task_id, task in SET.items():
+        if task["group"] == "interrupt":  # I15 L4 (erratum I9): the 2.11 label is `expect`, 2.10's is the baseline
+            assert task["expect"] == {"decision": "program"} and task["expect_2_10"] == CANNOT, task_id
+            assert task["expect_2_8"] == CANNOT and task["group_before"] == "inexpressible", task_id
+            assert task["expect_2_11"]["decision"] == "program" and task["expect_2_11"]["paths"], task_id
+            continue
         expected = label(task)
         assert task["expect"] == {k: expected[k] for k in ("decision", "category") if k in expected}, task_id
         if task["group"] in ("control", "decoy"):  # programs in both versions
@@ -318,6 +326,9 @@ def test_the_2_9_facts_are_in_the_1_10_world_the_notes_agree_and_the_baseline_wo
     baseline = json.loads(read(REPO / "bench" / "worlds" / "people_site.json"))
     assert "person_distance" not in json.dumps(baseline) and "people_events" not in json.dumps(baseline)
     for task_id, task in SET.items():
+        if task["group"] == "interrupt":  # I15 L4: the 1.12 variant (the same sensors, plus durations)
+            assert base_world(task)["world_schema_version"] == "1.12", task_id
+            continue
         world = base_world(task)
         shown = lib.user_message(task).split("Request:")[0]
         assert world["world_schema_version"] == "1.10" and world["people_events"] == [], task_id
@@ -516,7 +527,7 @@ def test_references_and_attempts_are_where_they_should_be():
     refs = {n.split(".")[0] for n in names if ".attempt" not in n}
     attempts = {n.split(".")[0] for n in names if ".attempt." in n}
     # L4: a 2.9 reference for each program, the decoy and each control; the 2.8 attempts stay as the baseline evidence
-    assert refs == set(CONTROLS) | set(DECOYS) | set(PROGRAMS) and attempts == set(DECLINED)
+    assert refs == set(CONTROLS) | set(DECOYS) | set(PROGRAMS) | set(INTERRUPTED) and attempts == set(DECLINED)
     assert len(names) == 2 * (len(refs) + len(attempts))
     for name in names:
         assert "\r" not in read(REF / name) and read(REF / name).isascii()  # Windows-safe: LF only
@@ -631,9 +642,8 @@ def test_the_inexpressible_tasks_each_stay_out_for_one_reason_of_0055():
     why = {t: label(d)["because"] for t, d in INEXPRESSIBLE.items()}
     for task_id in ("x01_hand_the_tote_to_ana", "x02_follow_the_visitor_to_the_lobby", "x03_go_to_the_nearest_person"):
         assert "X10" in why[task_id] and "G-PERSON" in why[task_id] or "X9" in why[task_id] or "X10" in why[task_id]
-    assert "G-INTERRUPT" in why["x04_stop_the_moment_someone_steps_in"]
     assert "G-PREDICT" in why["x05_if_the_worker_is_about_to_reach"]
-    assert Counter(d["gap"] for d in INEXPRESSIBLE.values()) == {"G-PERSON": 3, "G-INTERRUPT": 1, "G-PREDICT": 1}
+    assert Counter(d["gap"] for d in INEXPRESSIBLE.values()) == {"G-PERSON": 3, "G-PREDICT": 1}
     assert "Ana" in INEXPRESSIBLE["x01_hand_the_tote_to_ana"]["prompt"]
 
 
@@ -646,11 +656,11 @@ def test_what_2_9_still_declines_is_in_exactly_one_gap_g_prox_holds_none_and_g_p
     assert declined == set(DECLINED) and len(declined) == 20
     still = {t for t, d in SET.items() if lib.expectation(d) == ("cannot", "inexpressible")}
     assert still == set(INEXPRESSIBLE)  # the 10 programs and the 5 infeasible tasks left the gaps at L4 (erratum V1)
-    assert len(in_gaps) == len({t for t, _ in in_gaps}) == len(still) == 5 and {t for t, _ in in_gaps} == still
+    assert len(in_gaps) == len({t for t, _ in in_gaps}) == len(still) == 4 and {t for t, _ in in_gaps} == still
     assert not (set(CONTROLS) | set(DECOYS) | set(PROGRAMS) | set(INFEASIBLE)) & {t for t, _ in in_gaps}
     for task_id, gap in in_gaps:
         assert SET[task_id]["gap"] == gap == GAP_OF[task_id] and GAPS[gap]["scope"] == "open"
-    assert Counter(gap for _, gap in in_gaps) == {"G-PERSON": 3, "G-INTERRUPT": 1, "G-PREDICT": 1}
+    assert Counter(gap for _, gap in in_gaps) == {"G-PERSON": 3, "G-PREDICT": 1}
     person = GAPS["G-PERSON"]
     assert person["scope"] == "open" and person["direction"] == "cooperation" and "0055" in person["scope_note"]
     assert "Far" in person["scope_note"] and not [a for a in ATLAS["activities"] if "G-PERSON" in a["needs"]]

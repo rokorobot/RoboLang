@@ -44,7 +44,9 @@ PROGRAMS = {t: d for t, d in SET.items() if d["group"] == "trigger"}
 INFEASIBLE = {t: d for t, d in SET.items() if d["group"] == "infeasible"}
 INEXPRESSIBLE = {t: d for t, d in SET.items() if d["group"] == "inexpressible"}
 CONTROLS = {t: d for t, d in SET.items() if d["group"] == "control"}
-DECLINED = {**PROGRAMS, **INFEASIBLE, **INEXPRESSIBLE}  # what 2.4 declines: an attempt each
+# I15 L4 (errata I7, I8): the two G-INTERRUPT requests are programs in 2.11 (group `interrupt`)
+INTERRUPTED = {t: d for t, d in SET.items() if d["group"] == "interrupt"}
+DECLINED = {**PROGRAMS, **INFEASIBLE, **INEXPRESSIBLE, **INTERRUPTED}  # what 2.4 declines: an attempt each
 TIME_PROGRAMS = {"p01_hourly_round_until_one", "p02_every_twenty_minutes_two_hours",
                  "p03_from_half_past_nine_already_passed", "p04_the_round_takes_longer_than_the_period",
                  "p08_every_two_hours_whichever_is_ready"}
@@ -316,8 +318,8 @@ def answer_of(result: dict) -> tuple:
 def test_the_mix_of_tasks():
     assert len(SET) == 24
     groups = Counter(d["group"] for d in SET.values())
-    assert groups == {"trigger": 10, "infeasible": 5, "inexpressible": 5, "control": 4}
-    prefixes = {"trigger": "p", "infeasible": "i", "inexpressible": "x", "control": "c"}
+    assert groups == {"trigger": 10, "infeasible": 5, "inexpressible": 3, "control": 4, "interrupt": 2}
+    prefixes = {"trigger": "p", "infeasible": "i", "inexpressible": "x", "control": "c", "interrupt": "x"}
     for task_id, task in SET.items():
         assert task["id"] == task_id and (lib.TRIGGERS_TASKS_DIR / f"{task_id}.json").is_file()
         assert (REPO / task["world"]).is_file() and task["tags"] and task["prompt"].endswith(".")
@@ -360,6 +362,11 @@ def test_expect_is_the_2_5_label_expect_2_4_the_baseline_and_the_details_are_in_
             assert lib.expectation(task) == ("program", "none")
             continue
         assert task["expect_2_4"] == CANNOT, task_id  # the baseline: 2.4 declines every task that is not a control
+        if task["group"] == "interrupt":  # erratum I7, I8: the 2.11 label is `expect`; 2.10's is the baseline
+            assert task["expect"] == {"decision": "program"} and task["expect_2_10"] == CANNOT, task_id
+            assert task["expect_2_11"]["paths"] and task["group_before"] == "inexpressible", task_id
+            assert "I15 L4" in task["erratum"] and task["gap"] == "G-INTERRUPT", task_id
+            continue
         assert task["erratum"].startswith("V3") and len(task["why"]) > 40 and task["gap"] in GAPS
         assert task["attempt_fails_with"] == "E201"
         assert not {"expected_goal", "expected_goals", "paths", "expect_2_0"} & set(task), task_id
@@ -638,9 +645,9 @@ def test_the_infeasible_tasks_each_have_a_fact_that_stops_them_and_no_fallback_q
 
 def test_the_inexpressible_tasks_each_stay_out_for_one_reason_of_0049_t11():
     assert {t: d["gap"] for t, d in INEXPRESSIBLE.items()} == {
-        "x01_every_morning_at_six": "G-UNBOUNDED", "x02_the_moment_the_battery_drops_mid_round": "G-INTERRUPT",
-        "x03_every_hour_while_the_hall_is_open": "G-UNBOUNDED", "x04_whenever_a_new_crate_appears": "G-DETECT",
-        "x05_stop_the_round_if_stop_comes": "G-INTERRUPT"}
+        "x01_every_morning_at_six": "G-UNBOUNDED", "x03_every_hour_while_the_hall_is_open": "G-UNBOUNDED",
+        "x04_whenever_a_new_crate_appears": "G-DETECT"}
+    assert set(INTERRUPTED) == {"x02_the_moment_the_battery_drops_mid_round", "x05_stop_the_round_if_stop_comes"}
     assert "Every morning at 06:00" in SET["x01_every_morning_at_six"]["prompt"]
     assert "The moment your battery" in SET["x02_the_moment_the_battery_drops_mid_round"]["prompt"]
     x03 = SET["x03_every_hour_while_the_hall_is_open"]["prompt"]
@@ -660,7 +667,8 @@ def test_references_and_attempts_are_where_they_should_be():
     refs = {n.split(".")[0] for n in names if ".attempt" not in n}
     attempts = {n.split(".")[0] for n in names if ".attempt." in n}
     unrolled = {n.split(".")[0] for n in names if ".unrolled." in n}
-    assert refs == set(CONTROLS) | set(PROGRAMS) and attempts == set(DECLINED)  # a 2.5 reference for each program
+    # a 2.5 reference for each program; I15 L4: a 2.11 reference for each interrupt mission
+    assert refs == set(CONTROLS) | set(PROGRAMS) | set(INTERRUPTED) and attempts == set(DECLINED)
     assert unrolled == TIME_PROGRAMS  # the task that writes every tick out, for the five `program_also_ok` entries
     for name in names:
         assert "\r" not in read(REF / name)  # Windows-safe: LF only, never compared as CRLF
@@ -765,12 +773,12 @@ def test_the_controls_are_what_a_model_that_adds_a_trigger_or_drops_a_wait_gets_
 def test_only_what_2_5_still_declines_is_in_an_atlas_gap_g_trigger_is_closed_and_holds_none():
     """The 10 programs, the 5 infeasible tasks and the 5 standing tasks left G-TRIGGER, closed at L6 of I9."""
     in_gaps = [(t, g["id"]) for g in ATLAS["gaps"] for t in g["tasks"] if t in SET]
-    still_out = INEXPRESSIBLE  # the five requests 2.5 still declines (0049 T11)
-    assert len(in_gaps) == len({t for t, _ in in_gaps}) == len(still_out) == 5
+    still_out = INEXPRESSIBLE  # the three requests 2.11 still declines (0049 T11; two are programs since I15 L4)
+    assert len(in_gaps) == len({t for t, _ in in_gaps}) == len(still_out) == 3
     assert {t for t, _ in in_gaps} == set(still_out)  # programs, infeasible tasks and controls are in no gap
     for task_id, gap in in_gaps:
         assert still_out[task_id]["gap"] == gap and GAPS[gap]["scope"] in ("open", "out")
-    assert Counter(gap for _, gap in in_gaps) == {"G-INTERRUPT": 2, "G-DETECT": 1, "G-UNBOUNDED": 2}  # erratum Y2
+    assert Counter(gap for _, gap in in_gaps) == {"G-DETECT": 1, "G-UNBOUNDED": 2}  # erratum Y2
     assert GAPS["G-TRIGGER"]["scope"] == "closed" and GAPS["G-TRIGGER"]["tasks"] == []
     assert GAPS["G-TRIGGER"]["closed_in"] == "RoboLang 2.5"
     assert {t["gap"] for t in {**PROGRAMS, **INFEASIBLE}.values()} == {"G-TRIGGER"}  # they still name the gap
@@ -801,7 +809,11 @@ def test_the_standing_trigger_tasks_are_programs_and_nine_moved_by_erratum_v2():
     for task_id, (gap, _) in STANDING_MOVED.items():
         task = standing[task_id]
         assert task["gap"] == gap and task["gap_before"] == "G-TRIGGER" and task["erratum"].startswith("V2")
-        assert task_id in GAPS[gap]["tasks"] and task_id not in GAPS["G-TRIGGER"]["tasks"]
+        assert task_id not in GAPS["G-TRIGGER"]["tasks"]
+        if task["group"] == "interrupt":  # I15 L4 (erratum I6): a program in 2.11; the gap stays open and holds none
+            assert lib.expectation(task) == ("program", "none") and task_id not in GAPS[gap]["tasks"]
+            continue
+        assert task_id in GAPS[gap]["tasks"]
         assert lib.expectation(task) == ("cannot", "inexpressible")  # the label did not change, only the gap
     assert Counter(g for g, _ in STANDING_MOVED.values()) == {"G-UNBOUNDED": 5, "G-INTERRUPT": 1,
                                                             "G-DETECT": 3}

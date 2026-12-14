@@ -1,0 +1,10 @@
+{
+  "task": "press_all",
+  "bindings": {
+    "r": "arm1",
+    "lidar": "lidar_arm1",
+    "a": "part_1",
+    "b": "part_2",
+    "c": "part_3"
+  }
+}

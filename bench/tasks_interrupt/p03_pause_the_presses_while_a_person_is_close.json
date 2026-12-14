@@ -1,9 +1,12 @@
 {
   "id": "p03_pause_the_presses_while_a_person_is_close",
   "prompt": "With arm1, press part_1, part_2 and part_3 in, one after another. Whenever a person comes within 2 metres of arm1 (read it with lidar_arm1), stop pressing, wait until nobody is within 2 metres of arm1 (at most 5 minutes; if someone stays, stop the job as failed) and then carry on pressing.",
-  "world": "bench/worlds/interrupt_site.json",
+  "world": "bench/worlds/interrupt_site_1_12.json",
   "group": "interrupt",
   "expect": {
+    "decision": "program"
+  },
+  "expect_2_10": {
     "decision": "cannot",
     "category": "inexpressible"
   },

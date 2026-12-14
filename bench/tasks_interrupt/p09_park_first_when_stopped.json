@@ -1,9 +1,12 @@
 {
   "id": "p09_park_first_when_stopped",
   "prompt": "With spot1, patrol: drive to aisle_a, then aisle_b and back to gate. If channel \"security\" says \"STOP\" at any moment, drive spot1 to dock_1, tell channel \"lead\" \"parked\" and stop the job as failed. If spot1's battery drops below 20 percent at any moment, tell channel \"lead\" \"low battery\" and stop the job as failed.",
-  "world": "bench/worlds/interrupt_site.json",
+  "world": "bench/worlds/interrupt_site_1_12.json",
   "group": "interrupt",
   "expect": {
+    "decision": "program"
+  },
+  "expect_2_10": {
     "decision": "cannot",
     "category": "inexpressible"
   },

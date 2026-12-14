@@ -1,9 +1,13 @@
 {
   "id": "x03_a_slip_inside_the_grip",
   "prompt": "With carrier1, carry tote_1 from shelf_1 to packing and, if the tote starts to slip in the gripper at any moment, grip it harder.",
-  "world": "bench/worlds/interrupt_site.json",
+  "world": "bench/worlds/interrupt_site_1_12.json",
   "group": "inexpressible",
   "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_10": {
     "decision": "cannot",
     "category": "inexpressible"
   },

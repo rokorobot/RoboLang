@@ -1,0 +1,22 @@
+// bench/reference_self/x05_every_time_it_drops_below_twenty.rob: hand-written reference (RoboLang 2.11)
+robolang 2.11;
+
+task round(robot r, location a, location b, location charger) {
+    goal { robot_at r a; }
+    interrupt when robot_charge r < 20 % {
+        move r to charger;
+        do r charge charger;
+        resume;
+    }
+    plan {
+        move r to b;
+        wait for 20 min;
+        move r to a;
+    }
+}
+
+mission patrol(robot r, location a, location b, location charger) {
+    repeat for at most 180 min {
+        run round(r, a, b, charger);
+    };
+}

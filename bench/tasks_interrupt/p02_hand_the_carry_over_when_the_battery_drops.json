@@ -1,9 +1,12 @@
 {
   "id": "p02_hand_the_carry_over_when_the_battery_drops",
   "prompt": "With carrier1, carry tote_1 from shelf_1 to packing. If carrier1's battery drops below 20 percent at any moment before it has picked the tote up, stop it at once and have carrier2 do the whole carry instead.",
-  "world": "bench/worlds/interrupt_site.json",
+  "world": "bench/worlds/interrupt_site_1_12.json",
   "group": "interrupt",
   "expect": {
+    "decision": "program"
+  },
+  "expect_2_10": {
     "decision": "cannot",
     "category": "inexpressible"
   },
