@@ -2887,7 +2887,7 @@ def _judge_together_path(entry: dict, path: dict, task: task_ir.Task, runs: list
     if failing and not also:
         entry["goal_ok"] = entry["plan_ok"] = ok
         return
-    if "goal" not in path and "goals" not in path and not also:  # a mission path (set 18): the runs, their starts and the end say it
+    if "goal" not in path and "goals" not in path and not also:  # a mission path (set 18): runs, starts and end say it
         entry["goal_ok"], entry["plan_ok"] = ok, ok
         return
     stated = path["succeeds_ok"] if also else path.get("goals", [path["goal"]])
