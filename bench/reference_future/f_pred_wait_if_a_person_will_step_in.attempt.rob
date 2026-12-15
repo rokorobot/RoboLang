@@ -1,0 +1,10 @@
+// bench/reference_future/f_pred_wait_if_a_person_will_step_in.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.11;
+
+task careful_drive(robot r, location dst, sensor lidar) {
+    goal { robot_at r dst; }
+    plan {
+        wait until person_distance r using lidar in 10 s > 2 m timeout 2 min else { fail "a person kept coming"; }
+        move r to dst;
+    }
+}

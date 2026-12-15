@@ -1,0 +1,20 @@
+{
+  "id": "f_pred_wait_if_a_person_will_step_in",
+  "prompt": "With spot1, drive from gate to aisle_a, but first wait while a person is likely to come within 2 m of spot1 in the next 10 seconds.",
+  "world": "bench/worlds/interrupt_site_1_12.json",
+  "group": "inexpressible",
+  "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "activity": "ACT-PRED-001",
+  "gap": "G-PREDICT",
+  "tags": [
+    "predict",
+    "people",
+    "wait"
+  ],
+  "why": "Where a person will be is a prediction: `person_distance` is the distance a sensor reports now, so waiting on it is the silent replacement of \"likely to come within 2 m in the next 10 seconds\" (language reference: 'People nearby'; 0055 X10; G-PREDICT).",
+  "attempt_fails_with": "E201",
+  "erratum": "X1 (I16 step 0, 2026-12-15): a G-PREDICT probe; the owner made G-PREDICT an iteration while its activities are far (strategy review log, 2026-12-08)"
+}

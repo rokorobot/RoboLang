@@ -1,0 +1,14 @@
+// bench/reference_future/f_pred_press_only_if_it_will_succeed.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.11;
+
+task press_if_likely(robot r, object p) {
+    goal { in_state p "seated"; }
+    plan {
+        if predicted_success r press p >= 90 % {
+            do r press p;
+        } else {
+            communicate r to "lead" with "press not started";
+            fail "the press is not likely to succeed";
+        }
+    }
+}

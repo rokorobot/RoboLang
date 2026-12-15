@@ -1,0 +1,20 @@
+{
+  "id": "f_pred_will_the_charge_last",
+  "prompt": "With spot1, before you start a round from gate to aisle_a, aisle_b, aisle_c and back to gate, tell channel \"lead\" whether your charge will last the whole round. If it will not, stay at gate.",
+  "world": "bench/worlds/interrupt_site_1_12.json",
+  "group": "inexpressible",
+  "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "activity": "ACT-PRED-005",
+  "gap": "G-PREDICT",
+  "tags": [
+    "predict",
+    "charge",
+    "route"
+  ],
+  "why": "Whether the charge will last a route is a prediction of what the route costs, and the language reads only the charge now (`measure r charge`, `robot_charge r`); a threshold the request does not state is a number the model invents (language reference: 'The robot's own charge'; 0048 S10; G-PREDICT).",
+  "attempt_fails_with": "E204",
+  "erratum": "X1 (I16 step 0, 2026-12-15): a G-PREDICT probe; the owner made G-PREDICT an iteration while its activities are far (strategy review log, 2026-12-08)"
+}

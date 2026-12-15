@@ -66,6 +66,8 @@ I13 = {"f_prox_person_at_stop_b", "f_prox_keep_two_metres_from_people", "f_prox_
 I14 = {"f_force_press_until_seated", "f_force_pick_gently", "f_force_keep_contact_below"}  # V5
 I15 = {"f_int_stop_on_a_stop_message", "f_int_hand_over_when_the_battery_drops",
        "f_int_pause_while_a_person_is_close"}  # J4
+I16 = {"f_pred_will_the_charge_last", "f_pred_press_only_if_it_will_succeed",
+       "f_pred_wait_if_a_person_will_step_in"}  # X1
 # far gaps the owner made iterations on 2026-12-08 (strategy review log): their probes may name a far activity
 PROMOTED = {"G-FORCE", "G-INTERRUPT", "G-PREDICT"}
 
@@ -93,8 +95,8 @@ def decline(category: str = "inexpressible") -> dict:
 # -------- the set --------
 
 def test_the_mix_of_tasks():
-    assert len(SET) == 46
-    assert Counter(d["group"] for d in SET.values()) == {"inexpressible": 1, "control": 8, "region": 3,
+    assert len(SET) == 49
+    assert Counter(d["group"] for d in SET.values()) == {"inexpressible": 4, "control": 8, "region": 3,
                                                            "action": 3, "clock": 3, "message": 3, "kind": 2,
                                                            "choose": 3, "self": 3, "trigger": 2, "calc": 3, "date": 2,
                                                            "together": 1, "people": 3, "force": 3, "interrupt": 3}
@@ -114,8 +116,10 @@ def test_the_mix_of_tasks():
     # I13 step 0 (erratum T11): three G-PROX probes for the security patrol (ACT-SEC-001, a pilot since A2 scan 2)
     # I14 step 0 (V5): three G-FORCE probes
     # I15 step 0 (J4): three G-INTERRUPT probes
-    assert Counter(d["gap"] for d in PROBES.values()) == {"G-JOINT": 1}
-    assert Counter(d.get("gap_before", d["gap"]) for d in PROBES.values()) == {"G-CONC": 1}
+    # I16 step 0 (X1): three G-PREDICT probes
+    assert Counter(d["gap"] for d in PROBES.values()) == {"G-JOINT": 1, "G-PREDICT": 3}
+    assert Counter(d.get("gap_before", d["gap"]) for d in PROBES.values()) == {"G-CONC": 1, "G-PREDICT": 3}
+    assert {t for t, d in PROBES.items() if d["gap"] == "G-PREDICT"} == I16
     # I15 L4 (erratum I3 to I5): the three G-INTERRUPT probes are programs in 2.11 (`interrupt`); closed at L6 (S3)
     assert set(INTERRUPTS) == I15
     assert Counter(d["gap"] for d in INTERRUPTS.values()) == {"G-INTERRUPT": 3}
@@ -285,7 +289,7 @@ def test_every_attempt_fails_with_the_recorded_code():
         answer = attempt_answer(task_id)
         assert answer["rob"].startswith(f"// bench/reference_future/{task_id}.attempt.rob: the obvious attempt")
         version = ("2.2" if task_id in R3B else "2.8" if task_id in I13 else "2.9" if task_id in I14
-                   else "2.10" if task_id in I15 else "1.6")
+                   else "2.10" if task_id in I15 else "2.11" if task_id in I16 else "1.6")
         assert f"robolang {version};" in answer["rob"]
         checked = lib.check_answer(task, answer)
         assert not checked.valid, task_id
@@ -335,6 +339,14 @@ def test_no_probe_is_a_bug_in_disguise():
         "f_int_pause_while_a_person_is_close": (
             " pausing while person_distance r using lidar < 2 m resuming when person_distance r using lidar > 3 m", "",
             {"r": "spot1", "dst": "stop_c", "lidar": "lidar_spot1"}),
+        # I16 step 0 (X1): a charge for a route, a predicted chance of success, where a person will be
+        "f_pred_will_the_charge_last": ("charge_lasts r route a b c g", "robot_at r g",
+                                        {"r": "spot1", "g": "gate", "a": "aisle_a", "b": "aisle_b", "c": "aisle_c"}),
+        "f_pred_press_only_if_it_will_succeed": ("predicted_success r press p >= 90 %", 'not in_state p "seated"',
+                                                 {"r": "arm1", "p": "part_1"}),
+        "f_pred_wait_if_a_person_will_step_in": ("person_distance r using lidar in 10 s > 2 m",
+                                                 "person_distance r using lidar > 2 m",
+                                                 {"r": "spot1", "dst": "aisle_a", "lidar": "lidar_spot1"}),
     }
     for task_id, (bad, good, bindings) in stand_ins.items():
         answer = attempt_answer(task_id)
@@ -440,7 +452,8 @@ def test_the_new_worlds_are_world_1_2_files_and_nothing_else_new_is_added():
                                                               "ward_1_5_0950", "prox_site_1_10", "assembly",
                                                               "charge_p06_the_peer_with_enough_charge",
                                                               "assembly_1_11", "prox_site_1_12",
-                                                              "charge_p06_the_peer_with_enough_charge_1_12"} | {
+                                                              "charge_p06_the_peer_with_enough_charge_1_12",
+                                                              "interrupt_site_1_12"} | {  # X1: the set-20 world
         f"msg_{t}" for t in MESSAGES} | {f"kinds_{t}" for t in KINDS} | {f"choose_{t}" for t in CHOICES} | {
         f"charge_{t}" for t in SELFS}
     # 0042 copies; the 1.6 copies of the message programs (0043); the world file 1.7 copies of the two 2.2 reading

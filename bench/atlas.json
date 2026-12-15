@@ -216,12 +216,15 @@
       "name": "Acting on a predicted future: a person's next move, the outcome of a plan, time to failure",
       "direction": "prediction",
       "scope": "open",
-      "scope_note": "from foresight pass 1. Set 13 \"self\" (I8 L3, 2026-11-24) holds its first two tasks: time to empty and energy for a route stay out of 2.4 (decision 0048 S10; the simulation has no drain model, S4). Set 18 (I13 L3) adds `x05_if_the_worker_is_about_to_reach` (0055 X10: a person's intent is not a distance)",
+      "scope_note": "from foresight pass 1. Set 13 \"self\" (I8 L3, 2026-11-24) holds its first two tasks: time to empty and energy for a route stay out of 2.4 (decision 0048 S10; the simulation has no drain model, S4). Set 18 (I13 L3) adds `x05_if_the_worker_is_about_to_reach` (0055 X10: a person's intent is not a distance). I16 step 0 (erratum X1, 2026-12-15, the owner made it an iteration) adds three probes: f_pred_will_the_charge_last, f_pred_press_only_if_it_will_succeed, f_pred_wait_if_a_person_will_step_in",
       "tasks": [
         "x03_minutes_until_empty",
         "x04_if_you_will_not_make_it_back",
         "x05_if_the_worker_is_about_to_reach",
-        "x05_stop_when_the_chance_of_success_drops"
+        "x05_stop_when_the_chance_of_success_drops",
+        "f_pred_will_the_charge_last",
+        "f_pred_press_only_if_it_will_succeed",
+        "f_pred_wait_if_a_person_will_step_in"
       ]
     },
     {
