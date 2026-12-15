@@ -143,3 +143,23 @@ comes to 1.8 m at stop_c at 10 s, inside the move" now has the person go to 5 m 
 the pause ends at 30 s and the whole move starts again, ending at 70 s (`SUCCEEDED`); its end is compared again
 (`end_open` removed). No set-20 label and no other standing label changes: none used the old reading. The freeze is
 regenerated.
+
+## Erratum S1 (2026-12-15, L5, lesson T8; approved by the owner 2026-12-15): `p04` accepts the dock as an end state
+
+The acceptance run (run 49502733677) marked all 8 programs of `p04_report_the_charge_and_dock_when_it_is_low` wrong:
+each wrote `goal { robot_at r gate or robot_at r dock; }`, so the run succeeds when the interrupt sends spot1 to
+dock_1, where the label ended it with `S276`. The request states dock_1 as where the robot goes in that case, and a
+stated end state is accepted (T8). Each path that ends with `S276` now carries `succeeds_ok` (the readings "at gate" and
+"at dock_1"): a run that succeeds there is right when its goal means one of them and its acts, messages and end are the
+label's (`bench/lib.py`, `_judge_together_path`). A goal of "at gate" alone still fails with `S276`. No other label
+changed.
+
+## Erratum S2 (2026-12-15, L5, teaching fix; approved by the owner 2026-12-15): two sentences, and a confirming run
+
+Haiku declined `p04` once ("an interrupt's ending is decided by the single task goal, so both outcomes cannot be
+stated") and `p06` once (it read "stop both robots" as one robot stopping another, which stays out). Both prompts and
+the language reference (both copies) now say: when the request says where the robot goes after an interrupt, the goal
+may name that place as well, `goal { robot_at r g or robot_at r dock; }`; and in `together` "stop both robots" at a
+message or a reading is one interrupt, while one robot stopping because another stopped stays out. The prompts' stale
+sentence on a robot cut between places now says what erratum I11 decided. The examples use only placeholders (Z1,
+Z2). A confirming run on `p04` and `p06` (both models, full prompt) measures it. The freeze is regenerated.

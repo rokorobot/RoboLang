@@ -1471,10 +1471,13 @@ state, joined with `not`, `and` and `or`. A value read once with `measure` never
 - **Three endings.** `fail "...";` fails the run (`S262`). `resume;`, as the **last** step only (`E340` anywhere else), runs the whole cut step again from its beginning and then the plan carries on (with nothing
   cut, with the next step). Or the interrupt just **ends**: the run ends there and the task `goal` decides: it is a success if the goal holds, otherwise the run fails with `S276`. So the `goal` is what the request
   wants when the interrupt has done its work (a robot sent to the dock has a goal of being at the dock only when the request says so).
+  When the request says where the robot goes in that case, the goal may name both places, so either ending succeeds:
+  `goal { robot_at r g or robot_at r dock; }`.
 - **Time.** A step takes time only where the world gives it a duration (`durations` in the world file); with none, a step takes no time and an interrupt can fire only between steps or at the start.
   A step runs from its start up to, but not including, its end: an event at the end instant is not a cut.
 - **While one runs.** Every interrupt of the task is masked while an interrupt's steps run; an edge that comes then is lost. If two edges come at one instant, the first one written runs. The steps of an interrupt
-  are those of a failure handler; a `wait until` in one needs its timeout and handler (`E316`). In a `together`, an interrupt cuts the running step of **every** branch. A mission's runs each start armed.
+  are those of a failure handler; a `wait until` in one needs its timeout and handler (`E316`). In a `together`, an interrupt cuts the running step of **every** branch. So "stop both robots" at a message or a reading is **one** interrupt in the task; what stays out is one robot
+  stopping *because another robot stopped*. A mission's runs each start armed.
 - **Unknown is never true.** A robot cut between places reads the people of the place it was moving to, as it does while moving, and an interrupt on a fact that can never be known is refused before the run
   (`S231`, `S232`, `S233` for a sensor, `S012` for the charge of a robot with no reading, `S011` for a channel the world does not list, `S237` for the clock).
 - **An interrupt is not an emergency stop.** It is a **request handled by the task**: it takes as long as the controller takes, and RoboLang is never the only protection. Emergency stops and protective stops

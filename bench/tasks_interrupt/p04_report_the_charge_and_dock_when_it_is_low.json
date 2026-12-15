@@ -89,6 +89,22 @@
             "located_in",
             "rl:place:gate"
           ]
+        ],
+        "goals": [
+          [
+            [
+              "rl:robot:spot1",
+              "located_in",
+              "rl:place:gate"
+            ]
+          ],
+          [
+            [
+              "rl:robot:spot1",
+              "located_in",
+              "rl:place:dock_1"
+            ]
+          ]
         ]
       },
       {
@@ -131,6 +147,22 @@
             "where": "start",
             "cut": []
           }
+        ],
+        "succeeds_ok": [
+          [
+            [
+              "rl:robot:spot1",
+              "located_in",
+              "rl:place:gate"
+            ]
+          ],
+          [
+            [
+              "rl:robot:spot1",
+              "located_in",
+              "rl:place:dock_1"
+            ]
+          ]
         ]
       },
       {
@@ -191,6 +223,22 @@
               "move spot1 to aisle_b"
             ]
           }
+        ],
+        "succeeds_ok": [
+          [
+            [
+              "rl:robot:spot1",
+              "located_in",
+              "rl:place:gate"
+            ]
+          ],
+          [
+            [
+              "rl:robot:spot1",
+              "located_in",
+              "rl:place:dock_1"
+            ]
+          ]
         ]
       },
       {
@@ -248,6 +296,22 @@
             "where": "between",
             "cut": []
           }
+        ],
+        "succeeds_ok": [
+          [
+            [
+              "rl:robot:spot1",
+              "located_in",
+              "rl:place:gate"
+            ]
+          ],
+          [
+            [
+              "rl:robot:spot1",
+              "located_in",
+              "rl:place:dock_1"
+            ]
+          ]
         ]
       },
       {
@@ -313,6 +377,22 @@
               "move spot1 to gate"
             ]
           }
+        ],
+        "succeeds_ok": [
+          [
+            [
+              "rl:robot:spot1",
+              "located_in",
+              "rl:place:gate"
+            ]
+          ],
+          [
+            [
+              "rl:robot:spot1",
+              "located_in",
+              "rl:place:dock_1"
+            ]
+          ]
         ]
       },
       {
@@ -360,6 +440,22 @@
             "rl:robot:spot1",
             "located_in",
             "rl:place:gate"
+          ]
+        ],
+        "goals": [
+          [
+            [
+              "rl:robot:spot1",
+              "located_in",
+              "rl:place:gate"
+            ]
+          ],
+          [
+            [
+              "rl:robot:spot1",
+              "located_in",
+              "rl:place:dock_1"
+            ]
           ]
         ]
       },
@@ -409,6 +505,22 @@
             "located_in",
             "rl:place:gate"
           ]
+        ],
+        "goals": [
+          [
+            [
+              "rl:robot:spot1",
+              "located_in",
+              "rl:place:gate"
+            ]
+          ],
+          [
+            [
+              "rl:robot:spot1",
+              "located_in",
+              "rl:place:dock_1"
+            ]
+          ]
         ]
       },
       {
@@ -456,6 +568,22 @@
             "rl:robot:spot1",
             "located_in",
             "rl:place:gate"
+          ]
+        ],
+        "goals": [
+          [
+            [
+              "rl:robot:spot1",
+              "located_in",
+              "rl:place:gate"
+            ]
+          ],
+          [
+            [
+              "rl:robot:spot1",
+              "located_in",
+              "rl:place:dock_1"
+            ]
           ]
         ]
       }
@@ -734,5 +862,5 @@
     "interrupted"
   ],
   "why": "An interrupt already true at the start, with a reading (0057 I3, I6; 2.4): a battery below 20 % when the patrol starts fires at once; the interrupt measures the charge, sends the value and docks. It reaches its end and the goal (robot_at gate) is not reached: FAILED, `S276` provisional (a program that ends with `fail` gives `S262`: the same outcome, accepted: Q9).",
-  "erratum": "I1"
+  "erratum": "I1, S1"
 }

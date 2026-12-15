@@ -2872,8 +2872,11 @@ def _judge_together_path(entry: dict, path: dict, task: task_ir.Task, runs: list
     # acts, the messages and the end below say so): the same outcome as the stop's own code
     codes = {path["fails"], "S262"} if path.get("fails") in ("S274", "S275") else {path.get("fails")}
     codes |= set(path.get("fails_ok", []))  # set 20, erratum Q9: a failure the request leaves open ends as `fail` too
-    ok = people_ok and (outcome in ("SUCCEEDED", *MISSION_OUTCOMES_OK)) == (not failing) and (
-        not failing or code in codes)
+    # erratum S1 (lesson T8): where the request states the place an interrupt sends the robot, a goal that also accepts
+    # that place succeeds where the label's goal ends the run with S276; the acts, messages and end must still match
+    also = failing and outcome == "SUCCEEDED" and "succeeds_ok" in path
+    ok = people_ok and (also or (outcome in ("SUCCEEDED", *MISSION_OUTCOMES_OK)) == (not failing)) and (
+        not failing or also or code in codes)
     optional = set(path.get("optional_acts", []))  # erratum T7: an act the request allows but does not require
     ok = ok and _by_robot([a for a in acts if a[1] not in optional]) == want_acts
     ok = ok and sorted(sends) == sorted((Decimal(m["at_s"]) * 1000, m["channel"], m["text"]) for m in path["sends"])
@@ -2881,13 +2884,15 @@ def _judge_together_path(entry: dict, path: dict, task: task_ir.Task, runs: list
     ok = ok and (path.get("end_open") or end_ms == Decimal(path["end_s"]) * 1000)
     if starts is not None and "run_starts_s" in path:
         ok = ok and starts == [Decimal(t) * 1000 for t in path["run_starts_s"]]
-    if failing:
+    if failing and not also:
         entry["goal_ok"] = entry["plan_ok"] = ok
         return
-    if "goal" not in path and "goals" not in path:  # a mission path (set 18): the runs, their starts and the end say it
+    if "goal" not in path and "goals" not in path and not also:  # a mission path (set 18): the runs, their starts and the end say it
         entry["goal_ok"], entry["plan_ok"] = ok, ok
         return
-    readings = [{tuple(t) for t in g} for g in path.get("goals", [path["goal"]])]  # erratum T8: a stated end state
+    stated = path["succeeds_ok"] if also else path.get("goals", [path["goal"]])
+    readings = [{tuple(t) for t in g} for g in stated]
+    # erratum T8: a stated end state
     goals = True
     for _, result, run_bindings in runs:
         effective = replace(task, goal=tuple(g.condition for g in result.goal))
