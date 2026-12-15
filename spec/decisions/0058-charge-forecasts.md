@@ -1,7 +1,9 @@
 # Decision record 0058: Charge forecasts (I16, G-PREDICT, RoboLang 2.12)
 
 **Date:** 2026-12-15
-**Status:** **DRAFT for the owner.** This is step L2 of iteration I16 in the
+**Status:** **APPROVED by the owner, 2026-12-15**: P1–P13 as recommended, with open points 1–4 as recommended (no
+drain model; one reading for a route with `via`; `x04_if_you_will_not_make_it_back` read before the drive; G-PREDICT
+split into G-OUTCOME and G-INTENT at L3). This is step L2 of iteration I16 in the
 [language roadmap](../../docs/LANGUAGE_ROADMAP.md). G-PREDICT is a far gap that the owner made an iteration on
 2026-12-08 (strategy review log). Its probes confirmed the gap ([evidence](../../docs/evidence/rsi-i16-predict-probes.md);
 both models declined all three). The owner asked for a narrow first step (2026-12-15): the robot's own charge
@@ -120,7 +122,7 @@ task round_if_it_lasts(robot r, location g, location a, location b, location c) 
 - **ACT-PRED-005's three requests.**
 - **Stays out** (P11, to G-OUTCOME and G-INTENT at L3): the other two probes and the two other standing tasks.
 
-## Open points (for the owner)
+## Open points (answered 2026-12-15)
 
 1. **No drain model (P5).** I recommend it. The charge still changes only by scheduled events, and the paths test the
    program's decision by patching the hidden forecast. The simulator never claims to know what a round costs. The
@@ -133,6 +135,10 @@ task round_if_it_lasts(robot r, location g, location a, location b, location c) 
    the task becomes a program. The alternative keeps x04 out until a live forecast exists ("at once, mid-drive").
 4. **Split G-PREDICT (P13).** I recommend G-OUTCOME and G-INTENT as new far gaps, so that G-PREDICT can close at L6.
    The alternative keeps one open gap for every kind of prediction.
+
+## Owner's answers (2026-12-15)
+
+The owner approved P1–P13 as recommended. This answers open points 1–4.
 
 ## Pre-registration (L3), before any code
 
