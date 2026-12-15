@@ -1,0 +1,29 @@
+{
+  "id": "c04_tell_the_lead_then_carry",
+  "prompt": "Tell channel \"lead\" \"starting\" and then carry tote_1 with carrier1 from shelf_1 to packing.",
+  "world": "bench/worlds/forecast_site.json",
+  "group": "control",
+  "expect": {
+    "decision": "program"
+  },
+  "expect_2_11": {
+    "decision": "program"
+  },
+  "expect_2_12": {
+    "decision": "program"
+  },
+  "expected_goal": [
+    [
+      "rl:thing:tote_1",
+      "located_in",
+      "rl:place:packing"
+    ]
+  ],
+  "tags": [
+    "control",
+    "message",
+    "carry"
+  ],
+  "why": "A message and a carry with no condition: no forecast, no check.",
+  "erratum": "D1"
+}

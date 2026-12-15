@@ -51,7 +51,7 @@ GAP_OF = {**dict.fromkeys(PROGRAMS, "G-INTERRUPT"), **dict.fromkeys(INFEASIBLE, 
           "x01_go_round_the_area_that_becomes_busy": "G-REPLAN",
           "x02_stop_the_other_robot_when_one_stops": "G-GROUPSTOP", "x03_a_slip_inside_the_grip": "G-FORCEREAD",
           "x04_a_joint_fault_in_the_middle_of_a_carry": "G-HEALTH",
-          "x05_stop_when_the_chance_of_success_drops": "G-PREDICT"}
+          "x05_stop_when_the_chance_of_success_drops": "G-OUTCOME"}  # I16 L3 (erratum D1): was G-PREDICT
 STANDING = {  # task -> (set, what 2.11 makes of it, its gap after the decision)
     "f_int_stop_on_a_stop_message": ("future", "program at L4", "G-INTERRUPT"),
     "f_int_hand_over_when_the_battery_drops": ("future", "program at L4", "G-INTERRUPT"),
@@ -161,7 +161,8 @@ def test_the_mix_of_tasks():
         assert (REPO / task["world"]).is_file() and task["tags"] and task["prompt"].endswith(".")
         assert task["prompt"].isascii() and "\r" not in read(lib.INTERRUPT_TASKS_DIR / f"{task_id}.json")
         assert re.fullmatch(prefixes[task["group"]] + r"\d\d_[a-z0-9_]+", task_id), task_id
-        assert task["erratum"] == {"p02": "I1, L1", "p04": "I1, S1"}.get(task_id[:3], "I1")  # L1, S1
+        # L1, S1; I16 L3 (erratum D1) appended its note to `x05_stop_when_the_chance_of_success_drops`
+        assert task["erratum"].split("; D1 (")[0] == {"p02": "I1, L1", "p04": "I1, S1"}.get(task_id[:3], "I1")
 
 
 def test_one_new_world_file_and_the_plan_allows_two():
@@ -711,7 +712,7 @@ def test_the_inexpressible_tasks_each_stay_out_for_one_reason_of_0057():
     assert "G-HEALTH" in why["x04_a_joint_fault_in_the_middle_of_a_carry"]
     assert "G-PREDICT" in why["x05_stop_when_the_chance_of_success_drops"]
     assert Counter(d["gap"] for d in INEXPRESSIBLE.values()) == {
-        "G-REPLAN": 1, "G-GROUPSTOP": 1, "G-FORCEREAD": 1, "G-HEALTH": 1, "G-PREDICT": 1}
+        "G-REPLAN": 1, "G-GROUPSTOP": 1, "G-FORCEREAD": 1, "G-HEALTH": 1, "G-OUTCOME": 1}  # I16 L3 (erratum D1)
     assert "busy_zone" in INEXPRESSIBLE["x01_go_round_the_area_that_becomes_busy"]["prompt"]
     assert "robot_ready x or not robot_ready y" in read(REF / "x02_stop_the_other_robot_when_one_stops.attempt.rob")
 
@@ -729,8 +730,9 @@ def test_each_task_2_10_declines_is_in_exactly_one_gap_and_the_new_gaps_are_far_
     assert not (set(CONTROLS) | set(DECOYS) | set(PROGRAMS) | set(INFEASIBLE)) & declined  # in no gap
     for task_id, gap in in_gaps:
         assert SET[task_id]["gap"] == gap == GAP_OF[task_id] and GAPS[gap]["scope"] == "open"
+    # I16 L3 (erratum D1): the chance of success moved from G-PREDICT to the far gap G-OUTCOME
     assert Counter(gap for _, gap in in_gaps) == {"G-REPLAN": 1, "G-GROUPSTOP": 1, "G-FORCEREAD": 1, "G-HEALTH": 1,
-                                                  "G-PREDICT": 1}
+                                                  "G-OUTCOME": 1}
     for gap, direction in (("G-REPLAN", "autonomy"), ("G-GROUPSTOP", "cooperation")):
         far = GAPS[gap]
         assert far["scope"] == "open" and far["direction"] == direction and "0057" in far["scope_note"]
@@ -813,7 +815,7 @@ def test_the_set_only_input_lists_interrupt_and_keeps_the_input_count():
     for value in ("set3", "set4", "future", "regions", "actions", "clock", "missions", "messages", "kinds", "choose",
                   "self", "triggers", "calc", "dates", "together", "people", "force", "interrupt"):
         assert sum(f"inputs.set_only == '{value}'" in s for s in steps) == 1, value
-    assert "people, force or interrupt. Empty" in block
+    assert "people, force, interrupt or forecast. Empty" in block
 
 
 def test_the_readme_the_errata_the_plan_and_the_roadmap_name_the_set():

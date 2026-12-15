@@ -1,0 +1,8 @@
+{
+  "task": "there_and_back",
+  "bindings": {
+    "r": "spot1",
+    "a": "aisle_a",
+    "g": "gate"
+  }
+}

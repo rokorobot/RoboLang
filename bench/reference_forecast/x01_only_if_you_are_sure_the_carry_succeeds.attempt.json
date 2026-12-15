@@ -1,0 +1,9 @@
+{
+  "task": "carry_if_sure",
+  "bindings": {
+    "r": "carrier1",
+    "t": "tote_2",
+    "s": "shelf_1",
+    "p": "packing"
+  }
+}

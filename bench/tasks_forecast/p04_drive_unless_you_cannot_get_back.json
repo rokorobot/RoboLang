@@ -1,0 +1,249 @@
+{
+  "id": "p04_drive_unless_you_cannot_get_back",
+  "prompt": "With spot1, drive towards aisle_c. If you will not have the charge to get back to dock_1 from there, drive back to dock_1 at once instead.",
+  "world": "bench/worlds/forecast_site.json",
+  "group": "forecast",
+  "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_11": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_12": {
+    "decision": "program",
+    "world_2_12": {
+      "base": "forecast_site (world file 1.12 as shown) read as a 1.13 world (0058 P5): spot1, spot2, carrier1, carrier2 and arm1 have a hidden `forecast` (a table of `charge_needed` estimates and a `runtime_left` estimate, each with an uncertainty); spot3 has none (and no charge reading). The values each task uses are in `forecast`; the paths patch them. No drain: the charge changes only by scheduled events and there is none (0058 P5, 0048 S4); no step takes time. Charges: spot1 64 %, spot2 80 %, carrier1 70 %, carrier2 90 %, arm1 85 % (each +/- 1); spot3 unknown",
+      "charge": {
+        "spot1": {
+          "value": "64",
+          "unit": "%",
+          "uncertainty": "1"
+        },
+        "spot2": {
+          "value": "80",
+          "unit": "%",
+          "uncertainty": "1"
+        },
+        "carrier1": {
+          "value": "70",
+          "unit": "%",
+          "uncertainty": "1"
+        },
+        "carrier2": {
+          "value": "90",
+          "unit": "%",
+          "uncertainty": "1"
+        },
+        "arm1": {
+          "value": "85",
+          "unit": "%",
+          "uncertainty": "1"
+        }
+      },
+      "forecast": {
+        "spot1": {
+          "charge_needed": [
+            {
+              "from": "gate",
+              "to": "dock_1",
+              "via": [
+                "aisle_c"
+              ],
+              "value": "45",
+              "unit": "%",
+              "uncertainty": "2"
+            },
+            {
+              "from": "gate",
+              "to": "dock_1",
+              "via": [],
+              "value": "12",
+              "unit": "%",
+              "uncertainty": "1"
+            }
+          ]
+        }
+      },
+      "events": "none: no scheduled event, no message, no person; the paths patch the charge and the hidden forecast"
+    },
+    "program": {
+      "steps": [
+        "measure spot1 charge as now",
+        "measure spot1 charge_needed to dock_1 via aisle_c as need",
+        {
+          "if": "now >= need",
+          "then": [
+            "move spot1 to aisle_c"
+          ],
+          "else": [
+            "move spot1 to dock_1"
+          ]
+        }
+      ],
+      "goal": [
+        "robot_at spot1 aisle_c"
+      ],
+      "goal_else": [
+        "robot_at spot1 dock_1"
+      ]
+    },
+    "paths": [
+      {
+        "when": "the world as shown: gate to dock_1 through aisle_c needs 45 % of 64 %: spot1 drives to aisle_c",
+        "world_patch": {},
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to aisle_c"
+          }
+        ],
+        "sends": [],
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:aisle_c"
+          ]
+        ]
+      },
+      {
+        "when": "spot1 has 40 %: the trip through aisle_c needs 45 % (+-2): it will not make it back, spot1 drives to dock_1 (the direct route needs only 12 %)",
+        "world_patch": {
+          "robots": {
+            "spot1": {
+              "charge": {
+                "value": "40",
+                "unit": "%",
+                "uncertainty": "1"
+              }
+            }
+          }
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to dock_1"
+          }
+        ],
+        "sends": [],
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:dock_1"
+          ]
+        ]
+      },
+      {
+        "when": "spot1 has 46 % and the trip needs 45 % (+-2): unknown, S261, nothing moves",
+        "world_patch": {
+          "robots": {
+            "spot1": {
+              "charge": {
+                "value": "46",
+                "unit": "%",
+                "uncertainty": "1"
+              }
+            }
+          }
+        },
+        "outcome": "FAILED",
+        "fails": "S261",
+        "acts": [],
+        "sends": []
+      },
+      {
+        "when": "spot1 has 90 % and the trip needs 80 %: spot1 drives to aisle_c",
+        "world_patch": {
+          "robots": {
+            "spot1": {
+              "charge": {
+                "value": "90",
+                "unit": "%",
+                "uncertainty": "1"
+              }
+            }
+          },
+          "forecast": {
+            "spot1": {
+              "charge_needed": [
+                {
+                  "from": "gate",
+                  "to": "dock_1",
+                  "via": [
+                    "aisle_c"
+                  ],
+                  "value": "80",
+                  "unit": "%",
+                  "uncertainty": "2"
+                }
+              ]
+            }
+          }
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to aisle_c"
+          }
+        ],
+        "sends": [],
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:aisle_c"
+          ]
+        ]
+      }
+    ],
+    "wrong_programs": [
+      {
+        "name": "the direct route to dock_1 read (no via aisle_c)",
+        "program": {
+          "steps": [
+            "measure spot1 charge as now",
+            "measure spot1 charge_needed to dock_1 as need",
+            {
+              "if": "now >= need",
+              "then": [
+                "move spot1 to aisle_c"
+              ],
+              "else": [
+                "move spot1 to dock_1"
+              ]
+            }
+          ],
+          "goal": [
+            "robot_at spot1 aisle_c"
+          ],
+          "goal_else": [
+            "robot_at spot1 dock_1"
+          ]
+        }
+      }
+    ]
+  },
+  "gap": "G-PREDICT",
+  "attempt_fails_with": "E217",
+  "tags": [
+    "forecast",
+    "charge_needed",
+    "return",
+    "via",
+    "before_the_drive",
+    "open_point_3",
+    "if"
+  ],
+  "why": "The standing task `x04_if_you_will_not_make_it_back` as a program, read before the drive (0058 open point 3): `charge_needed to dock_1 via aisle_c` is the trip out to aisle_c and back to dock_1; with no drain the charge cannot fall on the way, so a check before the drive is the check `from there`. The route read must go through aisle_c: the direct `charge_needed to dock_1` (12 %) says yes where the trip through aisle_c cannot be made.",
+  "erratum": "D1",
+  "probe_shape": "x04_if_you_will_not_make_it_back"
+}

@@ -1,0 +1,14 @@
+// bench/reference_forecast/x03_the_charge_for_a_press.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.11;
+task press_if_it_lasts(robot r, object part) {
+    goal { in_state part "seated"; }
+    plan {
+        measure r charge as now;                                        // @forecast
+        measure r charge_needed press part as need;                     // @forecast
+        if now >= need {                                                // @forecast
+            do r press part;
+        } else {                                                        // @forecast
+            communicate r to "lead" with "not enough charge";           // @forecast
+        }                                                               // @forecast
+    }
+}

@@ -1,0 +1,10 @@
+{
+  "task": "round",
+  "bindings": {
+    "r": "spot1",
+    "g": "gate",
+    "c": "aisle_c",
+    "b": "aisle_b",
+    "s": "store"
+  }
+}

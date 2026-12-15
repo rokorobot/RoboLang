@@ -69,7 +69,8 @@ I15 = {"f_int_stop_on_a_stop_message", "f_int_hand_over_when_the_battery_drops",
 I16 = {"f_pred_will_the_charge_last", "f_pred_press_only_if_it_will_succeed",
        "f_pred_wait_if_a_person_will_step_in"}  # X1
 # far gaps the owner made iterations on 2026-12-08 (strategy review log): their probes may name a far activity
-PROMOTED = {"G-FORCE", "G-INTERRUPT", "G-PREDICT"}
+# I16 L3 (erratum D1): G-PREDICT split; two of its probes moved to the far gaps G-OUTCOME and G-INTENT
+PROMOTED = {"G-FORCE", "G-INTERRUPT", "G-PREDICT", "G-OUTCOME", "G-INTENT"}
 
 
 def reference(task_id: str) -> dict:
@@ -117,9 +118,11 @@ def test_the_mix_of_tasks():
     # I14 step 0 (V5): three G-FORCE probes
     # I15 step 0 (J4): three G-INTERRUPT probes
     # I16 step 0 (X1): three G-PREDICT probes
-    assert Counter(d["gap"] for d in PROBES.values()) == {"G-JOINT": 1, "G-PREDICT": 3}
+    # I16 L3 (erratum D1): `f_pred_press_only_if_it_will_succeed` is G-OUTCOME and
+    # `f_pred_wait_if_a_person_will_step_in` G-INTENT (`gap_before`: G-PREDICT); the charge probe stays G-PREDICT
+    assert Counter(d["gap"] for d in PROBES.values()) == {"G-JOINT": 1, "G-PREDICT": 1, "G-OUTCOME": 1, "G-INTENT": 1}
     assert Counter(d.get("gap_before", d["gap"]) for d in PROBES.values()) == {"G-CONC": 1, "G-PREDICT": 3}
-    assert {t for t, d in PROBES.items() if d["gap"] == "G-PREDICT"} == I16
+    assert {t for t, d in PROBES.items() if d.get("gap_before", d["gap"]) == "G-PREDICT"} == I16
     # I15 L4 (erratum I3 to I5): the three G-INTERRUPT probes are programs in 2.11 (`interrupt`); closed at L6 (S3)
     assert set(INTERRUPTS) == I15
     assert Counter(d["gap"] for d in INTERRUPTS.values()) == {"G-INTERRUPT": 3}
@@ -183,7 +186,9 @@ def test_every_task_names_a_near_activity_and_every_probe_an_open_gap_that_activ
         assert gap["scope"] == "open" and task["gap"] != "G-LOOP", task_id
         claimed = task.get("gap_before", task["gap"])  # a moved task (erratum T2) was claimed under its old gap
         if GAPS[claimed]["scope"] != "closed":  # once the old gap closes (G-CONC, L6 of I12) no activity claims it
-            assert claimed in activity["needs"], f"{task_id}: {task['activity']} does not claim {claimed}"
+            # erratum D1 (I16 L3): the activity's need moved with the task from G-PREDICT to G-OUTCOME or G-INTENT
+            assert claimed in activity["needs"] or task["gap"] in activity["needs"], (
+                f"{task_id}: {task['activity']} does not claim {claimed}")
         # a probe is in the atlas under its gap; a relabelled one (a 1.7 program, decision 0039) left it
         assert (task_id in gap["tasks"]) == (task["group"] == "inexpressible"), task_id
     # each of the nine gaps has probes from the activities that claim it, in the atlas, and nowhere else

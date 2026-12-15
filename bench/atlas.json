@@ -213,18 +213,55 @@
     },
     {
       "id": "G-PREDICT",
-      "name": "Acting on a predicted future: a person's next move, the outcome of a plan, time to failure",
+      "name": "The robot's own charge and time forecast: the charge a route will use and how long it can still run",
       "direction": "prediction",
       "scope": "open",
-      "scope_note": "from foresight pass 1. Set 13 \"self\" (I8 L3, 2026-11-24) holds its first two tasks: time to empty and energy for a route stay out of 2.4 (decision 0048 S10; the simulation has no drain model, S4). Set 18 (I13 L3) adds `x05_if_the_worker_is_about_to_reach` (0055 X10: a person's intent is not a distance). I16 step 0 (erratum X1, 2026-12-15, the owner made it an iteration) adds three probes: f_pred_will_the_charge_last, f_pred_press_only_if_it_will_succeed, f_pred_wait_if_a_person_will_step_in",
+      "scope_note": "from foresight pass 1. Set 13 \"self\" (I8 L3, 2026-11-24) holds its first two tasks: time to empty and energy for a route stay out of 2.4 (decision 0048 S10; the simulation has no drain model, S4). Set 18 (I13 L3) adds `x05_if_the_worker_is_about_to_reach` (0055 X10: a person's intent is not a distance). I16 step 0 (erratum X1, 2026-12-15, the owner made it an iteration) adds three probes: f_pred_will_the_charge_last, f_pred_press_only_if_it_will_succeed, f_pred_wait_if_a_person_will_step_in. Narrowed at L3 of I16 (decision 0058 P13, 2026-12-15, approved by the owner): G-PREDICT is now forecasts of the robot's own charge and time only (RoboLang 2.12 `charge_needed`, `runtime_left`); a predicted chance of success and a person's next move or need went to G-OUTCOME and G-INTENT (erratum D1). Set 21 holds 10 programs and 3 infeasible tasks that 2.12 makes expressible, and two requests 2.12 leaves out (the energy for a press and a live forecast: plan open point 2)",
       "tasks": [
         "x03_minutes_until_empty",
         "x04_if_you_will_not_make_it_back",
-        "x05_if_the_worker_is_about_to_reach",
-        "x05_stop_when_the_chance_of_success_drops",
         "f_pred_will_the_charge_last",
+        "i01_a_robot_with_no_forecast",
+        "i02_a_route_the_forecast_does_not_cover",
+        "i03_the_minutes_left_of_a_robot_with_no_forecast",
+        "p01_round_only_if_the_charge_lasts",
+        "p02_round_with_ten_percent_to_spare",
+        "p03_tell_the_lead_the_minutes_left",
+        "p04_drive_unless_you_cannot_get_back",
+        "p05_three_rounds_each_only_if_it_lasts",
+        "p06_the_backup_robot_has_the_charge",
+        "p07_tell_the_lead_what_the_round_costs",
+        "p08_round_if_thirty_minutes_are_left",
+        "p09_the_long_round_or_the_short_one",
+        "p10_the_cost_and_the_minutes_in_one_report",
+        "x03_the_charge_for_a_press",
+        "x04_go_back_the_moment_you_will_not_make_it"
+      ]
+    },
+    {
+      "id": "G-OUTCOME",
+      "name": "A predicted chance that an action or a plan succeeds: success estimates, plans checked with a world model, the energy of an action",
+      "direction": "prediction",
+      "scope": "open",
+      "scope_note": "Far (decision 0058 P13, I16 L3, 2026-12-15, approved by the owner): 2.12 forecasts the robot's own charge and time and nothing about whether an action or a plan will succeed: \"only if you are at least 95 percent sure of the grasp\" and \"check the plan with a model of the site first\" need a success estimate that a controller reports and that can be checked (P11, P12 sketches `measure r success of ACTION as p`). A decline is the right answer. Split from G-PREDICT so that G-PREDICT can close at L6. Holds the two standing tasks it took (erratum D1) and set 21's `x01_only_if_you_are_sure_the_carry_succeeds` and `x06_check_the_plan_with_a_model_first`",
+      "tasks": [
+        "x05_stop_when_the_chance_of_success_drops",
         "f_pred_press_only_if_it_will_succeed",
-        "f_pred_wait_if_a_person_will_step_in"
+        "x01_only_if_you_are_sure_the_carry_succeeds",
+        "x06_check_the_plan_with_a_model_first"
+      ]
+    },
+    {
+      "id": "G-INTENT",
+      "name": "A person's next move or need: where a person will go, when a person will need something",
+      "direction": "cooperation",
+      "scope": "open",
+      "scope_note": "Far (decision 0058 P13, I16 L3, 2026-12-15, approved by the owner): a person's likely movement and a predicted need are not readings of the robot: the prediction of motion stays with the planner and the safety controller (LE-13), and acting unasked on a need needs both a prediction and a person as an individual (G-PERSON). A decline is the right answer. Split from G-PREDICT so that G-PREDICT can close at L6. Holds the two standing tasks it took (erratum D1) and set 21's `x02_if_a_person_is_likely_to_step_in` and `x05_carry_it_before_she_needs_it`",
+      "tasks": [
+        "x05_if_the_worker_is_about_to_reach",
+        "f_pred_wait_if_a_person_will_step_in",
+        "x02_if_a_person_is_likely_to_step_in",
+        "x05_carry_it_before_she_needs_it"
       ]
     },
     {
@@ -1156,14 +1193,14 @@
       ],
       "maturity": "research",
       "horizon": "3-7y",
-      "basis": "arXiv 2604.03065 (Bulanti, Carfi, Mastrogiovanni, 2026-04-03): MA-HERP jointly predicts human movements and actions for collaboration; a preliminary evaluation uses neural models trained on musculoskeletal simulations of reaching, and reports speed compatible with online use. No real robot is described. L6 (2026-12-08): G-PROX closed by RoboLang 2.9 people nearby.",
+      "basis": "arXiv 2604.03065 (Bulanti, Carfi, Mastrogiovanni, 2026-04-03): MA-HERP jointly predicts human movements and actions for collaboration; a preliminary evaluation uses neural models trained on musculoskeletal simulations of reaching, and reports speed compatible with online use. No real robot is described. L6 (2026-12-08): G-PROX closed by RoboLang 2.9 people nearby. I16 L3 (2026-12-15): need moved from G-PREDICT to G-INTENT (decision 0058 P13).",
       "requests": [
         "Hand over the part at the point where the worker's hand will be.",
         "Move the tray only once the worker is about to reach for the bin.",
         "Slow down if the worker is likely to step into your path."
       ],
       "needs": [
-        "G-PREDICT"
+        "G-INTENT"
       ],
       "forecast": {
         "claim": "A robot vendor publicly documents human-motion prediction in a shipping safety or collaboration feature by 2029-06-30.",
@@ -1191,14 +1228,14 @@
       ],
       "maturity": "research",
       "horizon": "3-7y",
-      "basis": "arXiv 2606.13672 (WEAVER, Jain et al., 2026-06-11): a world model predicts future latents and rewards; its simulated outcomes correlate with real-world success at rho 0.87, and test-time planning with it improved real-world success by 14%. A2 scan 2 (2026-12-07): Verify2Act (arXiv 2611.25243, submitted 2026-11-18) has a VLM propose plans and a latent world model plus critic check them before execution; on a low-cost robot arm (models trained on digital-twin data only) task success on six language tasks was 83.3% against 53.3% for the VLM alone, with no executed plan left unverified. CheckVLA (arXiv 2607.26789, 2026-07-29) checks action chunks during execution with an action-conditioned world model: simulation only (36.1% success against 27.6% for periodic replanning). Still research: no product feature. L6 (2026-11-24): G-CHOOSE closed by RoboLang 2.3 choices.",
+      "basis": "arXiv 2606.13672 (WEAVER, Jain et al., 2026-06-11): a world model predicts future latents and rewards; its simulated outcomes correlate with real-world success at rho 0.87, and test-time planning with it improved real-world success by 14%. A2 scan 2 (2026-12-07): Verify2Act (arXiv 2611.25243, submitted 2026-11-18) has a VLM propose plans and a latent world model plus critic check them before execution; on a low-cost robot arm (models trained on digital-twin data only) task success on six language tasks was 83.3% against 53.3% for the VLM alone, with no executed plan left unverified. CheckVLA (arXiv 2607.26789, 2026-07-29) checks action chunks during execution with an action-conditioned world model: simulation only (36.1% success against 27.6% for periodic replanning). Still research: no product feature. L6 (2026-11-24): G-CHOOSE closed by RoboLang 2.3 choices. I16 L3 (2026-12-15): need moved from G-PREDICT to G-OUTCOME (decision 0058 P13).",
       "requests": [
         "Before you place the glass, check that it will probably succeed; if not, ask me.",
         "Plan both routes in your head and take the safer one.",
         "If the predicted success is below 90 percent, do not start."
       ],
       "needs": [
-        "G-PREDICT"
+        "G-OUTCOME"
       ],
       "forecast": {
         "claim": "A major robot foundation-model provider (Google, NVIDIA, Physical Intelligence or Figure) ships a world-model pre-execution check as a product feature by 2028-12-31.",
@@ -1406,14 +1443,14 @@
       ],
       "maturity": "research",
       "horizon": "3-7y",
-      "basis": "Method: combination. Failure detectors for robot foundation-model (VLA) policies now give calibrated warnings (SentryVLA, arXiv 2604.16677, 2026-04-17: conformalized quantile regression ranks candidate actions and a latent-state anomaly score flags abnormal states, tested in simulation and on a physical robot), and planners track progress and self-correct failed steps (Gemini Robotics ER 2, 2026-07-30). No source shows a robot telling a person, before or during a job, that it expects to fail, and asking. A2 scan 2 (2026-12-07): two fetched papers now show the behaviour in a paper (LE-3 `research`): VLAConf (arXiv 2605.29605, 2026-05-28, revised 2026-08-17) estimates calibrated task-success confidence for VLA policies and, in LIBERO simulation, confidence-triggered handoffs to an expert improved task success over no intervention (real-robot experiments are mentioned with no results on the page); INSIGHT (arXiv 2510.01389, revised 2026-05-24) predicts from token-level uncertainty when a VLA should ask a human for help (the page does not say simulation or real, and gives no numbers). Still no shipping product, so the forecast stays. Needs re-judged against 2.8 from the requests: 'if your chance of success drops below 80 percent in the middle of the job, stop and ask me' acts inside a run (G-INTERRUPT) on a prediction (G-PREDICT). L6 (2026-11-18): G-MSG closed by RoboLang 2.1 messages. L6 (2026-12-15): G-INTERRUPT closed by RoboLang 2.11 interrupts; the confidence that drops stays G-PREDICT (0057 I12).",
+      "basis": "Method: combination. Failure detectors for robot foundation-model (VLA) policies now give calibrated warnings (SentryVLA, arXiv 2604.16677, 2026-04-17: conformalized quantile regression ranks candidate actions and a latent-state anomaly score flags abnormal states, tested in simulation and on a physical robot), and planners track progress and self-correct failed steps (Gemini Robotics ER 2, 2026-07-30). No source shows a robot telling a person, before or during a job, that it expects to fail, and asking. A2 scan 2 (2026-12-07): two fetched papers now show the behaviour in a paper (LE-3 `research`): VLAConf (arXiv 2605.29605, 2026-05-28, revised 2026-08-17) estimates calibrated task-success confidence for VLA policies and, in LIBERO simulation, confidence-triggered handoffs to an expert improved task success over no intervention (real-robot experiments are mentioned with no results on the page); INSIGHT (arXiv 2510.01389, revised 2026-05-24) predicts from token-level uncertainty when a VLA should ask a human for help (the page does not say simulation or real, and gives no numbers). Still no shipping product, so the forecast stays. Needs re-judged against 2.8 from the requests: 'if your chance of success drops below 80 percent in the middle of the job, stop and ask me' acts inside a run (G-INTERRUPT) on a prediction (G-PREDICT). L6 (2026-11-18): G-MSG closed by RoboLang 2.1 messages. L6 (2026-12-15): G-INTERRUPT closed by RoboLang 2.11 interrupts; the confidence that drops stays G-PREDICT (0057 I12). I16 L3 (2026-12-15): need moved from G-PREDICT to G-OUTCOME (decision 0058 P13).",
       "requests": [
         "Before you start, tell me if you expect to fail, and why.",
         "If your chance of success drops below 80 percent in the middle of the job, stop and ask me.",
         "Pick the next tote only if you are at least 95 percent sure of the grasp."
       ],
       "needs": [
-        "G-PREDICT"
+        "G-OUTCOME"
       ],
       "forecast": {
         "claim": "A robot foundation-model provider (Google, NVIDIA, Physical Intelligence, Figure or Boston Dynamics) documents a calibrated per-task success estimate that triggers a stop or a request for help in a shipping product by 2029-12-31.",
@@ -1459,14 +1496,14 @@
       ],
       "maturity": "concept",
       "horizon": "7y+",
-      "basis": "Method: combination, with demand pull. Event-driven proactive assistance (arXiv 2603.23950, 2026-03-25): a monitor sees a human-object interaction finish, a vision-language planner infers the task goal from before and after snapshots, decides whether to help and plans assistive actions; tested on a real tabletop block task only. Care sectors are short of staff (Japan: about 690,000 caregivers by the 2040s). No source shows a robot in a care or home setting acting unasked on a predicted need. A2 scan 2 (2026-12-07): Needs re-judged against 2.8 from the requests: 'when the resident puts the cup in the sink' and 'if Ana starts unpacking' act on what a person does, a reading of a person (G-PROX), before being asked (G-PREDICT). L6 (2026-11-17): G-ACT closed by RoboLang 1.8 declared actions. L6 (2026-11-18): G-MSG closed by RoboLang 2.1 messages. L6 (2026-11-18): G-PERCEIVE closed by RoboLang 2.2 measured kinds. L6 (2026-12-08): G-PROX closed by RoboLang 2.9 people nearby.",
+      "basis": "Method: combination, with demand pull. Event-driven proactive assistance (arXiv 2603.23950, 2026-03-25): a monitor sees a human-object interaction finish, a vision-language planner infers the task goal from before and after snapshots, decides whether to help and plans assistive actions; tested on a real tabletop block task only. Care sectors are short of staff (Japan: about 690,000 caregivers by the 2040s). No source shows a robot in a care or home setting acting unasked on a predicted need. A2 scan 2 (2026-12-07): Needs re-judged against 2.8 from the requests: 'when the resident puts the cup in the sink' and 'if Ana starts unpacking' act on what a person does, a reading of a person (G-PROX), before being asked (G-PREDICT). L6 (2026-11-17): G-ACT closed by RoboLang 1.8 declared actions. L6 (2026-11-18): G-MSG closed by RoboLang 2.1 messages. L6 (2026-11-18): G-PERCEIVE closed by RoboLang 2.2 measured kinds. L6 (2026-12-08): G-PROX closed by RoboLang 2.9 people nearby. I16 L3 (2026-12-15): need moved from G-PREDICT to G-INTENT (decision 0058 P13).",
       "requests": [
         "When the resident puts the cup in the sink, wipe the table without being asked.",
         "If Ana starts unpacking the delivery, put the empty boxes in the bin.",
         "Do not help unless it is clear what I am doing; if you are not sure, ask."
       ],
       "needs": [
-        "G-PREDICT"
+        "G-INTENT"
       ],
       "forecast": {
         "claim": "A commercial care or home robot documents a proactive mode that acts without a request after a person's activity by 2030-12-31.",
@@ -5460,6 +5497,66 @@
     {
       "date": "2026-12-15",
       "note": "L6 of I15: G-INTERRUPT closed by RoboLang 2.11 interrupts",
+      "activities": {
+        "ACT-LOG-001": "deployment now",
+        "ACT-LOG-002": "deployment now",
+        "ACT-MFG-001": "pilot 1-3y",
+        "ACT-MFG-002": "pilot 1-3y",
+        "ACT-RET-001": "deployment now",
+        "ACT-HOS-001": "deployment now",
+        "ACT-HLTH-001": "deployment now",
+        "ACT-ELD-001": "pilot 3-7y",
+        "ACT-HOME-001": "demo 3-7y",
+        "ACT-HOME-002": "demo 3-7y",
+        "ACT-INSP-001": "demo now",
+        "ACT-INSP-002": "demo 1-3y",
+        "ACT-SEC-001": "pilot 1-3y",
+        "ACT-SAFE-001": "demo 3-7y",
+        "ACT-CON-001": "deployment now",
+        "ACT-AGR-001": "pilot 3-7y",
+        "ACT-EV-001": "pilot 1-3y",
+        "ACT-CLN-001": "deployment now",
+        "ACT-MRC-001": "demo 3-7y",
+        "ACT-MRC-002": "demo 1-3y",
+        "ACT-HRC-001": "research 3-7y",
+        "ACT-HRC-002": "research 3-7y",
+        "ACT-ASM-001": "research 7y+",
+        "ACT-PRED-001": "research 3-7y",
+        "ACT-PRED-002": "research 3-7y",
+        "ACT-AUTO-001": "deployment now",
+        "ACT-AUTO-002": "demo 1-3y",
+        "ACT-AUTO-003": "research 3-7y",
+        "ACT-MFG-003": "demo 1-3y",
+        "ACT-AGR-002": "deployment now",
+        "ACT-SOL-001": "deployment now",
+        "ACT-PRED-003": "research 3-7y",
+        "ACT-PRED-004": "concept 7y+",
+        "ACT-LRN-001": "research 3-7y",
+        "ACT-LRN-002": "concept 3-7y",
+        "ACT-AUTO-004": "concept 3-7y",
+        "ACT-SAFE-002": "concept 3-7y",
+        "ACT-CARE-001": "concept 7y+",
+        "ACT-MFG-004": "demo 1-3y",
+        "ACT-HRC-003": "concept 3-7y",
+        "ACT-SAFE-003": "research 3-7y",
+        "ACT-LRN-003": "research 3-7y",
+        "ACT-PRED-005": "concept 3-7y"
+      },
+      "directions": {
+        "perception": 2.78,
+        "reasoning": 0.68,
+        "prediction": 0.34,
+        "action": 4.58,
+        "learning": 0.84,
+        "cooperation": 1.16,
+        "safety": 0.55,
+        "communication": 0.95,
+        "autonomy": 0.76
+      }
+    },
+    {
+      "date": "2026-12-15",
+      "note": "I16 L3: set 21 forecast pre-registered (24 tasks)",
       "activities": {
         "ACT-LOG-001": "deployment now",
         "ACT-LOG-002": "deployment now",

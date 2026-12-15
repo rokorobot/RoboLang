@@ -1,0 +1,14 @@
+// bench/reference_forecast/p04_drive_unless_you_cannot_get_back.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.11;
+task out_and_back(robot r, location c, location dock) {
+    goal { robot_at r c; }
+    plan {
+        measure r charge as now;                                        // @forecast
+        measure r charge_needed to dock via c as need;                  // @forecast
+        if need > now {                                                 // @forecast
+            move r to dock;                                             // @forecast
+        } else {                                                        // @forecast
+            move r to c;
+        }                                                               // @forecast
+    }
+}

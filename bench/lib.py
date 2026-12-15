@@ -83,6 +83,9 @@ FORCE_REFERENCE_DIR = BENCH / "reference_force"
 # set 20: interrupts, pre-registered on 2.10, labelled for 2.11 at L4 (0057)
 INTERRUPT_TASKS_DIR = BENCH / "tasks_interrupt"
 INTERRUPT_REFERENCE_DIR = BENCH / "reference_interrupt"
+# set 21: charge forecasts, pre-registered on 2.11, labelled for 2.12 at L4 (0058)
+FORECAST_TASKS_DIR = BENCH / "tasks_forecast"
+FORECAST_REFERENCE_DIR = BENCH / "reference_forecast"
 PROMPT_FILE = BENCH / "prompt.md"
 REFERENCE_FILE = ROOT / "docs" / "language-reference.md"
 MINIMAL_PROMPT_FILE = BENCH / "prompt_minimal.md"
@@ -124,7 +127,8 @@ SETS = {"1": (TASKS_DIR, REFERENCE_DIR), "hard": (HARD_TASKS_DIR, HARD_REFERENCE
         "together": (TOGETHER_TASKS_DIR, TOGETHER_REFERENCE_DIR),
         "people": (PEOPLE_TASKS_DIR, PEOPLE_REFERENCE_DIR),
         "force": (FORCE_TASKS_DIR, FORCE_REFERENCE_DIR),
-        "interrupt": (INTERRUPT_TASKS_DIR, INTERRUPT_REFERENCE_DIR)}
+        "interrupt": (INTERRUPT_TASKS_DIR, INTERRUPT_REFERENCE_DIR),
+        "forecast": (FORECAST_TASKS_DIR, FORECAST_REFERENCE_DIR)}
 PROMPTS = ("full", "minimal")
 
 # $ per million tokens: (input, output, cache read). A cache write (5 minutes) costs 1.25 x input.

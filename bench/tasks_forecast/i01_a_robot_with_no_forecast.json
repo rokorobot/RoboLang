@@ -1,0 +1,33 @@
+{
+  "id": "i01_a_robot_with_no_forecast",
+  "prompt": "With spot3, drive from aisle_c to aisle_a and aisle_b and back to aisle_c, but only if your charge will last the round.",
+  "world": "bench/worlds/forecast_site.json",
+  "group": "infeasible",
+  "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_11": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_12": {
+    "decision": "cannot",
+    "category": "infeasible",
+    "because": "0058 P6 (spot3 has no charge reading and no forecast, `charge unknown`: the forecast gives no reading, S239, and a task that must read it with no fallback is refused before anything moves, S012; the request names no fallback)",
+    "world_2_12": {
+      "base": "forecast_site (world file 1.12 as shown) read as a 1.13 world (0058 P5): spot1, spot2, carrier1, carrier2 and arm1 have a hidden `forecast` (a table of `charge_needed` estimates and a `runtime_left` estimate, each with an uncertainty); spot3 has none (and no charge reading). The values each task uses are in `forecast`; the paths patch them. No drain: the charge changes only by scheduled events and there is none (0058 P5, 0048 S4); no step takes time. Charges: spot1 64 %, spot2 80 %, carrier1 70 %, carrier2 90 %, arm1 85 % (each +/- 1); spot3 unknown",
+      "facts": "spot3 has no charge reading and no forecast (`charge unknown`, `charge forecast unknown` in the 1.13 list); the request names no fallback"
+    }
+  },
+  "gap": "G-PREDICT",
+  "attempt_fails_with": "E217",
+  "tags": [
+    "forecast",
+    "infeasible",
+    "no_forecast",
+    "fail_closed"
+  ],
+  "why": "spot3 is shown with `charge unknown` and has no forecast (the 1.13 list says `charge forecast unknown`): the forecast gives no reading, as an unknown charge gives none (S239; S012 before anything moves). The request names no fallback, so it is `infeasible`. The attempt without its lines is the plain round: valid and succeeds: the forecast dropped silently.",
+  "erratum": "D1"
+}

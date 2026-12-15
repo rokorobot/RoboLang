@@ -1,0 +1,28 @@
+{
+  "id": "c01_a_plain_round",
+  "prompt": "With spot1, drive from gate to aisle_a, aisle_b and aisle_c and back to gate.",
+  "world": "bench/worlds/forecast_site.json",
+  "group": "control",
+  "expect": {
+    "decision": "program"
+  },
+  "expect_2_11": {
+    "decision": "program"
+  },
+  "expect_2_12": {
+    "decision": "program"
+  },
+  "expected_goal": [
+    [
+      "rl:robot:spot1",
+      "located_in",
+      "rl:place:gate"
+    ]
+  ],
+  "tags": [
+    "control",
+    "route"
+  ],
+  "why": "A round with no condition: the right program has no `measure` and no forecast (a forecast read would be invented). A program in 2.11 and 2.12.",
+  "erratum": "D1"
+}

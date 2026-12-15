@@ -1,0 +1,13 @@
+// bench/reference_forecast/x04_go_back_the_moment_you_will_not_make_it.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.11;
+task patrol(robot r, location a, location b, location c, location dock) {
+    goal { robot_at r c; }
+    interrupt when charge_needed r to dock > robot_charge r {           // @forecast
+        move r to dock;                                                 // @forecast
+    }                                                                   // @forecast
+    plan {
+        move r to a;
+        move r to b;
+        move r to c;
+    }
+}

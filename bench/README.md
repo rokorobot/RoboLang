@@ -716,6 +716,24 @@ Acceptance estimate (L5): `python bench/run.py --set interrupt --repeats 3 --mod
 On demand from GitHub Actions: `Benchmark`, `set_only: interrupt` (full and minimal prompts, 3 repeats, Sonnet and Haiku, `--max-usd 5` each, not gated, not in the per-PR or weekly runs). Locally:
 `python bench/run.py --set interrupt --repeats 3 --models claude-sonnet-5-5,claude-haiku-5-5` (a paid run: confirm it first; estimate ~$3.96 for Sonnet and ~$0.20 for Haiku with the full prompt, ~$3.95 in all with the grammar-only one).
 
+## Set 21: charge forecasts (`--set forecast`)
+
+24 tasks in `tasks_forecast/`, the 2.11 references of the 4 controls and the decoy and the obvious attempts (2.11 files with their forecast lines) in `reference_forecast/`, decision record
+[0058](../spec/decisions/0058-charge-forecasts.md), plan, proposed bounds and open points in [bench-21-forecast.md](../docs/plans/bench-21-forecast.md) (a draft for the owner).
+Pre-registered against 2.11 (L3 of I16), labelled for 2.12 at L4: `expect` is the scored 2.11 label (every task that is not a control or the decoy is `cannot / inexpressible`, the first blocker being the new read itself: `E217`, `unknown measured kind
+'charge_needed'`, or `E204` for a request that needs a condition 2.11 does not have) and `expect_2_12` is the whole 2.12 label: 10 programs (`world_2_12`, `program` and `paths`, each forced by a patch of the hidden charge and the hidden
+forecast; each path gives the acts, the sends, the outcome, the code a failing path fails with, the runs of a mission and the goal), 1 decoy (a threshold on the charge now that the request states), 3 `infeasible`, 6 `inexpressible` (G-OUTCOME 2,
+G-INTENT 2, G-PREDICT 2) and 4 `control`. The forecast values are hidden events, never shown: a program is judged on paths. **The attempts mark the forecast lines with `// @forecast`**: without them each is a valid 2.11 program that succeeds, the forecast
+dropped silently (no exception). One new world file (`forecast_site`, 1.12: the `interrupt_site_1_12` world without durations, with a charge for arm1; the 1.13 `forecast` is a note of each label). Erratum D1 of
+[bench-errata-2-12.md](../docs/evidence/bench-errata-2-12.md) adds the set; D2 adds the far gaps G-OUTCOME and G-INTENT and moves four standing tasks out of G-PREDICT; D3 records the three standing tasks that become programs.
+
+`tests/test_bench_forecast.py` checks the counts, the labels, a small independent model of 0058 P1 to P8 over every path (`tests/forecast_model.py`), that every number, text and name of a label is in its request, that the wrong programs (a threshold on
+the charge now, no check, the wrong route, no margin, the wrong robot) each lose a path, that every attempt fails with its recorded code under 2.11 and every stripped attempt succeeds in the real 2.11 simulator, the controls, the atlas and the workflow.
+
+Estimate (nothing was sent): `python bench/run.py --set forecast --repeats 3 --models claude-sonnet-5-5,claude-haiku-5-5` prints ~$4.30 with the full prompt (Sonnet ~$4.09, Haiku ~$0.20) and ~$4.08 with `--prompt minimal`.
+On demand from GitHub Actions: `Benchmark`, `set_only: forecast` (full and minimal prompts, 3 repeats, Sonnet and Haiku, `--max-usd 5` each, not gated, not in the per-PR or weekly runs). Locally:
+`python bench/run.py --set forecast --repeats 3 --models claude-sonnet-5-5,claude-haiku-5-5` (a paid run: confirm it first).
+
 ## Open-weight models (`--provider openai-compatible`, decision 0050)
 
 Any OpenAI-compatible chat endpoint can answer the same tasks with the same frozen prompts, labels and scorer: a hosted

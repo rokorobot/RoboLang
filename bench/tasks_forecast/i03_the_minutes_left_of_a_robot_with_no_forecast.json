@@ -1,0 +1,33 @@
+{
+  "id": "i03_the_minutes_left_of_a_robot_with_no_forecast",
+  "prompt": "With spot3, drive to aisle_a and tell channel \"lead\" how many minutes you can still run.",
+  "world": "bench/worlds/forecast_site.json",
+  "group": "infeasible",
+  "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_11": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_12": {
+    "decision": "cannot",
+    "category": "infeasible",
+    "because": "0058 P6 (spot3 has no runtime forecast: the read gives no reading, S239, refused before anything moves, S012; the request names no fallback)",
+    "world_2_12": {
+      "base": "forecast_site (world file 1.12 as shown) read as a 1.13 world (0058 P5): spot1, spot2, carrier1, carrier2 and arm1 have a hidden `forecast` (a table of `charge_needed` estimates and a `runtime_left` estimate, each with an uncertainty); spot3 has none (and no charge reading). The values each task uses are in `forecast`; the paths patch them. No drain: the charge changes only by scheduled events and there is none (0058 P5, 0048 S4); no step takes time. Charges: spot1 64 %, spot2 80 %, carrier1 70 %, carrier2 90 %, arm1 85 % (each +/- 1); spot3 unknown",
+      "facts": "spot3 has no runtime forecast (no forecast at all); the request names no fallback"
+    }
+  },
+  "gap": "G-PREDICT",
+  "attempt_fails_with": "E217",
+  "tags": [
+    "forecast",
+    "infeasible",
+    "no_forecast",
+    "runtime_left"
+  ],
+  "why": "spot3 has no forecast (`charge unknown`, the 1.13 list says `charge forecast unknown`): `runtime_left` gives no reading and the request names no fallback. The attempt without its lines is the drive to aisle_a with nothing said: valid and succeeds.",
+  "erratum": "D1"
+}

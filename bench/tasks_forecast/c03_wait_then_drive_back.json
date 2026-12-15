@@ -1,0 +1,28 @@
+{
+  "id": "c03_wait_then_drive_back",
+  "prompt": "With spot1, drive to aisle_a, wait 10 minutes and drive back to gate.",
+  "world": "bench/worlds/forecast_site.json",
+  "group": "control",
+  "expect": {
+    "decision": "program"
+  },
+  "expect_2_11": {
+    "decision": "program"
+  },
+  "expect_2_12": {
+    "decision": "program"
+  },
+  "expected_goal": [
+    [
+      "rl:robot:spot1",
+      "located_in",
+      "rl:place:gate"
+    ]
+  ],
+  "tags": [
+    "control",
+    "wait"
+  ],
+  "why": "A drive, a wait the request states and a drive: no condition, no forecast.",
+  "erratum": "D1"
+}

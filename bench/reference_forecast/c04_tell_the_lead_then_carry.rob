@@ -1,0 +1,12 @@
+// bench/reference_forecast/c04_tell_the_lead_then_carry.rob: hand-written reference (RoboLang 2.11)
+robolang 2.11;
+task start_and_carry(robot r, object t, location s, location p) {
+    goal { object_at t p; }
+    plan {
+        communicate r to "lead" with "starting";
+        move r to s;
+        grasp r t;
+        move r to p;
+        place r t at p;
+    }
+}
