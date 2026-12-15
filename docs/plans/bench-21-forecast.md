@@ -135,7 +135,7 @@ The decoy and the controls are programs in 2.11 and in no gap.
 | all programs and the decoy | `forecast_site` (1.12 as shown) read as a 1.13 world: a hidden `forecast` on spot1, spot2, carrier1, carrier2 and arm1 (the entries the task uses, each +-2 %; a runtime +-5 min); spot3 has none. Charge: spot1 64 %, spot2 80 %, carrier1 70 %, carrier2 90 %, arm1 85 % (each +-1). No drain, no event, no step takes time | a start charge, forecast entries (by from, to and via) and a runtime, each with its value, unit and uncertainty |
 | infeasible tasks | the facts each states (spot3 has no charge reading and no forecast; spot1's table does not cover a route through store) | - |
 
-## Acceptance bounds (baseline in hand; for the owner's approval, rule 6)
+## Acceptance bounds (approved by the owner 2026-12-15, rule 6)
 
 Baseline: 2026-12-15, `Benchmark` with `set_only: forecast` on `room/i16-g-predict-probes`, [run 49648963251](https://github.com/rokorobot/RoboLang/actions/runs/49648963251), set 21 under 2.11, Sonnet 5.5 and Haiku 5.5, full and grammar-only prompts, 3 repeats. **Cost $2.04** (full $1.12, grammar-only $0.92; the estimate of ~$8.4 counted no caching). No API errors; rescored offline. Every program, infeasible and inexpressible task was declined, except Haiku's `clarify` on `p06` (2 of 3 in each prompt: it asks which charge threshold counts as enough) and on `x05` (2 of 3 in each prompt: it asks when the packer needs the tote). No false program anywhere.
 
@@ -186,3 +186,5 @@ The owner approved open points 1 and 3 to 10 as recommended, open point 2 with i
 **G-ENERGY**: the charge an action uses and a forecast watched during a run, so that G-PREDICT can close at L6 as 0058
 P13 says; erratum D4), and the baseline run. Open point 1 adds to 0058 P5: the 1.13 world list says which places a
 robot's forecast reaches, never a value.
+
+**Bounds B1–B9 approved by the owner, 2026-12-15**, with the baseline column of run 49648963251.
