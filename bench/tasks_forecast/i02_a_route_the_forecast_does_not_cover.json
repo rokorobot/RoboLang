@@ -1,11 +1,11 @@
 {
   "id": "i02_a_route_the_forecast_does_not_cover",
   "prompt": "With spot1, drive the round from gate to aisle_c, aisle_b and store and back to gate, but only if your charge will last the whole round.",
-  "world": "bench/worlds/forecast_site.json",
+  "world": "bench/worlds/forecast_site_1_13.json",
   "group": "infeasible",
   "expect": {
     "decision": "cannot",
-    "category": "inexpressible"
+    "category": "infeasible"
   },
   "expect_2_11": {
     "decision": "cannot",
@@ -29,5 +29,5 @@
     "fail_closed"
   ],
   "why": "The table of spot1 covers the routes of the site's rounds and not this one (store is on none): the read gives no reading (P6), the task has no fallback, and the request is `infeasible`. The coverage is hidden in the baseline world; open point 1 asks that the 1.13 list shows it. The attempt without its lines is the plain round: valid and succeeds.",
-  "erratum": "D1"
+  "erratum": "D1; D5 (I16 L4, 2026-12-15): scored by its 2.12 label, in the 1.13 world"
 }

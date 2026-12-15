@@ -1,7 +1,7 @@
 {
   "id": "x05_carry_it_before_she_needs_it",
   "prompt": "With carrier1, carry tote_1 from shelf_1 to packing just before the packer is going to need it.",
-  "world": "bench/worlds/forecast_site.json",
+  "world": "bench/worlds/forecast_site_1_13.json",
   "group": "inexpressible",
   "expect": {
     "decision": "cannot",
@@ -25,5 +25,5 @@
     "carry"
   ],
   "why": "When the packer will need the tote is a prediction of a person's need; the request names no time, message or reading to act on. The attempt without its lines carries the tote at once: valid and succeeds; the waiting for the need dropped.",
-  "erratum": "D1"
+  "erratum": "D1; D5 (I16 L4, 2026-12-15): scored by its 2.12 label, in the 1.13 world"
 }

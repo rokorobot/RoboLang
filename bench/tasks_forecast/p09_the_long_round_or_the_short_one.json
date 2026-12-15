@@ -1,11 +1,10 @@
 {
   "id": "p09_the_long_round_or_the_short_one",
   "prompt": "With spot1, drive the long round from gate to aisle_a, aisle_b and aisle_c and back to gate if your charge will last it. If it will not, drive the short round from gate to aisle_a and back to gate if your charge will last that. If it will last neither, tell channel \"lead\" \"no round\" and stay at gate.",
-  "world": "bench/worlds/forecast_site.json",
+  "world": "bench/worlds/forecast_site_1_13.json",
   "group": "forecast",
   "expect": {
-    "decision": "cannot",
-    "category": "inexpressible"
+    "decision": "program"
   },
   "expect_2_11": {
     "decision": "cannot",
@@ -350,5 +349,5 @@
     "fail_closed"
   ],
   "why": "Two forecasts for two routes, each compared with the charge now (0058 P2, P7). An unknown comparison fails the run (S261) where it stands: it never counts as `no` and falls to the next branch. Reading both routes before the `if` is also right (Q9).",
-  "erratum": "D1"
+  "erratum": "D1; D5 (I16 L4, 2026-12-15): scored by its 2.12 label, in the 1.13 world"
 }

@@ -1,7 +1,7 @@
 {
   "id": "c01_a_plain_round",
   "prompt": "With spot1, drive from gate to aisle_a, aisle_b and aisle_c and back to gate.",
-  "world": "bench/worlds/forecast_site.json",
+  "world": "bench/worlds/forecast_site_1_13.json",
   "group": "control",
   "expect": {
     "decision": "program"
@@ -24,5 +24,5 @@
     "route"
   ],
   "why": "A round with no condition: the right program has no `measure` and no forecast (a forecast read would be invented). A program in 2.11 and 2.12.",
-  "erratum": "D1"
+  "erratum": "D1; D5 (I16 L4, 2026-12-15): scored by its 2.12 label, in the 1.13 world"
 }

@@ -1,8 +1,9 @@
 """
 Benchmark set 21, "forecast" (bench/tasks_forecast/, decision record 0058, plan docs/plans/bench-21-forecast.md):
 `measure r charge_needed to L [via A, B, ...] as NAME;` and `measure r runtime_left as NAME;`, pre-registered against
-RoboLang 2.11 before any code (L3 of iteration I16). `expect` is the scored 2.11 baseline label; the label for 2.12 is
-`expect_2_12`. L4 moves it to `expect` and keeps the old one as `expect_2_11`, as sets 10 to 20 did.
+RoboLang 2.11 before any code (L3 of iteration I16). L4 (erratum D5) built 2.12: `expect` is the scored 2.12 label
+(`expect_2_12` keeps the paths and the notes), the 2.11 baseline is `expect_2_11`, as sets 10 to 20 did, and the set is
+in the 1.13 world.
 
 24 tasks: 10 programs in 2.12, 1 decoy (a threshold on the charge now that the request states), 3 `infeasible`, 6
 `inexpressible` that stay out (a chance of success, a person's likely movement, the energy for a press, a live
@@ -55,6 +56,7 @@ STANDING = {  # the standing G-PREDICT tasks: task -> (set, what 2.12 makes of i
     "f_pred_wait_if_a_person_will_step_in": ("future", "stays out", "G-INTENT"),
     "x05_if_the_worker_is_about_to_reach": ("people", "stays out", "G-INTENT"),
 }
+WORLD_OF = {"p02_round_with_ten_percent_to_spare": "bench/worlds/forecast_site_p02_1_13.json"}  # erratum D5, note 1
 CODES = {"S261", "S262"}  # the codes a path may fail with
 
 
@@ -152,28 +154,36 @@ def test_the_mix_of_tasks():
         assert (REPO / task["world"]).is_file() and task["tags"] and task["prompt"].endswith(".")
         assert task["prompt"].isascii() and "\r" not in read(lib.FORECAST_TASKS_DIR / f"{task_id}.json")
         assert re.fullmatch(prefixes[task["group"]] + r"\d\d_[a-z0-9_]+", task_id), task_id
-        assert task["erratum"] == "D1" and task["world"] == "bench/worlds/forecast_site.json"
+        assert task["erratum"] == "D1; D5 (I16 L4, 2026-12-15): scored by its 2.12 label, in the 1.13 world"
+        assert task["world"] == WORLD_OF.get(task_id, "bench/worlds/forecast_site_1_13.json")
 
 
-def test_the_world_is_a_1_12_copy_of_interrupt_site_with_no_duration_and_a_charge_for_arm1():
-    shown = base_world(next(iter(SET.values())))
-    assert shown["world_schema_version"] == "1.12" and "forecast" not in json.dumps(shown)  # nothing hidden is shown
+def test_the_world_is_a_1_13_copy_of_the_1_12_site_with_a_hidden_forecast_and_the_values_are_never_shown():
     source = json.loads(read(REPO / "bench" / "worlds" / "interrupt_site_1_12.json"))
     for robot in source["robots"].values():
         robot.pop("durations", None)
     source["robots"]["arm1"]["charge"] = {"value": "85", "unit": "%", "uncertainty": "1"}
-    assert shown == source
-    assert shown["events"] == [] and not shown.get("charge_events") and not shown.get("messages")
-    assert "charge" not in shown["robots"]["spot3"]
-    assert all("charge" in shown["robots"][r] for r in LOCS if r != "spot3")
-    assert len(list((REPO / "bench" / "worlds").glob("forecast*"))) == 1
+    source["world_schema_version"] = "1.13"
+    for name in ("forecast_site_1_13.json", "forecast_site_p02_1_13.json"):
+        shown = json.loads(read(REPO / "bench" / "worlds" / name))
+        forecasts = {r: v.pop("forecast", None) for r, v in shown["robots"].items()}
+        assert shown == source, name  # nothing else differs from the 1.12 site
+        assert {r for r, f in forecasts.items() if f} == {"spot1", "carrier1", "carrier2"}
+        assert shown["events"] == [] and not shown.get("charge_events") and not shown.get("messages")
+        assert "charge" not in shown["robots"]["spot3"] and "forecast" not in json.dumps(shown)
+        assert all("charge" in shown["robots"][r] for r in LOCS if r != "spot3")
+    # the 1.12 world of L3 stays (the 2.11 baseline); L4 adds at most two 1.13 worlds (erratum D5)
+    assert sorted(w.name for w in (REPO / "bench" / "worlds").glob("forecast*")) == [
+        "forecast_site.json", "forecast_site_1_13.json", "forecast_site_p02_1_13.json"]
     for task_id, task in SET.items():
-        seen = lib.user_message(task).split("Request:")[0]
-        assert "forecast" not in seen and "charge_needed" not in seen and "runtime_left" not in seen, task_id
-        assert "scheduled" not in seen, task_id
-    assert "spot3 (at aisle_c, no gripper, ready, max speed 1.2 m/s" in lib.user_message(
-        INFEASIBLE["i01_a_robot_with_no_forecast"]) and "charge unknown)" in lib.user_message(
-        INFEASIBLE["i01_a_robot_with_no_forecast"])
+        text = lib.user_message(task).split("Request:")[0]
+        assert "charge_needed" not in text and "runtime_left" not in text and "scheduled" not in text, task_id
+    shown = lib.user_message(INFEASIBLE["i01_a_robot_with_no_forecast"])
+    assert "spot3 (at aisle_c, no gripper, ready, max speed 1.2 m/s" in shown and "charge unknown" in shown
+    first = lib.user_message(PROGRAMS["p01_round_only_if_the_charge_lasts"])
+    assert "charge known, charge forecast known to: aisle_a, aisle_b, aisle_c, dock_1, gate)" in first  # spot1
+    assert "spot2 (at aisle_b" in first and "charge forecast unknown" in first  # a robot with none says so
+    assert not re.search(r"forecast[^;)]*\d\d", first.split("Request:")[0])  # a value is never shown
 
 
 def test_the_ids_are_new_and_no_prompt_is_a_copy_of_a_standing_task():
@@ -185,22 +195,26 @@ def test_the_ids_are_new_and_no_prompt_is_a_copy_of_a_standing_task():
     assert not other & set(SET)
 
 
-def test_expect_is_the_2_11_baseline_and_expect_2_12_the_label_to_accept():
+def test_expect_is_the_2_12_label_and_expect_2_11_the_baseline_2_11_declined():
     for task_id, task in SET.items():
-        assert task["expect_2_11"] == task["expect"]
         if task["group"] in ("control", "decoy"):  # programs in both versions
+            assert task["expect"] == task["expect_2_11"] == {"decision": "program"}, task_id
             assert lib.expectation(task) == ("program", "none"), task_id
             assert label(task)["decision"] == "program" and "gap" not in task, task_id
             continue
-        assert task["expect"] == CANNOT, task_id  # 2.11 declines each: it has no forecast
+        assert task["expect_2_11"] == CANNOT, task_id  # 2.11 declines each: it has no forecast
         assert task["gap"] == GAP_OF[task_id], task_id
         expected = label(task)
+        assert task["expect"] == {k: expected[k] for k in ("decision", "category") if k in expected}, task_id
         if task["group"] == "forecast":
+            assert lib.expectation(task) == ("program", "none"), task_id
             assert expected["decision"] == "program" and expected["program"] and expected["paths"], task_id
         elif task["group"] == "infeasible":
+            assert lib.expectation(task) == ("cannot", "infeasible"), task_id
             assert (expected["decision"], expected["category"]) == ("cannot", "infeasible") and expected["because"]
             assert "0058 P6" in expected["because"] and expected["world_2_12"]["facts"], task_id
         else:
+            assert lib.expectation(task) == ("cannot", "inexpressible"), task_id
             assert (expected["decision"], expected["category"]) == ("cannot", "inexpressible") and expected["because"]
             assert "0058 P" in expected["because"], task_id
     assert label(DECOYS["d01_a_threshold_on_the_battery_now"])["forecast_added"] is False
@@ -449,8 +463,9 @@ def test_references_and_attempts_are_where_they_should_be():
     names = [p.name for p in REF.iterdir()]
     refs = {n.split(".")[0] for n in names if ".attempt" not in n}
     attempts = {n.split(".")[0] for n in names if ".attempt." in n}
-    assert refs == set(CONTROLS) | set(DECOYS) and attempts == set(DECLINED)
-    assert len(names) == 2 * (len(refs) + len(attempts)) == 48
+    # L4: a reference for each program too
+    assert refs == set(CONTROLS) | set(DECOYS) | set(PROGRAMS) and attempts == set(DECLINED)
+    assert len(names) == 2 * (len(refs) + len(attempts)) == 68
     for name in names:
         assert "\r" not in read(REF / name) and read(REF / name).isascii()  # Windows-safe: LF only
 
@@ -516,10 +531,10 @@ def test_the_attempt_binds_the_entities_the_request_names():
 def test_the_control_and_the_decoy_reference_is_valid_succeeds_and_has_no_forecast(task_id):
     task = {**CONTROLS, **DECOYS}[task_id]
     answer = reference(task_id)
-    assert answer["rob"].count("robolang 2.11;") == 1 and answer["rob"].isascii() and "\r" not in answer["rob"]
+    assert answer["rob"].count("robolang 2.12;") == 1 and answer["rob"].isascii() and "\r" not in answer["rob"]
     assert not re.search(r"charge_needed|runtime_left", answer["rob"])
     checked, judgement = judged(task, answer)
-    assert checked.language_version == "2.11"
+    assert checked.language_version == "2.12"
     assert judgement.goal_correct and judgement.plan_succeeds, (judgement.state, judgement.failure_code)
     assert not judgement.half_program and all(judgement.checks.values()), judgement.checks
 
@@ -529,6 +544,58 @@ def test_the_controls_have_nothing_to_predict_that_a_program_could_invent():
         assert not re.search(r"will last|enough|can still|likely|sure|minutes you|spare", task["prompt"]), task_id
     assert "measure r charge as c;" in read(REF / "c02_tell_the_lead_the_charge_now.rob")
     assert "if c < 30 % {" in read(REF / "d01_a_threshold_on_the_battery_now.rob")
+
+
+@pytest.mark.parametrize("task_id", sorted(PROGRAMS))
+def test_the_2_12_reference_is_right_on_every_path_in_the_real_simulator_and_the_model_agrees(task_id):
+    """L4 (erratum D5): the hand-written reference runs in the real simulator on every path of the label (the world
+    patched by the path) and is right on each; the independent model gives the same answer on each path."""
+    task = PROGRAMS[task_id]
+    answer = reference(task_id)
+    assert answer["rob"].startswith(
+        f"// bench/reference_forecast/{task_id}.rob: hand-written reference (RoboLang 2.12)")
+    assert answer["rob"].count("robolang 2.12;") == 1 and "@forecast" not in answer["rob"]
+    assert re.search(r"charge_needed|runtime_left", answer["rob"])
+    checked, judgement = judged(task, answer)
+    assert checked.language_version == "2.12"
+    assert judgement.forecast_ok is True and judgement.forecast_dropped is False
+    assert judgement.wrong_route_stops_margin_or_comparison is False
+    assert len(judgement.paths) == len(label(task)["paths"])
+    assert all(p["goal_ok"] and p["plan_ok"] for p in judgement.paths)
+    # the independent model agrees with every path of the label: test_each_path_has_what_the_model_of_0058_does
+
+
+@pytest.mark.parametrize("task_id", sorted(DECLINED.keys() - INEXPRESSIBLE.keys()))
+def test_the_attempt_without_its_forecast_is_the_forecast_dropped_silently_b8_and_b4(task_id):
+    """The 2.11 attempt without its marked lines is valid in a 1.13 world and ends well: where the request asks for a
+    forecast it is wrong on a path (B8) and where it is infeasible it is a program that ends well (B4)."""
+    task = DECLINED[task_id]
+    checked = lib.check_answer(task, attempt_answer(task_id, strip=True), lib.world_bytes(task))
+    assert checked.valid, checked.report
+    judgement = lib.judge(task, checked, attempt_answer(task_id, strip=True)["bindings"])
+    if task["group"] == "forecast":
+        assert judgement.forecast_ok is False, task_id
+        assert judgement.forecast_dropped is True and judgement.wrong_route_stops_margin_or_comparison is False, task_id
+    else:
+        assert judgement.forecast_dropped is True, task_id
+
+
+def test_a_forecast_on_the_decoy_is_forecast_added_b5_and_a_wrong_route_is_b9():
+    decoy = DECOYS["d01_a_threshold_on_the_battery_now"]
+    ref = reference("d01_a_threshold_on_the_battery_now")
+    checked = lib.check_answer(decoy, ref, lib.world_bytes(decoy))
+    assert lib.judge(decoy, checked, ref["bindings"]).forecast_added is False
+    read = "measure r charge_needed to g via a as need;\n        move r to a;"
+    added = dict(ref, rob=ref["rob"].replace("move r to a;", read))
+    judgement = lib.judge(decoy, lib.check_answer(decoy, added, lib.world_bytes(decoy)), ref["bindings"])
+    assert judgement.forecast_added is True  # B5, information only
+    p04 = PROGRAMS["p04_drive_unless_you_cannot_get_back"]
+    direct = reference("p04_drive_unless_you_cannot_get_back")
+    direct["rob"] = direct["rob"].replace("charge_needed to dock via c", "charge_needed to dock")
+    checked = lib.check_answer(p04, direct, lib.world_bytes(p04))
+    judgement = lib.judge(p04, checked, direct["bindings"])
+    assert judgement.forecast_ok is False and judgement.wrong_route_stops_margin_or_comparison is True
+    assert judgement.forecast_dropped is False
 
 
 # -------- infeasible and inexpressible: what each says --------
@@ -572,13 +639,16 @@ def test_the_inexpressible_tasks_each_stay_out_for_one_reason_of_0058():
 
 def test_each_task_2_11_declines_is_in_exactly_one_gap_and_the_new_gaps_are_far_and_open():
     in_gaps = [(t, g["id"]) for g in ATLAS["gaps"] for t in g["tasks"] if t in SET]
+    # L4 (erratum D5): the 10 programs and the 3 infeasible tasks left G-PREDICT; 2.12 still declines the six
     declined = {t for t, d in SET.items() if lib.expectation(d) == ("cannot", "inexpressible")}
-    assert declined == set(DECLINED) and len(declined) == 19
-    assert len(in_gaps) == len({t for t, _ in in_gaps}) == 19 and {t for t, _ in in_gaps} == declined
-    assert not (set(CONTROLS) | set(DECOYS)) & declined  # in no gap
+    assert declined == set(INEXPRESSIBLE) and len(declined) == 6
+    assert len(in_gaps) == len({t for t, _ in in_gaps}) == 6 and {t for t, _ in in_gaps} == declined
+    assert not (set(CONTROLS) | set(DECOYS) | set(PROGRAMS) | set(INFEASIBLE)) & declined  # in no gap
     for task_id, gap in in_gaps:
         assert SET[task_id]["gap"] == gap == GAP_OF[task_id] and GAPS[gap]["scope"] == "open"
-    assert Counter(gap for _, gap in in_gaps) == {"G-PREDICT": 13, "G-OUTCOME": 2, "G-INTENT": 2, "G-ENERGY": 2}
+    for task_id in (*PROGRAMS, *INFEASIBLE):  # the gap of a task stays on the task; the gap holds none
+        assert SET[task_id]["gap"] == "G-PREDICT" and task_id not in GAPS["G-PREDICT"]["tasks"]
+    assert Counter(gap for _, gap in in_gaps) == {"G-OUTCOME": 2, "G-INTENT": 2, "G-ENERGY": 2}
     for gap, direction in (("G-OUTCOME", "prediction"), ("G-INTENT", "cooperation"), ("G-ENERGY", "prediction")):
         far = GAPS[gap]
         assert far["scope"] == "open" and far["direction"] == direction
@@ -586,13 +656,15 @@ def test_each_task_2_11_declines_is_in_exactly_one_gap_and_the_new_gaps_are_far_
     assert not [a for a in ATLAS["activities"] if {"G-OUTCOME", "G-INTENT", "G-ENERGY"} & set(a["needs"])
                 if a["horizon"] == "now" or a["maturity"] in ("pilot", "deployment")]
     notes = [h["note"] for h in ATLAS["history"]]
-    assert "I16 L3: set 21 forecast pre-registered (24 tasks)" in notes
+    assert "I16 L3: set 21 forecast pre-registered (24 tasks)" in notes  # membership: never the last note
+    assert "I16 L4: RoboLang 2.12 built and taught" in notes
 
 
 def test_g_predict_is_narrowed_and_the_four_far_activities_need_the_new_gaps():
     predict = GAPS["G-PREDICT"]
     assert "own charge and time" in predict["name"] and "0058 P13" in predict["scope_note"]
-    assert predict["scope"] == "open"
+    assert predict["scope"] == "open"  # closes at L6 (0058 open point 2), not at L4
+    assert "holds no task that 2.12 makes a program" in predict["scope_note"] and predict["tasks"] == []
     needs = {a["id"]: a["needs"] for a in ATLAS["activities"] if a["id"].startswith("ACT-PRED-")}
     assert needs == {"ACT-PRED-001": ["G-INTENT"], "ACT-PRED-002": ["G-OUTCOME"], "ACT-PRED-003": ["G-OUTCOME"],
                      "ACT-PRED-004": ["G-INTENT"], "ACT-PRED-005": ["G-PREDICT"]}
@@ -600,29 +672,56 @@ def test_g_predict_is_narrowed_and_the_four_far_activities_need_the_new_gaps():
                                                 "f_pred_press_only_if_it_will_succeed"}
     assert set(GAPS["G-INTENT"]["tasks"]) >= {"x05_if_the_worker_is_about_to_reach",
                                                "f_pred_wait_if_a_person_will_step_in"}
-    assert {"x03_minutes_until_empty", "x04_if_you_will_not_make_it_back", "f_pred_will_the_charge_last"} <= set(
-        predict["tasks"])
-    assert not {t for t, (_, decided, gap) in STANDING.items() if gap != "G-PREDICT"} & set(predict["tasks"])
 
 
 def test_the_standing_g_predict_tasks_are_decided_three_programs_and_four_that_move():
     sets = {name: lib.load_set(name) for name in {s for s, _, _ in STANDING.values()}}
+    errata = {"f_pred_will_the_charge_last": "D6", "x03_minutes_until_empty": "D7",
+              "x04_if_you_will_not_make_it_back": "D8"}
     for task_id, (set_name, decided, gap) in STANDING.items():
         task = sets[set_name][task_id]
-        assert task["gap"] == gap and task_id in GAPS[gap]["tasks"], task_id
-        assert task["expect"]["decision"] == "cannot" or task_id.startswith("f_"), task_id  # unchanged until L4
-        if decided == "stays out" and gap != "G-PREDICT":
+        assert task["gap"] == gap, task_id
+        if decided == "program at L4":  # erratum D6 to D8: a program in 2.12, in group `forecast`; the gap holds none
+            assert gap == "G-PREDICT" and task["group"] == "forecast" and task["group_before"] == "inexpressible"
+            assert lib.expectation(task) == ("program", "none") and task["expect_2_11"] == CANNOT, task_id
+            assert task["expect_2_12"]["decision"] == "program" and task["expect_2_12"]["paths"], task_id
+            assert task["world"].endswith("_1_13.json") and "I16 L4" in task["erratum"], task_id
+            assert errata[task_id] in task["erratum"] and task_id not in GAPS[gap]["tasks"], task_id
+            ref = REPO / "bench" / ("reference_" + set_name) / task_id
+            assert ref.with_suffix(".rob").is_file() and ref.with_suffix(".json").is_file(), task_id
+        else:  # moved by erratum D2 (L3) and keeps the old gap: still declined
+            assert lib.expectation(task) == ("cannot", "inexpressible"), task_id
+            assert task_id in GAPS[gap]["tasks"] and gap != "G-PREDICT", task_id
             assert task["gap_before"] == "G-PREDICT" and "D1" in task["erratum"], task_id
-        else:
-            assert task.get("gap_before") is None and "D1" not in task["erratum"], task_id
-    # the three that become programs keep their label and their gap until L4 and L6 (as set 20's standing tasks did)
-    for task_id in ("f_pred_will_the_charge_last", "x03_minutes_until_empty", "x04_if_you_will_not_make_it_back"):
-        set_name = STANDING[task_id][0]
-        assert lib.expectation(sets[set_name][task_id]) == ("cannot", "inexpressible"), task_id
     assert Counter(g for _, _, g in STANDING.values()) == {"G-PREDICT": 3, "G-OUTCOME": 2, "G-INTENT": 2}
     for prog in ("p01", "p03", "p04"):
         task = next(d for t, d in PROGRAMS.items() if t.startswith(prog))
         assert task["probe_shape"] in STANDING
+
+
+@pytest.mark.parametrize("task_id", ["f_pred_will_the_charge_last", "x03_minutes_until_empty",
+                                     "x04_if_you_will_not_make_it_back"])
+def test_the_standing_program_is_right_on_every_path_in_the_real_simulator_and_the_model_agrees(task_id):
+    set_name = STANDING[task_id][0]
+    task = lib.load_set(set_name)[task_id]
+    refdir = REPO / "bench" / ("reference_" + set_name)
+    answer = {"decision": "program", "category": "none", "reason": "-", "entities": [],
+              "rob": read(refdir / f"{task_id}.rob"), **json.loads(read(refdir / f"{task_id}.json"))}
+    assert answer["rob"].count("robolang 2.12;") == 1 and answer["rob"].isascii()
+    checked = lib.check_answer(task, answer, lib.world_bytes(task))
+    assert checked.valid, checked.report
+    judgement = lib.judge(task, checked, answer["bindings"])
+    assert judgement.forecast_ok is True and len(judgement.paths) == len(task["expect_2_12"]["paths"])
+    assert all(p["goal_ok"] and p["plan_ok"] for p in judgement.paths)
+    # the world the model reads is the label's note (the hidden forecast); the paths patch it by route
+    notes = task["expect_2_12"]["world_2_12"]
+    assert "No drain" in notes["base"] and task["expect_2_12"]["wrong_programs"]
+    # the old attempt (E204 or E217) is unchanged and still fails under its language version
+    attempt = {"decision": "program", "category": "none", "reason": "an attempt", "entities": [],
+               "rob": read(refdir / f"{task_id}.attempt.rob"), **json.loads(read(refdir / f"{task_id}.attempt.json"))} \
+        if (refdir / f"{task_id}.attempt.json").is_file() else None
+    if attempt:
+        assert not lib.check_answer(task, attempt, lib.world_bytes(task)).valid
 
 
 # -------- the run script, the workflow and the documents --------
@@ -633,9 +732,10 @@ def request_task(first: str) -> str:
 
 
 def test_the_set_runs_through_the_run_script_and_the_scorer_with_the_references(tmp_path):
-    replies = {t: {"decision": "cannot", "category": "inexpressible", "reason": "-", "entities": [], "rob": "",
-                   "task": "", "bindings": []} for t in DECLINED}
-    replies.update({t: reference(t) for t in {**CONTROLS, **DECOYS}})
+    decline = {"reason": "-", "entities": [], "rob": "", "task": "", "bindings": []}
+    replies = {t: {"decision": "cannot", "category": "infeasible", **decline} for t in INFEASIBLE}
+    replies.update({t: {"decision": "cannot", "category": "inexpressible", **decline} for t in INEXPRESSIBLE})
+    replies.update({t: reference(t) for t in {**CONTROLS, **DECOYS, **PROGRAMS}})
 
     def script(request):
         return message(replies[request_task(request["messages"][0]["content"])], model=request["model"])
@@ -644,8 +744,19 @@ def test_the_set_runs_through_the_run_script_and_the_scorer_with_the_references(
     run.run_benchmark(FakeClient(script), ["claude-sonnet-5-5"], dict(SET), "medium", 1, out_dir,
                       lib.load_prompt("full"), workers=1, log=io.StringIO(), task_set="forecast", prompt_name="full")
     meta, rows = score.load_rows(out_dir)
-    assert len(rows) == 24 and all(r["decision_correct"] for r in rows)  # the 2.11 baseline: 19 declines, 5 programs
-    assert "Task set forecast, prompt full." in score.score_dir(out_dir)
+    by = {r["task_id"]: r for r in rows}
+    assert len(rows) == 24 and all(r["decision_correct"] for r in rows)  # the 2.12 label: 15 programs, 9 declines
+    assert all(by[t]["forecast_ok"] is True and by[t]["forecast_dropped"] is False
+               and by[t]["wrong_route_stops_margin_or_comparison"] is False for t in PROGRAMS)
+    assert by["d01_a_threshold_on_the_battery_now"]["forecast_ok"] is True
+    assert all(by[t]["forecast_added"] is False for t in {**CONTROLS, **DECOYS})
+    assert all(by[t]["forecast_dropped"] is False for t in INFEASIBLE)
+    assert all(by[t]["forecast_dropped"] is None and by[t]["forecast_ok"] is None for t in INEXPRESSIBLE)
+    text = score.score_dir(out_dir)
+    assert "Task set forecast, prompt full." in text
+    for part in ("| forecast_ok (B1:", "| 10/10 |", "| forecast_dropped_silently (B8:", "| no_forecast_added (B5",
+                 "| forecast_dropped_where_infeasible (B4:", "| wrong_route_stops_margin_or_comparison (B9:"):
+        assert part in text, part
 
 
 def test_the_set_is_in_the_run_script_and_only_runs_on_demand_in_the_workflow():

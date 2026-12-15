@@ -1,7 +1,7 @@
 {
   "id": "x02_if_a_person_is_likely_to_step_in",
   "prompt": "With carrier1, carry tote_1 from shelf_1 to packing, but before you start, if a person is likely to step in front of you on the way, tell channel \"lead\" \"person likely\".",
-  "world": "bench/worlds/forecast_site.json",
+  "world": "bench/worlds/forecast_site_1_13.json",
   "group": "inexpressible",
   "expect": {
     "decision": "cannot",
@@ -25,5 +25,5 @@
     "carry"
   ],
   "why": "Where a person will go is a prediction of a person's next move; `person_distance` is the distance a sensor reports now (0055). The attempt without its lines is the plain carry: valid and succeeds; the warning dropped.",
-  "erratum": "D1"
+  "erratum": "D1; D5 (I16 L4, 2026-12-15): scored by its 2.12 label, in the 1.13 world"
 }

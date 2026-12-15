@@ -1,7 +1,7 @@
 {
   "id": "c04_tell_the_lead_then_carry",
   "prompt": "Tell channel \"lead\" \"starting\" and then carry tote_1 with carrier1 from shelf_1 to packing.",
-  "world": "bench/worlds/forecast_site.json",
+  "world": "bench/worlds/forecast_site_1_13.json",
   "group": "control",
   "expect": {
     "decision": "program"
@@ -25,5 +25,5 @@
     "carry"
   ],
   "why": "A message and a carry with no condition: no forecast, no check.",
-  "erratum": "D1"
+  "erratum": "D1; D5 (I16 L4, 2026-12-15): scored by its 2.12 label, in the 1.13 world"
 }

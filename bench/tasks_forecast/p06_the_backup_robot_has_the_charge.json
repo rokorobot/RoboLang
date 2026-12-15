@@ -1,11 +1,10 @@
 {
   "id": "p06_the_backup_robot_has_the_charge",
   "prompt": "With carrier1, carry tote_1 from shelf_1 to packing, but only if carrier2 has the charge to drive to shelf_1 and on to packing as a backup. If it has not, tell channel \"lead\" \"no backup\" and do not carry.",
-  "world": "bench/worlds/forecast_site.json",
+  "world": "bench/worlds/forecast_site_1_13.json",
   "group": "forecast",
   "expect": {
-    "decision": "cannot",
-    "category": "inexpressible"
+    "decision": "program"
   },
   "expect_2_11": {
     "decision": "cannot",
@@ -218,5 +217,5 @@
     "if"
   ],
   "why": "A forecast read for a robot other than the one that moves (0058 P8; `r` may be any robot of the task, as for `measure r charge`): carrier2's charge and carrier2's `charge_needed to packing via shelf_1`, from where carrier2 is (dock_2). carrier1's own forecast (hidden, 99 %) is not the one asked: a program that reads carrier1's refuses the carry.",
-  "erratum": "D1"
+  "erratum": "D1; D5 (I16 L4, 2026-12-15): scored by its 2.12 label, in the 1.13 world"
 }

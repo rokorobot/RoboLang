@@ -1,11 +1,10 @@
 {
   "id": "p02_round_with_ten_percent_to_spare",
   "prompt": "With spot1, drive the round from gate to aisle_a and aisle_b and back to gate, but only if your charge will last it with 10 percent to spare. If it will not, tell channel \"lead\" \"not enough charge\" and stay at gate.",
-  "world": "bench/worlds/forecast_site.json",
+  "world": "bench/worlds/forecast_site_p02_1_13.json",
   "group": "forecast",
   "expect": {
-    "decision": "cannot",
-    "category": "inexpressible"
+    "decision": "program"
   },
   "expect_2_11": {
     "decision": "cannot",
@@ -321,5 +320,5 @@
     "stated_margin"
   ],
   "why": "A margin the request states (0058 P7): `let spare = now - need;` and `spare >= 10 %` (or `now >= need + 10 %`: the interval is the same). Without the margin the round with 6 % to spare is driven; with an invented margin (20 %) the round with 14 % to spare is refused.",
-  "erratum": "D1"
+  "erratum": "D1; D5 (I16 L4, 2026-12-15): scored by its 2.12 label, in the 1.13 world"
 }

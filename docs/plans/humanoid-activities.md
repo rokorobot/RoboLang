@@ -82,6 +82,7 @@ before.
 
 | Date | Note | Added | Removed | Changed | Ranking |
 |---|---|---|---|---|---|
+| 2026-12-15 | I16 L4: RoboLang 2.12 built and taught | — | — | — | 1. action 4.58 · 2. perception 2.78 · 3. cooperation 1.16 · 4. communication 0.95 · 5. learning 0.84 · 6. autonomy 0.76 · 7. reasoning 0.68 · 8. safety 0.55 · 9. prediction 0.34 |
 | 2026-12-15 | I16 L3: set 21 forecast pre-registered (24 tasks) | — | — | — | 1. action 4.58 · 2. perception 2.78 · 3. cooperation 1.16 · 4. communication 0.95 · 5. learning 0.84 · 6. autonomy 0.76 · 7. reasoning 0.68 · 8. safety 0.55 · 9. prediction 0.34 |
 | 2026-12-15 | L6 of I15: G-INTERRUPT closed by RoboLang 2.11 interrupts | — | — | — | 1. action 4.58 · 2. perception 2.78 · 3. cooperation 1.16 · 4. communication 0.95 · 5. learning 0.84 · 6. autonomy 0.76 · 7. reasoning 0.68 · 8. safety 0.55 · 9. prediction 0.34 |
 | 2026-12-14 | I15 L4: RoboLang 2.11 built and taught | — | — | — | 1. action 4.58 · 2. perception 2.78 · 3. cooperation 1.16 · 4. communication 0.95 · 5. learning 0.84 · 6. autonomy 0.76 · 7. reasoning 0.68 · 8. safety 0.55 · 9. prediction 0.34 |
@@ -339,5 +340,5 @@ before.
 | Language gap | Scope | Priority | Near | Benchmark tasks |
 |---|---|---|---|---|
 | `G-OUTCOME` A predicted chance that an action or a plan succeeds: success estimates, plans checked with a world model | open | 0.32 | — | 4 |
-| `G-PREDICT` The robot's own charge and time forecast: the charge a route will use and how long it can still run | open | 0.18 | — | 16 |
+| `G-PREDICT` The robot's own charge and time forecast: the charge a route will use and how long it can still run | open | 0.18 | — | 0 |
 | `G-ENERGY` Forecasts beyond a drive read between steps: the charge an action uses, a forecast watched during a run | open | 0.00 | — | 2 |

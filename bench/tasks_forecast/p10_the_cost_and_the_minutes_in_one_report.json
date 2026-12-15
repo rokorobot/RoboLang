@@ -1,11 +1,10 @@
 {
   "id": "p10_the_cost_and_the_minutes_in_one_report",
   "prompt": "With spot1, tell channel \"lead\" how much charge the round from gate to aisle_a and aisle_b and back to gate will use, and how many minutes you can still run, and then drive that round.",
-  "world": "bench/worlds/forecast_site.json",
+  "world": "bench/worlds/forecast_site_1_13.json",
   "group": "forecast",
   "expect": {
-    "decision": "cannot",
-    "category": "inexpressible"
+    "decision": "program"
   },
   "expect_2_11": {
     "decision": "cannot",
@@ -282,5 +281,5 @@
     "two_values"
   ],
   "why": "Both new reads in one task, each sent as a value (0058 P2, P3). No decision: the drive after the messages is the end state.",
-  "erratum": "D1"
+  "erratum": "D1; D5 (I16 L4, 2026-12-15): scored by its 2.12 label, in the 1.13 world"
 }

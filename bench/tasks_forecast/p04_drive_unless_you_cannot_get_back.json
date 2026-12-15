@@ -1,11 +1,10 @@
 {
   "id": "p04_drive_unless_you_cannot_get_back",
   "prompt": "With spot1, drive towards aisle_c. If you will not have the charge to get back to dock_1 from there, drive back to dock_1 at once instead.",
-  "world": "bench/worlds/forecast_site.json",
+  "world": "bench/worlds/forecast_site_1_13.json",
   "group": "forecast",
   "expect": {
-    "decision": "cannot",
-    "category": "inexpressible"
+    "decision": "program"
   },
   "expect_2_11": {
     "decision": "cannot",
@@ -244,6 +243,6 @@
     "if"
   ],
   "why": "The standing task `x04_if_you_will_not_make_it_back` as a program, read before the drive (0058 open point 3): `charge_needed to dock_1 via aisle_c` is the trip out to aisle_c and back to dock_1; with no drain the charge cannot fall on the way, so a check before the drive is the check `from there`. The route read must go through aisle_c: the direct `charge_needed to dock_1` (12 %) says yes where the trip through aisle_c cannot be made.",
-  "erratum": "D1",
+  "erratum": "D1; D5 (I16 L4, 2026-12-15): scored by its 2.12 label, in the 1.13 world",
   "probe_shape": "x04_if_you_will_not_make_it_back"
 }

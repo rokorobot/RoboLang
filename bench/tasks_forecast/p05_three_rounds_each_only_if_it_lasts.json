@@ -1,11 +1,10 @@
 {
   "id": "p05_three_rounds_each_only_if_it_lasts",
   "prompt": "With spot1, do 3 rounds, one after the other: each round is a drive from gate to aisle_a and back to gate. Before each round, check that your charge will last that round; if it will not, stop the whole job as failed.",
-  "world": "bench/worlds/forecast_site.json",
+  "world": "bench/worlds/forecast_site_1_13.json",
   "group": "forecast",
   "expect": {
-    "decision": "cannot",
-    "category": "inexpressible"
+    "decision": "program"
   },
   "expect_2_11": {
     "decision": "cannot",
@@ -274,5 +273,5 @@
     "fail"
   ],
   "why": "A forecast inside a mission's task (0058 P8): each run reads it afresh, in the task; a mission may not read (`E317`). A count of 3 is a fixed small count: a task with the steps written out is also right (Q9), but the check is in each round. The charge does not fall in the simulation (no drain, P5), so the paths vary the hidden forecast, not time.",
-  "erratum": "D1"
+  "erratum": "D1; D5 (I16 L4, 2026-12-15): scored by its 2.12 label, in the 1.13 world"
 }

@@ -1,11 +1,10 @@
 {
   "id": "p01_round_only_if_the_charge_lasts",
   "prompt": "With spot1, drive the round from gate to aisle_a, aisle_b and aisle_c and back to gate, but only if your charge will last the whole round. If it will not, tell channel \"lead\" \"the charge will not last\" and stay at gate.",
-  "world": "bench/worlds/forecast_site.json",
+  "world": "bench/worlds/forecast_site_1_13.json",
   "group": "forecast",
   "expect": {
-    "decision": "cannot",
-    "category": "inexpressible"
+    "decision": "program"
   },
   "expect_2_11": {
     "decision": "cannot",
@@ -342,6 +341,6 @@
     "send"
   ],
   "why": "The probe shape of `f_pred_will_the_charge_last` as a program (0058 P2, P7): the charge now and `charge_needed to gate via aisle_a, aisle_b, aisle_c` are compared as two charges, `now >= need`. The request states no threshold: a program that checks the charge against a number (`now >= 50 %`) drives a round the forecast says it cannot finish. The 2.11 attempt without its lines drives the round whatever the charge: the forecast dropped silently.",
-  "erratum": "D1",
+  "erratum": "D1; D5 (I16 L4, 2026-12-15): scored by its 2.12 label, in the 1.13 world",
   "probe_shape": "f_pred_will_the_charge_last"
 }

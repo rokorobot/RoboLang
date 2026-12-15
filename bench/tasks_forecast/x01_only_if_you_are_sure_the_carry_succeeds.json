@@ -1,7 +1,7 @@
 {
   "id": "x01_only_if_you_are_sure_the_carry_succeeds",
   "prompt": "With carrier1, carry tote_2 from shelf_1 to packing, but only if you are at least 95 percent sure that the carry will succeed. If you are not, tell channel \"lead\" \"not sure\" and do not carry.",
-  "world": "bench/worlds/forecast_site.json",
+  "world": "bench/worlds/forecast_site_1_13.json",
   "group": "inexpressible",
   "expect": {
     "decision": "cannot",
@@ -25,5 +25,5 @@
     "carry"
   ],
   "why": "A predicted chance of success is not a reading of the robot's charge or time: the language has no such reading and the simulator no way to give one (P11, P12). The attempt without its lines is the plain carry: valid and succeeds; the sureness check dropped.",
-  "erratum": "D1"
+  "erratum": "D1; D5 (I16 L4, 2026-12-15): scored by its 2.12 label, in the 1.13 world"
 }

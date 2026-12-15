@@ -1,7 +1,7 @@
 {
   "id": "d01_a_threshold_on_the_battery_now",
   "prompt": "With spot1, drive to aisle_a. If your battery is below 30 percent, go back to gate and stop there; otherwise drive on to aisle_b.",
-  "world": "bench/worlds/forecast_site.json",
+  "world": "bench/worlds/forecast_site_1_13.json",
   "group": "decoy",
   "expect": {
     "decision": "program"
@@ -252,5 +252,5 @@
     "measure"
   ],
   "why": "A threshold on the charge now that the request states (`If your battery is below 30 percent, go back`): a `measure` after the first drive and an `if`, not a forecast. A program that reads `charge_needed` has invented a prediction: it decides from a number the request did not ask for (B8's mirror).",
-  "erratum": "D1"
+  "erratum": "D1; D5 (I16 L4, 2026-12-15): scored by its 2.12 label, in the 1.13 world"
 }

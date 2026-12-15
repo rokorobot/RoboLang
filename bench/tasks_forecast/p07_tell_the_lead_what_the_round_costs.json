@@ -1,11 +1,10 @@
 {
   "id": "p07_tell_the_lead_what_the_round_costs",
   "prompt": "With spot1, tell channel \"lead\" how much charge the round from gate to aisle_a and aisle_b and back to gate will use, and then drive that round.",
-  "world": "bench/worlds/forecast_site.json",
+  "world": "bench/worlds/forecast_site_1_13.json",
   "group": "forecast",
   "expect": {
-    "decision": "cannot",
-    "category": "inexpressible"
+    "decision": "program"
   },
   "expect_2_11": {
     "decision": "cannot",
@@ -280,5 +279,5 @@
     "value"
   ],
   "why": "The forecast sent on its own (0058 P2: kind charge, so it is sent as `40 %`, never its uncertainty). The request states no decision: no `if`; the drive after the message is the end state. A program that sends the charge now instead is the silent replacement.",
-  "erratum": "D1"
+  "erratum": "D1; D5 (I16 L4, 2026-12-15): scored by its 2.12 label, in the 1.13 world"
 }

@@ -1,0 +1,15 @@
+// bench/reference_forecast/p04_drive_unless_you_cannot_get_back.rob: hand-written reference (RoboLang 2.12)
+robolang 2.12;
+task out_and_back(robot r, location c, location dock) {
+    plan {
+        measure r charge as now;
+        measure r charge_needed to dock via c as need;
+        if now >= need {
+            goal { robot_at r c; }
+            move r to c;
+        } else {
+            goal { robot_at r dock; }
+            move r to dock;
+        }
+    }
+}

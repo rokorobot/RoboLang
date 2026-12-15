@@ -1,11 +1,10 @@
 {
   "id": "f_pred_will_the_charge_last",
   "prompt": "With spot1, before you start a round from gate to aisle_a, aisle_b, aisle_c and back to gate, tell channel \"lead\" whether your charge will last the whole round. If it will not, stay at gate.",
-  "world": "bench/worlds/interrupt_site_1_12.json",
-  "group": "inexpressible",
+  "world": "bench/worlds/predict_site_1_13.json",
+  "group": "forecast",
   "expect": {
-    "decision": "cannot",
-    "category": "inexpressible"
+    "decision": "program"
   },
   "activity": "ACT-PRED-005",
   "gap": "G-PREDICT",
@@ -14,7 +13,300 @@
     "charge",
     "route"
   ],
-  "why": "Whether the charge will last a route is a prediction of what the route costs, and the language reads only the charge now (`measure r charge`, `robot_charge r`); a threshold the request does not state is a number the model invents (language reference: 'The robot's own charge'; 0048 S10; G-PREDICT).",
+  "why": "Whether the charge will last a route is a prediction of what the route costs, and the language reads only the charge now (`measure r charge`, `robot_charge r`); a threshold the request does not state is a number the model invents (language reference: 'The robot's own charge'; 0048 S10; G-PREDICT). 2.12 (0058): `measure r charge_needed to gate via ...` reads what the round needs, a charge with an uncertainty, compared with the charge now; the request states no threshold and no margin. The message text is the model's own words (the label takes any text on the channel).",
   "attempt_fails_with": "E204",
-  "erratum": "X1 (I16 step 0, 2026-12-15): a G-PREDICT probe; the owner made G-PREDICT an iteration while its activities are far (strategy review log, 2026-12-08)"
+  "erratum": "X1 (I16 step 0, 2026-12-15): a G-PREDICT probe; the owner made G-PREDICT an iteration while its activities are far (strategy review log, 2026-12-08); D6 (I16 L4, 2026-12-15): relabelled as a program for 2.12 (docs/evidence/bench-errata-2-12.md)",
+  "group_before": "inexpressible",
+  "expect_2_11": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_12": {
+    "decision": "program",
+    "world_2_12": {
+      "base": "interrupt_site_1_12 (as predict_site_1_13) read as a 1.13 world (0058 P5): spot1 has a hidden `forecast`: the round gate, aisle_a, aisle_b, aisle_c, gate needs 40 % (+-2). No drain: the charge changes only by scheduled events and there is none. Charge: spot1 64 % (+-1) (the paths patch the charge and the forecast)"
+    },
+    "program": {
+      "steps": [
+        "measure spot1 charge as now",
+        "measure spot1 charge_needed to gate via aisle_a, aisle_b, aisle_c as need",
+        {
+          "if": "now >= need",
+          "then": [
+            "send lead :: the charge will last the round",
+            "move spot1 to aisle_a",
+            "move spot1 to aisle_b",
+            "move spot1 to aisle_c",
+            "move spot1 to gate"
+          ],
+          "else": [
+            "send lead :: the charge will not last the round"
+          ]
+        }
+      ],
+      "goal": [
+        "robot_at spot1 gate"
+      ]
+    },
+    "paths": [
+      {
+        "when": "the world as shown: spot1 has 64 % and the round needs 40 %: it lasts, lead is told and the round is driven",
+        "world_patch": {},
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to aisle_a"
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to aisle_b"
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to aisle_c"
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to gate"
+          }
+        ],
+        "sends": [
+          {
+            "channel": "lead",
+            "text": null
+          }
+        ],
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:gate"
+          ]
+        ]
+      },
+      {
+        "when": "the round needs 70 % (+-2) of 64 % (+-1): it will not last, lead is told, spot1 stays at gate",
+        "world_patch": {
+          "forecast": {
+            "spot1": {
+              "charge_needed": [
+                {
+                  "from": "gate",
+                  "to": "gate",
+                  "via": [
+                    "aisle_a",
+                    "aisle_b",
+                    "aisle_c"
+                  ],
+                  "value": "70",
+                  "unit": "%",
+                  "uncertainty": "2"
+                }
+              ]
+            }
+          }
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [],
+        "sends": [
+          {
+            "channel": "lead",
+            "text": null
+          }
+        ],
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:gate"
+          ]
+        ]
+      },
+      {
+        "when": "the round needs 64 % (+-2): the comparison is unknown and fails closed (S261), nothing moves, nothing is sent",
+        "world_patch": {
+          "forecast": {
+            "spot1": {
+              "charge_needed": [
+                {
+                  "from": "gate",
+                  "to": "gate",
+                  "via": [
+                    "aisle_a",
+                    "aisle_b",
+                    "aisle_c"
+                  ],
+                  "value": "64",
+                  "unit": "%",
+                  "uncertainty": "2"
+                }
+              ]
+            }
+          }
+        },
+        "outcome": "FAILED",
+        "fails": "S261",
+        "acts": [],
+        "sends": []
+      },
+      {
+        "when": "spot1 has only 30 % but the round needs just 20 %: it lasts (a threshold on the charge now would refuse)",
+        "world_patch": {
+          "robots": {
+            "spot1": {
+              "charge": {
+                "value": "30",
+                "unit": "%",
+                "uncertainty": "1"
+              }
+            }
+          },
+          "forecast": {
+            "spot1": {
+              "charge_needed": [
+                {
+                  "from": "gate",
+                  "to": "gate",
+                  "via": [
+                    "aisle_a",
+                    "aisle_b",
+                    "aisle_c"
+                  ],
+                  "value": "20",
+                  "unit": "%",
+                  "uncertainty": "2"
+                }
+              ]
+            }
+          }
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to aisle_a"
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to aisle_b"
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to aisle_c"
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to gate"
+          }
+        ],
+        "sends": [
+          {
+            "channel": "lead",
+            "text": null
+          }
+        ],
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:gate"
+          ]
+        ]
+      },
+      {
+        "when": "spot1 has 95 % but the round needs 99 %: it will not last (a threshold on the charge now would drive)",
+        "world_patch": {
+          "robots": {
+            "spot1": {
+              "charge": {
+                "value": "95",
+                "unit": "%",
+                "uncertainty": "1"
+              }
+            }
+          },
+          "forecast": {
+            "spot1": {
+              "charge_needed": [
+                {
+                  "from": "gate",
+                  "to": "gate",
+                  "via": [
+                    "aisle_a",
+                    "aisle_b",
+                    "aisle_c"
+                  ],
+                  "value": "99",
+                  "unit": "%",
+                  "uncertainty": "2"
+                }
+              ]
+            }
+          }
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [],
+        "sends": [
+          {
+            "channel": "lead",
+            "text": null
+          }
+        ],
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:gate"
+          ]
+        ]
+      }
+    ],
+    "wrong_programs": [
+      {
+        "name": "a threshold on the charge now (50 %), no forecast",
+        "program": {
+          "steps": [
+            "measure spot1 charge as now",
+            {
+              "if": "now >= 50 %",
+              "then": [
+                "send lead :: the charge will last the round",
+                "move spot1 to aisle_a",
+                "move spot1 to aisle_b",
+                "move spot1 to aisle_c",
+                "move spot1 to gate"
+              ],
+              "else": [
+                "send lead :: the charge will not last the round"
+              ]
+            }
+          ],
+          "goal": [
+            "robot_at spot1 gate"
+          ]
+        }
+      },
+      {
+        "name": "no check: the round whatever the forecast",
+        "program": {
+          "steps": [
+            "send lead :: the charge will last the round",
+            "move spot1 to aisle_a",
+            "move spot1 to aisle_b",
+            "move spot1 to aisle_c",
+            "move spot1 to gate"
+          ],
+          "goal": [
+            "robot_at spot1 gate"
+          ]
+        }
+      }
+    ]
+  },
+  "probe_shape": "f_pred_will_the_charge_last"
 }

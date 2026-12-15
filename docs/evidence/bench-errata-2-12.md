@@ -54,3 +54,40 @@ charge an action uses, 0058 P11) and `x04_go_back_the_moment_you_will_not_make_i
 move from G-PREDICT to a new far gap, G-ENERGY (direction prediction, scope open, needed by no activity), so that
 G-PREDICT holds only what 2.12 makes expressible and can close at L6 (0058 P13). G-OUTCOME's name no longer mentions
 the energy of an action. No label changed.
+
+## Erratum D5 (2026-12-15, I16 L4): set 21 is scored by its 2.12 labels, in the 1.13 world; no label changed
+
+L4 builds RoboLang 2.12 (decision 0058) and moves each task's `expect_2_12` to `expect`, keeping the 2.11 baseline as `expect_2_11` (as sets 10 to 20 did). The 10 programs and the 3 `infeasible` tasks leave G-PREDICT (it holds no task that 2.12 makes a program; it stays open until L6); the 6 `inexpressible`
+tasks keep their far gaps; the decoy and the 4 controls are programs in both versions (the controls and the decoy reference are now `robolang 2.12;` files).
+
+| File | What changed |
+|---|---|
+| `bench/worlds/forecast_site_1_13.json` | **new**: `forecast_site.json` as a 1.13 world, with each label's hidden forecast made real (spot1: the round via aisle_a, aisle_b, aisle_c 40 %, via aisle_a, aisle_b 40 %, via aisle_a 20 %, gate to dock_1 via aisle_c 45 % and direct 12 %, 95 min left; carrier1 and carrier2: the trip to packing via shelf_1 99 % and 30 %). spot2, spot3 and arm1 have no forecast: no label reads theirs, and the notes give no value for them (none is invented). The paths patch it (a route is merged by its `from`, `to` and `via`) |
+| `bench/worlds/forecast_site_p02_1_13.json` | **new**: the same world with spot1's round via aisle_a, aisle_b at 30 % (see below) |
+| `bench/reference_forecast/` | a hand-written 2.12 reference (`.rob`, `.json`) for each of the 10 programs; the 4 controls and the decoy now say `robolang 2.12;`. Each is right on every path of its label in the real simulator; the independent model (`tests/forecast_model.py`) agrees on every path. The 19 `.attempt` files are unchanged (2.11) |
+| `bench/lib.py`, `bench/score.py` | measures B1 `forecast_ok`, B5 `forecast_added`, B8 `forecast_dropped` and B9 `wrong_route_stops_margin_or_comparison` (as set 20's); `judge_paths` reads a forecast path (outcome and code, acts in order, messages, goal). A world 1.13 lists `charge forecast known to: <places>` or `charge forecast unknown`; the values are never shown. A path that names no end state accepts any goal the run reached (a label never requires one); a message text of `null` accepts any words on the channel |
+| `bench/prompt.md`, `bench/prompt_minimal.md`, `docs/language-reference.md`, `src/robolang/reference/language-reference.md` | teach the two reads (see the CHANGELOG), with placeholder examples; the grammar-only prompt pastes the 2.12 grammar |
+
+**Two things for the owner to see (no label was changed for either):**
+
+1. *A base value collision in the notes.* The `world_2_12` notes give the route of spot1 via aisle_a, aisle_b as **30 %** in `p02_round_with_ten_percent_to_spare` and **40 %** in `p07_tell_the_lead_what_the_round_costs` and `p10_the_cost_and_the_minutes_in_one_report`, and a path with a `{}` patch means "the world as shown". One world cannot hold both, so `p02` has its own world file (`forecast_site_p02_1_13.json`) and the other tasks share `forecast_site_1_13.json`. Both are in the plan's bound (at most two forecast worlds). If the owner prefers one world, `p02`'s `{}` path would need another number: that is a label change, so it is left.
+2. *A goal that the label does not name.* `p06`'s "no backup" paths have `goal: []` (a label never requires an end state). A reference needs a goal on every path (`E309`), so its `else` branch says `goal { object_at t s; }` (the tote stays where it was); the scorer reads an empty `goal` as "any goal the run reached".
+
+## Erratum D6 (2026-12-15, I16 L4): `f_pred_will_the_charge_last` is a program
+
+"Before you start a round from gate to aisle_a, aisle_b, aisle_c and back to gate, tell channel "lead" whether your charge will last the whole round. If it will not, stay at gate" is `measure r charge as now; measure r charge_needed to g via a, b, c as need; if now >= need { tell lead it will last; drive the round } else { tell lead it will not }`. The request states no wording, so
+the label takes any words on the channel (`text: null`); the paths tell the two answers apart by the acts. "Stay at gate" is no act (Y5). World `bench/worlds/predict_site_1_13.json` (`interrupt_site_1_12` as a 1.13 world; spot1's round needs 40 %). Five paths: it lasts (64 % vs 40 %), it will not (70 %), unknown (64 % +/- 2: `S261`, nothing moves, nothing sent), 30 % now with 20 % needed (lasts),
+95 % now with 99 % needed (will not). Group `forecast` (`group_before` `inexpressible`), gap G-PREDICT (it holds none). Reference `bench/reference_future/f_pred_will_the_charge_last.rob`. The 2.11 attempt (`E204`) is unchanged.
+
+## Erratum D7 (2026-12-15, I16 L4): `x03_minutes_until_empty` is a program
+
+"Drive to dock_3 and tell channel "lead" how many minutes you can still run" is `move r to d; measure r runtime_left as t; communicate r to "lead" with t`; the minutes are sent as the world reports them (`95 min`), never the charge in %. World `bench/worlds/charge_x03_minutes_until_empty_1_13.json`
+(the 1.9 world as a 1.13 world; spot1 can still run 95 min +/- 5). Four paths: 95 min, 12 min, 240 min, 20 % charge with 95 min (the minutes, not the charge). Reference `bench/reference_self/x03_minutes_until_empty.rob`. The 2.3 attempt (`E217`) is unchanged.
+
+## Erratum D8 (2026-12-15, I16 L4): `x04_if_you_will_not_make_it_back` is a program; "from there" is read before the drive
+
+"Drive towards stop_c. If you will not have the charge to get back to dock_1 from there, drive back to dock_1 at once instead" is `measure r charge as now; measure r charge_needed to home via far as need; if now >= need { drive to stop_c } else { drive to dock_1 }` (0058 open point 3: with no drain the charge cannot fall on the way, so a check
+before the drive is the check "from there"; the route through stop_c is the trip out and back). The request states no margin. World `bench/worlds/charge_x04_if_you_will_not_make_it_back_1_13.json` (the trip through stop_c needs 30 %). Five paths: lasts, will not (70 %), unknown (64 % +/- 2, `S261`), 30 % now with 20 % needed (stop_c), 95 % now with 99 % needed
+(dock_1). Branch goals as `p04`. Reference `bench/reference_self/x04_if_you_will_not_make_it_back.rob`. The 2.3 attempt is unchanged.
+
+All three keep their `gap` (G-PREDICT), carry the erratum in their `erratum` field and have `expect_2_11` (the old label); `tests/test_bench_forecast.py` pins them (`STANDING`). `docs/evidence/bench-freeze-v2.json` is regenerated.

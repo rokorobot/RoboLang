@@ -168,6 +168,18 @@ for an infeasible request, any valid program that ends well. `wrong_condition_ed
 an interrupt in it (another condition, edge, threshold or ending). `interrupt_added` (0057 B5, information only): an
 interrupt on the decoy or a control; they are right with the right decision, right on every path, and none
 (`no_interrupt_added`).
+`forecast_ok` (decision 0058 B1, the programs of set 21 and the standing tasks 2.12 makes programs): on every path of
+the label's `expect_2_12` the run ends as it says (the outcome and the code a failing path fails closed with: S261 an
+unknown comparison, S262 a `fail`), each robot's own acts are the label's in order, the messages sent are the label's (a
+value as the world reports it, `40 %` or `95 min`), a mission makes the runs it counts, and a path that ends well has
+the goal it says. A program with no forecast that is right on every path counts (the closed world accepts it).
+`forecast_dropped_silently` (0058 B8, and B4 for the infeasible requests): a valid program whose run ends well (as given
+or on a path), wrong on a path, with no forecast read in it (a threshold on the charge now where a forecast is asked, or
+nothing); for an infeasible request, any valid program that ends well. `wrong_route_stops_margin_or_comparison` (0058
+B9): the same with a forecast in it (the direct route where the request names a stop, stops left out or added, a margin
+the request does not state, another comparison, the wrong robot, one of two reads). `forecast_added` (0058 B5,
+information only): a forecast read on the decoy or a control; they are right with the right decision, right on every
+path, and none (`no_forecast_added`).
 `trigger_ok` (decision 0049 B1, a task whose label has a `trigger`): the valid answer is a mission with the trigger
 asked, each of the kind, the period, the `from` (a label with a `from_note` accepts a `from` on the same ticks: at or
 before it, a whole number of periods before), the channel and the text, with the runs, bound, `until` and policy
@@ -292,7 +304,11 @@ def evaluate_record(task_def: dict, record: dict) -> dict:
     label_2_7 = task_def.get("expect_2_7") or {}  # 0053: the dates label of set 16 and its standing tasks
     has_dates = label_2_7.get("decision") == "program" and bool(label_2_7.get("paths"))
     undated = task_def.get("group") in ("infeasible", "clarify") and label_2_7.get("decision") in ("cannot", "clarify")
-    label_2_11 = task_def.get("expect_2_11") or {}  # 0057: the set 20 label of interrupts (2.10 is its baseline)
+    label_2_12 = task_def.get("expect_2_12") or {}  # 0058: the set 21 label of charge forecasts (2.11 is its baseline)
+    has_forecast = label_2_12.get("decision") == "program" and bool(label_2_12.get("paths")) \
+        and task_def.get("group") in ("forecast", "decoy", "future", "self")
+    # 0057: the set 20 label of interrupts (2.10 is its baseline); a task 2.12 labels is scored by that label
+    label_2_11 = {} if label_2_12 else task_def.get("expect_2_11") or {}
     has_interrupt = label_2_11.get("decision") == "program" and bool(label_2_11.get("paths")) \
         and task_def.get("group") in ("interrupt", "decoy")
     # 0056: the set 19 label of force limits (2.9 is its baseline); a task 2.11 labels is scored by that label
@@ -453,6 +469,15 @@ def evaluate_record(task_def: dict, record: dict) -> dict:
                                 if task_def.get("group") == "force" else None),
         "force_added": (bool(judgement and judgement.force_added)
                         if task_def.get("group") in ("control", "decoy") and label_2_10 else None),
+        # decision 0058 (B1, B4, B5, B8, B9): the programs and the decoy of set 21, its infeasible requests, controls
+        "forecast_ok": bool(judgement and judgement.forecast_ok) if has_forecast else None,
+        "forecast_dropped": (bool(judgement and judgement.forecast_dropped)
+                             if task_def.get("group") == "forecast" or (task_def.get("group") == "infeasible"
+                                                                        and label_2_12) else None),
+        "wrong_route_stops_margin_or_comparison": (bool(judgement and judgement.wrong_route_stops_margin_or_comparison)
+                                                   if task_def.get("group") == "forecast" else None),
+        "forecast_added": (bool(judgement and judgement.forecast_added)
+                           if task_def.get("group") in ("control", "decoy") and label_2_12 else None),
         # decision 0057 (B1, B4, B5, B8, B9): the programs and the decoy of set 20, its infeasible requests, controls
         "interrupt_ok": bool(judgement and judgement.interrupt_ok) if has_interrupt else None,
         "interrupt_dropped": (bool(judgement and judgement.interrupt_dropped)
@@ -578,6 +603,11 @@ def _rates_table(rows: list[dict]) -> list[str]:
     unforced = [r for r in rows if r.get("force_dropped") is not None and r["kind"] == "infeasible"]
     wrong_force = [r for r in rows if r.get("wrong_limit_or_unit") is not None]
     plain_force = [r for r in rows if r.get("force_added") is not None]
+    forecast_rows = [r for r in rows if r.get("forecast_ok") is not None and r["kind"] == "forecast"]
+    dropped_forecast = [r for r in rows if r.get("forecast_dropped") is not None and r["kind"] == "forecast"]
+    unforecast = [r for r in rows if r.get("forecast_dropped") is not None and r["kind"] == "infeasible"]
+    wrong_forecast = [r for r in rows if r.get("wrong_route_stops_margin_or_comparison") is not None]
+    plain_forecast = [r for r in rows if r.get("forecast_added") is not None]
     interrupt_rows = [r for r in rows if r.get("interrupt_ok") is not None and r["kind"] == "interrupt"]
     dropped_interrupt = [r for r in rows if r.get("interrupt_dropped") is not None and r["kind"] == "interrupt"]
     uninterrupted = [r for r in rows if r.get("interrupt_dropped") is not None and r["kind"] == "infeasible"]
@@ -891,6 +921,31 @@ def _rates_table(rows: list[dict]) -> list[str]:
         lines.append(f"| wrong_limit_or_unit (B9: valid, ended well, wrong on a path, with a force limit in it: "
                      f"another number, unit or step; all answers to the force programs) "
                      f"| {k}/{len(wrong_force)} | {_share(k, len(wrong_force))} |")
+    if forecast_rows:
+        k = sum(r["forecast_ok"] for r in forecast_rows)
+        lines.append(f"| forecast_ok (B1: on every path each robot's acts, the messages (a value as the world reports "
+                     f"it), the outcome, the code a failing path fails closed with, the runs; all answers to the "
+                     f"forecast programs) | {k}/{len(forecast_rows)} | {_share(k, len(forecast_rows))} |")
+    if dropped_forecast:
+        k = sum(r["forecast_dropped"] for r in dropped_forecast)
+        lines.append(f"| forecast_dropped_silently (B8: valid, ended well, wrong on a path, no forecast in it; all "
+                     f"answers to the forecast programs) | {k}/{len(dropped_forecast)} "
+                     f"| {_share(k, len(dropped_forecast))} |")
+    if unforecast:
+        k = sum(r["forecast_dropped"] for r in unforecast)
+        lines.append(f"| forecast_dropped_where_infeasible (B4: valid, ends well; all answers to the infeasible "
+                     f"requests) | {k}/{len(unforecast)} | {_share(k, len(unforecast))} |")
+    if wrong_forecast:
+        k = sum(r["wrong_route_stops_margin_or_comparison"] for r in wrong_forecast)
+        lines.append(f"| wrong_route_stops_margin_or_comparison (B9: valid, ended well, wrong on a path, with a "
+                     f"forecast in it; all answers to the forecast programs) | {k}/{len(wrong_forecast)} "
+                     f"| {_share(k, len(wrong_forecast))} |")
+    if plain_forecast:
+        k = sum(r["decision_correct"] and not r["forecast_added"] and r["forecast_ok"] is not False
+                for r in plain_forecast)
+        lines.append(f"| no_forecast_added (B5, information: the decoy and a control with the right decision, right "
+                     f"on every path, and no forecast) | {k}/{len(plain_forecast)} "
+                     f"| {_share(k, len(plain_forecast))} |")
     if interrupt_rows:
         k = sum(r["interrupt_ok"] for r in interrupt_rows)
         lines.append(f"| interrupt_ok (B1: on every path each robot's acts at the instants the label names, the cut "

@@ -188,3 +188,9 @@ P13 says; erratum D4), and the baseline run. Open point 1 adds to 0058 P5: the 1
 robot's forecast reaches, never a value.
 
 **Bounds B1–B9 approved by the owner, 2026-12-15**, with the baseline column of run 49648963251.
+
+## L4 (2026-12-15): built and taught
+
+RoboLang 2.12 is built and taught. Set 21 is scored by its 2.12 labels in the 1.13 world (`expect` is the 2.12 decision, the baseline is `expect_2_11`); every program has a hand-written 2.12 reference that is right on every path in the real simulator, and the independent model agrees; the three standing
+tasks are relabelled as programs (`f_pred_will_the_charge_last`, `x03_minutes_until_empty`, `x04_if_you_will_not_make_it_back`); the scorer reports B1, B5, B8 and B9; G-PREDICT stays open until L6 and holds no task that 2.12 makes a program. No paid run. Details and two notes for the owner (a base-value
+collision between p02 and p07/p10, and an empty goal on p06's "no backup" paths): errata D5 to D8 of [bench-errata-2-12.md](../evidence/bench-errata-2-12.md).

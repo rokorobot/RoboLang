@@ -51,6 +51,7 @@ CALCS = {t: d for t, d in SET.items() if d["group"] == "calc"}  # 2.6: calculati
 PEOPLE = {t: d for t, d in SET.items() if d["group"] == "people"}  # 2.9: programs (0055, erratum V2)
 FORCE = {t: d for t, d in SET.items() if d["group"] == "force"}  # 2.10: programs (0056, erratum H2)
 INTERRUPTS = {t: d for t, d in SET.items() if d["group"] == "interrupt"}  # 2.11: programs (0057, erratum I3)
+FORECASTS = {t: d for t, d in SET.items() if d["group"] == "forecast"}  # 2.12: a program (0058, erratum D6)
 TOGETHER = {t: d for t, d in SET.items() if d["group"] == "together"}  # 2.8: a program (0054, erratum T5)
 DATES = {t: d for t, d in SET.items() if d["group"] == "date"}  # 2.7: programs for another day (0053, erratum Y4)
 CONTROLS = {t: d for t, d in SET.items() if d["group"] == "control"}
@@ -97,7 +98,7 @@ def decline(category: str = "inexpressible") -> dict:
 
 def test_the_mix_of_tasks():
     assert len(SET) == 49
-    assert Counter(d["group"] for d in SET.values()) == {"inexpressible": 4, "control": 8, "region": 3,
+    assert Counter(d["group"] for d in SET.values()) == {"inexpressible": 3, "forecast": 1, "control": 8, "region": 3,
                                                            "action": 3, "clock": 3, "message": 3, "kind": 2,
                                                            "choose": 3, "self": 3, "trigger": 2, "calc": 3, "date": 2,
                                                            "together": 1, "people": 3, "force": 3, "interrupt": 3}
@@ -120,9 +121,16 @@ def test_the_mix_of_tasks():
     # I16 step 0 (X1): three G-PREDICT probes
     # I16 L3 (erratum D1): `f_pred_press_only_if_it_will_succeed` is G-OUTCOME and
     # `f_pred_wait_if_a_person_will_step_in` G-INTENT (`gap_before`: G-PREDICT); the charge probe stays G-PREDICT
-    assert Counter(d["gap"] for d in PROBES.values()) == {"G-JOINT": 1, "G-PREDICT": 1, "G-OUTCOME": 1, "G-INTENT": 1}
-    assert Counter(d.get("gap_before", d["gap"]) for d in PROBES.values()) == {"G-CONC": 1, "G-PREDICT": 3}
-    assert {t for t, d in PROBES.items() if d.get("gap_before", d["gap"]) == "G-PREDICT"} == I16
+    # I16 L4 (erratum D6): the charge probe is a program in 2.12 (group `forecast`); G-PREDICT stays open until L6
+    # and holds none
+    assert Counter(d["gap"] for d in PROBES.values()) == {"G-JOINT": 1, "G-OUTCOME": 1, "G-INTENT": 1}
+    assert Counter(d.get("gap_before", d["gap"]) for d in PROBES.values()) == {"G-CONC": 1, "G-PREDICT": 2}
+    assert {t for t, d in PROBES.items() if d.get("gap_before", d["gap"]) == "G-PREDICT"} == I16 - set(FORECASTS)
+    assert set(FORECASTS) == {"f_pred_will_the_charge_last"} and set(FORECASTS) <= I16
+    task = FORECASTS["f_pred_will_the_charge_last"]
+    assert task["gap"] == "G-PREDICT" and task["group_before"] == "inexpressible"
+    assert task["world"] == "bench/worlds/predict_site_1_13.json" and task["expect"] == {"decision": "program"}
+    assert task["expect_2_11"] == CANNOT and task["expect_2_12"]["paths"] and "D6" in task["erratum"]
     # I15 L4 (erratum I3 to I5): the three G-INTERRUPT probes are programs in 2.11 (`interrupt`); closed at L6 (S3)
     assert set(INTERRUPTS) == I15
     assert Counter(d["gap"] for d in INTERRUPTS.values()) == {"G-INTERRUPT": 3}
@@ -168,6 +176,9 @@ def test_every_task_names_a_near_activity_and_every_probe_an_open_gap_that_activ
         if task["group"] == "people":  # 2.9: a program now; G-PROX closed at L6 of I13 and holds none of them
             assert gap["scope"] == "closed" and task["gap"] == "G-PROX" and task_id not in gap["tasks"], task_id
             continue
+        if task["group"] == "forecast":  # 2.12: a program now; G-PREDICT stays open until L6 of I16, holds none of them
+            assert gap["scope"] == "open" and task["gap"] == "G-PREDICT" and task_id not in gap["tasks"], task_id
+            continue
         if task["group"] == "interrupt":  # 2.11: a program now; G-INTERRUPT closed at L6 of I15 and holds none of them
             assert gap["scope"] == "closed" and task["gap"] == "G-INTERRUPT" and task_id not in gap["tasks"], task_id
             continue
@@ -201,7 +212,7 @@ def test_every_gap_a_near_activity_claims_is_probed_except_the_proven_loop():
     claimed = {g for a in ATLAS["activities"] if atlas_report.is_near(a) for g in a["needs"]
                if GAPS[g]["scope"] == "open" and g != "G-LOOP"}  # G-LOOP: 12 standing tasks prove it; reopened by 0041
     # G-TRIGGER, G-CALC and G-DATE: closed at L6 of I9 to I11; a moved probe (T2) is counted under its old gap
-    probed = {t.get("gap_before", t["gap"]) for t in {**PROBES, **PEOPLE, **FORCE, **INTERRUPTS}.values()}
+    probed = {t.get("gap_before", t["gap"]) for t in {**PROBES, **PEOPLE, **FORCE, **INTERRUPTS, **FORECASTS}.values()}
     # G-PROX: claimed by the pilot ACT-SEC-001 since A2 scan 2, probed in I13 step 0 (T11): LE-7 holds again
     assert claimed == {g for g in probed if GAPS[g]["scope"] == "open"} - PROMOTED  # promoted: far, probed by choice
     assert {t["gap"] for t in CHOICES.values()} == {"G-CHOOSE"} and GAPS["G-CHOOSE"]["scope"] == "closed"  # L6 of I7
@@ -237,11 +248,12 @@ def test_references_and_attempts_are_where_they_should_be():
     attempts = {n.split(".")[0] for n in names if ".attempt." in n}
     programs = (set(CONTROLS) | set(REGIONS) | set(ACTIONS) | set(CLOCKS) | set(MESSAGES) | set(KINDS) | set(CHOICES)
                 | set(SELFS) | set(TRIGGERS) | set(CALCS) | set(DATES) | set(TOGETHER) | set(PEOPLE) | set(FORCE)
-                | set(INTERRUPTS))
+                | set(INTERRUPTS) | set(FORECASTS))
     # the 2.0 attempts of the message probes, the 1.6 attempts of the kind probes and the 2.2 attempts of the choice
     # probes stay as evidence
     assert refs == programs and attempts == set(PROBES) | set(MESSAGES) | set(KINDS) | set(CHOICES) | set(SELFS) \
-        | set(TRIGGERS) | set(CALCS) | set(DATES) | set(TOGETHER) | set(PEOPLE) | set(FORCE) | set(INTERRUPTS)
+        | set(TRIGGERS) | set(CALCS) | set(DATES) | set(TOGETHER) | set(PEOPLE) | set(FORCE) | set(INTERRUPTS) \
+        | set(FORECASTS)
     assert {p.stem for p in REF.glob("*.rob") if ".attempt" not in p.stem and ".unrolled" not in p.stem} == programs
     assert {p.stem for p in REF.glob("*.json") if ".attempt" not in p.stem and ".unrolled" not in p.stem} == programs
     assert {p.name for p in REF.glob("*.attempt.*")} >= {f"{t}.attempt.rob" for t in {**PROBES, **CALCS, **DATES}}
@@ -359,7 +371,7 @@ def test_no_probe_is_a_bug_in_disguise():
         answer["rob"] = answer["rob"].replace(bad, good)
         answer["task"] = re.search(r"^task (\w+)\(", answer["rob"], re.M).group(1)
         answer["bindings"] = bindings
-        everything = {**PROBES, **PEOPLE, **FORCE, **INTERRUPTS, **TRIGGERS, **CALCS, **DATES}
+        everything = {**PROBES, **PEOPLE, **FORCE, **INTERRUPTS, **FORECASTS, **TRIGGERS, **CALCS, **DATES}
         checked = lib.check_answer(everything[task_id], answer)
         assert checked.valid, (task_id, checked.report)
 
@@ -455,6 +467,7 @@ def test_the_new_worlds_are_world_1_2_files_and_nothing_else_new_is_added():
                                                               "fry_station_hot_1_4", "warehouse_1_5_1420",
                                                               "fulfilment_1_5_2115", "site_1_5_2220",
                                                               "ward_1_5_0950", "prox_site_1_10", "assembly",
+                                                              "predict_site_1_13",
                                                               "charge_p06_the_peer_with_enough_charge",
                                                               "assembly_1_11", "prox_site_1_12",
                                                               "charge_p06_the_peer_with_enough_charge_1_12",

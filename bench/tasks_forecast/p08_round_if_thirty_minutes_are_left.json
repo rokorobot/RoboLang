@@ -1,11 +1,10 @@
 {
   "id": "p08_round_if_thirty_minutes_are_left",
   "prompt": "With spot1, drive from gate to aisle_a and back to gate, but only if you can still run at least 30 minutes. If you cannot, tell channel \"lead\" \"less than 30 minutes left\" and stay at gate.",
-  "world": "bench/worlds/forecast_site.json",
+  "world": "bench/worlds/forecast_site_1_13.json",
   "group": "forecast",
   "expect": {
-    "decision": "cannot",
-    "category": "inexpressible"
+    "decision": "program"
   },
   "expect_2_11": {
     "decision": "cannot",
@@ -244,5 +243,5 @@
     "if"
   ],
   "why": "`runtime_left` compared with a time the request states, `t >= 30 min` (0058 P3, 2.6: an elapsed time compares with an elapsed time and units convert). The 30 minutes are the request's, not an invention.",
-  "erratum": "D1"
+  "erratum": "D1; D5 (I16 L4, 2026-12-15): scored by its 2.12 label, in the 1.13 world"
 }

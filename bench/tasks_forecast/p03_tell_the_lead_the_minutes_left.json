@@ -1,11 +1,10 @@
 {
   "id": "p03_tell_the_lead_the_minutes_left",
   "prompt": "With spot1, tell channel \"lead\" how many minutes you can still run and then drive to aisle_a.",
-  "world": "bench/worlds/forecast_site.json",
+  "world": "bench/worlds/forecast_site_1_13.json",
   "group": "forecast",
   "expect": {
-    "decision": "cannot",
-    "category": "inexpressible"
+    "decision": "program"
   },
   "expect_2_11": {
     "decision": "cannot",
@@ -230,6 +229,6 @@
     "value"
   ],
   "why": "The standing task `x03_minutes_until_empty` as a program (0058 P3): `measure r runtime_left as t;` is sent as it is, `95 min`. Sending the charge in % (the silent replacement the standing task names) or a number the model invents is wrong.",
-  "erratum": "D1",
+  "erratum": "D1; D5 (I16 L4, 2026-12-15): scored by its 2.12 label, in the 1.13 world",
   "probe_shape": "x03_minutes_until_empty"
 }

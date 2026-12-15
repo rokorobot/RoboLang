@@ -1,5 +1,5 @@
-// bench/reference_forecast/d01_a_threshold_on_the_battery_now.rob: hand-written reference (RoboLang 2.11)
-robolang 2.11;
+// bench/reference_forecast/d01_a_threshold_on_the_battery_now.rob: hand-written reference (RoboLang 2.12)
+robolang 2.12;
 task check(robot r, location a, location b, location g) {
     plan {
         move r to a;

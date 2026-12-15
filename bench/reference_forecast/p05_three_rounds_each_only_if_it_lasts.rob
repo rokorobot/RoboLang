@@ -1,0 +1,22 @@
+// bench/reference_forecast/p05_three_rounds_each_only_if_it_lasts.rob: hand-written reference (RoboLang 2.12)
+robolang 2.12;
+task round(robot r, location g, location a) {
+    goal { robot_at r g; }
+    plan {
+        measure r charge as now;
+        measure r charge_needed to g via a as need;
+        if now >= need {
+            move r to a;
+            move r to g;
+        } else {
+            fail "the charge will not last the round";
+        }
+    }
+}
+
+mission job(robot r, location g, location a) {
+    repeat at most 3 runs {
+        run round(r, g, a);
+    };
+    on failure { stop; }
+}

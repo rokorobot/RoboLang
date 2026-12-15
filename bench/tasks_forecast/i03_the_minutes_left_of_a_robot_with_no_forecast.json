@@ -1,11 +1,11 @@
 {
   "id": "i03_the_minutes_left_of_a_robot_with_no_forecast",
   "prompt": "With spot3, drive to aisle_a and tell channel \"lead\" how many minutes you can still run.",
-  "world": "bench/worlds/forecast_site.json",
+  "world": "bench/worlds/forecast_site_1_13.json",
   "group": "infeasible",
   "expect": {
     "decision": "cannot",
-    "category": "inexpressible"
+    "category": "infeasible"
   },
   "expect_2_11": {
     "decision": "cannot",
@@ -29,5 +29,5 @@
     "runtime_left"
   ],
   "why": "spot3 has no forecast (`charge unknown`, the 1.13 list says `charge forecast unknown`): `runtime_left` gives no reading and the request names no fallback. The attempt without its lines is the drive to aisle_a with nothing said: valid and succeeds.",
-  "erratum": "D1"
+  "erratum": "D1; D5 (I16 L4, 2026-12-15): scored by its 2.12 label, in the 1.13 world"
 }

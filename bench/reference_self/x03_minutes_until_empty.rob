@@ -1,0 +1,10 @@
+// bench/reference_self/x03_minutes_until_empty.rob: hand-written reference (RoboLang 2.12)
+robolang 2.12;
+task report_minutes(robot r, location d) {
+    goal { robot_at r d; }
+    plan {
+        move r to d;
+        measure r runtime_left as t;
+        communicate r to "lead" with t;
+    }
+}

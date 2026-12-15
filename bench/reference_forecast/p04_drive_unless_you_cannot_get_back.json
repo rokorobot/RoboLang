@@ -1,0 +1,8 @@
+{
+  "task": "out_and_back",
+  "bindings": {
+    "r": "spot1",
+    "c": "aisle_c",
+    "dock": "dock_1"
+  }
+}
