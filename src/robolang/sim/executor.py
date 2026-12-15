@@ -547,6 +547,29 @@ def _charge_reading(state: _State, robot: str) -> Reading:
     return Reading(robot, "charge", charge.value, "%", charge.uncertainty, "robot", state.clock)
 
 
+def _forecast_reading(state: _State, bound: dict[str, str], step: ir.ReadForecast) -> Reading:
+    """
+    One reading of the controller's forecast for the robot now (RoboLang 2.12, decision 0058 P1, P2, P3, P6): the charge
+    in % a drive from where the robot is now, through the stops in order, to the target uses, or how long it can still
+    run, each with the uncertainty of the world's estimate (exact when it gives none). A robot with no forecast, or a
+    forecast that does not cover the route (or a robot between places, which no route starts from), gives no reading:
+    the step fails (S239), which fails closed. Nothing in the world is changed: the charge still falls only by event.
+    """
+    robot = bound[step.robot]
+    forecast = state.world.robots[robot].forecast
+    if forecast is None:
+        raise _StepFailed(NO_CHARGE)
+    if step.reading == "runtime_left":
+        runtime = forecast.runtime_left
+        if runtime is None:
+            raise _StepFailed(NO_CHARGE)
+        return Reading(robot, "elapsed", runtime.value, runtime.unit, runtime.uncertainty, "robot", state.clock)
+    entry = forecast.route(state.location[robot], bound[step.to], tuple(bound[stop] for stop in step.via))
+    if entry is None:
+        raise _StepFailed(NO_CHARGE)
+    return Reading(robot, "charge", entry.value, "%", entry.uncertainty, "robot", state.clock)
+
+
 def _val(reading: Reading) -> Val:
     """A binding's value as a calculation reads it: exact, with its uncertainty."""
     if reading.exact is not None:
@@ -929,6 +952,10 @@ def _execute(task: ir.Task, state: _State, bound: dict[str, str], step: ir.Step,
         return None, None, None, reading
     elif isinstance(step, ir.Let):  # RoboLang 2.6 (decision 0052 C1)
         return None, None, None, _let(state, step, task.dated)
+    elif isinstance(step, ir.ReadForecast):  # RoboLang 2.12 (decision 0058 P1): a reading the controller reports
+        reading = _forecast_reading(state, bound, step)
+        state.values[step.binding] = reading
+        return None, None, None, reading
     elif isinstance(step, ir.ReadPerson):  # RoboLang 2.9 (decision 0055 X2): the robot's own surroundings
         reading = _person_reading(state, _sensor_id(task, bound, step.sensor), bound[step.robot])
         state.values[step.binding] = reading
@@ -1026,8 +1053,8 @@ def _nested(step: ir.Step) -> int:
     return sum(1 for _ in ir.walk((step,))) - 1
 
 
-_ACTING = (ir.Move, ir.Grasp, ir.Place, ir.Inspect, ir.Measure, ir.ReadClock, ir.ReadCharge, ir.ReadPerson, ir.Do,
-           ir.Communicate)
+_ACTING = (ir.Move, ir.Grasp, ir.Place, ir.Inspect, ir.Measure, ir.ReadClock, ir.ReadCharge, ir.ReadForecast,
+           ir.ReadPerson, ir.Do, ir.Communicate)
 
 
 def _branch_robot(steps: tuple[ir.Step, ...]) -> str | None:

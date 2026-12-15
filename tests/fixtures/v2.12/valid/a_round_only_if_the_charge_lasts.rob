@@ -1,0 +1,21 @@
+// RoboLang v2.12 fixture: valid
+// expect: ok
+// why: a route read as one forecast through stops, compared with the charge now.
+
+robolang 2.12;
+
+task round(robot r, location g, location a, location b) {
+    plan {
+        measure r charge as now;
+        measure r charge_needed to g via a, b as need;
+        if now >= need {
+            goal { robot_at r g; }
+            move r to a;
+            move r to b;
+            move r to g;
+        } else {
+            goal { robot_at r g; }
+            communicate r to "lead" with "the charge will not last";
+        }
+    }
+}

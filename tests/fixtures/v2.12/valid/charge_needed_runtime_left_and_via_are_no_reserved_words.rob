@@ -1,0 +1,14 @@
+// RoboLang v2.12 fixture: valid
+// expect: ok
+// why: the three words are recognised by position: a program may still use them as names.
+
+robolang 2.12;
+
+task t(robot r, location via, location charge_needed, location runtime_left) {
+    goal { robot_at r via; }
+    plan {
+        move r to charge_needed;
+        move r to runtime_left;
+        move r to via;
+    }
+}

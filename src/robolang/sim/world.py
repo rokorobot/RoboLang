@@ -1,5 +1,5 @@
 """
-World file, schemas 1.0 to 1.12 (spec/simulation-v1.0.md sections 3, 14, 15, 16, 17 and 19).
+World file, schemas 1.0 to 1.13 (spec/simulation-v1.0.md sections 3, 14, 15, 16, 17 and 19).
 
 `load_world` reads the bytes of a world file and returns a validated, immutable `World`,
 or raises `WorldError` for the first error found (codes E501 to E519, sections 3.9, 14.1, 15.1, 16.1, 17.1 and 19.1).
@@ -26,18 +26,24 @@ WORLD_SCHEMA_VERSION = "1.0"
 # 1.1 adds `class` and `mass` to objects (3.3); 1.2 measured values (14); 1.3 region limits (15); 1.4 actions (16);
 # 1.5 the clock (17); 1.6 channels and incoming messages (19); 1.7 four more measured kinds (20); 1.8 the position of
 # a location (21, decision 0045 C5)
-WORLD_SCHEMA_VERSIONS = ("1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12")
-_MEASURED = ("1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12")  # measured values
-_REGIONS = ("1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12")  # `contains` and `honours`
-_ACTIONS = ("1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12")  # `actions`, `state`, `location_states`
-_CLOCKS = ("1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12")  # the world files with a `clock`
-_CHANNELS = ("1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12")  # the world files with `channels` and `messages`
-_KINDS = ("1.7", "1.8", "1.9", "1.10", "1.11", "1.12")  # fill, confidence, pressure, count, `location_properties`
-_POSITIONS = ("1.8", "1.9", "1.10", "1.11", "1.12")  # the world files whose `locations` may carry a `position`
-_CHARGES = ("1.9", "1.10", "1.11", "1.12")  # a robot's `charge`, `charge_events` (0048 S4)
-_PEOPLE = ("1.10", "1.11", "1.12")  # `person_distance`, `min_person_distance`, `people_events` (0055 X6)
-_FORCES = ("1.11", "1.12")  # a robot's `grip_force`, an action's `force_limit`, an object's `grip_needed` (0056 F7)
-_DURATIONS = ("1.12",)  # a robot's `durations`: what a step takes (decision 0057 I4)
+WORLD_SCHEMA_VERSIONS = ("1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12",
+                         "1.13")
+_MEASURED = ("1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12", "1.13")  # measured values
+_REGIONS = ("1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12", "1.13")  # `contains` and `honours`
+# `actions`, `state`, `location_states`
+_ACTIONS = ("1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12", "1.13")
+_CLOCKS = ("1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12", "1.13")  # the world files with a `clock`
+# the world files with `channels` and `messages`
+_CHANNELS = ("1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12", "1.13")
+# fill, confidence, pressure, count, `location_properties`
+_KINDS = ("1.7", "1.8", "1.9", "1.10", "1.11", "1.12", "1.13")
+_POSITIONS = ("1.8", "1.9", "1.10", "1.11", "1.12", "1.13")  # the world files whose `locations` may carry a `position`
+_CHARGES = ("1.9", "1.10", "1.11", "1.12", "1.13")  # a robot's `charge`, `charge_events` (0048 S4)
+_PEOPLE = ("1.10", "1.11", "1.12", "1.13")  # `person_distance`, `min_person_distance`, `people_events` (0055 X6)
+# a robot's `grip_force`, an action's `force_limit`, an object's `grip_needed` (0056 F7)
+_FORCES = ("1.11", "1.12", "1.13")
+_DURATIONS = ("1.12", "1.13")  # a robot's `durations`: what a step takes (decision 0057 I4)
+_FORECASTS = ("1.13",)  # a robot's `forecast`: the controller's estimates (decision 0058 P5)
 FACT_PERSON = "person"  # the fact of a `people_events` entry, an event like the others (decision 0055 X6)
 FACT_CHARGE = "charge"  # the fact of a `charge_events` entry, an event like the others (decision 0048 S4)
 MAX_POSITION_CHARS = 32
@@ -126,6 +132,7 @@ class Robot:
     charge: "Charge | None" = None  # world file 1.9 (decision 0048 S4): None is an unknown charge
     grip_force: "GripRange | None" = None  # world file 1.11 (decision 0056 F4): None: no range is declared
     durations: "Durations | None" = None  # world file 1.12 (decision 0057 I4): None: every step takes no time
+    forecast: "Forecast | None" = None  # world file 1.13 (decision 0058 P5): None: the robot has no forecast
 
     def action(self, name: str) -> Action | None:
         return next((a for a in self.actions if a.name == name), None)
@@ -154,6 +161,45 @@ class Durations:
     grasp: Decimal | None = None
     place: Decimal | None = None
     do: Decimal | None = None
+
+
+@dataclass(frozen=True)
+class RouteForecast:
+    """World file 1.13 (decision 0058 P5): the charge in % a drive from `origin` through `via` to `target` uses."""
+
+    origin: str
+    target: str
+    via: tuple[str, ...]
+    value: Decimal
+    uncertainty: Decimal
+
+
+@dataclass(frozen=True)
+class Runtime:
+    """World file 1.13 (decision 0058 P3, P5): how long the robot can still run, `value` +- `uncertainty` in `unit`."""
+
+    value: Decimal
+    unit: str
+    uncertainty: Decimal
+
+
+@dataclass(frozen=True)
+class Forecast:
+    """
+    World file 1.13 (decision 0058 P5): what the robot's controller estimates. A table of `charge_needed` entries and a
+    `runtime_left` estimate; either may be missing, and a missing one gives no reading. Never shown to the model.
+    """
+
+    charge_needed: tuple[RouteForecast, ...] = ()
+    runtime_left: Runtime | None = None
+
+    def route(self, origin: str, target: str, via: tuple[str, ...]) -> RouteForecast | None:
+        """The entry for exactly this route, or None: the forecast does not cover it."""
+        return next((e for e in self.charge_needed if (e.origin, e.target, e.via) == (origin, target, via)), None)
+
+    def reaches(self) -> tuple[str, ...]:
+        """The places the table reaches: where an entry ends and the stops it passes, sorted (no value)."""
+        return tuple(sorted({place for e in self.charge_needed for place in (e.target, *e.via)}))
 
 
 @dataclass(frozen=True)
@@ -758,6 +804,7 @@ class _Loader:
         allowed += ("charge",) if self.version in _CHARGES else ()
         allowed += ("grip_force",) if self.version in _FORCES else ()
         allowed += ("durations",) if self.version in _DURATIONS else ()
+        allowed += ("forecast",) if self.version in _FORECASTS else ()
         self.obj(value, p, allowed, "a robot")
         self.require(value, p, "location", "gripper")
         ready = self.optional_bool(value, p, "ready")
@@ -790,8 +837,71 @@ class _Loader:
         charge = self.charge(value["charge"], p + _pointer("charge")) if "charge" in value else None
         grip = self.grip_force(value["grip_force"], p + _pointer("grip_force")) if "grip_force" in value else None
         times = self.durations(value["durations"], p + _pointer("durations")) if "durations" in value else None
+        forecast = self.forecast(value["forecast"], p + _pointer("forecast")) if "forecast" in value else None
         return Robot(name, ready, location, gripper, tuple(speeds), tuple(honours), self.actions(value, p), charge,
-                     grip, times)
+                     grip, times, forecast)
+
+    def forecast(self, value, p) -> Forecast:
+        """
+        `{ "charge_needed": [ { "from", "to", "via": [...], "value": "45", "unit": "%", "uncertainty": "2" } ],
+        "runtime_left": { "value": "95", "unit": "min", "uncertainty": "5" } }` (world file 1.13, decision 0058 P5).
+        Each entry is the charge a drive from `from` through the stops `via` in order to `to` uses; `via` may be
+        empty or left out. Either key may be left out. The charge still changes only by scheduled events: nothing
+        drains it.
+        """
+        self.obj(value, p, ("charge_needed", "runtime_left"), "a forecast")
+        entries = []
+        if "charge_needed" in value:
+            tp = p + _pointer("charge_needed")
+            if not isinstance(value["charge_needed"], list):
+                self.fail("E504", tp, "'charge_needed' must be an array")
+            for i, item in enumerate(value["charge_needed"]):
+                ip = tp + _pointer(i)
+                self.obj(item, ip, ("from", "to", "via", "value", "unit", "uncertainty"), "a charge forecast")
+                self.require(item, ip, "from", "to", "value", "unit")
+                origin = self.string(item["from"], ip + _pointer("from"), "location")
+                target = self.string(item["to"], ip + _pointer("to"), "location")
+                stops = []
+                if "via" in item:
+                    if not isinstance(item["via"], list):
+                        self.fail("E504", ip + _pointer("via"), "'via' must be an array")
+                    stops = [self.string(stop, ip + _pointer("via", k), "location")
+                             for k, stop in enumerate(item["via"])]
+                if any((e.origin, e.target, e.via) == (origin, target, tuple(stops)) for e in entries):
+                    self.fail("E504", ip, f"the forecast from '{origin}' to '{target}' through {stops} is given twice")
+                entries.append(RouteForecast(origin, target, tuple(stops), *self.estimate(item, ip, "%", 100)))
+        runtime = None
+        if "runtime_left" in value:
+            rp = p + _pointer("runtime_left")
+            self.obj(value["runtime_left"], rp, ("value", "unit", "uncertainty"), "a runtime forecast")
+            number, unit = self.quantity({k: v for k, v in value["runtime_left"].items() if k != "uncertainty"}, rp,
+                                         tuple(DURATION_UNITS), "a runtime", zero_ok=True)
+            runtime = Runtime(number, unit, self.spread(value["runtime_left"], rp))
+        return Forecast(tuple(entries), runtime)
+
+    def spread(self, value, p) -> Decimal:
+        """An optional `uncertainty` (a decimal string, zero allowed); absent means exact."""
+        if "uncertainty" not in value:
+            return Decimal(0)
+        try:
+            spread = parse_decimal(value["uncertainty"])
+        except ValueError:
+            self.fail("E504", p + _pointer("uncertainty"), "must be a decimal string such as \"2\" (zero allowed)")
+        if spread < 0:
+            self.fail("E504", p + _pointer("uncertainty"), "must be zero or more")
+        return spread
+
+    def estimate(self, item, p, unit, top) -> tuple[Decimal, Decimal]:
+        """A forecast's `value` and `uncertainty`: a decimal string from 0 to `top` in `unit`."""
+        try:
+            number = parse_decimal(self.need(item, p, "value"))
+        except ValueError:
+            self.fail("E504", p + _pointer("value"), "must be a decimal string such as \"45\"")
+        if self.need(item, p, "unit") != unit:
+            self.fail("E504", p + _pointer("unit"), f"unit must be {unit}")
+        if not 0 <= number <= top:
+            self.fail("E504", p + _pointer("value"), f"a forecast of charge is from 0 to {top} %")
+        return number, self.spread(item, p)
 
     def durations(self, value, p) -> Durations:
         """
@@ -1134,6 +1244,12 @@ class _Loader:
             p = _pointer("robots", name)
             if world.kind_of(robot.location) != "location":
                 self.fail("E505", p + _pointer("location"), f"'{robot.location}' is not a declared location")
+            for i, entry in enumerate(robot.forecast.charge_needed if robot.forecast else ()):  # world file 1.13
+                for key, places in (("from", (entry.origin,)), ("to", (entry.target,)), ("via", entry.via)):
+                    for place in places:
+                        if world.kind_of(place) != "location":
+                            self.fail("E505", p + _pointer("forecast", "charge_needed", i, key),
+                                      f"'{place}' is not a declared location")
             for i, (start, end, _) in enumerate(robot.durations.travel if robot.durations else ()):
                 for key, place in (("from", start), ("to", end)):
                     if world.kind_of(place) != "location":

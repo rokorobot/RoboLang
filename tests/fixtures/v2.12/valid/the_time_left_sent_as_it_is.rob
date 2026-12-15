@@ -1,0 +1,14 @@
+// RoboLang v2.12 fixture: valid
+// expect: ok
+// why: runtime_left is an elapsed time, sent as a value.
+
+robolang 2.12;
+
+task report(robot r, location d) {
+    goal { robot_at r d; }
+    plan {
+        measure r runtime_left as t;
+        communicate r to "lead" with t;
+        move r to d;
+    }
+}

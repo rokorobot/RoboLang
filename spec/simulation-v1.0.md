@@ -2034,3 +2034,44 @@ write their records unchanged, byte for byte.
 `delegate` refuses a library task with an interrupt (`interrupt_unsupported`, first of all) and a task of the AI with `X613`; `export-goal`
 refuses it with `X613`; the ROS 2 / Gazebo, G1 and Isaac OS backends refuse it with `S521`, before any motion and before any other refusal.
 No backend keeps a stop.
+
+## 30. RoboLang 2.12: charge forecasts
+
+Decision [0058](decisions/0058-charge-forecasts.md) (P1 to P13, open points 1 to 4 and the clarifications of set 21, approved 2026-12-15);
+language in [robolang-v2.12.md](robolang-v2.12.md). A task of language 1.1 to 2.11 runs exactly as before, whatever the world file's version.
+Core is unchanged.
+
+### 30.1 World file 1.13
+
+`"world_schema_version": "1.13"` is 1.12 plus a robot's optional **`forecast`**: `{ "charge_needed": [ { "from", "to", "via": [ ... ], "value",
+"unit": "%", "uncertainty" } ], "runtime_left": { "value", "unit", "uncertainty" } }`. `from`, `to` and every `via` name a location of the world
+(`E505`); an entry is a route (`from`, `to`, `via` in order) and appears once (`E504`); `unit` is `%` for `charge_needed` and a time unit for
+`runtime_left`. The world shown to the model never lists a value: a robot's line says `charge forecast known to: <places>` (every place its table
+names) or `charge forecast unknown`. **There is no drain model**: the charge changes only by scheduled events, and no step takes charge (0048 S4).
+
+### 30.2 A forecast read
+
+`measure r charge_needed to L [via A, ...] as need` looks up the route `(where r is now, L, [A, ...])` in the table of `r` and reads its value as
+a charge with the entry's uncertainty; `measure r runtime_left as t` reads `runtime_left` as an elapsed time. The robot's location is where it is
+when the step runs (a robot cut between places by an interrupt matches no entry). No route matches, no `forecast`, or no `runtime_left`: there is no
+reading and the step fails with **`S239`** ("no forecast"), as an unknown charge does, and an `else` handler may recover. A comparison the
+intervals cannot decide is unknown and the `if` fails closed with `S261`, as for any charge.
+
+### 30.3 Before the run
+
+Checked before the run reaches `AUTHORIZED` and in `validate --world`: a forecast in the plan's own sequence (not in a branch or a handler) that
+has no handler and for which **no place the robot may be at** (its start, then each place it has moved to, a branch adding its moves) has a
+covering entry, gives **`S012`** ("a forecast that can never be given"), as a charge no event can give does. A read with a handler, or one in a
+branch, is not refused: it fails `S239` at the step when it runs.
+
+### 30.4 Run record 1.19
+
+A 2.12 source writes `run_record_schema_version` `1.19` (embedding Task IR 1.19) and a mission record `1.12`. A `read_forecast` step has the result
+of any reading (`value`, `unit`, `uncertainty`). `inputs.world_schema_version` is `1.13` when the world is. Earlier sources write their records
+unchanged, byte for byte.
+
+### 30.5 `delegate`, `export-goal`, the backends (P9)
+
+`delegate` refuses a library task with a forecast (`forecast_unsupported`, first of all) and a task of the AI with `X614`; `export-goal` refuses it
+with `X614`; the ROS 2 / Gazebo, G1 and Isaac OS backends refuse it with `S522`, before any motion and before any other refusal. No backend reports
+a battery estimate.

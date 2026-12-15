@@ -23,7 +23,7 @@ from pathlib import Path
 from . import nodes as ast
 from .diagnostics import MAX_ERRORS, Diagnostic, RoboLangError
 from .measured import (
-    AREA_KINDS, TEXT, Atom, EBin, EDate, ELit, ERef, ETime, Operand, Scopes, View, parse_template, to_base,
+    AREA_KINDS, ELAPSED, TEXT, Atom, EBin, EDate, ELit, ERef, ETime, Operand, Scopes, View, parse_template, to_base,
 )
 from .nodes import ParamType, Span
 from .paths import double_grasps, goalless_path
@@ -104,7 +104,7 @@ def _inside(statements: tuple[ast.Statement, ...]):
 
 
 _ACTING = (ast.Move, ast.Grasp, ast.Place, ast.Inspect, ast.Measure, ast.MeasureClock, ast.MeasureCharge,
-           ast.MeasurePerson, ast.Do, ast.Communicate)
+           ast.MeasureForecast, ast.MeasurePerson, ast.Do, ast.Communicate)
 
 
 def _waits_for(statement: ast.Statement, obj: str) -> bool:
@@ -195,6 +195,9 @@ def _view(statement: ast.Statement, calc: bool = False) -> View:
     handler = statement.handler.statements if getattr(statement, "handler", None) is not None else None
     if isinstance(statement, ast.Together):  # RoboLang 2.8 (decision 0054 P6)
         return View("together", handler=handler, branches=tuple(b.statements for b in statement.branches))
+    if isinstance(statement, ast.MeasureForecast):  # RoboLang 2.12 (decision 0058 P2, P3): a charge, or an elapsed time
+        kind = CHARGE_KIND if statement.kind.text == "charge_needed" else ELAPSED
+        return View(handler=handler, measure=(statement.binding.text, kind, statement.binding.span))
     if isinstance(statement, (ast.Measure, ast.MeasureClock, ast.MeasureCharge, ast.MeasurePerson)):
         return View(handler=handler, measure=(statement.binding.text, statement.kind.text, statement.binding.span))
     if isinstance(statement, ast.WaitUntil):
@@ -752,6 +755,14 @@ class _Validator:
             self._binding_is_new(statement.binding)
             self._measured.add(statement.binding.text)
             self._use(statement.robot, ParamType.ROBOT, "measure")
+        elif isinstance(statement, ast.MeasureForecast):  # RoboLang 2.12 (decision 0058): a robot, a place, the stops
+            self._binding_is_new(statement.binding)
+            self._measured.add(statement.binding.text)
+            self._use(statement.robot, ParamType.ROBOT, "measure")
+            if statement.target is not None:
+                self._use(statement.target, ParamType.LOCATION, "measure ... charge_needed to")
+            for stop in statement.via:
+                self._use(stop, ParamType.LOCATION, "measure ... via")
         elif isinstance(statement, ast.MeasurePerson):  # RoboLang 2.9 (decision 0055 X2): a robot and its sensor
             self._binding_is_new(statement.binding)
             self._measured.add(statement.binding.text)

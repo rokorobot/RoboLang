@@ -1,0 +1,13 @@
+// RoboLang v2.12 fixture: invalid
+// expect: error E204 (syntax) line 10
+// why: there is no live form: a forecast is read with measure, never waited on.
+
+robolang 2.12;
+
+task t(robot r, location g) {
+    goal { robot_at r g; }
+    plan {
+        wait until charge_needed r < 5 % timeout 5 s else { fail "x"; }
+        move r to g;
+    }
+}

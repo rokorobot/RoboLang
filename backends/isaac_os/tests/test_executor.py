@@ -134,3 +134,15 @@ def test_interrupts_are_refused_with_s521_before_any_other_refusal():
     with pytest.raises(BackendFailure, match="interrupt") as caught:
         refuse(t, {"r": "robot_1", "box": "box_1", "dst": "loc_b"}, PICK_PLACE_SITE)
     assert caught.value.code == "S521"
+
+
+def test_charge_forecasts_are_refused_with_s522_before_any_other_refusal():
+    """RoboLang 2.12 (decision 0058 P9): a forecast is refused first, ahead of S521 (an interrupt), S520 and S508."""
+    source = ("robolang 2.12;\ntask t(robot r, object box, location dst) {\n  @safety max_contact_force 20 N;\n"
+              "  goal { object_at box dst; }\n"
+              '  interrupt when message_received "ops" with "STOP" { fail "stopped"; }\n'
+              "  plan { measure r charge_needed to dst as need; place r box at dst; }\n}\n")
+    t = ir.compile_source(source, "t.rob").ir.task("t")
+    with pytest.raises(BackendFailure, match="forecast") as caught:
+        refuse(t, {"r": "robot_1", "box": "box_1", "dst": "loc_b"}, PICK_PLACE_SITE)
+    assert caught.value.code == "S522"

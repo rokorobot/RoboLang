@@ -1,0 +1,13 @@
+// RoboLang v2.12 fixture: invalid
+// expect: error E304 (static) line 10
+// why: the target and every stop are locations.
+
+robolang 2.12;
+
+task t(robot r, robot q, location g) {
+    goal { robot_at r g; }
+    plan {
+        measure r charge_needed to g via q as need;
+        move r to g;
+    }
+}

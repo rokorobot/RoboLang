@@ -1,7 +1,22 @@
 # Changelog
 
-The distribution version (this file) is independent of the language versions (1.1 to 2.11), the Task IR schema
-versions (1.0 to 1.18) and the Mission IR schema (1.0 to 1.11). Decision records are in [`spec/decisions/`](https://github.com/rokorobot/RoboLang/tree/main/spec/decisions).
+The distribution version (this file) is independent of the language versions (1.1 to 2.12), the Task IR schema
+versions (1.0 to 1.19) and the Mission IR schema (1.0 to 1.12). Decision records are in [`spec/decisions/`](https://github.com/rokorobot/RoboLang/tree/main/spec/decisions).
+
+## Unreleased
+
+RoboLang 2.12, charge forecasts: iteration I16 of the [roadmap](docs/LANGUAGE_ROADMAP.md) (decision 0058 P1 to P13, open points 1 to 4 and the 10
+clarifications of set 21). Built and taught (L4); the acceptance run on set 21 (L5) is next. Nothing is released and no gap is closed.
+
+- **RoboLang 2.12: charge forecasts.** Two reads of `measure`: `measure r charge_needed to L [via A, B, ...] as need;` (the charge a drive through the stops will use: a charge in `%` with an uncertainty, compared with `measure r charge` and added to or subtracted from it as two charges are) and `measure r runtime_left as t;` (how long the robot can still run: an elapsed time, sent as the world reports it). A forecast is the robot controller's estimate, never computed by RoboLang. A route is one reading (`via`), never a sum of legs. No new reserved word.
+- **No live form:** a forecast is read between steps and never watched (`wait until`, `interrupt when` and a mission's `until` give `E204`). An interval the comparison cannot decide fails closed (`S261`); a margin is written only when the request states one.
+- **World file 1.13:** a robot's optional `forecast` (a table of `charge_needed` entries and a `runtime_left` estimate). The values are never shown to the model: the list says `charge forecast known to: <places>` or `charge forecast unknown`. There is no drain model: the charge changes only by scheduled events.
+- **A forecast that cannot be given** fails as an unknown charge does: `S239` at the step, `S012` before the run when no fallback can recover; with no fallback named the request is `infeasible`.
+- **Not in 2.12** (stated in the spec and the grammar): a predicted chance of success (G-OUTCOME), a person's next move or need (G-INTENT), the charge an action uses, a live forecast and a drain model (G-ENERGY).
+- **Task IR 1.19, Mission IR 1.12** (the step `read_forecast`), run record 1.19, mission record 1.12. Core is unchanged.
+- **Refusals:** `delegate` and `export-goal` refuse a forecast (`X614`, `forecast_unsupported`); the ROS 2, G1 and Isaac OS backends refuse it with `S522` before any other check. Safety case hazard H37: a forecast is never a guarantee. 2.12 is simulation only.
+- **New codes:** `S522`, `X614` (`S239`, `S012`, `S261`, `E204`, `E217`, `E320`, `E318` are reused).
+- **Taught (L4).** The language reference (and its packaged copy) has a section "Charge forecasts"; both benchmark prompts teach the two reads, one reading for a route, comparing the charge now with the forecast, a margin only when the request states one, "from there" read before the drive, no live form, a robot with no forecast, and what stays out. Set 21 is scored by its 2.12 labels, with hand-written references right on every path in the real simulator (errata D5 to D8); the three standing G-PREDICT tasks that 2.12 makes programs are relabelled.
 
 ## 0.18.0 (2026-12-15)
 

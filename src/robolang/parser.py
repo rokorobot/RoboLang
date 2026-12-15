@@ -34,6 +34,8 @@ from .tokens import (
     RESUME_WORD,
     FORCE_KEY,
     FORCE_UNITS,
+    FORECAST_KINDS,
+    VIA_WORD,
     PERSON_KIND,
     SEPARATION_KEY,
     CHOOSE_TYPES,
@@ -229,6 +231,11 @@ class _Parser:
     def _interrupting(self) -> bool:
         """True in 2.11 files: the task clause `interrupt when` and the step `resume` (decision 0057), by position."""
         return self._language in since("2.11")
+
+    @property
+    def _forecasting(self) -> bool:
+        """True in 2.12 files: `measure r charge_needed to L [via ...] as c;` and `runtime_left` (decision 0058)."""
+        return self._language in since("2.12")
 
     @property
     def _kind_units(self) -> dict[str, tuple[str, ...]]:
@@ -997,6 +1004,31 @@ class _Parser:
         sensor = self._sensor("using")
         return ast.LiveReading(kind, obj, sensor, kind.span.to(sensor.span))
 
+    def _measure_forecast(self, start: Token, robot: ast.Name) -> ast.MeasureForecast:
+        """
+        `measure r charge_needed to L [via A, B, ...] as NAME;` or `measure r runtime_left as NAME;` (RoboLang 2.12,
+        decision 0058 P2, P3). A forecast has no object and no sensor; `via` is recognised by position.
+        """
+        kind = self._advance()
+        target, via = None, []
+        if kind.text == "charge_needed":
+            self._expect_keyword("to", "after 'charge_needed': the place the drive ends at")
+            target = self._name("a location name after 'to'")
+            if self._at(TokenKind.IDENT) and self._tok.text == VIA_WORD:
+                self._advance()
+                via.append(self._name("a location name after 'via'"))
+                while self._at(TokenKind.COMMA):
+                    self._advance()
+                    via.append(self._name("a location name after ','"))
+            self._expect_keyword("as", "after the route: the forecast is bound to a name")
+        else:
+            self._expect_keyword("as", "after the kind: the forecast is bound to a name (it has no 'to', no 'of' and "
+                                       "no 'using')")
+        binding = self._name("a binding name after 'as'")
+        handler, end = self._end("the measure statement")
+        return ast.MeasureForecast(robot, ast.Name(kind.text, kind.span), target, tuple(via), binding,
+                                   start.span.to(end.span), handler)
+
     def _kind(self) -> ast.Name:
         """A measured kind: `temperature`, `mass`, `distance` or `label` (2.2: also `fill`, `confidence`, `pressure` and
         `count`). Kinds are names, recognised here only."""
@@ -1006,6 +1038,7 @@ class _Parser:
                 else self._kind_units
             kinds = (*kinds, CHARGE_KIND) if self._charging else kinds
             kinds = (*kinds, PERSON_KIND) if self._people else kinds
+            kinds = (*kinds, *FORECAST_KINDS) if self._forecasting else kinds
             self._error("E217", f"unknown measured kind '{token.text}'; expected one of {_listed(kinds)}")
         if not self._at(TokenKind.IDENT):
             self._error("E201", f"expected a measured kind ({_listed(self._kind_units)}), found {self._found()}")
@@ -1394,6 +1427,8 @@ class _Parser:
             binding = self._name("a binding name after 'as'")
             handler, end = self._end("the measure statement")
             return ast.MeasureCharge(robot, ast.Name(kind.text, kind.span), binding, start.span.to(end.span), handler)
+        if self._forecasting and self._at(TokenKind.IDENT) and self._tok.text in FORECAST_KINDS:  # decision 0058
+            return self._measure_forecast(start, robot)
         if self._people and self._at(TokenKind.IDENT) and self._tok.text == PERSON_KIND:  # decision 0055 X2
             kind = self._advance()
             if self._at(TokenKind.IDENT) and self._tok.text == "of":

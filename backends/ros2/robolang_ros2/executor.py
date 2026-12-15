@@ -159,6 +159,10 @@ def execute(task: ir.Task, bindings: dict[str, str], site: Site, ops: Operations
         ops.guard(site.model)
         if stop is not None:
             stop.start(raw_ops.now_ms())
+        if ir.uses_forecast(task):  # before everything (RoboLang 2.12, decision 0058 P9)
+            raise BackendFailure("S522", "a charge forecast (RoboLang 2.12: 'charge_needed', 'runtime_left') is "
+                                         "refused: no backend reports one, and a forecast is the controller's "
+                                         "estimate, never a guarantee (decision 0058 P9, P10)")
         if ir.uses_interrupt(task):  # before everything (RoboLang 2.11, decision 0057 I10)
             raise BackendFailure("S521", "interrupt when (RoboLang 2.11) is refused: a stop that cuts a running step "
                                          "is the robot controller's, and no backend keeps one (decision 0057 I10)")
