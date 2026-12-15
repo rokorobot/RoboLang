@@ -1,0 +1,107 @@
+{
+  "ir_schema": "robolang.task-ir",
+  "ir_schema_version": "1.18",
+  "language_version": "2.11",
+  "tasks": [
+    {
+      "name": "t",
+      "parameters": [
+        {
+          "name": "r",
+          "type": "robot"
+        },
+        {
+          "name": "p",
+          "type": "object"
+        },
+        {
+          "name": "a",
+          "type": "location"
+        },
+        {
+          "name": "b",
+          "type": "location"
+        },
+        {
+          "name": "s",
+          "type": "sensor"
+        },
+        {
+          "name": "q",
+          "type": "robot"
+        }
+      ],
+      "safety": [],
+      "preconditions": [],
+      "goal": [
+        {
+          "kind": "robot_at",
+          "robot": "r",
+          "location": "a"
+        }
+      ],
+      "interrupts": [
+        {
+          "condition": {
+            "kind": "compare",
+            "left": {
+              "kind": "person",
+              "robot": "r",
+              "sensor": "s"
+            },
+            "op": "<",
+            "right": {
+              "kind": "quantity",
+              "value": "2",
+              "unit": "m"
+            }
+          },
+          "steps": [
+            {
+              "kind": "wait_until",
+              "condition": {
+                "kind": "compare",
+                "left": {
+                  "kind": "person",
+                  "robot": "r",
+                  "sensor": "s"
+                },
+                "op": ">=",
+                "right": {
+                  "kind": "quantity",
+                  "value": "2",
+                  "unit": "m"
+                }
+              },
+              "timeout": {
+                "value": "60",
+                "unit": "s"
+              },
+              "else": [
+                {
+                  "kind": "fail",
+                  "reason": "person stayed"
+                }
+              ]
+            },
+            {
+              "kind": "resume"
+            }
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "kind": "move",
+          "robot": "r",
+          "target": "b"
+        },
+        {
+          "kind": "move",
+          "robot": "r",
+          "target": "a"
+        }
+      ]
+    }
+  ]
+}

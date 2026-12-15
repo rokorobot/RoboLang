@@ -1,0 +1,17 @@
+// RoboLang v2.11 fixture: invalid
+// expect: error E340 (static) line 13
+// why: a task has at most four interrupts.
+
+robolang 2.11;
+
+task t(robot r, object p, location a, location b, sensor s, robot q) {
+    goal { robot_at r a; }
+    interrupt when message_received "rl:agent:lead" with "STOP" { fail "a"; }
+    interrupt when message_received "rl:agent:lead" with "STOP" { fail "b"; }
+    interrupt when message_received "rl:agent:lead" with "STOP" { fail "c"; }
+    interrupt when message_received "rl:agent:lead" with "STOP" { fail "d"; }
+    interrupt when message_received "rl:agent:lead" with "STOP" { fail "e"; }
+    plan {
+        move r to a;
+    }
+}

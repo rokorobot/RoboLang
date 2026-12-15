@@ -1,0 +1,12 @@
+// bench/reference_interrupt/i01_a_person_sensor_that_is_offline.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.10;
+task patrol(robot r, sensor lidar, location a, location b) {
+    goal { robot_at r b; }
+    interrupt when person_distance r using lidar < 2 m {                // @interrupt
+        fail "a person came within 2 m";                                // @interrupt
+    }                                                                   // @interrupt
+    plan {
+        move r to a;
+        move r to b;
+    }
+}

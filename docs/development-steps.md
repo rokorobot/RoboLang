@@ -40,7 +40,8 @@ timeline
     2026-12-07 : 42 · I12 G-CONC → 2.8 robots acting at the same time (0054), 0.15.0: all 12 original near gaps closed : 43 · RSI A2 horizon scan 2 (G-PROX promoted to near) & I13 G-PROX probes (LE-7 met)
     2026-12-08 : 44 · I13 G-PROX → 2.9 people nearby (0055), 0.16.0
     2026-12-10 : 45 · I14 G-FORCE → 2.10 force limits (0056), 0.17.0
-    Next : 46 · Isaac OS phase 4 grasp/place (#226) & open-model sweep (0050) : 47 · Owner ISO check & bench pilot (0047 steps 3–5) : 48 · Partner pilot G7 (not authorized)
+    2026-12-15 : 46 · I15 G-INTERRUPT → 2.11 interrupts (0057), 0.18.0
+    Next : 47 · Isaac OS phase 4 grasp/place (#226) & open-model sweep (0050) : 48 · Owner ISO check & bench pilot (0047 steps 3–5) : 49 · Partner pilot G7 (not authorized)
 ```
 
 ## Horizons ([strategy](STRATEGY.md) section 3)

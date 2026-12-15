@@ -1,0 +1,64 @@
+{
+  "ir_schema": "robolang.task-ir",
+  "ir_schema_version": "1.18",
+  "language_version": "2.11",
+  "tasks": [
+    {
+      "name": "t",
+      "parameters": [
+        {
+          "name": "r",
+          "type": "robot"
+        },
+        {
+          "name": "p",
+          "type": "object"
+        },
+        {
+          "name": "interrupt",
+          "type": "location"
+        },
+        {
+          "name": "resume",
+          "type": "location"
+        },
+        {
+          "name": "s",
+          "type": "sensor"
+        },
+        {
+          "name": "q",
+          "type": "robot"
+        }
+      ],
+      "safety": [],
+      "preconditions": [],
+      "goal": [
+        {
+          "kind": "robot_at",
+          "robot": "r",
+          "location": "interrupt"
+        }
+      ],
+      "steps": [
+        {
+          "kind": "move",
+          "robot": "r",
+          "target": "resume"
+        },
+        {
+          "kind": "wait_for",
+          "duration": {
+            "value": "1",
+            "unit": "s"
+          }
+        },
+        {
+          "kind": "move",
+          "robot": "r",
+          "target": "interrupt"
+        }
+      ]
+    }
+  ]
+}

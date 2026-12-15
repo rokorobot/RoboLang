@@ -128,3 +128,17 @@ A confirming run on `i03` measures it.
 
 G-FORCE is closed in the atlas by RoboLang 2.10 and leaves the `needs` of its activities. The tests of sets "future"
 and 19 expect it closed. No task or label changed.
+
+## Erratum J4 (2026-12-10, I15 step 0): three G-INTERRUPT probes in set "future"
+
+On 2026-12-08 the owner made G-INTERRUPT an iteration (I15, strategy review log). As LE-7 asks, it starts with probes,
+each with an obvious attempt in `robolang 2.10;` (the language the probe run uses) that fails.
+
+| Probe | Activity | Request (short) | Attempt fails with |
+|---|---|---|---|
+| `f_int_stop_on_a_stop_message` | ACT-SAFE-003 | stop the patrol at once when "STOP" comes on `security` | `E201` (no `interrupt` handler) |
+| `f_int_hand_over_when_the_battery_drops` | ACT-AUTO-004 | if the battery drops below 20 % mid-patrol, spot3 finishes it | `E202` (a step cannot be cut) |
+| `f_int_pause_while_a_person_is_close` | ACT-SAFE-003 | pause a move while a person is within 2 m, resume above 3 m | `E202` (a move cannot pause) |
+
+Their activities are far; `tests/test_bench_future.py` allows that for the gaps the owner promoted (`PROMOTED`). The
+probes are in G-INTERRUPT in the atlas. The freeze is regenerated.

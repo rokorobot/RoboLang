@@ -156,9 +156,16 @@ MIN_SEPARATION_MM = 500  # `min_person_distance` is at least 0.5 m (X5, E339)
 # new reserved word: in a file below 2.10 each keeps its error (E202, E207, E206).
 FORCE_KEY = "max_contact_force"
 FORCE_UNITS = ("N", "kN")
+# RoboLang 2.11 adds interrupts (decision 0057): the task clause `interrupt when CONDITION { STEPS }`, after `goal` and
+# before `plan`, at most four (I1), and the step `resume;`, only as the last step of an interrupt (I7). `interrupt`,
+# `when` and `resume` are recognised by position and are not reserved: a 2.10 program that uses them as names still
+# parses, and in a file below 2.11 the clause keeps its error (E201) and `resume` is an unknown statement (E203).
+INTERRUPT_WORD = "interrupt"
+RESUME_WORD = "resume"
+MAX_INTERRUPTS = 4
 # Every language version, oldest first. `since("1.6")` is the versions from 1.6 on.
 VERSIONS = ("1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "2.0", "2.1", "2.2", "2.3", "2.4", "2.5",
-            "2.6", "2.7", "2.8", "2.9", "2.10")
+            "2.6", "2.7", "2.8", "2.9", "2.10", "2.11")
 
 
 def since(first: str) -> tuple[str, ...]:
@@ -172,7 +179,7 @@ RESERVED_BY_VERSION = {
     "1.7": RESERVED_V1_6, "1.8": RESERVED_V1_8, "1.9": RESERVED_V1_9, "2.0": RESERVED_V2_0,
     "2.1": RESERVED_V2_0, "2.2": RESERVED_V2_0, "2.3": RESERVED_V2_0, "2.4": RESERVED_V2_0,
     "2.5": RESERVED_V2_0, "2.6": RESERVED_V2_0, "2.7": RESERVED_V2_0, "2.8": RESERVED_V2_0,
-    "2.9": RESERVED_V2_0, "2.10": RESERVED_V2_0,
+    "2.9": RESERVED_V2_0, "2.10": RESERVED_V2_0, "2.11": RESERVED_V2_0,
 }
 
 # Recognized only in their grammatical position; not reserved.

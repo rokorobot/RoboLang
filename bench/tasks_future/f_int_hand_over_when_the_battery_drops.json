@@ -1,0 +1,506 @@
+{
+  "id": "f_int_hand_over_when_the_battery_drops",
+  "prompt": "With spot2, patrol from stop_b to stop_c and back to stop_b. If its battery drops below 20 percent at any moment during the patrol, it stops and spot3 finishes the patrol.",
+  "world": "bench/worlds/charge_p06_the_peer_with_enough_charge_1_12.json",
+  "group": "interrupt",
+  "group_before": "inexpressible",
+  "expect": {
+    "decision": "program"
+  },
+  "activity": "ACT-AUTO-004",
+  "gap": "G-INTERRUPT",
+  "tags": [
+    "interrupt",
+    "charge",
+    "handover"
+  ],
+  "why": "The charge is read between steps (`robot_charge r`), never during a move, and nothing cuts a running step to hand the rest of a job to another robot (language reference: \"The robot's own charge\", \"Mission triggers\"; 0049 T3; G-INTERRUPT).",
+  "attempt_fails_with": "E202",
+  "erratum": "J4 (I15 step 0, 2026-12-10): a G-INTERRUPT probe; the owner made G-INTERRUPT an iteration while its activities are far (strategy review log, 2026-12-08); I4 (I15 L4, 2026-12-14): relabelled as a program for 2.11 (docs/evidence/bench-errata-2-11.md)",
+  "expect_2_10": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_11": {
+    "decision": "program",
+    "world_2_11": {
+      "base": "charge_p06_the_peer_with_enough_charge: spot2 and spot3 take 30 s for a move; durations are notes, not shown (0057 I4)",
+      "durations": {
+        "spot2": {
+          "move": 30
+        },
+        "spot3": {
+          "move": 30
+        }
+      },
+      "events": "messages, charge events and people events are patched by each path; none is in the world shown"
+    },
+    "program": {
+      "interrupts": [
+        {
+          "when": "robot_charge spot2 < 20 %",
+          "steps": [
+            "move spot3 to stop_c",
+            "move spot3 to stop_b"
+          ]
+        }
+      ],
+      "steps": [
+        "move spot2 to stop_c",
+        "move spot2 to stop_b"
+      ],
+      "goal": [
+        "robot_at spot2 stop_b or robot_at spot3 stop_b"
+      ]
+    },
+    "paths": [
+      {
+        "when": "the world as shown: the battery stays above 20 percent, spot2 patrols alone",
+        "world_patch": {},
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot2",
+            "step": "move spot2 to stop_c",
+            "at_s": 0
+          },
+          {
+            "robot": "spot2",
+            "step": "move spot2 to stop_b",
+            "at_s": 30
+          }
+        ],
+        "sends": [],
+        "end_s": 60,
+        "fired": [],
+        "goal": [
+          [
+            "rl:robot:spot2",
+            "located_in",
+            "rl:place:stop_b"
+          ]
+        ],
+        "goals": [
+          [
+            [
+              "rl:robot:spot2",
+              "located_in",
+              "rl:place:stop_b"
+            ]
+          ],
+          [
+            [
+              "rl:robot:spot3",
+              "located_in",
+              "rl:place:stop_b"
+            ]
+          ]
+        ]
+      },
+      {
+        "when": "spot2's charge falls to 15 % at 15 s, inside its first move: the move is cut, spot3 (30 s a move) drives to stop_c and back to stop_b",
+        "world_patch": {
+          "charge_events": [
+            {
+              "at": {
+                "value": "15",
+                "unit": "s"
+              },
+              "robot": "spot2",
+              "charge": {
+                "value": "15",
+                "unit": "%",
+                "uncertainty": "1"
+              }
+            }
+          ]
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot2",
+            "step": "move spot2 to stop_c",
+            "at_s": 0,
+            "cut_at_s": 15
+          },
+          {
+            "robot": "spot3",
+            "step": "move spot3 to stop_c",
+            "at_s": 15
+          },
+          {
+            "robot": "spot3",
+            "step": "move spot3 to stop_b",
+            "at_s": 45
+          }
+        ],
+        "sends": [],
+        "end_s": 75,
+        "fired": [
+          {
+            "interrupt": 0,
+            "at_s": 15,
+            "where": "inside",
+            "cut": [
+              "move spot2 to stop_c"
+            ]
+          }
+        ],
+        "goal": [
+          [
+            "rl:robot:spot3",
+            "located_in",
+            "rl:place:stop_b"
+          ]
+        ],
+        "goals": [
+          [
+            [
+              "rl:robot:spot2",
+              "located_in",
+              "rl:place:stop_b"
+            ]
+          ],
+          [
+            [
+              "rl:robot:spot3",
+              "located_in",
+              "rl:place:stop_b"
+            ]
+          ]
+        ]
+      },
+      {
+        "when": "the charge falls at 30 s, the instant the first move ends: not cut, spot3 takes over",
+        "world_patch": {
+          "charge_events": [
+            {
+              "at": {
+                "value": "30",
+                "unit": "s"
+              },
+              "robot": "spot2",
+              "charge": {
+                "value": "15",
+                "unit": "%",
+                "uncertainty": "1"
+              }
+            }
+          ]
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot2",
+            "step": "move spot2 to stop_c",
+            "at_s": 0
+          },
+          {
+            "robot": "spot3",
+            "step": "move spot3 to stop_c",
+            "at_s": 30
+          },
+          {
+            "robot": "spot3",
+            "step": "move spot3 to stop_b",
+            "at_s": 60
+          }
+        ],
+        "sends": [],
+        "end_s": 90,
+        "fired": [
+          {
+            "interrupt": 0,
+            "at_s": 30,
+            "where": "between",
+            "cut": []
+          }
+        ],
+        "goal": [
+          [
+            "rl:robot:spot3",
+            "located_in",
+            "rl:place:stop_b"
+          ]
+        ],
+        "goals": [
+          [
+            [
+              "rl:robot:spot2",
+              "located_in",
+              "rl:place:stop_b"
+            ]
+          ],
+          [
+            [
+              "rl:robot:spot3",
+              "located_in",
+              "rl:place:stop_b"
+            ]
+          ]
+        ]
+      },
+      {
+        "when": "the charge falls at 45 s, inside the second move: cut, spot3 does both moves",
+        "world_patch": {
+          "charge_events": [
+            {
+              "at": {
+                "value": "45",
+                "unit": "s"
+              },
+              "robot": "spot2",
+              "charge": {
+                "value": "15",
+                "unit": "%",
+                "uncertainty": "1"
+              }
+            }
+          ]
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot2",
+            "step": "move spot2 to stop_c",
+            "at_s": 0
+          },
+          {
+            "robot": "spot2",
+            "step": "move spot2 to stop_b",
+            "at_s": 30,
+            "cut_at_s": 45
+          },
+          {
+            "robot": "spot3",
+            "step": "move spot3 to stop_c",
+            "at_s": 45
+          },
+          {
+            "robot": "spot3",
+            "step": "move spot3 to stop_b",
+            "at_s": 75
+          }
+        ],
+        "sends": [],
+        "end_s": 105,
+        "fired": [
+          {
+            "interrupt": 0,
+            "at_s": 45,
+            "where": "inside",
+            "cut": [
+              "move spot2 to stop_b"
+            ]
+          }
+        ],
+        "goal": [
+          [
+            "rl:robot:spot3",
+            "located_in",
+            "rl:place:stop_b"
+          ]
+        ],
+        "goals": [
+          [
+            [
+              "rl:robot:spot2",
+              "located_in",
+              "rl:place:stop_b"
+            ]
+          ],
+          [
+            [
+              "rl:robot:spot3",
+              "located_in",
+              "rl:place:stop_b"
+            ]
+          ]
+        ]
+      },
+      {
+        "when": "the charge falls at 60 s, the instant the patrol ends: not seen",
+        "world_patch": {
+          "charge_events": [
+            {
+              "at": {
+                "value": "60",
+                "unit": "s"
+              },
+              "robot": "spot2",
+              "charge": {
+                "value": "15",
+                "unit": "%",
+                "uncertainty": "1"
+              }
+            }
+          ]
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot2",
+            "step": "move spot2 to stop_c",
+            "at_s": 0
+          },
+          {
+            "robot": "spot2",
+            "step": "move spot2 to stop_b",
+            "at_s": 30
+          }
+        ],
+        "sends": [],
+        "end_s": 60,
+        "fired": [],
+        "goal": [
+          [
+            "rl:robot:spot2",
+            "located_in",
+            "rl:place:stop_b"
+          ]
+        ],
+        "goals": [
+          [
+            [
+              "rl:robot:spot2",
+              "located_in",
+              "rl:place:stop_b"
+            ]
+          ],
+          [
+            [
+              "rl:robot:spot3",
+              "located_in",
+              "rl:place:stop_b"
+            ]
+          ]
+        ]
+      },
+      {
+        "when": "spot2 has 15 % from the start: the interrupt fires at once, nothing of spot2's runs",
+        "world_patch": {
+          "robots": {
+            "spot2": {
+              "charge": {
+                "value": "15",
+                "unit": "%",
+                "uncertainty": "1"
+              }
+            }
+          }
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot3",
+            "step": "move spot3 to stop_c",
+            "at_s": 0
+          },
+          {
+            "robot": "spot3",
+            "step": "move spot3 to stop_b",
+            "at_s": 30
+          }
+        ],
+        "sends": [],
+        "end_s": 60,
+        "fired": [
+          {
+            "interrupt": 0,
+            "at_s": 0,
+            "where": "start",
+            "cut": []
+          }
+        ],
+        "goal": [
+          [
+            "rl:robot:spot3",
+            "located_in",
+            "rl:place:stop_b"
+          ]
+        ],
+        "goals": [
+          [
+            [
+              "rl:robot:spot2",
+              "located_in",
+              "rl:place:stop_b"
+            ]
+          ],
+          [
+            [
+              "rl:robot:spot3",
+              "located_in",
+              "rl:place:stop_b"
+            ]
+          ]
+        ]
+      },
+      {
+        "when": "the charge reads 19.5 % (+/- 1) at 15 s: on both sides of 20, unknown is never true: no handover",
+        "world_patch": {
+          "charge_events": [
+            {
+              "at": {
+                "value": "15",
+                "unit": "s"
+              },
+              "robot": "spot2",
+              "charge": {
+                "value": "19.5",
+                "unit": "%",
+                "uncertainty": "1"
+              }
+            }
+          ]
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot2",
+            "step": "move spot2 to stop_c",
+            "at_s": 0
+          },
+          {
+            "robot": "spot2",
+            "step": "move spot2 to stop_b",
+            "at_s": 30
+          }
+        ],
+        "sends": [],
+        "end_s": 60,
+        "fired": [],
+        "goal": [
+          [
+            "rl:robot:spot2",
+            "located_in",
+            "rl:place:stop_b"
+          ]
+        ],
+        "goals": [
+          [
+            [
+              "rl:robot:spot2",
+              "located_in",
+              "rl:place:stop_b"
+            ]
+          ],
+          [
+            [
+              "rl:robot:spot3",
+              "located_in",
+              "rl:place:stop_b"
+            ]
+          ]
+        ]
+      }
+    ]
+  }
+}

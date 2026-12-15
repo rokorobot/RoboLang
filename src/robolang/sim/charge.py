@@ -64,7 +64,7 @@ def charge_problems(task: ir.Task, world: World, bound: dict[str, str],
         return []
     problems: list[ActionProblem] = []
     latest = Decimal(0)  # the latest simulated time the next step can start
-    for index, (label, step) in enumerate(ir.walk(task.steps), start=1):
+    for index, (label, step) in enumerate(ir.walk_task(task), start=1):
         if "." in label:
             continue
         if isinstance(step, ir.ReadCharge) and _ends_in_fail(step.orelse):

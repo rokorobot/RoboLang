@@ -1,0 +1,86 @@
+{
+  "ir_schema": "robolang.task-ir",
+  "ir_schema_version": "1.18",
+  "language_version": "2.11",
+  "tasks": [
+    {
+      "name": "t",
+      "parameters": [
+        {
+          "name": "r",
+          "type": "robot"
+        },
+        {
+          "name": "p",
+          "type": "object"
+        },
+        {
+          "name": "a",
+          "type": "location"
+        },
+        {
+          "name": "b",
+          "type": "location"
+        },
+        {
+          "name": "s",
+          "type": "sensor"
+        },
+        {
+          "name": "q",
+          "type": "robot"
+        }
+      ],
+      "safety": [],
+      "preconditions": [],
+      "goal": [
+        {
+          "kind": "robot_at",
+          "robot": "r",
+          "location": "a"
+        }
+      ],
+      "interrupts": [
+        {
+          "condition": {
+            "kind": "compare",
+            "left": {
+              "kind": "charge",
+              "robot": "r"
+            },
+            "op": "<",
+            "right": {
+              "kind": "quantity",
+              "value": "20",
+              "unit": "%"
+            }
+          },
+          "steps": [
+            {
+              "kind": "move",
+              "robot": "r",
+              "target": "a"
+            }
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "kind": "move",
+          "robot": "r",
+          "target": "b"
+        },
+        {
+          "kind": "grasp",
+          "robot": "r",
+          "object": "p"
+        },
+        {
+          "kind": "move",
+          "robot": "r",
+          "target": "a"
+        }
+      ]
+    }
+  ]
+}

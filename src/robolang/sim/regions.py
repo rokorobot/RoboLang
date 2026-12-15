@@ -39,7 +39,7 @@ def _forbidden(limit: ir.RegionLimit, region: str) -> str:
 def _goal_atoms(task: ir.Task):
     """The `robot_at` atoms that stand alone in a goal list (the task's or an `if` branch's): a robot must end there."""
     lists = [task.goal or ()]
-    for _, step in ir.walk(task.steps):
+    for _, step in ir.walk_task(task):
         if isinstance(step, ir.If):
             lists += [step.goal_then or (), step.goal_else or ()]
     return [c for goals in lists for c in goals if isinstance(c, ir.RobotAt)]
@@ -47,7 +47,7 @@ def _goal_atoms(task: ir.Task):
 
 def _movers(task: ir.Task, bound: dict[str, str]) -> list[str]:
     """The robots that move on any path, handlers included (C6), in parameter order."""
-    steps = [step for _, step in ir.walk(task.steps)]
+    steps = [step for _, step in ir.walk_task(task)]
     return [bound[p.name] for p in task.parameters
             if p.type == "robot" and any(isinstance(s, ir.Move) and s.robot == p.name for s in steps)]
 
@@ -68,7 +68,7 @@ def separation_problems(task: ir.Task, world: World, bound: dict[str, str],
 def limit_problems(task: ir.Task, world: World, bound: dict[str, str], limit: ir.RegionLimit) -> list[RegionProblem]:
     """Every problem of one region limit, in the order of section 15.3: S003, S004, S005."""
     region = bound[limit.region]
-    steps = [step for _, step in ir.walk(task.steps)]
+    steps = [step for _, step in ir.walk_task(task)]
     movers = _movers(task, bound)
     problems = []
     for robot in movers:

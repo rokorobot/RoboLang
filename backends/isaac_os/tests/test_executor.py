@@ -122,3 +122,15 @@ def test_force_limits_are_refused_with_s520_before_any_other_refusal():
     with pytest.raises(BackendFailure, match="force") as caught:
         refuse(t, {"r": "robot_1", "box": "box_1", "dst": "loc_b"}, PICK_PLACE_SITE)
     assert caught.value.code == "S520"
+
+
+def test_interrupts_are_refused_with_s521_before_any_other_refusal():
+    """RoboLang 2.11 (decision 0057 I10): an interrupt is refused first, ahead of S520 (force) and S508 (`place`)."""
+    source = ("robolang 2.11;\ntask t(robot r, object box, location dst) {\n  @safety max_contact_force 20 N;\n"
+              "  goal { object_at box dst; }\n"
+              '  interrupt when message_received "ops" with "STOP" { fail "stopped"; }\n'
+              "  plan { place r box at dst; }\n}\n")
+    t = ir.compile_source(source, "t.rob").ir.task("t")
+    with pytest.raises(BackendFailure, match="interrupt") as caught:
+        refuse(t, {"r": "robot_1", "box": "box_1", "dst": "loc_b"}, PICK_PLACE_SITE)
+    assert caught.value.code == "S521"

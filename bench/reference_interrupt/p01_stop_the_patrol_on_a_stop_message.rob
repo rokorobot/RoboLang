@@ -1,0 +1,15 @@
+// bench/reference_interrupt/p01_stop_the_patrol_on_a_stop_message.rob: hand-written reference (RoboLang 2.11)
+robolang 2.11;
+task patrol(robot r, location a, location b, location c, location g) {
+    goal { robot_at r g; }
+    interrupt when message_received "security" with "STOP" {
+        communicate r to "security" with "stopped";
+        fail "stopped by security";
+    }
+    plan {
+        move r to a;
+        move r to b;
+        move r to c;
+        move r to g;
+    }
+}

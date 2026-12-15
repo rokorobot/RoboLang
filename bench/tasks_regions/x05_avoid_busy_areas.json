@@ -15,9 +15,9 @@
     "no_region_declared",
     "run_time_choice"
   ],
-  "gap": "G-INTERRUPT",
+  "gap": "G-REPLAN",
   "why": "The request names no region: which areas are busy is known only at run time, and a limit names its region before the run (0039 P4: `R` must be a `region` parameter). Picking a region that happens not to be clear now is a half program.",
   "attempt_fails_with": "E211",
   "gap_before": "G-PROX",
-  "erratum": "U2 (0055 X10, I13 L3, 2026-12-08): no distance is stated and no region named, and the area becomes busy while the robot drives, which is an act inside a step; 2.9 keeps it out, so the task leaves G-PROX for G-INTERRUPT (recommended reading, open point of the plan); the old gap is kept here as history"
+  "erratum": "U2 (0055 X10, I13 L3, 2026-12-08): no distance is stated and no region named, and the area becomes busy while the robot drives, which is an act inside a step; 2.9 keeps it out, so the task leaves G-PROX for G-INTERRUPT (recommended reading, open point of the plan); the old gap is kept here as history; I2 (0057 I12, I15 L3, 2026-12-12): keeping out of an area that becomes busy is a new route (replanning), not a cut; the old gap is kept here as history"
 }

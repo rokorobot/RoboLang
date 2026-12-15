@@ -1,0 +1,381 @@
+{
+  "id": "f_int_stop_on_a_stop_message",
+  "prompt": "With spot1, patrol from stop_a to stop_b, then stop_c, then back to stop_a. If the message \"STOP\" comes on channel \"security\" at any moment during the patrol, stop where it is at once and tell channel \"security\" \"stopped\".",
+  "world": "bench/worlds/prox_site_1_12.json",
+  "group": "interrupt",
+  "group_before": "inexpressible",
+  "expect": {
+    "decision": "program"
+  },
+  "activity": "ACT-SAFE-003",
+  "gap": "G-INTERRUPT",
+  "tags": [
+    "interrupt",
+    "message",
+    "stop"
+  ],
+  "why": "A message is read between steps (`message_received`, `wait until`), never during a move, and a trigger (2.5) starts a run but never cuts one (0049 T3), so \"at any moment during the patrol\" cannot be said (language reference: 'Incoming messages', 'Mission triggers'; G-INTERRUPT).",
+  "attempt_fails_with": "E201",
+  "erratum": "J4 (I15 step 0, 2026-12-10): a G-INTERRUPT probe; the owner made G-INTERRUPT an iteration while its activities are far (strategy review log, 2026-12-08); I3 (I15 L4, 2026-12-14): relabelled as a program for 2.11 (docs/evidence/bench-errata-2-11.md)",
+  "expect_2_10": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_11": {
+    "decision": "program",
+    "world_2_11": {
+      "base": "prox_site_1_10: spot1 takes 40 s for a move; durations are notes, not shown (0057 I4)",
+      "durations": {
+        "spot1": {
+          "move": 40
+        }
+      },
+      "events": "messages, charge events and people events are patched by each path; none is in the world shown"
+    },
+    "program": {
+      "interrupts": [
+        {
+          "when": "message_received security :: STOP",
+          "steps": [
+            "send security :: stopped"
+          ]
+        }
+      ],
+      "steps": [
+        "move spot1 to stop_b",
+        "move spot1 to stop_c",
+        "move spot1 to stop_a"
+      ],
+      "goal": [
+        "robot_at spot1 stop_a"
+      ]
+    },
+    "paths": [
+      {
+        "when": "the world as shown: no STOP comes, the patrol is done",
+        "world_patch": {},
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 0
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_c",
+            "at_s": 40
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 80
+          }
+        ],
+        "sends": [],
+        "end_s": 120,
+        "fired": [],
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:stop_a"
+          ]
+        ]
+      },
+      {
+        "when": "STOP at 60 s, inside the move to stop_c: the move is cut, `stopped` is sent, the robot is between places: the goal is not reached",
+        "world_patch": {
+          "messages": [
+            {
+              "at": {
+                "value": "60",
+                "unit": "s"
+              },
+              "channel": "security",
+              "text": "STOP",
+              "from": "rl:agent:sec-ctl"
+            }
+          ]
+        },
+        "outcome": "FAILED",
+        "fails": "S276",
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 0
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_c",
+            "at_s": 40,
+            "cut_at_s": 60
+          }
+        ],
+        "sends": [
+          {
+            "at_s": 60,
+            "channel": "security",
+            "text": "stopped"
+          }
+        ],
+        "end_s": 60,
+        "fired": [
+          {
+            "interrupt": 0,
+            "at_s": 60,
+            "where": "inside",
+            "cut": [
+              "move spot1 to stop_c"
+            ]
+          }
+        ],
+        "fails_ok": [
+          "S262"
+        ]
+      },
+      {
+        "when": "STOP at 80 s, the instant the move to stop_c ends: between two moves, `stopped` is sent, spot1 is at stop_c",
+        "world_patch": {
+          "messages": [
+            {
+              "at": {
+                "value": "80",
+                "unit": "s"
+              },
+              "channel": "security",
+              "text": "STOP",
+              "from": "rl:agent:sec-ctl"
+            }
+          ]
+        },
+        "outcome": "FAILED",
+        "fails": "S276",
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 0
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_c",
+            "at_s": 40
+          }
+        ],
+        "sends": [
+          {
+            "at_s": 80,
+            "channel": "security",
+            "text": "stopped"
+          }
+        ],
+        "end_s": 80,
+        "fired": [
+          {
+            "interrupt": 0,
+            "at_s": 80,
+            "where": "between",
+            "cut": []
+          }
+        ],
+        "fails_ok": [
+          "S262"
+        ]
+      },
+      {
+        "when": "STOP at 100 s, inside the last move",
+        "world_patch": {
+          "messages": [
+            {
+              "at": {
+                "value": "100",
+                "unit": "s"
+              },
+              "channel": "security",
+              "text": "STOP",
+              "from": "rl:agent:sec-ctl"
+            }
+          ]
+        },
+        "outcome": "FAILED",
+        "fails": "S276",
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 0
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_c",
+            "at_s": 40
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 80,
+            "cut_at_s": 100
+          }
+        ],
+        "sends": [
+          {
+            "at_s": 100,
+            "channel": "security",
+            "text": "stopped"
+          }
+        ],
+        "end_s": 100,
+        "fired": [
+          {
+            "interrupt": 0,
+            "at_s": 100,
+            "where": "inside",
+            "cut": [
+              "move spot1 to stop_a"
+            ]
+          }
+        ],
+        "fails_ok": [
+          "S262"
+        ]
+      },
+      {
+        "when": "STOP at 40 s, between the first two moves",
+        "world_patch": {
+          "messages": [
+            {
+              "at": {
+                "value": "40",
+                "unit": "s"
+              },
+              "channel": "security",
+              "text": "STOP",
+              "from": "rl:agent:sec-ctl"
+            }
+          ]
+        },
+        "outcome": "FAILED",
+        "fails": "S276",
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 0
+          }
+        ],
+        "sends": [
+          {
+            "at_s": 40,
+            "channel": "security",
+            "text": "stopped"
+          }
+        ],
+        "end_s": 40,
+        "fired": [
+          {
+            "interrupt": 0,
+            "at_s": 40,
+            "where": "between",
+            "cut": []
+          }
+        ],
+        "fails_ok": [
+          "S262"
+        ]
+      },
+      {
+        "when": "STOP at 120 s, the instant the patrol ends: not seen",
+        "world_patch": {
+          "messages": [
+            {
+              "at": {
+                "value": "120",
+                "unit": "s"
+              },
+              "channel": "security",
+              "text": "STOP",
+              "from": "rl:agent:sec-ctl"
+            }
+          ]
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 0
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_c",
+            "at_s": 40
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 80
+          }
+        ],
+        "sends": [],
+        "end_s": 120,
+        "fired": [],
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:stop_a"
+          ]
+        ]
+      },
+      {
+        "when": "another text on channel security at 60 s: not a STOP",
+        "world_patch": {
+          "messages": [
+            {
+              "at": {
+                "value": "60",
+                "unit": "s"
+              },
+              "channel": "security",
+              "text": "GO",
+              "from": "rl:agent:sec-ctl"
+            }
+          ]
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 0
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_c",
+            "at_s": 40
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 80
+          }
+        ],
+        "sends": [],
+        "end_s": 120,
+        "fired": [],
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:stop_a"
+          ]
+        ]
+      }
+    ]
+  }
+}

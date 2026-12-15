@@ -1,0 +1,14 @@
+// bench/reference_interrupt/p03_pause_the_presses_while_a_person_is_close.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.10;
+task press_all(robot r, sensor lidar, object a, object b, object c) {
+    goal { in_state a "seated"; in_state b "seated"; in_state c "seated"; }
+    interrupt when person_distance r using lidar < 2 m {                // @interrupt
+        wait until person_distance r using lidar > 2 m timeout 5 min else { fail "a person stayed within 2 m"; }// @interrupt
+        resume;                                                         // @interrupt
+    }                                                                   // @interrupt
+    plan {
+        do r press a;
+        do r press b;
+        do r press c;
+    }
+}

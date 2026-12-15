@@ -633,6 +633,7 @@ Section 3.9 (`E501`–`E519`). They stop processing with exit status 3; no run i
 | `S271` | step | RoboLang 1.8 `do`: the robot is not at the target location, or at the location of the target object (section 16.4) |
 | `S274` | step | RoboLang 2.10 `grasp ... with at most F`: the object's `grip_needed` is above the limit (or above the robot's largest grip force); the grasp fails and nothing is held (section 28.3) |
 | `S275` | step | RoboLang 2.10 `do ... with at most F`: the object's `press_force_needed` is above the limit; the action stopped at its limit, its state is not reached and the step did not succeed (section 28.3) |
+| `S276` | step | RoboLang 2.11: an interrupt reached its end (no `fail`, no `resume`) and a goal condition is false: "interrupted: the goal was not reached" (provisional name); it replaces `S301` and `S302` after an interrupt |
 | `S241` | step | `wait until`: the timeout expired before the condition was true |
 | `S251` | step | A scripted fault |
 | `S261` | step | RoboLang 1.4: the condition of an `if` is unknown; no branch is taken (section 12) |
@@ -1969,3 +1970,67 @@ embedded IR. `inputs.world_schema_version` is `1.11`. Earlier sources write thei
 `delegate` refuses a library task with a force limit (`force_unsupported`, first of all) and a task of the AI with `X612`; `export-goal`
 refuses it with `X612`; the ROS 2 / Gazebo, G1 and Isaac OS backends refuse it with `S520`, before any motion and before any other refusal.
 No backend keeps a force.
+
+## 29. RoboLang 2.11: interrupts
+
+Decision [0057](decisions/0057-interrupts.md) (I1 to I13, open points 1 to 4 and the clarifications of set 20, approved 2026-12-12 and
+2026-12-14); language in [robolang-v2.11.md](robolang-v2.11.md). A task of language 1.1 to 2.10 runs exactly as before, whatever the world
+file's version. Core is unchanged.
+
+### 29.1 World file 1.12
+
+`"world_schema_version": "1.12"` is 1.11 plus a robot's optional **`durations`**: `{ "move": T, "travel": [ { "from", "to", "time": T } ],
+"grasp": T, "place": T, "do": T }` where each `T` is `{ "value", "unit" }` in `ms`, `s` or `min`. A `travel` names two locations of the world
+(`E505`) and appears once for a pair (`E504`); it beats `move` for a move from the first to the second. A step with no time given takes 0 s,
+and **a robot with no `durations` takes no time at all**, as in every earlier world. The world shown to the model never lists durations, and
+neither the events.
+
+### 29.2 Time and the cut
+
+The run's clock `t` advances by the time of each step: a step occupies **[start, end)**. An event (a message, a charge or a person reading
+changing, the clock) takes effect at its instant, and a step that starts at the instant of an event sees it. Before the plan starts, and
+after each step ends, and at each instant an event falls inside a step, the run **evaluates every armed interrupt** in the order written; the first
+whose condition has become true (**the edge**: false or unknown at the last look, true now; true at the start counts as an edge at `t = 0`)
+fires. `message_received` is sticky: a message at or after the start of the run is seen at its instant and then stays true, so it fires once. An
+event at the instant the plan or the run ends is not seen.
+
+When an interrupt fires **inside** a step, the running step is **cut** at `t` (status `cut`, `t_end` is the instant, nothing it would have done is
+applied; a cut `move` leaves its robot with no location: a record shows `null`, `robot_at r L` is false for every `L`). In a `together`, every
+branch's running step is cut, and a branch whose step ended exactly at `t` is complete. The interrupt's steps then run with every interrupt
+**masked**: an edge that falls while it runs is lost, and the `last` look of each interrupt is taken again when it ends, so a condition that
+stays true does not fire again by itself, and a condition that became false and true again while masked is not an edge. At one instant
+the first interrupt written runs; the others see the edge lost.
+
+### 29.3 How it ends
+
+- a `fail` ends the run `FAILED` with `S262`, as anywhere;
+- **`resume`**: the cut step runs again from its start (a resumed `move` takes the full travel time from where the robot is, between places or
+  not), and the interrupt is **re-armed** with its last look taken now; with nothing cut, the run carries on with the next step;
+- **its own end** with a goal that holds: `SUCCEEDED`; **with a goal that does not hold: `FAILED` with `S276`** ("interrupted: the goal was not
+  reached"), in place of `S301` and `S302`. The plan's remaining steps never run.
+
+### 29.4 Before the run, and a person read from between places
+
+Checked before the run reaches `AUTHORIZED` and in `validate --world`, with the checks of 28.2, in the order the interrupts are written (the
+label of the condition is `i1`, `i2`, ...): a sensor the condition reads that is not declared or not on the robot, `S231`; not available and
+no event makes it available, `S232`; with an unknown availability and none, `S233`; a robot whose charge it reads that has none and no
+scheduled event gives one, `S012`; a channel the world does not list (`S011`, as for a wait); a clock reading in a world with no clock, `S237`. **No
+`else` handles one of these.** A robot a `choose` binds is not checked before the run.
+
+A moving robot reads the people of the location it is **moving to**; a robot that an interrupt cut between places reads
+the people of the target of its cut move (erratum I11).
+
+### 29.5 Run record 1.18
+
+A 2.11 source writes `run_record_schema_version` `1.18` (embedding Task IR 1.18) and a mission record `1.11`; each run of a mission has its
+own `interruptions`. Besides `steps` (the last result of each step), a record has **`interruptions`**: one entry per interrupt that fired,
+`{ "interrupt", "t_ms", "where" ("start", "between" or "inside"), "cut" (step numbers), "ending" ("fail", "resume" or "end") }`, and **`attempts`**:
+every time a step ran or was cut, in order, `{ "index", "path", "status", "t_start_ms", "t_end_ms" }`, so a resumed step appears twice. The steps
+of an interrupt are numbered after the plan's (the schema's section 4). `inputs.world_schema_version` is `1.12` when the world is. Earlier sources
+write their records unchanged, byte for byte.
+
+### 29.6 `delegate`, `export-goal`, the backends (I10)
+
+`delegate` refuses a library task with an interrupt (`interrupt_unsupported`, first of all) and a task of the AI with `X613`; `export-goal`
+refuses it with `X613`; the ROS 2 / Gazebo, G1 and Isaac OS backends refuse it with `S521`, before any motion and before any other refusal.
+No backend keeps a stop.

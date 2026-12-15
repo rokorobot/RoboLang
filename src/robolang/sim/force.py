@@ -44,7 +44,7 @@ def shown(quantity: ir.Quantity) -> str:
 
 def _actors(task: ir.Task, bound: dict[str, str]) -> list[str]:
     """The robots that move, grasp, place or do something in the task, on any path, in parameter order."""
-    steps = [step for _, step in ir.walk(task.steps)]
+    steps = [step for _, step in ir.walk_task(task)]
     return [bound[p.name] for p in task.parameters if p.type == "robot" and any(
         isinstance(s, (ir.Move, ir.Grasp, ir.Place, ir.Do)) and s.robot == p.name for s in steps)]
 
@@ -82,7 +82,7 @@ def press_problem(world: World, robot: str, action: str) -> str | None:
 def step_problems(task: ir.Task, world: World, bound: dict[str, str]) -> list[ActionProblem]:
     """Every S014 (in step order) and then every S015 of the task's `with at most` clauses."""
     found: dict[str, list[ActionProblem]] = {GRIP_DECLINED: [], NO_FORCE_ACTION: []}
-    for index, (label, step) in enumerate(ir.walk(task.steps), start=1):
+    for index, (label, step) in enumerate(ir.walk_task(task), start=1):
         if not isinstance(step, (ir.Grasp, ir.Do)) or step.limit is None or step.robot not in bound:
             continue  # a robot a `choose` binds is checked when the step runs
         robot = bound[step.robot]

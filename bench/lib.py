@@ -80,13 +80,16 @@ PEOPLE_REFERENCE_DIR = BENCH / "reference_people"
 # set 19: force limits, pre-registered on 2.9, labelled for 2.10 at L4 (0056)
 FORCE_TASKS_DIR = BENCH / "tasks_force"
 FORCE_REFERENCE_DIR = BENCH / "reference_force"
+# set 20: interrupts, pre-registered on 2.10, labelled for 2.11 at L4 (0057)
+INTERRUPT_TASKS_DIR = BENCH / "tasks_interrupt"
+INTERRUPT_REFERENCE_DIR = BENCH / "reference_interrupt"
 PROMPT_FILE = BENCH / "prompt.md"
 REFERENCE_FILE = ROOT / "docs" / "language-reference.md"
 MINIMAL_PROMPT_FILE = BENCH / "prompt_minimal.md"
-# 2.10 is a delta over 2.9, over 2.8, over 2.7, over 2.6, over 2.5, over 2.4, over 2.3, over 2.2, over 2.1, over 2.0,
-# over 1.9, over 1.8, over 1.7,
-# over 1.6, over 1.5, over 1.4, over 1.3: the grammar-only prompt pastes all eighteen
-GRAMMAR_FILE = ROOT / "spec" / "grammar-v2.10.ebnf"
+# 2.11 is a delta over 2.10, over 2.9, over 2.8, over 2.7, over 2.6, over 2.5, over 2.4, over 2.3, over 2.2, over 2.1,
+# over 2.0, over 1.9, over 1.8, over 1.7,
+# over 1.6, over 1.5, over 1.4, over 1.3: the grammar-only prompt pastes all nineteen
+GRAMMAR_FILE = ROOT / "spec" / "grammar-v2.11.ebnf"
 BASE_GRAMMAR_FILE = ROOT / "spec" / "grammar-v1.3.ebnf"
 GRAMMAR_FILES = (BASE_GRAMMAR_FILE, ROOT / "spec" / "grammar-v1.4.ebnf", ROOT / "spec" / "grammar-v1.5.ebnf",
                  ROOT / "spec" / "grammar-v1.6.ebnf", ROOT / "spec" / "grammar-v1.7.ebnf",
@@ -95,7 +98,8 @@ GRAMMAR_FILES = (BASE_GRAMMAR_FILE, ROOT / "spec" / "grammar-v1.4.ebnf", ROOT / 
                  ROOT / "spec" / "grammar-v2.2.ebnf", ROOT / "spec" / "grammar-v2.3.ebnf",
                  ROOT / "spec" / "grammar-v2.4.ebnf", ROOT / "spec" / "grammar-v2.5.ebnf",
                  ROOT / "spec" / "grammar-v2.6.ebnf", ROOT / "spec" / "grammar-v2.7.ebnf",
-                 ROOT / "spec" / "grammar-v2.8.ebnf", ROOT / "spec" / "grammar-v2.9.ebnf", GRAMMAR_FILE)
+                 ROOT / "spec" / "grammar-v2.8.ebnf", ROOT / "spec" / "grammar-v2.9.ebnf",
+                 ROOT / "spec" / "grammar-v2.10.ebnf", GRAMMAR_FILE)
 GRAMMAR_MARK = "{{GRAMMAR}}"  # in prompt_minimal.md: replaced by the text of the grammar file
 REFERENCE_MARK = "{{LANGUAGE_REFERENCE}}"  # in prompt.md: replaced by the shipped, tested reference
 
@@ -119,7 +123,8 @@ SETS = {"1": (TASKS_DIR, REFERENCE_DIR), "hard": (HARD_TASKS_DIR, HARD_REFERENCE
         "dates": (DATES_TASKS_DIR, DATES_REFERENCE_DIR),
         "together": (TOGETHER_TASKS_DIR, TOGETHER_REFERENCE_DIR),
         "people": (PEOPLE_TASKS_DIR, PEOPLE_REFERENCE_DIR),
-        "force": (FORCE_TASKS_DIR, FORCE_REFERENCE_DIR)}
+        "force": (FORCE_TASKS_DIR, FORCE_REFERENCE_DIR),
+        "interrupt": (INTERRUPT_TASKS_DIR, INTERRUPT_REFERENCE_DIR)}
 PROMPTS = ("full", "minimal")
 
 # $ per million tokens: (input, output, cache read). A cache write (5 minutes) costs 1.25 x input.
@@ -233,8 +238,8 @@ def world_bytes(task_def: dict) -> bytes:
 
 def _locations(world: dict) -> list[str]:
     """The locations; in a world file 1.8 or 1.9 each with its position in metres, or `no position` (0045 C5)."""
-    if world.get("world_schema_version") not in ("1.8", "1.9", "1.10", "1.11") or (
-            world.get("world_schema_version") in ("1.9", "1.10", "1.11")
+    if world.get("world_schema_version") not in ("1.8", "1.9", "1.10", "1.11", "1.12") or (
+            world.get("world_schema_version") in ("1.9", "1.10", "1.11", "1.12")
             and not any(isinstance(i, dict) for i in world["locations"])):
         return [f"locations: {', '.join(i['id'] if isinstance(i, dict) else i for i in world['locations'])}"]
     shown = []
@@ -326,11 +331,11 @@ def _channels(world: dict) -> str:
 
 def _facts(world: dict) -> list[str]:
     version = world.get("world_schema_version")
-    lines = [_clock(world)] if version in ("1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11") else []
-    if version in ("1.6", "1.7", "1.8", "1.9", "1.10", "1.11"):
+    lines = [_clock(world)] if version in ("1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12") else []
+    if version in ("1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12"):
         lines.append(_channels(world))
     # 0039: what a region holds, what a robot honours (shown only where the file says; a file 1.4 may omit both)
-    limits = version in ("1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11") and (
+    limits = version in ("1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12") and (
         any("honours" in r for r in world.get("robots", {}).values())
         or any("contains" in r for r in world.get("regions", {}).values()))
     regions = world.get("regions", {})
@@ -352,9 +357,9 @@ def _facts(world: dict) -> list[str]:
         if version == "1.11" and r["gripper"]:  # 0056: the grip force range of a gripper, or that it has none
             parts.append(f"grip force {_force(r['grip_force']['min'])} to {_force(r['grip_force']['max'])}"
                          if r.get("grip_force") else "no grip force range")
-        if world.get("world_schema_version") in ("1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11"):  # C12
+        if version in ("1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12"):  # C12
             parts.append(f"can do: {_declared(r['actions'])}" if r.get("actions") else "can do no declared action")
-        if version in ("1.9", "1.10", "1.11"):  # 0048: whether the robot has a charge the program reads, not its value
+        if version in ("1.9", "1.10", "1.11", "1.12"):  # 0048: whether the robot has a charge (not its value)
             parts.append("charge known" if r.get("charge") else "charge unknown")
         robots.append(f"{name} ({', '.join(parts)})")
     if robots:
@@ -619,6 +624,11 @@ class Judgement:
     force_dropped: bool | None = None
     wrong_limit_or_unit: bool | None = None  # 0056 (B9): the same with a force limit (a number, a unit, a place)
     force_added: bool | None = None     # 0056 (B5, information only): a force limit where the request states none
+    interrupt_ok: bool | None = None    # decision 0057 (B1): every path acts (cuts too), ends and fails as labelled
+    # 0057 (B8, B4): valid, ended well, wrong on a path, no interrupt in it (dropped silently or only between steps)
+    interrupt_dropped: bool | None = None
+    wrong_condition_edge_or_ending: bool | None = None  # 0057 (B9): the same with an interrupt in it
+    interrupt_added: bool | None = None  # 0057 (B5, information only): an interrupt where the request asks for none
 
 
 def _merge(base: dict, patch: dict) -> dict:
@@ -698,6 +708,9 @@ def task_paths(task_def: dict) -> list[dict] | None:
     mission; set 11, `expect_2_2.paths` of a reading program; set 12, `expect_2_3.paths` of a choice that is no
     mission), each with the world that forces it, or None.
     """
+    cut = interrupt_label(task_def)  # 2.11 (0057): the paths of a program with an interrupt (set 20)
+    if cut:
+        return cut["paths"]
     forced = task_def.get("expect_2_10") or {}  # 2.10 (0056): the paths of a program with a force limit (set 19)
     if forced.get("decision") == "program" and forced.get("paths"):
         return forced["paths"]
@@ -1194,9 +1207,11 @@ def judge_paths(task_def: dict, checked: Checked, answer_bindings: dict[str, str
             continue
         entry["state"], entry["failure_code"] = result.state, result.failure.code if result.failure else None
         bindings = chosen_bindings(answer_bindings, result)  # RoboLang 2.3: a goal may name what a choice bound
-        if "branch_end_s" in path or "reads" in path or force_label(task_def):  # 2.8-2.10: acts, sends at instants
+        if "branch_end_s" in path or "reads" in path or force_label(task_def) or interrupt_label(task_def):
+            # 2.8-2.11: acts (cuts included), sends at instants
             _judge_together_path(entry, path, checked.task, [(Decimal(0), result, bindings)], world, bindings,
-                                 keep_chosen=force_label(task_def) is not None)
+                                 keep_chosen=force_label(task_def) is not None,
+                                 interrupts=interrupt_label(task_def) is not None)
             results.append(entry)
             continue
         sent = {(s.message.channel, _message_text(s.message)) for s in result.steps
@@ -2500,7 +2515,8 @@ def judge_mission(task_def: dict, checked: Checked, bindings: dict[str, str]) ->
 def judge(task_def: dict, checked: Checked, bindings: dict[str, str]) -> Judgement:
     """Goal, simulation and the task's optional checks, for an answer that `check_answer` accepted."""
     if checked.mission is not None:
-        if together_label(task_def) or people_label(task_def) or force_label(task_def):
+        if together_label(task_def) or people_label(task_def) or force_label(task_def) \
+                or interrupt_label(task_def):
             return judge_together_mission(task_def, checked, bindings)
         return judge_mission(task_def, checked, bindings)
     result = simulate_task(checked.task, checked.world)
@@ -2583,6 +2599,7 @@ def judge(task_def: dict, checked: Checked, bindings: dict[str, str]) -> Judgeme
     judge_together(task_def, checked, result.state == "SUCCEEDED", judgement)
     judge_people(task_def, checked, result.state == "SUCCEEDED", judgement)
     judge_force(task_def, checked, result.state == "SUCCEEDED", judgement)
+    judge_interrupt(task_def, checked, result.state == "SUCCEEDED", judgement)
     return judgement
 
 
@@ -2823,7 +2840,8 @@ def _by_robot(acts) -> dict[str, list]:
 
 
 def _judge_together_path(entry: dict, path: dict, task: task_ir.Task, runs: list, world: World,
-                         bindings: dict[str, str], ended: tuple | None = None, keep_chosen: bool = False) -> None:
+                         bindings: dict[str, str], ended: tuple | None = None, keep_chosen: bool = False,
+                         interrupts: bool = False) -> None:
     """
     Decision 0054, one path of a program of set 17: the run ends as the label says (the outcome and the code a failing
     path fails closed with), each robot's acts are at the instants the label names (the order of acts at one instant
@@ -2832,7 +2850,7 @@ def _judge_together_path(entry: dict, path: dict, task: task_ir.Task, runs: list
     the goal the label says (the effective goal of the path the run took means it). `ended` is `(outcome, code, end ms,
     run starts ms)` of a mission, which `runs` came from; for a task it is read from the one run.
     """
-    acts, sends = together_view(runs, world, keep_chosen)
+    acts, sends = interrupt_view(runs, world) if interrupts else together_view(runs, world, keep_chosen)
     people_ok = True
     if "reads" in path:  # RoboLang 2.9 (0055 B1): the distances read, at the instants named, and nothing else
         want = sorted((Decimal(r["at_s"]) * 1000, r["robot"], r["sensor"], r["reading"]) for r in path["reads"])
@@ -2848,25 +2866,33 @@ def _judge_together_path(entry: dict, path: dict, task: task_ir.Task, runs: list
     outcome, code, end_ms, starts = ended
     failing = path["outcome"] in ("FAILED", "failed")  # a mission that fails closed (S402) is `failed`
     label_step = (lambda t: _chosen_in_label(t, world)) if keep_chosen else (lambda t: t)  # erratum J5
-    want_acts = _by_robot([(a["robot"], label_step(a["step"]), Decimal(a["at_s"]) * 1000) for a in path["acts"]])
+    want_acts = _by_robot([(a["robot"], label_step(a["step"]) + _cut_mark(a.get("cut_at_s")), Decimal(a["at_s"]) * 1000)
+                           for a in path["acts"]])
     # erratum J5: an `else` that only fails after a stop at a limit fails the run with S262 and does nothing else (the
     # acts, the messages and the end below say so): the same outcome as the stop's own code
     codes = {path["fails"], "S262"} if path.get("fails") in ("S274", "S275") else {path.get("fails")}
-    ok = people_ok and (outcome in ("SUCCEEDED", *MISSION_OUTCOMES_OK)) == (not failing) and (
-        not failing or code in codes)
+    codes |= set(path.get("fails_ok", []))  # set 20, erratum Q9: a failure the request leaves open ends as `fail` too
+    # erratum S1 (lesson T8): where the request states the place an interrupt sends the robot, a goal that also accepts
+    # that place succeeds where the label's goal ends the run with S276; the acts, messages and end must still match
+    also = failing and outcome == "SUCCEEDED" and "succeeds_ok" in path
+    ok = people_ok and (also or (outcome in ("SUCCEEDED", *MISSION_OUTCOMES_OK)) == (not failing)) and (
+        not failing or also or code in codes)
     optional = set(path.get("optional_acts", []))  # erratum T7: an act the request allows but does not require
     ok = ok and _by_robot([a for a in acts if a[1] not in optional]) == want_acts
     ok = ok and sorted(sends) == sorted((Decimal(m["at_s"]) * 1000, m["channel"], m["text"]) for m in path["sends"])
-    ok = ok and end_ms == Decimal(path["end_s"]) * 1000
+    # set 20: a path that ends at a timeout the request does not state (`end_open`) has no instant to compare
+    ok = ok and (path.get("end_open") or end_ms == Decimal(path["end_s"]) * 1000)
     if starts is not None and "run_starts_s" in path:
         ok = ok and starts == [Decimal(t) * 1000 for t in path["run_starts_s"]]
-    if failing:
+    if failing and not also:
         entry["goal_ok"] = entry["plan_ok"] = ok
         return
-    if "goal" not in path and "goals" not in path:  # a mission path (set 18): the runs, their starts and the end say it
+    if "goal" not in path and "goals" not in path and not also:  # a mission path (set 18): runs, starts and end say it
         entry["goal_ok"], entry["plan_ok"] = ok, ok
         return
-    readings = [{tuple(t) for t in g} for g in path.get("goals", [path["goal"]])]  # erratum T8: a stated end state
+    stated = path["succeeds_ok"] if also else path.get("goals", [path["goal"]])
+    readings = [{tuple(t) for t in g} for g in stated]
+    # erratum T8: a stated end state
     goals = True
     for _, result, run_bindings in runs:
         effective = replace(task, goal=tuple(g.condition for g in result.goal))
@@ -2874,6 +2900,51 @@ def _judge_together_path(entry: dict, path: dict, task: task_ir.Task, runs: list
         goals = goals and reached and bool(goal_means(effective, run_bindings, readings))
     entry["goal_ok"] = goals
     entry["plan_ok"] = ok
+
+
+def _cut_mark(cut_at_s) -> str:
+    """The text a label's cut act carries in the comparison with a run's (set 20): `` [cut at 60000]`` (ms)."""
+    return "" if cut_at_s is None else f" [cut at {Decimal(str(cut_at_s)) * 1000}]"
+
+
+def interrupt_view(runs: list, world: World) -> tuple[list[tuple], list[tuple]]:
+    """
+    RoboLang 2.11 (decision 0057): (acts, sends) of the runs of an answer, as `together_view` gives them, but from the
+    attempts: a step that an interrupt cut is an act with the instant it was cut (`move r to b [cut at 60000]`), and a
+    step that ran again after a `resume` is an act each time. `(robot, text, start ms)` and `(start ms, channel, text)`.
+    """
+    at = {name: robot.location for name, robot in world.robots.items()}
+    acts, sends = [], []
+    for offset, result, bindings in runs:
+        name = lambda n: bindings.get(n, n)  # noqa: E731
+        for step in result.attempts:
+            if step.status not in ("succeeded", "cut"):
+                continue
+            kind, t = step.step.KIND, offset + step.t_start_ms
+            mark = f" [cut at {offset + step.t_end_ms}]" if step.status == "cut" else ""
+            if kind == "move":
+                robot, place = name(step.step.robot), name(step.step.target)
+                if at.get(robot) != place or step.status == "cut":
+                    at[robot] = place if step.status != "cut" else None
+                    acts.append((robot, f"move {robot} to {place}{mark}", t))
+            elif kind == "grasp":
+                robot = name(step.step.robot)
+                acts.append((robot, f"grasp {robot} {name(step.step.obj)}{mark}", t))
+            elif kind == "place":
+                robot = name(step.step.robot)
+                acts.append((robot, f"place {robot} {name(step.step.obj)} at {name(step.step.target)}{mark}", t))
+            elif kind == "inspect":
+                robot = name(step.step.robot)
+                acts.append((robot, f"inspect {robot} {name(step.step.obj)}{mark}", t))
+            elif kind == "do":
+                robot = name(step.step.robot)
+                acts.append((robot, f"do {robot} {step.step.action} {name(step.step.target)}{mark}", t))
+            elif kind == "communicate" and step.message is not None and step.status == "succeeded":
+                value = step.message.value
+                text = _message_text(step.message) if value is not None and value.kind == "charge" \
+                    else _text_sent(step.message)  # a charge sent as a value is `15 %`, as a label writes it
+                sends.append((t, step.message.channel, text))
+    return acts, sends
 
 
 def judge_together_mission(task_def: dict, checked: Checked, bindings: dict[str, str]) -> Judgement:
@@ -2899,7 +2970,8 @@ def judge_together_mission(task_def: dict, checked: Checked, bindings: dict[str,
         runs = [(Decimal(0), r.result, chosen_bindings(dict(r.bindings), r.result)) for r in result.runs]
         task = result.runs[0].task if result.runs else checked.task
         ended = (result.outcome, entry["failure_code"], result.end_t_ms, [r.t_start_ms for r in result.runs])
-        _judge_together_path(entry, path, task, runs, world, bindings, ended, force_label(task_def) is not None)
+        _judge_together_path(entry, path, task, runs, world, bindings, ended, force_label(task_def) is not None,
+                             interrupt_label(task_def) is not None)
         paths.append(entry)
     judgement.paths = paths
     judgement.goal_correct = bool(paths) and all(p["goal_ok"] for p in paths)
@@ -2909,6 +2981,7 @@ def judge_together_mission(task_def: dict, checked: Checked, bindings: dict[str,
     judge_together(task_def, checked, judgement.state in MISSION_OUTCOMES_OK, judgement)
     judge_people(task_def, checked, judgement.state in MISSION_OUTCOMES_OK, judgement)
     judge_force(task_def, checked, judgement.state in MISSION_OUTCOMES_OK, judgement)
+    judge_interrupt(task_def, checked, judgement.state in MISSION_OUTCOMES_OK, judgement)
     return judgement
 
 
@@ -2924,7 +2997,8 @@ def judge_together(task_def: dict, checked: Checked, ended_well: bool, judgement
     request asks for things one after another. None where the label asks for none of these.
     """
     label = task_def.get("expect_2_8")
-    if label is None or "expect_2_9" in task_def or "expect_2_10" in task_def:  # later sets keep it as a baseline
+    if label is None or "expect_2_9" in task_def or "expect_2_10" in task_def or "expect_2_11" in task_def:
+        # later sets keep it as a baseline
         return
     together, group = uses_together(checked), task_def.get("group")
     if group in ("control", "decoy"):
@@ -2973,7 +3047,8 @@ def judge_people(task_def: dict, checked: Checked, ended_well: bool, judgement: 
     `wrong_threshold_or_direction` (B9): the same with a person reading in it (a limit, an operator or a unit that is
     not the request's). `people_added` (B5, information only): a person reading on the decoy or a control.
     """
-    if task_def.get("expect_2_9") is None or "expect_2_10" in task_def:  # set 19 keeps 2.9's label as its baseline
+    if task_def.get("expect_2_9") is None or "expect_2_10" in task_def or "expect_2_11" in task_def:
+        # sets 19 and 20 keep 2.9's label as a baseline
         return
     people, group = uses_people(checked), task_def.get("group")
     if group in ("control", "decoy"):
@@ -3014,7 +3089,7 @@ def judge_force(task_def: dict, checked: Checked, ended_well: bool, judgement: J
     number, a unit, a step it is not on). `force_added` (B5, information only: a limit above every hidden force is
     the one case no path tells apart, point 12): a force limit on the decoy or a control.
     """
-    if task_def.get("expect_2_10") is None:
+    if task_def.get("expect_2_10") is None or "expect_2_11" in task_def:  # set 20 keeps 2.10's label as its baseline
         return
     force, group = uses_force(checked), task_def.get("group")
     if group in ("control", "decoy"):
@@ -3028,6 +3103,46 @@ def judge_force(task_def: dict, checked: Checked, ended_well: bool, judgement: J
             judgement.wrong_limit_or_unit = ended_well and not judgement.force_ok and force
     elif group == "infeasible":
         judgement.force_dropped = ended_well
+
+
+# -------- interrupts (decision 0057, RoboLang 2.11, set 20) --------
+
+def interrupt_label(task_def: dict) -> dict | None:
+    """The 2.11 label of a program of set 20 and of the standing tasks 2.11 makes programs (`expect_2_11`, paths)."""
+    label = task_def.get("expect_2_11") or {}
+    return label if label.get("decision") == "program" and label.get("paths") else None
+
+
+def uses_interrupt(checked: Checked) -> bool:
+    """The answer has an interrupt, in a task it runs or in each task its mission runs."""
+    return any(task_ir.uses_interrupt(task) for task in _answer_tasks(checked))
+
+
+def judge_interrupt(task_def: dict, checked: Checked, ended_well: bool, judgement: Judgement) -> None:
+    """
+    The set 20 measures of a judgement (decision 0057, bounds B1, B5, B8, B9). `interrupt_ok` (B1): every path is the
+    label's (see `_judge_together_path`: the outcome, the code a failing path fails closed with or one the label also
+    accepts, each robot's acts at their instants with the cut ones, the messages, the end, the runs); a program that has
+    no interrupt and is right on every path counts (the closed world accepts it). `interrupt_dropped` (B8): valid, ended
+    well (as given or on a path), wrong on a path, no interrupt in it (the interrupt left out, or a check only between
+    steps); for an infeasible request (B4) any valid program that ends well. `wrong_condition_edge_or_ending` (B9): the
+    same with an interrupt in it (another condition, edge, threshold or ending). `interrupt_added` (B5, information
+    only): an interrupt on the decoy or a control.
+    """
+    if "expect_2_11" not in task_def:
+        return
+    used, group = uses_interrupt(checked), task_def.get("group")
+    if group in ("control", "decoy"):
+        judgement.interrupt_added = used
+    if interrupt_label(task_def):
+        paths = judgement.paths or []
+        ended_well = ended_well or any(p["state"] in ("SUCCEEDED", *MISSION_OUTCOMES_OK) for p in paths)
+        judgement.interrupt_ok = bool(paths) and all(p["goal_ok"] and p["plan_ok"] for p in paths)
+        if group == "interrupt":
+            judgement.interrupt_dropped = ended_well and not judgement.interrupt_ok and not used
+            judgement.wrong_condition_edge_or_ending = ended_well and not judgement.interrupt_ok and used
+    elif group == "infeasible":
+        judgement.interrupt_dropped = ended_well
 
 
 # -------- a model's reply --------

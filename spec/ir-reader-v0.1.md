@@ -112,6 +112,7 @@ the whole document; a missing field is reported at the object that lacks it). Th
 | `I237` | Schema 1.15: a branch of a `together` names more than one robot, or two branches name one robot (E337) |
 | `I238` | Schema 1.15: a `together` with fewer than 2 or more than 8 branches, inside a branch of another `together`, with a goal in a branch, or two branches sharing an object that is not a handoff (E338) |
 | `I239` | Schema 1.16: a `min_person_distance` below 0.5 m (E339) |
+| `I240` | Schema 1.18: zero or more than four `interrupts`, or a `resume` that is not the last step of an interrupt (E340) |
 
 `I211` is not used: a repeated `@verify` key (E311) cannot be written in a JSON object, where it is `I103`.
 
@@ -196,3 +197,4 @@ robolang inspect examples/handover.rob --json > handover.json
 robolang validate --ir handover.json
 robolang simulate --ir handover.json --world examples/world.json
 ```
+- in schema 1.18 (RoboLang 2.11, [robolang-v2.11.md](robolang-v2.11.md) sections 2 to 5 and 9): the task key `interrupts` is in no older schema (`I112`) and the step `resume` is in no older schema (`I115`); an interrupt has a `condition` (checked as a `wait_until`'s, with no `binding`: `I234`) and `steps` (checked as a handler's); one to four per task, `resume` only as the last step of an interrupt (`I240`). The steps of each interrupt are read in their own scope of bindings.

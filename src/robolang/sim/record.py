@@ -26,13 +26,14 @@ RUN_RECORD_SCHEMA_VERSION = "1.0"
 RUN_RECORD_SCHEMA_VERSIONS = {
     "1.1": "1.0", "1.2": "1.1", "1.3": "1.2", "1.4": "1.3", "1.5": "1.4", "1.6": "1.5", "1.7": "1.6",
     "1.8": "1.7", "1.9": "1.8", "2.0": "1.8", "2.1": "1.9", "2.2": "1.10", "2.3": "1.11", "2.4": "1.12", "2.5": "1.12",
-    "2.6": "1.13", "2.7": "1.14", "2.8": "1.15", "2.9": "1.16", "2.10": "1.17",
+    "2.6": "1.13", "2.7": "1.14", "2.8": "1.15", "2.9": "1.16", "2.10": "1.17", "2.11": "1.18",
 }
 MISSION_RECORD_SCHEMA = "robolang.sim.mission-run"  # RoboLang 2.0 (decision 0041): the record of a mission
 MISSION_RECORD_SCHEMA_VERSION = "1.0"
 MISSION_RECORD_SCHEMA_VERSIONS = {"2.0": "1.0", "2.1": "1.1", "2.2": "1.2",
                                   "2.3": "1.3", "2.4": "1.4",
-                                  "2.5": "1.5", "2.6": "1.6", "2.7": "1.7", "2.8": "1.8", "2.9": "1.9", "2.10": "1.10"}
+                                  "2.5": "1.5", "2.6": "1.6", "2.7": "1.7", "2.8": "1.8", "2.9": "1.9", "2.10": "1.10",
+                                  "2.11": "1.11"}
 # 1.1 (2.1) adds `messages`; 1.2: 2.2; ...
 SEED = re.compile(r"[A-Za-z0-9._-]{1,64}")
 DEFAULT_SEED = "0"
@@ -304,6 +305,18 @@ def _step(step, branching: bool, handlers: bool = False, values: bool = False, a
     }
 
 
+def _interruption(i) -> dict:
+    """RoboLang 2.11 (decision 0057 I8): one interrupt that fired, when, where, which steps it cut and how it ended."""
+    return {"interrupt": i.interrupt, "t_ms": ms_text(i.t_ms), "where": i.where, "cut": list(i.cut),
+            "ending": i.ending}
+
+
+def _attempt(a) -> dict:
+    """RoboLang 2.11: one time a step ran or was cut, in order (a `resume` runs a cut step again)."""
+    return {"index": a.index, "path": a.path, "status": a.status,
+            "t_start_ms": _time(a.t_start_ms), "t_end_ms": _time(a.t_end_ms)}
+
+
 def choice_entry(choice) -> dict:
     """
     RoboLang 2.3 (decision 0045 C7): one choice. `candidates` in the order written or listed; `excluded` each with why
@@ -438,6 +451,8 @@ def to_record(
         **({"together": [_block(b, result.steps, clock) for b in result.blocks]}
            if language_version in since("2.8") else {}),
         "steps": [_step(s, branching, handlers, values, actions, calc, clock) for s in result.steps],
+        **({"interruptions": [_interruption(i) for i in result.interruptions],
+            "attempts": [_attempt(a) for a in result.attempts]} if language_version in since("2.11") else {}),
         "events_applied": [_event(e) for e in result.events_applied],
         **({"messages": [_received(m) for m in result.messages]} if language_version in since("2.1") else {}),
         "end_t_ms": ms_text(result.end_t_ms),

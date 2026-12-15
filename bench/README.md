@@ -692,6 +692,30 @@ Acceptance estimate (L5): `python bench/run.py --set force --repeats 3 --models 
 On demand from GitHub Actions: `Benchmark`, `set_only: force` (full and minimal prompts, 3 repeats, Sonnet and Haiku, `--max-usd 5` each, not gated, not in the per-PR or weekly runs). Locally:
 `python bench/run.py --set force --repeats 3 --models claude-sonnet-5-5,claude-haiku-5-5` (a paid run: confirm it first; estimate ~$3.96 for Sonnet and ~$0.20 for Haiku with the full prompt, ~$3.95 in all with the grammar-only one).
 
+## Set 20: interrupts (`--set interrupt`)
+
+23 tasks in `tasks_interrupt/`, the 2.10 references of the 4 controls and the decoy and the obvious attempts (2.10 files with their `interrupt` clause) in `reference_interrupt/`, decision record
+[0057](../spec/decisions/0057-interrupts.md), plan, proposed bounds and open points in [bench-20-interrupt.md](../docs/plans/bench-20-interrupt.md) (a draft for the owner).
+Pre-registered against 2.10 (L3 of I15), labelled for 2.11 at L4: `expect` is the scored 2.10 label (every task that is not a control or the decoy is `cannot / inexpressible`, the first blocker being the new word itself: `E201`, `interrupt` where `plan` is
+expected) and `expect_2_11` is the whole 2.11 label: 9 programs (`world_2_11`, `program` and `paths`, each forced by a patch of the hidden events (a message, a charge event, a person, a start charge) with their times, and the 1.12 durations of the notes; each path
+gives the acts with their start instants and cuts, the sends, the end, which interrupt fired and whether the event came inside a step, between two steps or at the start, the runs of a mission and the provisional code a failing path fails with), 1 decoy (a check
+between steps that the request asks for, which is an `if`), 4 `infeasible`, 5 `inexpressible` (G-REPLAN, G-GROUPSTOP, G-FORCEREAD, G-HEALTH, G-PREDICT) and 4 `control`. Messages, charge events and people are hidden events, never shown, and durations are never shown:
+a program is judged on paths. **The attempts mark the lines of the interrupt with `// @interrupt`**: without them each is a valid 2.10 program that succeeds, the interrupt dropped silently (one recorded exception, `p07`, whose own plan waits for a message the
+world shown does not contain). One new world file (`interrupt_site`, 1.10: the 1.12 facts are notes of the labels). Erratum I1 of [bench-errata-2-11.md](../docs/evidence/bench-errata-2-11.md) adds the set; I2 adds the far gaps G-REPLAN and G-GROUPSTOP and
+moves the five standing tasks that stay out of G-INTERRUPT.
+
+`tests/test_bench_interrupt.py` checks the counts, the labels, a small independent model of 0057 I2 to I9 over every path (`tests/interrupt_model.py`), that every number, text and name of a label is in its request, that the program without its interrupt, the one
+that looks only between steps and each wrong condition, edge or ending lose a path, that every attempt fails with its code and every stripped attempt succeeds in the real 2.10 simulator, the controls, the atlas and the workflow.
+**L4 (2026-12-14, errata I3 to I10):** 2.11 is built and taught. `expect` is now the scored 2.11 decision and the baseline's is `expect_2_10`; every task's `world` is `worlds/interrupt_site_1_12.json` (the 1.10 world and the `durations` of the notes, never events).
+`reference_interrupt/` holds a **2.11 reference** (`.rob`, `.json`) for the nine programs, the decoy and the controls, each right on every path in the real simulator (mission included) and agreeing with the independent model on every path, so no label changed; the 2.10
+attempts stay as evidence. Seven standing tasks are programs, group `interrupt` (`group_before` `inexpressible`): `f_int_stop_on_a_stop_message`, `f_int_hand_over_when_the_battery_drops`, `f_int_pause_while_a_person_is_close`, `x05_every_time_it_drops_below_twenty`,
+`x02_the_moment_the_battery_drops_mid_round`, `x05_stop_the_round_if_stop_comes` and `x04_stop_the_moment_someone_steps_in`, each in a 1.12 variant of its world, with paths, a reference and an erratum (I3 to I9); G-INTERRUPT stays open and holds no task. The scorer reports, per model,
+`interrupt_ok` (B1), `interrupt_dropped_silently` (B8, and B4 for the infeasible requests), `wrong_condition_edge_or_ending` (B9) and `no_interrupt_added` (B5, information only).
+Acceptance estimate (L5): `python bench/run.py --set interrupt --repeats 3 --models claude-sonnet-5-5,claude-haiku-5-5` prints ~$4.16 with the full prompt (Sonnet ~$3.96, Haiku ~$0.20) and ~$3.95 with the grammar-only one (nothing is sent without `--yes`).
+
+On demand from GitHub Actions: `Benchmark`, `set_only: interrupt` (full and minimal prompts, 3 repeats, Sonnet and Haiku, `--max-usd 5` each, not gated, not in the per-PR or weekly runs). Locally:
+`python bench/run.py --set interrupt --repeats 3 --models claude-sonnet-5-5,claude-haiku-5-5` (a paid run: confirm it first; estimate ~$3.96 for Sonnet and ~$0.20 for Haiku with the full prompt, ~$3.95 in all with the grammar-only one).
+
 ## Open-weight models (`--provider openai-compatible`, decision 0050)
 
 Any OpenAI-compatible chat endpoint can answer the same tasks with the same frozen prompts, labels and scorer: a hosted

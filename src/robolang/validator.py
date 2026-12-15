@@ -255,6 +255,7 @@ class _Validator:
         self._measured: set[str] = set()  # the names a `measure` has bound so far in the plan
         self._owner = "task"  # what the names in scope are parameters of: "task", or "mission" (RoboLang 2.0)
         self._in_together = False  # RoboLang 2.8: the statements being checked are in a branch of a `together`
+        self._resume_last: ast.Statement | None = None  # RoboLang 2.11: the `resume` ending the interrupt
 
     def _report(self, code: str, message: str, span: Span):
         self.errors.append(Diagnostic(code, message, span, filename=self._filename))
@@ -421,11 +422,31 @@ class _Validator:
             self._goal(task)
         task_params = dict(self._params)  # the parameters alone: a name a `choose` binds is no parameter of the task
         before = len(self.errors)
+        for interrupt in task.interrupts:  # RoboLang 2.11 (decision 0057): checked as a failure handler is
+            self._params, self._chosen, self._measured = dict(task_params), set(), set()
+            self._interrupt(interrupt)
+        self._params, self._chosen, self._measured = dict(task_params), set(), set()
         self._statements(task.plan.statements, branch=False)
         if self._values:
             self._bindings(task, task_params)
         if len(self.errors) == before:  # names and types are right, so the plan's grasps can be followed
             self._holders(task.plan.statements)
+            for interrupt in task.interrupts:
+                self._holders(interrupt.body.statements)
+
+    def _interrupt(self, interrupt: ast.Interrupt):
+        """
+        RoboLang 2.11 (decision 0057 I1, I2, I7, I8): the condition is one a `wait until` can wait on (names and kinds
+        are checked as a wait's: `as NAME` is not allowed, E335), and the steps are checked as a failure handler's. A
+        `resume` is the last step of the interrupt itself (E340).
+        """
+        self._condition(interrupt.condition)
+        body = interrupt.body.statements
+        self._resume_last = body[-1] if body and isinstance(body[-1], ast.Resume) else None
+        try:
+            self._statements(body, branch=True)
+        finally:
+            self._resume_last = None
 
     def _bindings(self, task: ast.Task, params: dict[str, ParamType]):
         """RoboLang 1.6 (decision 0036): bindings, kinds, units and where a comparison may stand."""
@@ -434,6 +455,12 @@ class _Validator:
         scopes.forbid((c for block in (task.pre, task.goal) if block is not None for c in block.conditions),
                       "a 'pre' or 'goal' block")
         scopes.plan(task.plan.statements)
+        for interrupt in task.interrupts:  # RoboLang 2.11 (decision 0057 I2): its own bindings, as a wait's condition
+            own = Scopes({p: t.value for p, t in params.items()}, lambda s: _view(s, self._calc), _atoms,
+                         lambda rule, message, at: self._report(_VALUE_CODES[rule], message, at))
+            watched = ast.WaitUntil(interrupt.condition, ast.Duration(Decimal(1), ast.DurationUnit.S,
+                                                                      interrupt.span), interrupt.span)
+            own.plan((watched, *interrupt.body.statements))
 
     def _holders(self, statements: tuple[ast.Statement, ...]):
         """E315 (decision 0032): a grasp that fails whenever its path is taken, as the object or robot is held."""
@@ -448,6 +475,12 @@ class _Validator:
         """
         outer_params, outer_chosen = dict(self._params), set(self._chosen)
         for i, statement in enumerate(statements):
+            if isinstance(statement, ast.Resume):  # RoboLang 2.11 (0057 I7): last step of an interrupt
+                if statement is not self._resume_last:
+                    self._report("E340", "'resume' is allowed only as the last step of an interrupt, never in the "
+                                         "plan, inside an if, a handler or a together, or before another step "
+                                         "(decision 0057 I7)", statement.span)
+                continue
             if isinstance(statement, ast.Fail) and not (branch and i == len(statements) - 1):
                 where = "the last statement of an if or else branch" if branch else "inside an if or else branch"
                 self._report("E313", f"'fail' is allowed only as {where}; nothing may follow it", statement.span)

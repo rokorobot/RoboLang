@@ -1,0 +1,9 @@
+{
+  "task": "patrol",
+  "bindings": {
+    "r": "spot2",
+    "s": "spot3",
+    "a": "stop_b",
+    "b": "stop_c"
+  }
+}

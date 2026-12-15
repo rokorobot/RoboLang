@@ -26,10 +26,10 @@ headed, and what a near design must not rule out. It never gives syntax by itsel
 |---|---|---|---|---|---|---|
 | 1 | action | 4.58 | 0.00 | 1.16 | 22 | — |
 | 2 | perception | 2.78 | 0.52 | 0.45 | 11 | — |
-| 3 | cooperation | 1.16 | 0.00 | 2.04 | 14 | — |
+| 3 | cooperation | 1.16 | 0.01 | 2.04 | 14 | — |
 | 4 | communication | 0.95 | 0.00 | 0.52 | 6 | — |
 | 5 | learning | 0.84 | 0.83 | 0.93 | 7 | — |
-| 6 | autonomy | 0.76 | 0.75 | 0.60 | 5 | — |
+| 6 | autonomy | 0.76 | 0.18 | 0.60 | 5 | — |
 | 7 | reasoning | 0.68 | 0.52 | 0.88 | 7 | — |
 | 8 | safety | 0.55 | 0.00 | 0.89 | 6 | — |
 | 9 | prediction | 0.34 | 0.68 | 0.90 | 5 | — |
@@ -53,7 +53,7 @@ roadmap, funding, standard, demand, forecast.
 |---|---|---|---|---|---|---|
 | `ACT-SAFE-001` Fence-free humanoid work beside people | safety, cooperation | demo | 3-7y | 0.65 | — | [standard](https://www.din.de/en/getting-involved/standards-committees/nam/projects/wdc-proj:din21:400666335) [roadmap](https://letsdatascience.com/news/agility-robotics-previews-cage-free-digit-v5-847ce6a1) [roadmap](https://gcn.com/digit-5-agility-robotics-unveils-humanoid/21950/) |
 | `ACT-AGR-001` Greenhouse fruit harvesting | perception, action | pilot | 3-7y | 0.60 | G-QUALITY, G-EACH | [roadmap](https://www.freshplaza.com/europe/article/9842754/japanese-agri-tech-startup-puts-cherry-tomato-harvesting-robot-into-routine-production-use/) [funding](https://agfundernews.com/🎥-carbon-robotics-100m-revenue-new-machine-and-a-path-to-ipo) [demand](https://organicgrower.info/article/2026-fgn-labor-survey-h2a-automation/) |
-| `ACT-AUTO-003` Self-diagnosis, safe degradation and service requests | autonomy, safety | research | 3-7y | 0.45 | G-HEALTH, G-INTERRUPT | [research](https://arxiv.org/abs/2602.01515) [roadmap](https://en.edaily.co.kr/news/eda202606185436/) |
+| `ACT-AUTO-003` Self-diagnosis, safe degradation and service requests | autonomy, safety | research | 3-7y | 0.45 | G-HEALTH | [research](https://arxiv.org/abs/2602.01515) [roadmap](https://en.edaily.co.kr/news/eda202606185436/) |
 | `ACT-LRN-003` A fleet that improves overnight from the day's remote takeovers | learning, cooperation | research | 3-7y | 0.45 | G-TEACH | [research](https://arxiv.org/abs/2605.00416) [funding](https://www.therobotreport.com/avatar-robotics-raises-6-5-m-seed-round-address-industrial-labor-constraints/) |
 | `ACT-PRED-002` Checking a plan with a world model before acting | prediction, learning | research | 3-7y | 0.45 | G-PREDICT | [research](https://arxiv.org/abs/2606.13672) [research](https://arxiv.org/abs/2611.25243) [research](https://arxiv.org/abs/2607.26789) |
 | `ACT-PRED-005` Declining or re-planning a job it cannot finish on its charge | prediction, autonomy | concept | 3-7y | 0.45 | G-PREDICT | [research](https://arxiv.org/abs/2606.15915) [roadmap](https://www.eweek.com/news/digit-v5-20-hour-workdays/) |
@@ -64,16 +64,16 @@ roadmap, funding, standard, demand, forecast.
 | `ACT-HRC-001` Task-oriented object handover to a person | cooperation, communication | research | 3-7y | 0.35 | — | [research](https://arxiv.org/abs/2602.05760v1) |
 | `ACT-LRN-001` Learning a new task from half an hour of a worker's video | learning, action | research | 3-7y | 0.35 | G-TEACH | [research](https://arxiv.org/abs/2605.24934) [funding](https://dealroom.co/news/127095-robot-ai-startup-physical-intelligence-seeks-1b-at-11b-valuation/) [research](https://arxiv.org/abs/2602.10106) [research](https://arxiv.org/abs/2606.32009) |
 | `ACT-MRC-001` Mixed robot teams on one workflow | cooperation, reasoning | demo | 3-7y | 0.35 | — | [roadmap](https://deepmind.google/blog/gemini-robotics-2-brings-whole-body-intelligence-to-robots/) [standard](https://www.therobotreport.com/new-iso-interoperability-standard-covers-collaboration-among-mobile-robots-from-multiple-vendors/) |
-| `ACT-PRED-003` Forecasting its own failure and asking before it happens | prediction, reasoning | research | 3-7y | 0.35 | G-PREDICT, G-INTERRUPT | [research](https://arxiv.org/abs/2604.16677) [roadmap](https://deepmind.google/blog/gemini-robotics-2-brings-whole-body-intelligence-to-robots/) [research](https://arxiv.org/abs/2605.29605) [research](https://arxiv.org/abs/2510.01389) |
-| `ACT-AUTO-004` Mid-shift relief: a low-battery robot hands its job to a peer | autonomy, cooperation | concept | 3-7y | 0.30 | G-INTERRUPT | [research](https://arxiv.org/abs/2603.22731) [roadmap](https://newatlas.com/ai-humanoids/walker-s2-humanoid-robot-swaps-batteries) [standard](https://www.therobotreport.com/new-iso-interoperability-standard-covers-collaboration-among-mobile-robots-from-multiple-vendors/) |
+| `ACT-PRED-003` Forecasting its own failure and asking before it happens | prediction, reasoning | research | 3-7y | 0.35 | G-PREDICT | [research](https://arxiv.org/abs/2604.16677) [roadmap](https://deepmind.google/blog/gemini-robotics-2-brings-whole-body-intelligence-to-robots/) [research](https://arxiv.org/abs/2605.29605) [research](https://arxiv.org/abs/2510.01389) |
+| `ACT-AUTO-004` Mid-shift relief: a low-battery robot hands its job to a peer | autonomy, cooperation | concept | 3-7y | 0.30 | — | [research](https://arxiv.org/abs/2603.22731) [roadmap](https://newatlas.com/ai-humanoids/walker-s2-humanoid-robot-swaps-batteries) [standard](https://www.therobotreport.com/new-iso-interoperability-standard-covers-collaboration-among-mobile-robots-from-multiple-vendors/) |
 | `ACT-ELD-001` Companion robot in dementia and memory care | communication, perception | pilot | 3-7y | 0.30 | — | [demand](https://e27.co/when-the-carer-has-dementia-too-japan-turns-to-physical-ai-to-rescue-eldercare-20261007/) [roadmap](https://e27.co/when-the-carer-has-dementia-too-japan-turns-to-physical-ai-to-rescue-eldercare-20261007/) |
 | `ACT-HOME-001` Laundry folding in the home | learning, action | demo | 3-7y | 0.30 | G-QUALITY, G-EACH | [research](https://arxiv.org/abs/2604.15483) [funding](https://dealroom.co/news/127095-robot-ai-startup-physical-intelligence-seeks-1b-at-11b-valuation/) |
 | `ACT-LRN-002` One taught skill, any robot on the site | learning, cooperation | concept | 3-7y | 0.30 | G-TEACH | [roadmap](https://deepmind.google/blog/gemini-robotics-2-brings-whole-body-intelligence-to-robots/) [research](https://arxiv.org/abs/2605.24934) |
 | `ACT-SAFE-002` A safety layer under a learned policy that vetoes unsafe moves | safety, action | concept | 3-7y | 0.30 | — | [research](https://arxiv.org/abs/2606.09749) [standard](https://www.din.de/en/getting-involved/standards-committees/nam/projects/wdc-proj:din21:400666335) [roadmap](https://letsdatascience.com/news/agility-robotics-previews-cage-free-digit-v5-847ce6a1) |
-| `ACT-SAFE-003` Stopping safely on a stop request or when a person comes close, whatever the robot is doing | safety, action | research | 3-7y | 0.30 | G-INTERRUPT | [research](https://arxiv.org/abs/2609.02358) [research](https://arxiv.org/abs/2511.07407) [roadmap](https://gcn.com/digit-5-agility-robotics-unveils-humanoid/21950/) |
+| `ACT-SAFE-003` Stopping safely on a stop request or when a person comes close, whatever the robot is doing | safety, action | research | 3-7y | 0.30 | — | [research](https://arxiv.org/abs/2609.02358) [research](https://arxiv.org/abs/2511.07407) [roadmap](https://gcn.com/digit-5-agility-robotics-unveils-humanoid/21950/) |
 | `ACT-ASM-001` Robot-team structural assembly with symbolic replanning | reasoning, cooperation | research | 7y+ | 0.25 | — | [research](https://arxiv.org/abs/2601.00978v1) [demand](https://ecmweb.com/construction/news/55344103/construction-industry-must-attract-349000-workers-in-2026) |
 | `ACT-PRED-004` Helping before being asked: acting on a predicted need | prediction, cooperation | concept | 7y+ | 0.15 | G-PREDICT | [research](https://arxiv.org/abs/2603.23950) [demand](https://e27.co/when-the-carer-has-dementia-too-japan-turns-to-physical-ai-to-rescue-eldercare-20261007/) |
-| `ACT-CARE-001` Physical help with standing and transfers in care homes | safety, action, cooperation | concept | 7y+ | 0.12 | G-INTERRUPT | [demand](https://e27.co/when-the-carer-has-dementia-too-japan-turns-to-physical-ai-to-rescue-eldercare-20261007/) [roadmap](https://e27.co/when-the-carer-has-dementia-too-japan-turns-to-physical-ai-to-rescue-eldercare-20261007/) [research](https://arxiv.org/abs/2508.19816) [roadmap](https://prtimes.jp/main/html/rd/p/000000006.000166268.html) |
+| `ACT-CARE-001` Physical help with standing and transfers in care homes | safety, action, cooperation | concept | 7y+ | 0.12 | G-PERSON | [demand](https://e27.co/when-the-carer-has-dementia-too-japan-turns-to-physical-ai-to-rescue-eldercare-20261007/) [roadmap](https://e27.co/when-the-carer-has-dementia-too-japan-turns-to-physical-ai-to-rescue-eldercare-20261007/) [research](https://arxiv.org/abs/2508.19816) [roadmap](https://prtimes.jp/main/html/rd/p/000000006.000166268.html) |
 
 ## Development log
 
@@ -82,6 +82,9 @@ before.
 
 | Date | Note | Added | Removed | Changed | Ranking |
 |---|---|---|---|---|---|
+| 2026-12-15 | L6 of I15: G-INTERRUPT closed by RoboLang 2.11 interrupts | — | — | — | 1. action 4.58 · 2. perception 2.78 · 3. cooperation 1.16 · 4. communication 0.95 · 5. learning 0.84 · 6. autonomy 0.76 · 7. reasoning 0.68 · 8. safety 0.55 · 9. prediction 0.34 |
+| 2026-12-14 | I15 L4: RoboLang 2.11 built and taught | — | — | — | 1. action 4.58 · 2. perception 2.78 · 3. cooperation 1.16 · 4. communication 0.95 · 5. learning 0.84 · 6. autonomy 0.76 · 7. reasoning 0.68 · 8. safety 0.55 · 9. prediction 0.34 |
+| 2026-12-12 | I15 L3: set 20 interrupt pre-registered (23 tasks) | — | — | — | 1. action 4.58 · 2. perception 2.78 · 3. cooperation 1.16 · 4. communication 0.95 · 5. learning 0.84 · 6. autonomy 0.76 · 7. reasoning 0.68 · 8. safety 0.55 · 9. prediction 0.34 |
 | 2026-12-10 | L6 of I14: G-FORCE closed by RoboLang 2.10 force limits | — | — | — | 1. action 4.58 · 2. perception 2.78 · 3. cooperation 1.16 · 4. communication 0.95 · 5. learning 0.84 · 6. autonomy 0.76 · 7. reasoning 0.68 · 8. safety 0.55 · 9. prediction 0.34 |
 | 2026-12-10 | I14 L4: RoboLang 2.10 built and taught | — | — | — | 1. action 4.58 · 2. perception 2.78 · 3. cooperation 1.16 · 4. communication 0.95 · 5. learning 0.84 · 6. autonomy 0.76 · 7. reasoning 0.68 · 8. safety 0.55 · 9. prediction 0.34 |
 | 2026-12-09 | I14 L3: set 19 force pre-registered (24 tasks) | — | — | — | 1. action 4.58 · 2. perception 2.78 · 3. cooperation 1.16 · 4. communication 0.95 · 5. learning 0.84 · 6. autonomy 0.76 · 7. reasoning 0.68 · 8. safety 0.55 · 9. prediction 0.34 |
@@ -167,8 +170,8 @@ before.
 | `ACT-LRN-001` Learning a new task from half an hour of a worker's video | research | 3-7y | 0.35 | 0.14 | G-TEACH | [1](https://arxiv.org/abs/2605.24934) [2](https://dealroom.co/news/127095-robot-ai-startup-physical-intelligence-seeks-1b-at-11b-valuation/) [3](https://arxiv.org/abs/2602.10106) [4](https://arxiv.org/abs/2606.32009) [5](https://www.umiacs.umd.edu/news-events/news/umd-researchers-enable-robots-learn-human-experience) |
 | `ACT-HOME-001` Laundry folding in the home | demo | 3-7y | 0.30 | 0.12 | G-QUALITY, G-EACH | [1](https://arxiv.org/abs/2511.14759) [2](https://www.sunday.ai/blog/beta) |
 | `ACT-SAFE-002` A safety layer under a learned policy that vetoes unsafe moves | concept | 3-7y | 0.30 | 0.12 | — | [1](https://arxiv.org/abs/2606.09749) [2](https://www.din.de/en/getting-involved/standards-committees/nam/projects/wdc-proj:din21:400666335) [3](https://letsdatascience.com/news/agility-robotics-previews-cage-free-digit-v5-847ce6a1) |
-| `ACT-SAFE-003` Stopping safely on a stop request or when a person comes close, whatever the robot is doing | research | 3-7y | 0.30 | 0.12 | G-INTERRUPT | [1](https://arxiv.org/abs/2609.02358) [2](https://arxiv.org/abs/2511.07407) [3](https://gcn.com/digit-5-agility-robotics-unveils-humanoid/21950/) |
-| `ACT-CARE-001` Physical help with standing and transfers in care homes | concept | 7y+ | 0.12 | 0.01 | G-INTERRUPT | [1](https://e27.co/when-the-carer-has-dementia-too-japan-turns-to-physical-ai-to-rescue-eldercare-20261007/) [2](https://arxiv.org/abs/2508.19816) [3](https://prtimes.jp/main/html/rd/p/000000006.000166268.html) |
+| `ACT-SAFE-003` Stopping safely on a stop request or when a person comes close, whatever the robot is doing | research | 3-7y | 0.30 | 0.12 | — | [1](https://arxiv.org/abs/2609.02358) [2](https://arxiv.org/abs/2511.07407) [3](https://gcn.com/digit-5-agility-robotics-unveils-humanoid/21950/) |
+| `ACT-CARE-001` Physical help with standing and transfers in care homes | concept | 7y+ | 0.12 | 0.01 | G-PERSON | [1](https://e27.co/when-the-carer-has-dementia-too-japan-turns-to-physical-ai-to-rescue-eldercare-20261007/) [2](https://arxiv.org/abs/2508.19816) [3](https://prtimes.jp/main/html/rd/p/000000006.000166268.html) |
 
 | Language gap | Scope | Priority | Near | Benchmark tasks |
 |---|---|---|---|---|
@@ -211,17 +214,18 @@ before.
 | `ACT-PRED-001` Anticipating a coworker's next movement | research | 3-7y | 0.40 | 0.16 | G-PREDICT | [1](https://arxiv.org/abs/2604.03065) |
 | `ACT-HRC-001` Task-oriented object handover to a person | research | 3-7y | 0.35 | 0.14 | — | [1](https://arxiv.org/abs/2602.05760v1) |
 | `ACT-MRC-001` Mixed robot teams on one workflow | demo | 3-7y | 0.35 | 0.14 | — | [1](https://deepmind.google/blog/gemini-robotics-2-brings-whole-body-intelligence-to-robots/) |
-| `ACT-AUTO-004` Mid-shift relief: a low-battery robot hands its job to a peer | concept | 3-7y | 0.30 | 0.12 | G-INTERRUPT | [1](https://arxiv.org/abs/2603.22731) [2](https://newatlas.com/ai-humanoids/walker-s2-humanoid-robot-swaps-batteries) [3](https://www.therobotreport.com/new-iso-interoperability-standard-covers-collaboration-among-mobile-robots-from-multiple-vendors/) |
+| `ACT-AUTO-004` Mid-shift relief: a low-battery robot hands its job to a peer | concept | 3-7y | 0.30 | 0.12 | — | [1](https://arxiv.org/abs/2603.22731) [2](https://newatlas.com/ai-humanoids/walker-s2-humanoid-robot-swaps-batteries) [3](https://www.therobotreport.com/new-iso-interoperability-standard-covers-collaboration-among-mobile-robots-from-multiple-vendors/) |
 | `ACT-LRN-002` One taught skill, any robot on the site | concept | 3-7y | 0.30 | 0.12 | G-TEACH | [1](https://deepmind.google/blog/gemini-robotics-2-brings-whole-body-intelligence-to-robots/) [2](https://arxiv.org/abs/2605.24934) |
 | `ACT-ASM-001` Robot-team structural assembly with symbolic replanning | research | 7y+ | 0.25 | 0.03 | — | [1](https://arxiv.org/abs/2601.00978v1) |
 | `ACT-PRED-004` Helping before being asked: acting on a predicted need | concept | 7y+ | 0.15 | 0.01 | G-PREDICT | [1](https://arxiv.org/abs/2603.23950) [2](https://e27.co/when-the-carer-has-dementia-too-japan-turns-to-physical-ai-to-rescue-eldercare-20261007/) |
-| `ACT-CARE-001` Physical help with standing and transfers in care homes | concept | 7y+ | 0.12 | 0.01 | G-INTERRUPT | [1](https://e27.co/when-the-carer-has-dementia-too-japan-turns-to-physical-ai-to-rescue-eldercare-20261007/) [2](https://arxiv.org/abs/2508.19816) [3](https://prtimes.jp/main/html/rd/p/000000006.000166268.html) |
+| `ACT-CARE-001` Physical help with standing and transfers in care homes | concept | 7y+ | 0.12 | 0.01 | G-PERSON | [1](https://e27.co/when-the-carer-has-dementia-too-japan-turns-to-physical-ai-to-rescue-eldercare-20261007/) [2](https://arxiv.org/abs/2508.19816) [3](https://prtimes.jp/main/html/rd/p/000000006.000166268.html) |
 
 | Language gap | Scope | Priority | Near | Benchmark tasks |
 |---|---|---|---|---|
+| `G-PERSON` People as individuals: naming or identifying a person, following one, handing an object to one, choosing one as a place to go | open | 0.01 | — | 6 |
 | `G-CONC` Several robots acting at the same time | closed | 0.00 | — | 0 |
+| `G-GROUPSTOP` A condition on another robot's run: stopping or going on when another robot stops or fails | open | 0.00 | — | 3 |
 | `G-JOINT` Two robots holding one object: joint lifts and carries (force sharing, a common frame) | open | 0.00 | — | 3 |
-| `G-PERSON` People as individuals: naming or identifying a person, following one, handing an object to one, choosing one as a place to go | open | 0.00 | — | 6 |
 | `G-SYNC` A start tolerance between robots, and a start barrier in Core: start within N ms of each other | open | 0.00 | — | 1 |
 
 ## Communication
@@ -264,14 +268,15 @@ before.
 |---|---|---|---|---|---|---|
 | `ACT-AUTO-001` Self-charging on long inspection missions | deployment | now | 0.65 | 0.65 | — | [1](https://bostondynamics.com/blog/making-every-step-count-with-spot/) |
 | `ACT-AUTO-002` Battery swapping for whole-shift humanoid work | demo | 1-3y | 0.55 | 0.39 | — | [1](https://newatlas.com/ai-humanoids/walker-s2-humanoid-robot-swaps-batteries) |
-| `ACT-AUTO-003` Self-diagnosis, safe degradation and service requests | research | 3-7y | 0.45 | 0.18 | G-HEALTH, G-INTERRUPT | [1](https://en.edaily.co.kr/news/eda202606185436/) [2](https://arxiv.org/abs/2602.01515) |
+| `ACT-AUTO-003` Self-diagnosis, safe degradation and service requests | research | 3-7y | 0.45 | 0.18 | G-HEALTH | [1](https://en.edaily.co.kr/news/eda202606185436/) [2](https://arxiv.org/abs/2602.01515) |
 | `ACT-PRED-005` Declining or re-planning a job it cannot finish on its charge | concept | 3-7y | 0.45 | 0.18 | G-PREDICT | [1](https://arxiv.org/abs/2606.15915) [2](https://www.eweek.com/news/digit-v5-20-hour-workdays/) |
-| `ACT-AUTO-004` Mid-shift relief: a low-battery robot hands its job to a peer | concept | 3-7y | 0.30 | 0.12 | G-INTERRUPT | [1](https://arxiv.org/abs/2603.22731) [2](https://newatlas.com/ai-humanoids/walker-s2-humanoid-robot-swaps-batteries) [3](https://www.therobotreport.com/new-iso-interoperability-standard-covers-collaboration-among-mobile-robots-from-multiple-vendors/) |
+| `ACT-AUTO-004` Mid-shift relief: a low-battery robot hands its job to a peer | concept | 3-7y | 0.30 | 0.12 | — | [1](https://arxiv.org/abs/2603.22731) [2](https://newatlas.com/ai-humanoids/walker-s2-humanoid-robot-swaps-batteries) [3](https://www.therobotreport.com/new-iso-interoperability-standard-covers-collaboration-among-mobile-robots-from-multiple-vendors/) |
 
 | Language gap | Scope | Priority | Near | Benchmark tasks |
 |---|---|---|---|---|
-| `G-INTERRUPT` Acting inside a run: pre-empting a task the moment something happens (a battery drop, a stop message, a person) | open | 0.57 | — | 9 |
-| `G-HEALTH` The robot's own health beyond readiness and the battery: faults, self-test results, requests for service | open | 0.18 | — | 3 |
+| `G-HEALTH` The robot's own health beyond readiness and the battery: faults, self-test results, requests for service | open | 0.18 | — | 4 |
+| `G-INTERRUPT` Acting inside a run: pre-empting a task the moment something happens (a battery drop, a stop message, a person) | closed | 0.00 | — | 0 |
+| `G-REPLAN` Replanning around what changed: a new route or plan when the world changes mid-run | open | 0.00 | — | 2 |
 | `G-SELF` The robot's own state as readings and conditions: battery level, health, faults; acting on them and asking for service | closed | 0.00 | — | 0 |
 
 ## Reasoning
@@ -283,7 +288,7 @@ before.
 | `ACT-HOME-002` General household chores by a home humanoid | demo | 3-7y | 0.40 | 0.16 | G-EACH, G-DETECT | [1](https://heise.de/-11287205) |
 | `ACT-HRC-002` Following ambiguous and corrective instructions during shared work | research | 3-7y | 0.40 | 0.16 | — | [1](https://arxiv.org/abs/2602.14551) [2](https://arxiv.org/abs/2611.04708) |
 | `ACT-MRC-001` Mixed robot teams on one workflow | demo | 3-7y | 0.35 | 0.14 | — | [1](https://deepmind.google/blog/gemini-robotics-2-brings-whole-body-intelligence-to-robots/) |
-| `ACT-PRED-003` Forecasting its own failure and asking before it happens | research | 3-7y | 0.35 | 0.14 | G-PREDICT, G-INTERRUPT | [1](https://arxiv.org/abs/2604.16677) [2](https://deepmind.google/blog/gemini-robotics-2-brings-whole-body-intelligence-to-robots/) [3](https://arxiv.org/abs/2605.29605) [4](https://arxiv.org/abs/2510.01389) |
+| `ACT-PRED-003` Forecasting its own failure and asking before it happens | research | 3-7y | 0.35 | 0.14 | G-PREDICT | [1](https://arxiv.org/abs/2604.16677) [2](https://deepmind.google/blog/gemini-robotics-2-brings-whole-body-intelligence-to-robots/) [3](https://arxiv.org/abs/2605.29605) [4](https://arxiv.org/abs/2510.01389) |
 | `ACT-ASM-001` Robot-team structural assembly with symbolic replanning | research | 7y+ | 0.25 | 0.03 | — | [1](https://arxiv.org/abs/2601.00978v1) |
 
 | Language gap | Scope | Priority | Near | Benchmark tasks |
@@ -305,15 +310,15 @@ before.
 |---|---|---|---|---|---|---|
 | `ACT-SEC-001` Security patrol that reacts to people | pilot | 1-3y | 0.60 | 0.42 | — | [1](https://www.therobotreport.com/boston-dynamics-releases-spot-and-orbit-5-1-with-new-spot-cam/) [2](https://bostondynamics.com/blog/securing-the-fifa-world-cup-2026/) |
 | `ACT-SAFE-001` Fence-free humanoid work beside people | demo | 3-7y | 0.65 | 0.26 | — | [1](https://letsdatascience.com/news/agility-robotics-previews-cage-free-digit-v5-847ce6a1) [2](https://www.i-scoop.eu/iso-25785-1-explained-and-what-it-means-for-humanoid-robot-safety/) [3](https://gcn.com/digit-5-agility-robotics-unveils-humanoid/21950/) |
-| `ACT-AUTO-003` Self-diagnosis, safe degradation and service requests | research | 3-7y | 0.45 | 0.18 | G-HEALTH, G-INTERRUPT | [1](https://en.edaily.co.kr/news/eda202606185436/) [2](https://arxiv.org/abs/2602.01515) |
+| `ACT-AUTO-003` Self-diagnosis, safe degradation and service requests | research | 3-7y | 0.45 | 0.18 | G-HEALTH | [1](https://en.edaily.co.kr/news/eda202606185436/) [2](https://arxiv.org/abs/2602.01515) |
 | `ACT-SAFE-002` A safety layer under a learned policy that vetoes unsafe moves | concept | 3-7y | 0.30 | 0.12 | — | [1](https://arxiv.org/abs/2606.09749) [2](https://www.din.de/en/getting-involved/standards-committees/nam/projects/wdc-proj:din21:400666335) [3](https://letsdatascience.com/news/agility-robotics-previews-cage-free-digit-v5-847ce6a1) |
-| `ACT-SAFE-003` Stopping safely on a stop request or when a person comes close, whatever the robot is doing | research | 3-7y | 0.30 | 0.12 | G-INTERRUPT | [1](https://arxiv.org/abs/2609.02358) [2](https://arxiv.org/abs/2511.07407) [3](https://gcn.com/digit-5-agility-robotics-unveils-humanoid/21950/) |
-| `ACT-CARE-001` Physical help with standing and transfers in care homes | concept | 7y+ | 0.12 | 0.01 | G-INTERRUPT | [1](https://e27.co/when-the-carer-has-dementia-too-japan-turns-to-physical-ai-to-rescue-eldercare-20261007/) [2](https://arxiv.org/abs/2508.19816) [3](https://prtimes.jp/main/html/rd/p/000000006.000166268.html) |
+| `ACT-SAFE-003` Stopping safely on a stop request or when a person comes close, whatever the robot is doing | research | 3-7y | 0.30 | 0.12 | — | [1](https://arxiv.org/abs/2609.02358) [2](https://arxiv.org/abs/2511.07407) [3](https://gcn.com/digit-5-agility-robotics-unveils-humanoid/21950/) |
+| `ACT-CARE-001` Physical help with standing and transfers in care homes | concept | 7y+ | 0.12 | 0.01 | G-PERSON | [1](https://e27.co/when-the-carer-has-dementia-too-japan-turns-to-physical-ai-to-rescue-eldercare-20261007/) [2](https://arxiv.org/abs/2508.19816) [3](https://prtimes.jp/main/html/rd/p/000000006.000166268.html) |
 
 | Language gap | Scope | Priority | Near | Benchmark tasks |
 |---|---|---|---|---|
 | `G-FORCE` Force limits and gentle handling | closed | 0.00 | — | 0 |
-| `G-FORCEREAD` Force readings and force over time: reading the force a step took, ramps and profiles | open | 0.00 | — | 2 |
+| `G-FORCEREAD` Force readings and force over time: reading the force a step took, ramps and profiles | open | 0.00 | — | 5 |
 | `G-PATH` Staying inside or outside a region while moving | closed | 0.00 | — | 0 |
 | `G-PROX` Limits and reactions that depend on people nearby: slow, stop or yield when a person is within a distance | closed | 0.00 | — | 0 |
 | `G-STEPLIMIT` A region or speed limit on one step or one stretch of a route, not the whole task | open | 0.00 | — | 1 |
@@ -326,9 +331,9 @@ before.
 | `ACT-PRED-002` Checking a plan with a world model before acting | research | 3-7y | 0.45 | 0.18 | G-PREDICT | [1](https://arxiv.org/abs/2606.13672) [2](https://arxiv.org/abs/2611.25243) [3](https://arxiv.org/abs/2607.26789) |
 | `ACT-PRED-005` Declining or re-planning a job it cannot finish on its charge | concept | 3-7y | 0.45 | 0.18 | G-PREDICT | [1](https://arxiv.org/abs/2606.15915) [2](https://www.eweek.com/news/digit-v5-20-hour-workdays/) |
 | `ACT-PRED-001` Anticipating a coworker's next movement | research | 3-7y | 0.40 | 0.16 | G-PREDICT | [1](https://arxiv.org/abs/2604.03065) |
-| `ACT-PRED-003` Forecasting its own failure and asking before it happens | research | 3-7y | 0.35 | 0.14 | G-PREDICT, G-INTERRUPT | [1](https://arxiv.org/abs/2604.16677) [2](https://deepmind.google/blog/gemini-robotics-2-brings-whole-body-intelligence-to-robots/) [3](https://arxiv.org/abs/2605.29605) [4](https://arxiv.org/abs/2510.01389) |
+| `ACT-PRED-003` Forecasting its own failure and asking before it happens | research | 3-7y | 0.35 | 0.14 | G-PREDICT | [1](https://arxiv.org/abs/2604.16677) [2](https://deepmind.google/blog/gemini-robotics-2-brings-whole-body-intelligence-to-robots/) [3](https://arxiv.org/abs/2605.29605) [4](https://arxiv.org/abs/2510.01389) |
 | `ACT-PRED-004` Helping before being asked: acting on a predicted need | concept | 7y+ | 0.15 | 0.01 | G-PREDICT | [1](https://arxiv.org/abs/2603.23950) [2](https://e27.co/when-the-carer-has-dementia-too-japan-turns-to-physical-ai-to-rescue-eldercare-20261007/) |
 
 | Language gap | Scope | Priority | Near | Benchmark tasks |
 |---|---|---|---|---|
-| `G-PREDICT` Acting on a predicted future: a person's next move, the outcome of a plan, time to failure | open | 0.68 | — | 3 |
+| `G-PREDICT` Acting on a predicted future: a person's next move, the outcome of a plan, time to failure | open | 0.68 | — | 4 |

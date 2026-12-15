@@ -1,5 +1,5 @@
 """
-World file, schemas 1.0 to 1.11 (spec/simulation-v1.0.md sections 3, 14, 15, 16, 17 and 19).
+World file, schemas 1.0 to 1.12 (spec/simulation-v1.0.md sections 3, 14, 15, 16, 17 and 19).
 
 `load_world` reads the bytes of a world file and returns a validated, immutable `World`,
 or raises `WorldError` for the first error found (codes E501 to E519, sections 3.9, 14.1, 15.1, 16.1, 17.1 and 19.1).
@@ -26,17 +26,18 @@ WORLD_SCHEMA_VERSION = "1.0"
 # 1.1 adds `class` and `mass` to objects (3.3); 1.2 measured values (14); 1.3 region limits (15); 1.4 actions (16);
 # 1.5 the clock (17); 1.6 channels and incoming messages (19); 1.7 four more measured kinds (20); 1.8 the position of
 # a location (21, decision 0045 C5)
-WORLD_SCHEMA_VERSIONS = ("1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11")
-_MEASURED = ("1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11")  # measured values
-_REGIONS = ("1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11")  # `contains` and `honours`
-_ACTIONS = ("1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11")  # `actions`, `state`, `location_states`
-_CLOCKS = ("1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11")  # the world files with a `clock`
-_CHANNELS = ("1.6", "1.7", "1.8", "1.9", "1.10", "1.11")  # the world files with `channels` and `messages`
-_KINDS = ("1.7", "1.8", "1.9", "1.10", "1.11")  # fill, confidence, pressure, count, `location_properties`
-_POSITIONS = ("1.8", "1.9", "1.10", "1.11")  # the world files whose `locations` may carry a `position`
-_CHARGES = ("1.9", "1.10", "1.11")  # a robot's `charge`, `charge_events` (0048 S4)
-_PEOPLE = ("1.10", "1.11")  # `person_distance`, `min_person_distance`, `people_events` (0055 X6)
-_FORCES = ("1.11",)  # a robot's `grip_force`, an action's `force_limit`, an object's `grip_needed` (0056 F7)
+WORLD_SCHEMA_VERSIONS = ("1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12")
+_MEASURED = ("1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12")  # measured values
+_REGIONS = ("1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12")  # `contains` and `honours`
+_ACTIONS = ("1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12")  # `actions`, `state`, `location_states`
+_CLOCKS = ("1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12")  # the world files with a `clock`
+_CHANNELS = ("1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12")  # the world files with `channels` and `messages`
+_KINDS = ("1.7", "1.8", "1.9", "1.10", "1.11", "1.12")  # fill, confidence, pressure, count, `location_properties`
+_POSITIONS = ("1.8", "1.9", "1.10", "1.11", "1.12")  # the world files whose `locations` may carry a `position`
+_CHARGES = ("1.9", "1.10", "1.11", "1.12")  # a robot's `charge`, `charge_events` (0048 S4)
+_PEOPLE = ("1.10", "1.11", "1.12")  # `person_distance`, `min_person_distance`, `people_events` (0055 X6)
+_FORCES = ("1.11", "1.12")  # a robot's `grip_force`, an action's `force_limit`, an object's `grip_needed` (0056 F7)
+_DURATIONS = ("1.12",)  # a robot's `durations`: what a step takes (decision 0057 I4)
 FACT_PERSON = "person"  # the fact of a `people_events` entry, an event like the others (decision 0055 X6)
 FACT_CHARGE = "charge"  # the fact of a `charge_events` entry, an event like the others (decision 0048 S4)
 MAX_POSITION_CHARS = 32
@@ -124,9 +125,35 @@ class Robot:
     actions: tuple[Action, ...] = ()  # world file 1.4: the actions it declares; before 1.4 it declares none
     charge: "Charge | None" = None  # world file 1.9 (decision 0048 S4): None is an unknown charge
     grip_force: "GripRange | None" = None  # world file 1.11 (decision 0056 F4): None: no range is declared
+    durations: "Durations | None" = None  # world file 1.12 (decision 0057 I4): None: every step takes no time
 
     def action(self, name: str) -> Action | None:
         return next((a for a in self.actions if a.name == name), None)
+
+    def step_ms(self, kind: str, source: str | None = None, target: str | None = None) -> Decimal:
+        """The time in ms a `move`, `grasp`, `place` or `do` takes (0057 I4); 0 where the world gives none."""
+        found = self.durations
+        if found is None:
+            return Decimal(0)
+        if kind == "move":
+            for start, end, ms in found.travel:
+                if (start, end) == (source, target):
+                    return ms
+        return getattr(found, kind) or Decimal(0)
+
+
+@dataclass(frozen=True)
+class Durations:
+    """
+    World file 1.12 (decision 0057 I4): the time, in ms, of each kind of step of a robot. `move` is one time for every
+    move; `travel` gives the time between two locations and takes the place of `move` there. None: no time.
+    """
+
+    move: Decimal | None = None
+    travel: tuple[tuple[str, str, Decimal], ...] = ()
+    grasp: Decimal | None = None
+    place: Decimal | None = None
+    do: Decimal | None = None
 
 
 @dataclass(frozen=True)
@@ -730,6 +757,7 @@ class _Loader:
         allowed += ("actions",) if self.version in _ACTIONS else ()
         allowed += ("charge",) if self.version in _CHARGES else ()
         allowed += ("grip_force",) if self.version in _FORCES else ()
+        allowed += ("durations",) if self.version in _DURATIONS else ()
         self.obj(value, p, allowed, "a robot")
         self.require(value, p, "location", "gripper")
         ready = self.optional_bool(value, p, "ready")
@@ -761,8 +789,39 @@ class _Loader:
                 honours.append(item)
         charge = self.charge(value["charge"], p + _pointer("charge")) if "charge" in value else None
         grip = self.grip_force(value["grip_force"], p + _pointer("grip_force")) if "grip_force" in value else None
+        times = self.durations(value["durations"], p + _pointer("durations")) if "durations" in value else None
         return Robot(name, ready, location, gripper, tuple(speeds), tuple(honours), self.actions(value, p), charge,
-                     grip)
+                     grip, times)
+
+    def durations(self, value, p) -> Durations:
+        """
+        `{ "move": T, "travel": [ { "from", "to", "time": T } ], "grasp": T, "place": T, "do": T }` (world file 1.12,
+        decision 0057 I4), each T a duration `{ "value": "40", "unit": "s" }` (zero allowed). A step with no time given
+        takes none.
+        """
+        self.obj(value, p, ("move", "travel", "grasp", "place", "do"), "durations")
+
+        def time(item, at) -> Decimal:
+            number, unit = self.quantity(item, at, tuple(DURATION_UNITS), "a step time", zero_ok=True)
+            return duration_ms(number, unit)
+
+        single = {key: time(value[key], p + _pointer(key)) if key in value else None
+                  for key in ("move", "grasp", "place", "do")}
+        travel = []
+        if "travel" in value:
+            tp = p + _pointer("travel")
+            if not isinstance(value["travel"], list):
+                self.fail("E504", tp, "'travel' must be an array")
+            for i, item in enumerate(value["travel"]):
+                ip = tp + _pointer(i)
+                self.obj(item, ip, ("from", "to", "time"), "a travel time")
+                self.require(item, ip, "from", "to", "time")
+                start = self.string(item["from"], ip + _pointer("from"), "location")
+                end = self.string(item["to"], ip + _pointer("to"), "location")
+                if any(start == a and end == b for a, b, _ in travel):
+                    self.fail("E504", ip, f"the travel time from '{start}' to '{end}' is given twice")
+                travel.append((start, end, time(item["time"], ip + _pointer("time"))))
+        return Durations(single["move"], tuple(travel), single["grasp"], single["place"], single["do"])
 
     def newtons(self, value, p, what) -> Decimal:
         """A force in N or kN (world file 1.11, decision 0056 F2), as an exact number of newtons."""
@@ -1075,6 +1134,11 @@ class _Loader:
             p = _pointer("robots", name)
             if world.kind_of(robot.location) != "location":
                 self.fail("E505", p + _pointer("location"), f"'{robot.location}' is not a declared location")
+            for i, (start, end, _) in enumerate(robot.durations.travel if robot.durations else ()):
+                for key, place in (("from", start), ("to", end)):
+                    if world.kind_of(place) != "location":
+                        self.fail("E505", p + _pointer("durations", "travel", i, key),
+                                  f"'{place}' is not a declared location")
             seen = set()
             for i, speed in enumerate(robot.max_speed):
                 if speed.unit in seen:
