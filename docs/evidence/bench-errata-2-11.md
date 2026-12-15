@@ -163,3 +163,10 @@ may name that place as well, `goal { robot_at r g or robot_at r dock; }`; and in
 message or a reading is one interrupt, while one robot stopping because another stopped stays out. The prompts' stale
 sentence on a robot cut between places now says what erratum I11 decided. The examples use only placeholders (Z1,
 Z2). A confirming run on `p04` and `p06` (both models, full prompt) measures it. The freeze is regenerated.
+
+## Erratum S3 (2026-12-15, L6): G-INTERRUPT closed
+
+G-INTERRUPT is closed in the atlas by RoboLang 2.11 and leaves the `needs` of its five activities. What each still
+needs follows 0057 I12: `ACT-AUTO-003` keeps G-HEALTH (a joint fault), `ACT-PRED-003` keeps G-PREDICT (a confidence
+that drops), `ACT-CARE-001` now needs G-PERSON ("if she says it hurts" is a person's words), and `ACT-AUTO-004` and
+`ACT-SAFE-003` need nothing more. The tests of sets "future" and 20 expect the gap closed. No task or label changed.

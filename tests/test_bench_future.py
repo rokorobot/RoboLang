@@ -116,7 +116,7 @@ def test_the_mix_of_tasks():
     # I15 step 0 (J4): three G-INTERRUPT probes
     assert Counter(d["gap"] for d in PROBES.values()) == {"G-JOINT": 1}
     assert Counter(d.get("gap_before", d["gap"]) for d in PROBES.values()) == {"G-CONC": 1}
-    # I15 L4 (erratum I3 to I5): the three G-INTERRUPT probes are programs in 2.11 (group `interrupt`); gap stays open
+    # I15 L4 (erratum I3 to I5): the three G-INTERRUPT probes are programs in 2.11 (`interrupt`); closed at L6 (S3)
     assert set(INTERRUPTS) == I15
     assert Counter(d["gap"] for d in INTERRUPTS.values()) == {"G-INTERRUPT": 3}
     assert all(d["group_before"] == "inexpressible" and d["world"].endswith("_1_12.json")
@@ -161,9 +161,8 @@ def test_every_task_names_a_near_activity_and_every_probe_an_open_gap_that_activ
         if task["group"] == "people":  # 2.9: a program now; G-PROX closed at L6 of I13 and holds none of them
             assert gap["scope"] == "closed" and task["gap"] == "G-PROX" and task_id not in gap["tasks"], task_id
             continue
-        if task["group"] == "interrupt":  # 2.11: a program now; G-INTERRUPT stays open until L6 of I15, holds none
-            assert gap["scope"] == "open" and task["gap"] == "G-INTERRUPT" and task_id not in gap["tasks"], task_id
-            assert task["gap"] in activity["needs"] or task["gap"] in PROMOTED, task_id
+        if task["group"] == "interrupt":  # 2.11: a program now; G-INTERRUPT closed at L6 of I15 and holds none of them
+            assert gap["scope"] == "closed" and task["gap"] == "G-INTERRUPT" and task_id not in gap["tasks"], task_id
             continue
         if task["group"] == "force":  # 2.10: a program now; G-FORCE closed at L6 of I14 and holds none of them
             assert gap["scope"] == "closed" and task["gap"] == "G-FORCE" and task_id not in gap["tasks"], task_id

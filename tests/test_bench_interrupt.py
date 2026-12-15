@@ -758,7 +758,9 @@ def test_the_standing_g_interrupt_tasks_are_decided_seven_programs_and_five_that
     assert sets["regions"]["x05_avoid_busy_areas"]["gap_before"] == "G-PROX"  # the first gap is kept (U2, then I2)
     assert Counter(g for _, (_, d, g) in STANDING.items() if d == "stays out") == {
         "G-FORCEREAD": 2, "G-REPLAN": 1, "G-GROUPSTOP": 2}
-    assert GAPS["G-INTERRUPT"]["tasks"] == [] and GAPS["G-INTERRUPT"]["scope"] == "open"  # until L6
+    assert GAPS["G-INTERRUPT"]["tasks"] == [] and GAPS["G-INTERRUPT"]["scope"] == "closed"  # L6 of I15 (erratum S3)
+    assert GAPS["G-INTERRUPT"]["closed_in"] == "RoboLang 2.11"
+    assert not [a for a in ATLAS["activities"] if "G-INTERRUPT" in a["needs"]]
 
 
 # -------- the scorer, the run script and the workflow --------

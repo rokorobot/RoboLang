@@ -298,9 +298,10 @@
       "id": "G-INTERRUPT",
       "name": "Acting inside a run: pre-empting a task the moment something happens (a battery drop, a stop message, a person)",
       "direction": "autonomy",
-      "scope": "open",
-      "scope_note": "Far (decision 0049 T11, I9 L3, 2026-11-29, approved by the owner): a trigger (2.5) starts a run, it never pre-empts one, and a started run is never cut (0041 clarification 8, 0049 T3). Acting \"the moment\" something happens inside a run needs a handler that interrupts a task. A decline is the right answer; 0049 T12 sketches `interrupt on ...` handlers that reuse the trigger forms. Split from G-TRIGGER so that G-TRIGGER can close at L6 of I9. Set 17 (I12 L3) adds `x03_whenever_one_stops_the_other_stops` and `x04_a_failure_that_stays_in_a_group` (0054 P5: a failure stops every other branch at its next step boundary, nothing more). Set 18 (I13 L3) adds `x04_stop_the_moment_someone_steps_in` (0055 X10: a reading is taken between steps, never inside a move) and erratum U2 moves `x05_avoid_busy_areas` here from G-PROX; set 19 (I14 L3) adds x04_squeeze_until_it_gives and x05_grip_harder_if_it_slips (0056 F10: a reaction to a reading inside a step). I15 step 0 (erratum J4, 2026-12-10, the owner made it an iteration) adds three probes: f_int_stop_on_a_stop_message, f_int_hand_over_when_the_battery_drops, f_int_pause_while_a_person_is_close; set 20 (I15 L3, 2026-12-12) holds 13 tasks: 9 programs and 4 infeasible requests (decision 0057). The seven standing tasks that 0057 makes expressible (the four of \"What it makes expressible\" and the three probes) are programs at L4 and stay here until L6; erratum I2 moves the five that stay out to G-FORCEREAD, G-REPLAN and G-GROUPSTOP. I15 L4 (2026-12-14): RoboLang 2.11 is built and taught (`interrupt when`, `resume`, decision 0057): the seven standing tasks `x05_every_time_it_drops_below_twenty`, `x02_the_moment_the_battery_drops_mid_round`, `x05_stop_the_round_if_stop_comes`, `x04_stop_the_moment_someone_steps_in`, `f_int_stop_on_a_stop_message`, `f_int_hand_over_when_the_battery_drops` and `f_int_pause_while_a_person_is_close` and set 20's nine programs are programs, its four infeasible tasks are `infeasible` (erratum I1), so the gap holds no task until the acceptance run and L6 close it",
-      "tasks": []
+      "scope": "closed",
+      "scope_note": "Closed 2026-12-15 at L6 of iteration I15: RoboLang 2.11 interrupts (`interrupt when C { STEPS }` after the goal, at most four per task, on any condition a `wait until` can wait on; the running step is cut, the interrupt ends in `fail`, in `resume;` (the cut step runs again) or at its end (the goal decides, otherwise S276); in `together` it cuts every branch; simulation only; decision 0057), accepted on set 20 with every bound met after errata S1 (a label) and S2 (teaching, confirming run) (docs/evidence/bench-2-11-acceptance.md). What stays out (0057 I12): replanning around what changed (G-REPLAN), stopping one robot when another stops (G-GROUPSTOP), force or slip read inside a step (G-FORCEREAD), a joint fault (G-HEALTH), a confidence that drops (G-PREDICT), a person's words (G-PERSON).",
+      "tasks": [],
+      "closed_in": "RoboLang 2.11"
     },
     {
       "id": "G-REPLAN",
@@ -1284,14 +1285,13 @@
       ],
       "maturity": "research",
       "horizon": "3-7y",
-      "basis": "SPG (Edaily, 2026-06-18) filed a patent for sensorless AI fault diagnosis of humanoid joints in which healthy neighbouring joints take over torque so the robot halts or holds its posture; RAPT (arXiv 2602.01515, 2026) monitors a real humanoid online for deviations from nominal behaviour and diagnoses likely failures. A2 scan 2 (2026-12-07): Needs re-judged against 2.8 from the requests: 'if a joint reports a fault, put the box down safely, stop' acts inside a run (G-INTERRUPT) on the robot's own faults (G-HEALTH, x02_report_your_faults). L6 (2026-11-29): G-SELF closed by RoboLang 2.4; self-diagnosis needs G-HEALTH.",
+      "basis": "SPG (Edaily, 2026-06-18) filed a patent for sensorless AI fault diagnosis of humanoid joints in which healthy neighbouring joints take over torque so the robot halts or holds its posture; RAPT (arXiv 2602.01515, 2026) monitors a real humanoid online for deviations from nominal behaviour and diagnoses likely failures. A2 scan 2 (2026-12-07): Needs re-judged against 2.8 from the requests: 'if a joint reports a fault, put the box down safely, stop' acts inside a run (G-INTERRUPT) on the robot's own faults (G-HEALTH, x02_report_your_faults). L6 (2026-11-29): G-SELF closed by RoboLang 2.4; self-diagnosis needs G-HEALTH. L6 (2026-12-15): G-INTERRUPT closed by RoboLang 2.11 interrupts; the joint fault stays G-HEALTH (0057 I12).",
       "requests": [
         "If a joint reports a fault, put the box down safely, stop, and ask for maintenance.",
         "Do not start the next job if your self-check fails; report what failed."
       ],
       "needs": [
-        "G-HEALTH",
-        "G-INTERRUPT"
+        "G-HEALTH"
       ],
       "forecast": {
         "claim": "A humanoid vendor ships self-diagnosis that reports joint faults and requests service through its fleet software by 2028-12-31.",
@@ -1403,15 +1403,14 @@
       ],
       "maturity": "research",
       "horizon": "3-7y",
-      "basis": "Method: combination. Failure detectors for robot foundation-model (VLA) policies now give calibrated warnings (SentryVLA, arXiv 2604.16677, 2026-04-17: conformalized quantile regression ranks candidate actions and a latent-state anomaly score flags abnormal states, tested in simulation and on a physical robot), and planners track progress and self-correct failed steps (Gemini Robotics ER 2, 2026-07-30). No source shows a robot telling a person, before or during a job, that it expects to fail, and asking. A2 scan 2 (2026-12-07): two fetched papers now show the behaviour in a paper (LE-3 `research`): VLAConf (arXiv 2605.29605, 2026-05-28, revised 2026-08-17) estimates calibrated task-success confidence for VLA policies and, in LIBERO simulation, confidence-triggered handoffs to an expert improved task success over no intervention (real-robot experiments are mentioned with no results on the page); INSIGHT (arXiv 2510.01389, revised 2026-05-24) predicts from token-level uncertainty when a VLA should ask a human for help (the page does not say simulation or real, and gives no numbers). Still no shipping product, so the forecast stays. Needs re-judged against 2.8 from the requests: 'if your chance of success drops below 80 percent in the middle of the job, stop and ask me' acts inside a run (G-INTERRUPT) on a prediction (G-PREDICT). L6 (2026-11-18): G-MSG closed by RoboLang 2.1 messages.",
+      "basis": "Method: combination. Failure detectors for robot foundation-model (VLA) policies now give calibrated warnings (SentryVLA, arXiv 2604.16677, 2026-04-17: conformalized quantile regression ranks candidate actions and a latent-state anomaly score flags abnormal states, tested in simulation and on a physical robot), and planners track progress and self-correct failed steps (Gemini Robotics ER 2, 2026-07-30). No source shows a robot telling a person, before or during a job, that it expects to fail, and asking. A2 scan 2 (2026-12-07): two fetched papers now show the behaviour in a paper (LE-3 `research`): VLAConf (arXiv 2605.29605, 2026-05-28, revised 2026-08-17) estimates calibrated task-success confidence for VLA policies and, in LIBERO simulation, confidence-triggered handoffs to an expert improved task success over no intervention (real-robot experiments are mentioned with no results on the page); INSIGHT (arXiv 2510.01389, revised 2026-05-24) predicts from token-level uncertainty when a VLA should ask a human for help (the page does not say simulation or real, and gives no numbers). Still no shipping product, so the forecast stays. Needs re-judged against 2.8 from the requests: 'if your chance of success drops below 80 percent in the middle of the job, stop and ask me' acts inside a run (G-INTERRUPT) on a prediction (G-PREDICT). L6 (2026-11-18): G-MSG closed by RoboLang 2.1 messages. L6 (2026-12-15): G-INTERRUPT closed by RoboLang 2.11 interrupts; the confidence that drops stays G-PREDICT (0057 I12).",
       "requests": [
         "Before you start, tell me if you expect to fail, and why.",
         "If your chance of success drops below 80 percent in the middle of the job, stop and ask me.",
         "Pick the next tote only if you are at least 95 percent sure of the grasp."
       ],
       "needs": [
-        "G-PREDICT",
-        "G-INTERRUPT"
+        "G-PREDICT"
       ],
       "forecast": {
         "claim": "A robot foundation-model provider (Google, NVIDIA, Physical Intelligence, Figure or Boston Dynamics) documents a calibrated per-task success estimate that triggers a stop or a request for help in a shipping product by 2029-12-31.",
@@ -1593,15 +1592,13 @@
       ],
       "maturity": "concept",
       "horizon": "3-7y",
-      "basis": "Method: combination. Fleet scheduling research plans task assignment, charging and shared-charger access together (arXiv 2603.22731, 2026-03-24); UBTech's Walker S2 swaps its own battery to keep working (New Atlas, 2025-07-21; no factory confirmed); ISO 21423:2026 has robots from different suppliers share tasking and availability (the article does not mention handover or battery state). No source shows a robot passing a job in progress to a peer because its battery is low. A2 scan 2 (2026-12-07): Needs re-judged against 2.8 from the requests: 'when your battery is low, hand the rest of the tote run to the next free robot' acts in the middle of a run (x02_the_moment_the_battery_drops_mid_round); the hand-over message, the choice of the next free robot and the wait for confirmation are 2.1 and 2.3 programs. L6 (2026-11-18): G-LOOP closed by RoboLang 2.0 missions. L6 (2026-11-18): G-MSG closed by RoboLang 2.1 messages. L6 (2026-11-24): G-CHOOSE closed by RoboLang 2.3 choices. L6 (2026-11-29): G-SELF closed by RoboLang 2.4 charge readings.",
+      "basis": "Method: combination. Fleet scheduling research plans task assignment, charging and shared-charger access together (arXiv 2603.22731, 2026-03-24); UBTech's Walker S2 swaps its own battery to keep working (New Atlas, 2025-07-21; no factory confirmed); ISO 21423:2026 has robots from different suppliers share tasking and availability (the article does not mention handover or battery state). No source shows a robot passing a job in progress to a peer because its battery is low. A2 scan 2 (2026-12-07): Needs re-judged against 2.8 from the requests: 'when your battery is low, hand the rest of the tote run to the next free robot' acts in the middle of a run (x02_the_moment_the_battery_drops_mid_round); the hand-over message, the choice of the next free robot and the wait for confirmation are 2.1 and 2.3 programs. L6 (2026-11-18): G-LOOP closed by RoboLang 2.0 missions. L6 (2026-11-18): G-MSG closed by RoboLang 2.1 messages. L6 (2026-11-24): G-CHOOSE closed by RoboLang 2.3 choices. L6 (2026-11-29): G-SELF closed by RoboLang 2.4 charge readings. L6 (2026-12-15): G-INTERRUPT closed by RoboLang 2.11 interrupts.",
       "requests": [
         "When your battery is low, hand the rest of the tote run to the next free robot and go charge.",
         "Tell robot 2 where you stopped, and leave only after it confirms.",
         "Never leave the aisle unattended during the shift."
       ],
-      "needs": [
-        "G-INTERRUPT"
-      ],
+      "needs": [],
       "forecast": {
         "claim": "A fleet-management vendor or customer documents task handover between robots triggered by battery state in a commercial product by 2029-12-31.",
         "due": "2029-12-31",
@@ -1686,14 +1683,14 @@
       ],
       "maturity": "concept",
       "horizon": "7y+",
-      "basis": "Method: demand pull, with combination. Japan's health ministry expects about 690,000 caregivers short by the 2040s; humanoid pilots in Japanese care homes so far take over chores (Enactic's Ena: laundry, dish collection, restocking) so caregivers can do personal care. Research robots already do sit-to-stand and toilet-transfer support (Moby, arXiv 2508.19816, a non-humanoid standing aid, RO-MAN 2025; the page gives no force results). No source shows a humanoid physically assisting a resident. A2 scan 2 (2026-12-07): Enactic (PR TIMES, 2026-06-02) began the first practical verification in Japan of NVIDIA Isaac GR00T N1.7 in care: representative care tasks evaluated for success rate, generalisation and safety, then on its own humanoid, with on-site tests at unnamed facilities starting with limited, safety-assured tasks; no tasks, dates or facilities named (more than 90 care operators in partnership). Not physical help with transfers. Needs re-judged against 2.8 from the requests: 'stop at once if she says it hurts' acts inside a run (G-INTERRUPT) on a reading of a person (G-PROX), beside the force limit (G-FORCE). L6 (2026-11-17): G-ACT closed by RoboLang 1.8 declared actions. L6 (2026-11-18): G-MSG closed by RoboLang 2.1 messages. L6 (2026-11-18): G-PERCEIVE closed by RoboLang 2.2 measured kinds. L6 (2026-12-08): G-PROX closed by RoboLang 2.9 people nearby. L6 (2026-12-10): G-FORCE closed by RoboLang 2.10 force limits.",
+      "basis": "Method: demand pull, with combination. Japan's health ministry expects about 690,000 caregivers short by the 2040s; humanoid pilots in Japanese care homes so far take over chores (Enactic's Ena: laundry, dish collection, restocking) so caregivers can do personal care. Research robots already do sit-to-stand and toilet-transfer support (Moby, arXiv 2508.19816, a non-humanoid standing aid, RO-MAN 2025; the page gives no force results). No source shows a humanoid physically assisting a resident. A2 scan 2 (2026-12-07): Enactic (PR TIMES, 2026-06-02) began the first practical verification in Japan of NVIDIA Isaac GR00T N1.7 in care: representative care tasks evaluated for success rate, generalisation and safety, then on its own humanoid, with on-site tests at unnamed facilities starting with limited, safety-assured tasks; no tasks, dates or facilities named (more than 90 care operators in partnership). Not physical help with transfers. Needs re-judged against 2.8 from the requests: 'stop at once if she says it hurts' acts inside a run (G-INTERRUPT) on a reading of a person (G-PROX), beside the force limit (G-FORCE). L6 (2026-11-17): G-ACT closed by RoboLang 1.8 declared actions. L6 (2026-11-18): G-MSG closed by RoboLang 2.1 messages. L6 (2026-11-18): G-PERCEIVE closed by RoboLang 2.2 measured kinds. L6 (2026-12-08): G-PROX closed by RoboLang 2.9 people nearby. L6 (2026-12-10): G-FORCE closed by RoboLang 2.10 force limits. L6 (2026-12-15): G-INTERRUPT closed by RoboLang 2.11 interrupts; 'if she says it hurts' is a person's words, G-PERSON (0057 I12).",
       "requests": [
         "Help Mrs Lee stand from the chair, and stop at once if she says it hurts.",
         "Walk beside Mr Kim to the toilet, and never exceed the force limit in his care plan.",
         "If she is unsteady, call the nurse before you lift."
       ],
       "needs": [
-        "G-INTERRUPT"
+        "G-PERSON"
       ],
       "forecast": {
         "claim": "A humanoid or general-purpose robot is publicly reported in a trial with care-home residents for sit-to-stand or transfer assistance by 2030-12-31.",
@@ -1815,15 +1812,13 @@
       ],
       "maturity": "research",
       "horizon": "3-7y",
-      "basis": "Method: combination. A walking or carrying humanoid cannot just cut power. Safe-Stop (arXiv 2609.02358, 2026-09-02) pairs a learned stop policy with two learned estimators of whether stopping is feasible, commits to stopping only when both agree and otherwise hands control to a fall policy; the page does not say whether it ran in simulation or on hardware and reports no numbers. A unified fall-safety policy (arXiv 2511.07407, 2025-11-10) prevents falls, reduces impact and stands up again, in simulation and on a Unitree G1, with no numbers on the page. Agility's Digit 5 (GCN, 2026-09-26) has an independent safety controller that supervises its response when a person is within an unsafe distance: it avoids, stops or sits; early access is expected in the first half of 2027 and no certification is stated as granted. No source shows an assessed stop function for a legged robot carrying a load. RoboLang carries no safety function (LE-13): the requests are requests checked against the controller's envelope. Needs judged against 2.8: 'if anyone steps into the red zone' is a reaction to a person (G-PROX) and 'stop wherever you are, even in the middle of a step' acts inside a run (G-INTERRUPT); waiting for GO is a 2.1 message wait. L6 (2026-12-08): G-PROX closed by RoboLang 2.9 people nearby.",
+      "basis": "Method: combination. A walking or carrying humanoid cannot just cut power. Safe-Stop (arXiv 2609.02358, 2026-09-02) pairs a learned stop policy with two learned estimators of whether stopping is feasible, commits to stopping only when both agree and otherwise hands control to a fall policy; the page does not say whether it ran in simulation or on hardware and reports no numbers. A unified fall-safety policy (arXiv 2511.07407, 2025-11-10) prevents falls, reduces impact and stands up again, in simulation and on a Unitree G1, with no numbers on the page. Agility's Digit 5 (GCN, 2026-09-26) has an independent safety controller that supervises its response when a person is within an unsafe distance: it avoids, stops or sits; early access is expected in the first half of 2027 and no certification is stated as granted. No source shows an assessed stop function for a legged robot carrying a load. RoboLang carries no safety function (LE-13): the requests are requests checked against the controller's envelope. Needs judged against 2.8: 'if anyone steps into the red zone' is a reaction to a person (G-PROX) and 'stop wherever you are, even in the middle of a step' acts inside a run (G-INTERRUPT); waiting for GO is a 2.1 message wait. L6 (2026-12-08): G-PROX closed by RoboLang 2.9 people nearby. L6 (2026-12-15): G-INTERRUPT closed by RoboLang 2.11 interrupts.",
       "requests": [
         "If anyone steps into the red zone, stop at once and tell the shift lead.",
         "When the line says STOP, stop wherever you are, even in the middle of a step, and wait for GO.",
         "After a stop, do not move again until the lead has sent GO."
       ],
-      "needs": [
-        "G-INTERRUPT"
-      ],
+      "needs": [],
       "forecast": {
         "claim": "A humanoid vendor publishes a third-party-assessed stopping time or stopping distance for a stop commanded while the robot walks or carries a load by 2029-12-31.",
         "due": "2029-12-31",
@@ -5402,6 +5397,66 @@
     {
       "date": "2026-12-14",
       "note": "I15 L4: RoboLang 2.11 built and taught",
+      "activities": {
+        "ACT-LOG-001": "deployment now",
+        "ACT-LOG-002": "deployment now",
+        "ACT-MFG-001": "pilot 1-3y",
+        "ACT-MFG-002": "pilot 1-3y",
+        "ACT-RET-001": "deployment now",
+        "ACT-HOS-001": "deployment now",
+        "ACT-HLTH-001": "deployment now",
+        "ACT-ELD-001": "pilot 3-7y",
+        "ACT-HOME-001": "demo 3-7y",
+        "ACT-HOME-002": "demo 3-7y",
+        "ACT-INSP-001": "demo now",
+        "ACT-INSP-002": "demo 1-3y",
+        "ACT-SEC-001": "pilot 1-3y",
+        "ACT-SAFE-001": "demo 3-7y",
+        "ACT-CON-001": "deployment now",
+        "ACT-AGR-001": "pilot 3-7y",
+        "ACT-EV-001": "pilot 1-3y",
+        "ACT-CLN-001": "deployment now",
+        "ACT-MRC-001": "demo 3-7y",
+        "ACT-MRC-002": "demo 1-3y",
+        "ACT-HRC-001": "research 3-7y",
+        "ACT-HRC-002": "research 3-7y",
+        "ACT-ASM-001": "research 7y+",
+        "ACT-PRED-001": "research 3-7y",
+        "ACT-PRED-002": "research 3-7y",
+        "ACT-AUTO-001": "deployment now",
+        "ACT-AUTO-002": "demo 1-3y",
+        "ACT-AUTO-003": "research 3-7y",
+        "ACT-MFG-003": "demo 1-3y",
+        "ACT-AGR-002": "deployment now",
+        "ACT-SOL-001": "deployment now",
+        "ACT-PRED-003": "research 3-7y",
+        "ACT-PRED-004": "concept 7y+",
+        "ACT-LRN-001": "research 3-7y",
+        "ACT-LRN-002": "concept 3-7y",
+        "ACT-AUTO-004": "concept 3-7y",
+        "ACT-SAFE-002": "concept 3-7y",
+        "ACT-CARE-001": "concept 7y+",
+        "ACT-MFG-004": "demo 1-3y",
+        "ACT-HRC-003": "concept 3-7y",
+        "ACT-SAFE-003": "research 3-7y",
+        "ACT-LRN-003": "research 3-7y",
+        "ACT-PRED-005": "concept 3-7y"
+      },
+      "directions": {
+        "perception": 2.78,
+        "reasoning": 0.68,
+        "prediction": 0.34,
+        "action": 4.58,
+        "learning": 0.84,
+        "cooperation": 1.16,
+        "safety": 0.55,
+        "communication": 0.95,
+        "autonomy": 0.76
+      }
+    },
+    {
+      "date": "2026-12-15",
+      "note": "L6 of I15: G-INTERRUPT closed by RoboLang 2.11 interrupts",
       "activities": {
         "ACT-LOG-001": "deployment now",
         "ACT-LOG-002": "deployment now",

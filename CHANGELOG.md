@@ -3,10 +3,11 @@
 The distribution version (this file) is independent of the language versions (1.1 to 2.11), the Task IR schema
 versions (1.0 to 1.18) and the Mission IR schema (1.0 to 1.11). Decision records are in [`spec/decisions/`](https://github.com/rokorobot/RoboLang/tree/main/spec/decisions).
 
-## Unreleased
+## 0.18.0 (2026-12-15)
 
 RoboLang 2.11, interrupts: iteration I15 of the [roadmap](docs/LANGUAGE_ROADMAP.md) (decision 0057 I1 to I13, open points 1 to 4 and the 12
-clarifications of set 20). Built (L4); the acceptance run on set 20 (L5) is next.
+clarifications of set 20). Accepted on set 20 with every bound met, after erratum S1 (one label) and S2 (two teaching
+sentences, with a confirming run) ([acceptance](docs/evidence/bench-2-11-acceptance.md)).
 
 - **RoboLang 2.11: interrupts.** A task may have up to four clauses `interrupt when CONDITION { STEPS }`, after the `goal` and before `plan`. The condition is anything a `wait until` can wait on. The first instant it becomes true (or at once, when it is already true at the start) the running step is cut, and the interrupt's steps run. It ends in a `fail` (`S262`), in `resume;` (the whole cut step runs again; with nothing cut, the plan carries on) or at its end (the goal decides, otherwise `S276`). No new reserved word.
 - **A cut step is not done and changes nothing;** a cut `move` leaves its robot between places. In a `together` a cut stops every branch's running step. Interrupts are masked while one runs. A mission's runs each start armed.

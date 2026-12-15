@@ -28,7 +28,7 @@ import pytest
 from people_model import ModelError, build_world, drop_people, flat_steps, goal_holds, merge, run_program, signature
 from test_bench import FakeClient, message
 
-from bench import lib, run, score
+from bench import atlas_report, lib, run, score
 
 REPO = Path(__file__).resolve().parent.parent
 SET = lib.load_set("people")
@@ -663,7 +663,8 @@ def test_what_2_9_still_declines_is_in_exactly_one_gap_g_prox_holds_none_and_g_p
     assert Counter(gap for _, gap in in_gaps) == {"G-PERSON": 3, "G-PREDICT": 1}
     person = GAPS["G-PERSON"]
     assert person["scope"] == "open" and person["direction"] == "cooperation" and "0055" in person["scope_note"]
-    assert "Far" in person["scope_note"] and not [a for a in ATLAS["activities"] if "G-PERSON" in a["needs"]]
+    assert "Far" in person["scope_note"]  # erratum S3 (2.11): ACT-CARE-001 (far) needs it for a person's words
+    assert not [a for a in ATLAS["activities"] if "G-PERSON" in a["needs"] and atlas_report.is_near(a)]
     assert GAPS["G-PROX"]["scope"] == "closed" and GAPS["G-PROX"]["tasks"] == []  # L6 of I13
     assert GAPS["G-PROX"]["closed_in"] == "RoboLang 2.9"
     notes = [h["note"] for h in ATLAS["history"]]
