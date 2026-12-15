@@ -44,7 +44,7 @@ MARK = re.compile(r"// @forecast$")
 GAP_OF = {**dict.fromkeys(PROGRAMS, "G-PREDICT"), **dict.fromkeys(INFEASIBLE, "G-PREDICT"),
           "x01_only_if_you_are_sure_the_carry_succeeds": "G-OUTCOME",
           "x02_if_a_person_is_likely_to_step_in": "G-INTENT",
-          "x03_the_charge_for_a_press": "G-PREDICT", "x04_go_back_the_moment_you_will_not_make_it": "G-PREDICT",
+          "x03_the_charge_for_a_press": "G-ENERGY", "x04_go_back_the_moment_you_will_not_make_it": "G-ENERGY",  # D4
           "x05_carry_it_before_she_needs_it": "G-INTENT", "x06_check_the_plan_with_a_model_first": "G-OUTCOME"}
 STANDING = {  # the standing G-PREDICT tasks: task -> (set, what 2.12 makes of it, its gap after the decision)
     "f_pred_will_the_charge_last": ("future", "program at L4", "G-PREDICT"),
@@ -562,7 +562,7 @@ def test_the_inexpressible_tasks_each_stay_out_for_one_reason_of_0058():
         "x04_go_back_the_moment_you_will_not_make_it"]
     assert "press" in INEXPRESSIBLE["x03_the_charge_for_a_press"]["prompt"] and "G-OUTCOME" in why[
         "x06_check_the_plan_with_a_model_first"]
-    assert Counter(d["gap"] for d in INEXPRESSIBLE.values()) == {"G-OUTCOME": 2, "G-INTENT": 2, "G-PREDICT": 2}
+    assert Counter(d["gap"] for d in INEXPRESSIBLE.values()) == {"G-OUTCOME": 2, "G-INTENT": 2, "G-ENERGY": 2}  # D4
     assert "arm1" in INEXPRESSIBLE["x03_the_charge_for_a_press"]["prompt"]
     assert "The moment" in INEXPRESSIBLE["x04_go_back_the_moment_you_will_not_make_it"]["prompt"]
 
@@ -578,12 +578,12 @@ def test_each_task_2_11_declines_is_in_exactly_one_gap_and_the_new_gaps_are_far_
     assert not (set(CONTROLS) | set(DECOYS)) & declined  # in no gap
     for task_id, gap in in_gaps:
         assert SET[task_id]["gap"] == gap == GAP_OF[task_id] and GAPS[gap]["scope"] == "open"
-    assert Counter(gap for _, gap in in_gaps) == {"G-PREDICT": 15, "G-OUTCOME": 2, "G-INTENT": 2}
-    for gap, direction in (("G-OUTCOME", "prediction"), ("G-INTENT", "cooperation")):
+    assert Counter(gap for _, gap in in_gaps) == {"G-PREDICT": 13, "G-OUTCOME": 2, "G-INTENT": 2, "G-ENERGY": 2}
+    for gap, direction in (("G-OUTCOME", "prediction"), ("G-INTENT", "cooperation"), ("G-ENERGY", "prediction")):
         far = GAPS[gap]
         assert far["scope"] == "open" and far["direction"] == direction
         assert far["scope_note"].startswith("Far (decision 0058 P13, I16 L3, 2026-12-15, approved by the owner)")
-    assert not [a for a in ATLAS["activities"] if "G-OUTCOME" in a["needs"] or "G-INTENT" in a["needs"]
+    assert not [a for a in ATLAS["activities"] if {"G-OUTCOME", "G-INTENT", "G-ENERGY"} & set(a["needs"])
                 if a["horizon"] == "now" or a["maturity"] in ("pilot", "deployment")]
     notes = [h["note"] for h in ATLAS["history"]]
     assert "I16 L3: set 21 forecast pre-registered (24 tasks)" in notes
@@ -683,7 +683,7 @@ def test_the_readme_the_errata_the_plan_and_the_roadmap_name_the_set():
         assert f"`{task_id}`" in plan, task_id
     for bound in ("B1", "B2", "B3", "B4", "B5", "B6", "B7", "B8", "B9"):
         assert f"| {bound} |" in plan, bound
-    assert plan.count("DRAFT for the owner") >= 1
+    assert "APPROVED by the owner, 2026-12-15" in plan  # open points 1-10 (L3)
     assert "forecast dropped silently" in plan and "wrong route, stops, margin or comparison" in plan
     assert len(re.findall(r"^\d+\. \*\*", plan.split("## Open points")[1], re.M)) >= 5
     errata = read(REPO / "docs" / "evidence" / "bench-errata-2-12.md")

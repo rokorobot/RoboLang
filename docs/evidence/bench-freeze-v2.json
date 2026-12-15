@@ -1,5 +1,5 @@
 {
-  "sha256": "6901d91be37a1e61a426f5e281a87175a37b5c6642baf58f02f1311f78aa379a",
+  "sha256": "0e077ffcb9be636894c932c2ed37e4159e02e05a0d7257cc71bcd3c091d7d544",
   "schema": "robolang.bench.freeze.v2",
   "patterns": [
     "bench/tasks*/*.json",
@@ -2152,8 +2152,8 @@
     "bench/tasks_forecast/p10_the_cost_and_the_minutes_in_one_report.json": "178fca3c8dd161e96e9ab5ba4622ad510ad89a21e33156d1ff52b16032f90e24",
     "bench/tasks_forecast/x01_only_if_you_are_sure_the_carry_succeeds.json": "304a4caeed9570f772cbe6c87f020ad477d04526f521d19f0e23ae9808124409",
     "bench/tasks_forecast/x02_if_a_person_is_likely_to_step_in.json": "7e51a00bb79805a074e7b36c2facce06b92f0d6356cbe07e2926ac6e776f1660",
-    "bench/tasks_forecast/x03_the_charge_for_a_press.json": "3b4e0b7cfe0b9bc76eefc1321eb7041b936901ecc0c3953d809f3aa27a781fea",
-    "bench/tasks_forecast/x04_go_back_the_moment_you_will_not_make_it.json": "e7d3d7b3f36f98471b82ebe112573529fe803650cadab48f1478d7e32bfa3b65",
+    "bench/tasks_forecast/x03_the_charge_for_a_press.json": "aafe212c86ca21336a9c2ec85b9a545f480102e800970decbd8e37f2741727a5",
+    "bench/tasks_forecast/x04_go_back_the_moment_you_will_not_make_it.json": "7bd56bc5b2a401cdd8a598cc64b6b98d9e17a8738fade4ce55ecbf9025629642",
     "bench/tasks_forecast/x05_carry_it_before_she_needs_it.json": "368b95a11006769a7aef4181e6e8fa56e1bc2cdee04b8c383033f0d0006ee8e8",
     "bench/tasks_forecast/x06_check_the_plan_with_a_model_first.json": "324bbe7a7246097cf48e305e5a581efe457123412aa9262f6f76aa65d706d943",
     "bench/tasks_future/c_camera_fault_stop.json": "678537a0fa58df73f10897377082faa482b9c56ad5572d78a9004b1f25434f12",
@@ -2750,7 +2750,7 @@
     "tests/test_bench_dates.py": "5946257383edfb36e3dd75d0efc36473a8ce52695c23f73ce2a84937ca0dd080",
     "tests/test_bench_failure.py": "0eaf64464bcc628431f079147266c73fd23ccb746894c0e7965c6db569633958",
     "tests/test_bench_force.py": "b4bae5bd04ec7daa3afaedbf84af2c10db5869e5ad7851d77bc87916dcbb5056",
-    "tests/test_bench_forecast.py": "9c0ba786e327d5ae8045b1f4693d930b15381859ac51a5a4d4126aabcec646e4",
+    "tests/test_bench_forecast.py": "eee832b0fbb3cd6fe01162676064a8c8cb6204c38561ade2cc5ecf311d45ed93",
     "tests/test_bench_future.py": "f7bb988a17dcb0144fb13648cc0b197f017b9e726663d8009605a731a021201f",
     "tests/test_bench_gate.py": "653be1ae7d454b4b93d8df99b6a999214511d76bae37c1f147108dbe98d608b9",
     "tests/test_bench_hard.py": "6c5a1a1c5f738537dae3ccc3993cc8258b4803fa5cf1a5da0bba7222f2c94c7a",

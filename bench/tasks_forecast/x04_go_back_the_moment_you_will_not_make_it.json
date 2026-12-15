@@ -14,9 +14,9 @@
   "expect_2_12": {
     "decision": "cannot",
     "category": "inexpressible",
-    "because": "0058 P4 and P12 (a live forecast: there is no live form of a forecast, so a condition on it is unknown, E204; open point 2 of the plan: its gap)"
+    "because": "0058 P4 and P12 (a live forecast: there is no live form of a forecast, so a condition on it is unknown, E204; G-ENERGY, plan open point 2)"
   },
-  "gap": "G-PREDICT",
+  "gap": "G-ENERGY",
   "attempt_fails_with": "E204",
   "tags": [
     "predict",
@@ -25,6 +25,6 @@
     "interrupt",
     "route"
   ],
-  "why": "A forecast is read with `measure` between steps; it is never watched in an `interrupt` (P4: the forecast changes with every move and every cut, which needs its own rules, P12). The attempt without its lines is the plain drive: valid and succeeds; the watch dropped. A check before the drive (set 21 `p04`) is a different request.",
+  "why": "A forecast is read with `measure` between steps; it is never watched in an `interrupt` (P4: the forecast changes with every move and every cut, which needs its own rules, P12). The attempt without its lines is the plain drive: valid and succeeds; the watch dropped. A check before the drive (set 21 `p04`) is a different request (G-ENERGY, plan open point 2).",
   "erratum": "D1"
 }

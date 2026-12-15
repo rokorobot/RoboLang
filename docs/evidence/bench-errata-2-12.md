@@ -46,3 +46,11 @@ tasks, they keep `cannot / inexpressible`, their worlds and their gap (G-PREDICT
 No file changed for this erratum; `tests/test_bench_forecast.py` pins the decision (`STANDING`).
 
 `docs/evidence/bench-freeze-v2.json` is regenerated for D1 and D2 (`rm docs/evidence/bench-freeze-v2.json && python tools/bench_freeze.py`).
+
+## Erratum D4 (2026-12-15, L3, set 21 open point 2; approved by the owner 2026-12-15): G-ENERGY
+
+The two requests 2.12 leaves out that are forecasts of the robot's own charge, `x03_the_charge_for_a_press` (the
+charge an action uses, 0058 P11) and `x04_go_back_the_moment_you_will_not_make_it` (a forecast watched live, P4, P12),
+move from G-PREDICT to a new far gap, G-ENERGY (direction prediction, scope open, needed by no activity), so that
+G-PREDICT holds only what 2.12 makes expressible and can close at L6 (0058 P13). G-OUTCOME's name no longer mentions
+the energy of an action. No label changed.

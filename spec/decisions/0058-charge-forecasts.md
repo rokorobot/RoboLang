@@ -140,6 +140,12 @@ task round_if_it_lasts(robot r, location g, location a, location b, location c) 
 
 The owner approved P1–P13 as recommended. This answers open points 1–4.
 
+**Clarifications from set 21 (approved 2026-12-15, `docs/plans/bench-21-forecast.md` open points 1–10):** the 1.13 world
+list says which places a robot's forecast reaches (`charge forecast known to: gate, aisle_a, ...`), never a value, so a
+route it does not cover is a visible fact (P5, P6); a comparison the intervals cannot decide fails closed (`S261`, P7);
+a report-only request ends with a drive, because a task needs a goal (`E309`); a value is sent as the world reports it;
+the energy of an action and a live forecast go to a new far gap **G-ENERGY**, so that G-PREDICT can close at L6 (P13).
+
 ## Pre-registration (L3), before any code
 
 - **Set 21 "forecast":** the probes and standing tasks above, relabelled for 2.12, plus new tasks:

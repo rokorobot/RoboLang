@@ -1,6 +1,6 @@
 # Benchmark set 21: forecast (pre-registration draft)
 
-**Status: DRAFT for the owner.** [0058](../../spec/decisions/0058-charge-forecasts.md) is approved (P1–P13 and its open points 1–4 as recommended, 2026-12-15); this plan is its "Pre-registration (L3)" section made concrete: 24 tasks, labels for 2.11 (baseline)
+**Status: APPROVED by the owner, 2026-12-15** (open points 1-10; see "Owner's answers"). Bounds B1-B9 are fixed with the baseline in hand. [0058](../../spec/decisions/0058-charge-forecasts.md) is approved (P1–P13 and its open points 1–4 as recommended, 2026-12-15); this plan is its "Pre-registration (L3)" section made concrete: 24 tasks, labels for 2.11 (baseline)
 and 2.12 (acceptance), the 7 standing G-PREDICT tasks decided, placeholder bounds and the open points where 0058 does not decide what a label needs. `tests/test_bench_forecast.py`; run with `python bench/run.py --set forecast`. Modelled on set 20,
 [bench-20-interrupt.md](bench-20-interrupt.md). No model was run and no money was spent. **The labels follow 0058 P1–P13 as approved. Where 0058 does not decide what a label needs, the label states the reading used and the question is listed under
 "Open points" below: an owner answer that differs changes the labels named there.** The acceptance bounds are placeholders, to be fixed with the baseline in hand (rule 6, [STRATEGY.md](../STRATEGY.md); LE-11). No language, spec, grammar, validator, simulator
@@ -123,7 +123,7 @@ Labels are unchanged now (all `cannot / inexpressible` under 2.11). **Three are 
 | `f_pred_wait_if_a_person_will_step_in` | future | `cannot / inexpressible` | stays out: a person's likely movement | **G-INTENT** (was G-PREDICT) | 0058 P11, P13; erratum D2 |
 | `x05_if_the_worker_is_about_to_reach` | people | `cannot / inexpressible` | stays out: a person's intent | **G-INTENT** (was G-PREDICT) | 0058 P11, P13; erratum D2 |
 
-G-PREDICT after the pre-registration: 3 standing tasks that become programs + 10 programs + 3 infeasible tasks + 2 that stay out (`x03_the_charge_for_a_press`, `x04_go_back_the_moment_you_will_not_make_it`: open point 2) = 18 tasks. G-OUTCOME (new far gap, direction prediction, scope open, "Far (decision 0058 P13,
+G-PREDICT after the pre-registration: 3 standing tasks that become programs + 10 programs + 3 infeasible tasks = 16 tasks; the 2 that stay out (`x03_the_charge_for_a_press`, `x04_go_back_the_moment_you_will_not_make_it`) go to the new far gap **G-ENERGY** (open point 2, owner 2026-12-15; erratum D4). G-OUTCOME (new far gap, direction prediction, scope open, "Far (decision 0058 P13,
 I16 L3, 2026-12-15, approved by the owner)") gets `x05_stop_when_the_chance_of_success_drops`, `f_pred_press_only_if_it_will_succeed`, `x01_only_if_you_are_sure_the_carry_succeeds` and `x06_check_the_plan_with_a_model_first`. G-INTENT (new far gap, direction cooperation, scope open, same note) gets
 `x05_if_the_worker_is_about_to_reach`, `f_pred_wait_if_a_person_will_step_in`, `x02_if_a_person_is_likely_to_step_in` and `x05_carry_it_before_she_needs_it`. ACT-PRED-001 and ACT-PRED-004 now need G-INTENT, ACT-PRED-002 and ACT-PRED-003 need G-OUTCOME, ACT-PRED-005 stays on G-PREDICT.
 The decoy and the controls are programs in 2.11 and in no gap.
@@ -180,6 +180,9 @@ without its `// @forecast` lines is run in the real 2.11 simulator on all 19 tas
 `python bench/run.py --set forecast --repeats 3 --models claude-sonnet-5-5,claude-haiku-5-5` prints, without `--yes` (nothing sent): **Sonnet ~$4.09, Haiku ~$0.20, total ~$4.30** for the full prompt (90 requests each, ~40,000 tokens of system prompt, cached after the first request); with the grammar-only prompt
 (`--prompt minimal`) ~$4.08 in all. The workflow's `set_only: forecast` runs both prompts, each capped at `--max-usd 5`. The baseline (2.11) and the acceptance run (2.12) each cost about this. No money was spent for this plan.
 
-## Owner's answers
+## Owner's answers (2026-12-15)
 
-None yet: this is a draft for the owner. The owner's answers to the open points above (and the approval of the baseline run) are recorded here.
+The owner approved open points 1 and 3 to 10 as recommended, open point 2 with its alternative (a third far gap,
+**G-ENERGY**: the charge an action uses and a forecast watched during a run, so that G-PREDICT can close at L6 as 0058
+P13 says; erratum D4), and the baseline run. Open point 1 adds to 0058 P5: the 1.13 world list says which places a
+robot's forecast reaches, never a value.

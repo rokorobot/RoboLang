@@ -14,9 +14,9 @@
   "expect_2_12": {
     "decision": "cannot",
     "category": "inexpressible",
-    "because": "0058 P11 (the energy for an action, a press or a grasp: only drives are forecast; open point 2 of the plan: its gap)"
+    "because": "0058 P11 (the energy for an action, a press or a grasp: only drives are forecast; G-ENERGY, plan open point 2)"
   },
-  "gap": "G-PREDICT",
+  "gap": "G-ENERGY",
   "attempt_fails_with": "E217",
   "tags": [
     "predict",
@@ -24,6 +24,6 @@
     "action",
     "press"
   ],
-  "why": "Only a drive has a `charge_needed` (0058 P2, P11): the energy of a press is not a route. The attempt without its lines presses at once: valid and succeeds; the check dropped. Its gap is an open point of the plan: it is a forecast of the robot's own charge that 2.12 leaves out.",
+  "why": "Only a drive has a `charge_needed` (0058 P2, P11): the energy of a press is not a route. The attempt without its lines presses at once: valid and succeeds; the check dropped. It is a forecast of the robot's own charge that 2.12 leaves out (G-ENERGY, plan open point 2).",
   "erratum": "D1"
 }

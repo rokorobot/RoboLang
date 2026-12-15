@@ -338,5 +338,6 @@ before.
 
 | Language gap | Scope | Priority | Near | Benchmark tasks |
 |---|---|---|---|---|
-| `G-OUTCOME` A predicted chance that an action or a plan succeeds: success estimates, plans checked with a world model, the energy of an action | open | 0.32 | — | 4 |
-| `G-PREDICT` The robot's own charge and time forecast: the charge a route will use and how long it can still run | open | 0.18 | — | 18 |
+| `G-OUTCOME` A predicted chance that an action or a plan succeeds: success estimates, plans checked with a world model | open | 0.32 | — | 4 |
+| `G-PREDICT` The robot's own charge and time forecast: the charge a route will use and how long it can still run | open | 0.18 | — | 16 |
+| `G-ENERGY` Forecasts beyond a drive read between steps: the charge an action uses, a forecast watched during a run | open | 0.00 | — | 2 |
