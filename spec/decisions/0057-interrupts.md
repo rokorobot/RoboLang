@@ -133,7 +133,7 @@ The owner approved I1–I13 as recommended. This answers open points 1–4.
 resumed step takes its whole duration again; `resume` with nothing cut carries on with the next step; an interrupt on
 a fact that can never be known (an unavailable sensor, a robot with no charge reading, an unlisted channel) is refused
 before the run; an edge while an interrupt runs is lost, and at one instant the first written runs; a moving robot
-reads the people of its target, a robot cut between places reads nothing; `message_received` stays sticky (2.1), so
+reads the people of its target, and so does a robot cut between places (amended 2026-12-15, erratum I11); `message_received` stays sticky (2.1), so
 a message interrupt fires once per run, and only a message at or after the start counts; `S276` (provisional) is
 "interrupted: the goal was not reached"; an interrupt's steps and condition are checked like a handler's and a wait's;
 the new far gaps G-REPLAN and G-GROUPSTOP take the replanning and group-stop tasks.

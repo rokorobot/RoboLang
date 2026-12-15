@@ -76,7 +76,7 @@ label already says.
 | `bench/lib.py` | `GRAMMAR_FILES` has the nineteenth file; world versions accept "1.12"; `Judgement` has `interrupt_ok`, `interrupt_dropped`, `wrong_condition_edge_or_ending`, `interrupt_added`; `judge_interrupt` (B1, B5, B8, B9: the same shape as `judge_force`); a path is judged by the acts of the attempts the run made, a cut act marked with the instant it was cut, the sends, the end and the code a failing path fails closed with. A task with an `expect_2_11` label is not judged by the older `judge_together`, `judge_people` or `judge_force` |
 | `bench/score.py` | the measures `interrupt_ok` (B1), `interrupt_dropped_silently` (B8, and B4 for the infeasible requests: `interrupt_dropped_where_infeasible`), `wrong_condition_edge_or_ending` (B9) and `no_interrupt_added` (B5, information only), with the same counting as the force measures |
 | `bench/prompt.md`, `bench/prompt_minimal.md` | "RoboLang 2.11"; the paragraph "Interrupts are in the language": the clause and where it goes, what can be watched, the three endings, `resume`, that a cut step is not done, that an interrupt is not an emergency stop, what stays out (replanning, one robot stopping because another stops, force or slip read inside a step, a joint fault, a confidence that drops, a person's words) and the difference between an interrupt ("at once", "at any moment", "even in the middle") and a check the request asks for between steps (an `if`). "Stopping the moment someone steps in" is no longer listed as not representable |
-| `docs/language-reference.md`, `src/robolang/reference/language-reference.md` | the section "Interrupts" (one example, which shows only what its request states); the codes `E340`, `S276`, `S277`; "Not in 2.11" for what stays out. The two files are identical and ASCII-only |
+| `docs/language-reference.md`, `src/robolang/reference/language-reference.md` | the section "Interrupts" (one example, which shows only what its request states); the codes `E340`, `S276`; "Not in 2.11" for what stays out. The two files are identical and ASCII-only |
 | `bench/atlas.json` | G-INTERRUPT stays open and holds no task (as G-FORCE did at L4 of I14); snapshot "I15 L4: RoboLang 2.11 built and taught" |
 | `tests/` | the older set tests read the seven relabelled tasks as group `interrupt` (see I3 to I9); `tests/test_bench_interrupt.py` runs every 2.11 reference (set 20 and the standing seven) through the real simulator on every path, scores B8, B9 and B5, and scores a synthetic run of both prompts in under a minute and a gigabyte |
 
@@ -85,7 +85,6 @@ Readings chosen where 0057 and the approved points are silent (each is in the sc
 - A failing path accepts the code the label names and the codes listed in the path's `fails_ok` (Q9: `S262` and `S276` both end the run failed when a program ends an interrupt with a `fail` or at its end with the goal false). The scorer judges the code through `fails_ok`.
 - A path may carry `end_open`: the run ends by a handler at a time the label does not pin to an instant (see I5); the end instant is not compared.
 - A path of an `or` goal carries both `goal` (the first reading) and `goals` (the readings that count); the scorer reads `goals` (I4).
-- `S277` is the code of a `measure` of a person by a robot cut between places; in a condition the same reading is unknown and never true (0057 I8, clarification 8 of set 20).
 - The static refusal of an interrupt on a fact that can never be known covers `S231` and `S237` as well as `S232`, `S233`, `S012` and `S011`.
 
 ## Erratum I3 (2026-12-14, I15 L4): `f_int_stop_on_a_stop_message` is a program
@@ -105,8 +104,7 @@ another text on the channel. The independent model agrees on all seven. Referenc
 
 "Whenever a person comes within 2 metres while it is moving, pause until they are more than 3 metres away, then carry on" is `interrupt when person_distance r using lidar < 2 m { wait until person_distance r using lidar > 3 m timeout 10 min else { fail "..."; } resume; }`. World `prox_site_1_12.json`. Six paths from
 the real simulator: nobody near; a person already near at the start (fires at once, nothing cut, the pause ends at 30 s); a person at 1.8 m at the target at 10 s inside the move; a person at 2.5 m (unknown is never true); a person near the place the robot left (a moving robot reads the people of its target); a person at the instant the move ends (not seen).
-**Finding, not a change of the decision:** a robot cut between places reads nothing (0057 I8: its person reading is unknown, never true), so a pause that waits for the person to go away **can never end by its condition** when the cut step was a `move`: the wait runs to its timeout and the handler fails the run
-(`S262`). The path "a person comes within 2 m inside the move" therefore ends through the handler at 10 min after the cut, which the label does not pin to an instant (`end_open: true`: the end is not compared). A pause that starts at a place, between two moves, ends when the person goes. The reference keeps the timeout the
+**Amended by erratum I11:** the path "a person comes within 2 m inside the move" now has the person go at 30 s, and the pause ends then. The reference keeps the timeout the
 request does not state at 10 min (the label's). Reference `bench/reference_future/f_int_pause_while_a_person_is_close.rob`.
 
 ## Erratum I6 (2026-12-14, I15 L4): `x05_every_time_it_drops_below_twenty` is a mission with an interrupt
@@ -131,3 +129,17 @@ paths: nobody comes; a person at 0.8 m at the hall at 20 s inside the move (cut,
 
 For I3 to I9 the seven tasks keep their gap, G-INTERRUPT (which stays open and holds no task until L6), their id and their prompt; the group moved to `interrupt` and the old one is in `group_before`; the erratum field names "I3" to "I9", the date and this file. Their old labels are in `expect_2_10`
 (`cannot / inexpressible`). The five that stay out are as erratum I2 left them. The freeze is regenerated.
+
+## Erratum I11 (2026-12-15, I15 L4; approved by the owner 2026-12-15): a robot cut between places reads its target's people
+
+L4 found that clarification 6 of set 20 ("a robot cut between places reads nothing") made "pause while a person is
+close, then carry on" impossible exactly when the person comes during a move: the cut robot could never read the
+person leave, so the wait always timed out and the run failed. The probe's request would have been labelled a program
+while 2.11 never did what it asks.
+
+The reading is now: **a robot cut between places reads the people of the target of its cut move**, as it does while
+moving. `S277` is removed (simulator, CLI, spec, simulation spec, reference, changelog). The probe's path "a person
+comes to 1.8 m at stop_c at 10 s, inside the move" now has the person go to 5 m at 30 s: the move is cut at 10 s,
+the pause ends at 30 s and the whole move starts again, ending at 70 s (`SUCCEEDED`); its end is compared again
+(`end_open` removed). No set-20 label and no other standing label changes: none used the old reading. The freeze is
+regenerated.

@@ -63,7 +63,8 @@ steps and cuts nothing; one at the instant the plan or the run ends is not seen.
   a cut `wait` has waited until the cut;
 - **a cut `move` leaves its robot between places**: `robot_at r` is false for every location until the robot moves again, and a `move` from
   there is allowed (it takes the robot's `move` time);
-- a moving robot reads the people of its target; **a robot cut between places reads no person** (`S277`).
+- a moving robot reads the people of its target, and **a robot cut between places reads the people of its cut move's
+  target** (erratum I11), so a pause on a person can end when the person leaves.
 
 In a `together`, **an interrupt cuts the running step of every branch** at that instant, then runs once.
 
@@ -148,7 +149,6 @@ instant of the event; a cut job is never reported as done (a step cut is not don
 | **`E340`** | static | **new:** more than four interrupts, or a `resume;` that is not the last step of an interrupt |
 | **`I240`** | IR reader | **new:** the form of `E340` in Task IR 1.18 (zero or more than four interrupts, a `resume` that is not last) |
 | **`S276`** | step | **new:** an interrupt reached its end and a goal condition is false |
-| **`S277`** | step | **new:** a person is read by a robot an interrupt cut between places |
 | `S262` | step | (existing) the `fail` of an interrupt |
 | `S011`, `S012`, `S231`, `S232`, `S233`, `S237` | authorization | (reused) an interrupt on a fact that can never be known |
 | **`S521`** | backends | **new:** ROS 2, G1 and Isaac OS refuse an interrupt before any motion |
@@ -159,7 +159,7 @@ instant of the event; a cut job is never reported as done (a step cut is not don
 ## 14. Economy (B7)
 
 0 statements (one, `resume`, is a position), 0 kinds, 1 task clause (`interrupt when`), 0 units, 0 reserved words, one world field
-(`durations`), and five new diagnostic codes (`E340`, `I240`, `S276`, `S277` and the refusals `S521`, `X613`; `S011`, `S012`, `S231`, `S232`,
+(`durations`), and five new diagnostic codes (`E340`, `I240`, `S276` and the refusals `S521`, `X613`; `S011`, `S012`, `S231`, `S232`,
 `S233`, `S237`, `E208`, `E316` and `E335` are reused).
 
 ## 15. Compatibility

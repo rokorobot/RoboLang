@@ -634,7 +634,6 @@ Section 3.9 (`E501`–`E519`). They stop processing with exit status 3; no run i
 | `S274` | step | RoboLang 2.10 `grasp ... with at most F`: the object's `grip_needed` is above the limit (or above the robot's largest grip force); the grasp fails and nothing is held (section 28.3) |
 | `S275` | step | RoboLang 2.10 `do ... with at most F`: the object's `press_force_needed` is above the limit; the action stopped at its limit, its state is not reached and the step did not succeed (section 28.3) |
 | `S276` | step | RoboLang 2.11: an interrupt reached its end (no `fail`, no `resume`) and a goal condition is false: "interrupted: the goal was not reached" (provisional name); it replaces `S301` and `S302` after an interrupt |
-| `S277` | step | RoboLang 2.11: a robot that an interrupt cut between places is asked to read a person (a `measure ... person_distance` or a person condition): it reads nothing |
 | `S241` | step | `wait until`: the timeout expired before the condition was true |
 | `S251` | step | A scripted fault |
 | `S261` | step | RoboLang 1.4: the condition of an `if` is unknown; no branch is taken (section 12) |
@@ -2018,8 +2017,8 @@ no event makes it available, `S232`; with an unknown availability and none, `S23
 scheduled event gives one, `S012`; a channel the world does not list (`S011`, as for a wait); a clock reading in a world with no clock, `S237`. **No
 `else` handles one of these.** A robot a `choose` binds is not checked before the run.
 
-A moving robot reads the people of the location it is **moving to**; a robot that an interrupt cut between places reads no person: a
-`measure ... person_distance` or a person condition it evaluates fails with **`S277`**.
+A moving robot reads the people of the location it is **moving to**; a robot that an interrupt cut between places reads
+the people of the target of its cut move (erratum I11).
 
 ### 29.5 Run record 1.18
 

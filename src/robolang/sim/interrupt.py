@@ -12,7 +12,6 @@ the task and the world, and the codes of a run:
   in `messages.py`); a clock reading in a world with no clock (S237). The steps of an interrupt are checked like a
   handler's (S006 to S009, S211, ...) by the checks of every step, which read `ir.walk_task`;
 - S276: an interrupt reached its end, and the task's goal does not hold (I6);
-- S277: a person is read by a robot that an interrupt cut between places (I5, open point 6): it reads nothing.
 """
 
 from __future__ import annotations
@@ -24,7 +23,6 @@ from .charge import UNKNOWN_CHARGE, _values
 from .world import World
 
 INTERRUPTED = "S276"  # an interrupt reached its end and the goal was not reached (provisional name of the plan: kept)
-READS_NOTHING = "S277"  # a robot that was cut between places reads no person
 NO_CLOCK = "S237"  # the code of a clock reading in a world with no clock (RoboLang 1.9)
 BETWEEN = "(between places)"  # where a robot is after an interrupt cut its move (I5); shown as null in a record
 FACT_SENSOR = "sensor_available"  # the fact of an event that changes a sensor's availability

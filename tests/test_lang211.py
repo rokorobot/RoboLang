@@ -446,12 +446,11 @@ def test_the_ros2_backend_refuses_interrupts_with_s521_before_any_motion():
 def test_the_version_names_2_11_and_its_schemas():
     from robolang import cli as cli_module
     assert "2.10 and 2.11" in cli_module.version_text() and "1.17 and 1.18" in cli_module.version_text()
-    for code in ("S276", "S277"):
-        assert cli_module._FAILURE_MEANING[code]
+    assert cli_module._FAILURE_MEANING["S276"] and "S277" not in cli_module._FAILURE_MEANING  # erratum I11
 
 
 def test_the_spec_lists_the_new_codes_and_the_hazard():
-    for code in ("E340", "I240", "S276", "S277", "S521", "X613", "interrupt_unsupported", "H36"):
+    for code in ("E340", "I240", "S276", "S521", "X613", "interrupt_unsupported", "H36"):
         assert code in SPEC, code
     assert "## 29. RoboLang 2.11" in SIM_SPEC
     for name in ("grammar-v2.11.ebnf", "ir-schema-v1.18.md"):

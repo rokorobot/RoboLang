@@ -135,7 +135,7 @@
         ]
       },
       {
-        "when": "a person comes to 1.8 m at stop_c at 10 s, inside the move: the move is cut and spot1 is between places, where it reads no person, so the pause never ends (the request states no time: the path ends when the wait times out)",
+        "when": "a person comes to 1.8 m at stop_c at 10 s, inside the move, and goes to 5 m at 30 s: the move is cut and spot1 is between places, where it reads the people of stop_c (erratum I11); the pause ends at 30 s and the whole move starts again",
         "world_patch": {
           "people_events": [
             {
@@ -148,21 +148,37 @@
                 "value": "1.8",
                 "unit": "m"
               }
+            },
+            {
+              "at": {
+                "value": "30",
+                "unit": "s"
+              },
+              "near": "stop_c",
+              "distance": {
+                "value": "5",
+                "unit": "m"
+              }
             }
           ]
         },
-        "outcome": "FAILED",
-        "fails": "S262",
+        "outcome": "SUCCEEDED",
+        "fails": null,
         "acts": [
           {
             "robot": "spot1",
             "step": "move spot1 to stop_c",
             "at_s": 0,
             "cut_at_s": 10
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_c",
+            "at_s": 30
           }
         ],
         "sends": [],
-        "end_s": 610,
+        "end_s": 70,
         "fired": [
           {
             "interrupt": 0,
@@ -173,7 +189,13 @@
             ]
           }
         ],
-        "end_open": true
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:stop_c"
+          ]
+        ]
       },
       {
         "when": "a person at 2.5 m at stop_c at 10 s: more than 2 m (unknown is never true): spot1 drives on",

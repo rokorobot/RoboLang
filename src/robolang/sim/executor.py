@@ -24,7 +24,7 @@ from .clock import (
     DAY_S, S240, NoSuchTime, clock_problems, date_ordinal, literal_s,
 )
 from .force import contact_problems, grip_problem, grip_stops, press_problem, press_stops, step_problems
-from .interrupt import BETWEEN, INTERRUPTED, READS_NOTHING, interrupt_problems
+from .interrupt import BETWEEN, INTERRUPTED, interrupt_problems
 from .regions import CHECKED, limit_problems, separation_problems
 from .messages import ReceivedMessage, message_events, message_problems, received, same_text
 from .render import render_template
@@ -366,6 +366,7 @@ class _State:
         self.charge = {k: v.charge for k, v in world.robots.items()}  # world file 1.9: None is an unknown charge
         self.near: dict[str, Decimal] = {}  # world file 1.10: location -> metres to the nearest person (none: nobody)
         self.moving: dict[str, str] = {}  # RoboLang 2.11: a robot on its way -> its target
+        self.cut_to: dict[str, str] = {}  # RoboLang 2.11: a robot cut between places -> the target of its cut move
         self.state = {k: v.state for k, v in world.objects.items()}  # world file 1.4
         self.location_state = dict(world.location_states)
         self.request: ActionRequest | None = None  # what the step just run requested (RoboLang 1.8)
@@ -500,8 +501,8 @@ def _person_reading(state: _State, sensor_id: str, robot: str) -> Reading:
     if measure is None:
         raise _StepFailed("S234")
     where = state.moving.get(robot, state.location[robot])  # RoboLang 2.11: a moving robot reads its target's people
-    if where == BETWEEN:  # a robot an interrupt cut between places reads nothing (decision 0057 I5, open point 6)
-        raise _StepFailed(READS_NOTHING)
+    if where == BETWEEN:  # a robot cut between places reads the people of its cut move's target (0057 erratum I11)
+        where = state.cut_to[robot]
     near = state.near.get(where)
     if near is None or near > measure.range:
         return Reading(robot, PERSON, measure.range, "m", Decimal(0), sensor_id, state.clock, beyond=True)
@@ -1218,6 +1219,7 @@ def run(task: ir.Task, world: World, state: _State | None = None) -> RunResult:
         done[i] = StepResult(i, step, "cut", start, t, None, None, None, label)
         if isinstance(step, ir.Move):
             state.location[bound[step.robot]] = BETWEEN
+            state.cut_to[bound[step.robot]] = bound[step.target]
             state.moving.pop(bound[step.robot], None)
 
     def fire(k: int, cuts: tuple[int, ...]) -> None:

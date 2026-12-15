@@ -1475,7 +1475,7 @@ state, joined with `not`, `and` and `or`. A value read once with `measure` never
   A step runs from its start up to, but not including, its end: an event at the end instant is not a cut.
 - **While one runs.** Every interrupt of the task is masked while an interrupt's steps run; an edge that comes then is lost. If two edges come at one instant, the first one written runs. The steps of an interrupt
   are those of a failure handler; a `wait until` in one needs its timeout and handler (`E316`). In a `together`, an interrupt cuts the running step of **every** branch. A mission's runs each start armed.
-- **Unknown is never true.** A person reading is unknown for a robot cut between places (a `measure` of it then fails, `S277`), and an interrupt on a fact that can never be known is refused before the run
+- **Unknown is never true.** A robot cut between places reads the people of the place it was moving to, as it does while moving, and an interrupt on a fact that can never be known is refused before the run
   (`S231`, `S232`, `S233` for a sensor, `S012` for the charge of a robot with no reading, `S011` for a channel the world does not list, `S237` for the clock).
 - **An interrupt is not an emergency stop.** It is a **request handled by the task**: it takes as long as the controller takes, and RoboLang is never the only protection. Emergency stops and protective stops
   stay the robot's and the integrator's (ISO 10218, ISO 13850). Never present an interrupt as one.
@@ -1584,7 +1584,6 @@ are:
 | `S015` | a force limit on a `do` whose action does not take one: fails before anything moves (RoboLang 2.10) |
 | `E340` | more than 4 interrupts in a task, or a `resume` that is not the last step of an interrupt (RoboLang 2.11) |
 | `S276` | an interrupt reached its end and the task goal does not hold (RoboLang 2.11) |
-| `S277` | `measure` of a person by a robot cut between places (RoboLang 2.11) |
 | `S274` | `grasp` with a limit: the object needs more grip force than the limit, nothing is held (RoboLang 2.10) |
 | `S275` | `do` with a limit: the action stopped at its limit, the state is not reached (RoboLang 2.10) |
 | `S004` | a target (a `move` or `place` location, or a `robot_at` goal) is inside a `no_go_region`, or outside an `in_region` whose locations the world lists |

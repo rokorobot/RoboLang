@@ -676,7 +676,6 @@ _FAILURE_MEANING = {
             "(RoboLang 2.8)",
     "S271": "do: the robot is not at the target (or at the object's location)",
     "S276": "an interrupt reached its end, and a goal condition is false (RoboLang 2.11)",
-    "S277": "a person is read by a robot an interrupt cut between places: it reads nothing (RoboLang 2.11)",
     "S274": "grasp: the object needs more grip force than the limit, so the grasp failed and nothing is held "
             "(RoboLang 2.10)",
     "S275": "do: the action needs more force than the limit, so it stopped at its limit and the state was not "

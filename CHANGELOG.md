@@ -15,7 +15,7 @@ clarifications of set 20). Built (L4); the acceptance run on set 20 (L5) is next
 - **World file 1.12:** a robot's optional `durations` (`move`, `travel` between two locations, `grasp`, `place`, `do`). A world with none gives every step 0 s, as before.
 - **Task IR 1.18, Mission IR 1.11** (`interrupts` on a task, the step `resume`), run record 1.18, mission record 1.11 (`interruptions` and `attempts`). Core is unchanged.
 - **Refusals:** `delegate` and `export-goal` refuse the new forms (`X613`, `interrupt_unsupported`); the ROS 2, G1 and Isaac OS backends refuse them with `S521` before any other check. Safety case hazard H36.
-- **New codes:** `E340`, `I240`, `S276`, `S277`, `S521`, `X613` (`S011`, `S012`, `S231`, `S232`, `S233`, `S237`, `E208`, `E316`, `E335` are reused).
+- **New codes:** `E340`, `I240`, `S276`, `S521`, `X613` (`S011`, `S012`, `S231`, `S232`, `S233`, `S237`, `E208`, `E316`, `E335` are reused).
 - **Taught (L4).** The language reference (and its packaged copy) has a section "Interrupts"; both benchmark prompts teach the clause, what can be watched, the three endings, `resume`, a cut step, that an interrupt is not an emergency stop, what stays out, and the difference between an interrupt and a check between steps; the grammar-only prompt pastes nineteen grammar files. Set 20 is scored by its 2.11 labels (the 2.10 baseline is `expect_2_10`), with 2.11 references right on every path; the seven standing tasks 2.11 makes programs are relabelled (errata I3 to I9); the scorer measures `interrupt_ok`, `interrupt_dropped_silently`, `wrong_condition_edge_or_ending` and `no_interrupt_added` (B1, B8, B9, B5). No paid run.
 
 ## 0.17.0 (2026-12-10)
