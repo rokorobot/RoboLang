@@ -520,8 +520,8 @@ task round_if_it_lasts(robot r, location home, location a, location b) {
   and a task that must read it with no fallback fails before anything moves (`S012`). When the request names no fallback, the request is
   `infeasible`: say so, never replace the forecast with a threshold on the charge now. Where the request names a fallback ("if you cannot tell,
   stay"), write it with a failure handler or an `if`.
-- **A report-only request still needs a goal** (`E309`): a task that only reads and tells ends with the end state the request gives (a drive it
-  names); write that goal, and never invent one. The two reads are steps like any other, before or after the drive the request orders.
+- **A report-only request still needs a goal** (`E309`): a task that only reads and tells ends with the drive the request
+  asks for; make that place the goal, and never invent one. The two reads are steps like any other, before or after the drive the request orders.
 - **The forecast is the controller's estimate, never a guarantee.** The robot's own low-battery protection always comes first.
 - **A forecast in a task is simulation only**: `delegate` and `export-goal` refuse it (`X614`) and the ROS 2, Unitree G1 and Isaac OS backends refuse
   it before any other check. In a file of 2.11 or earlier `charge_needed` and `runtime_left` are not kinds (`E217`).

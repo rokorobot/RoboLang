@@ -91,3 +91,17 @@ before the drive is the check "from there"; the route through stop_c is the trip
 (dock_1). Branch goals as `p04`. Reference `bench/reference_self/x04_if_you_will_not_make_it_back.rob`. The 2.3 attempt is unchanged.
 
 All three keep their `gap` (G-PREDICT), carry the erratum in their `erratum` field and have `expect_2_11` (the old label); `tests/test_bench_forecast.py` pins them (`STANDING`). `docs/evidence/bench-freeze-v2.json` is regenerated.
+
+## Erratum D9 (2026-12-16, L5, teaching fix; approved by the owner 2026-12-16): the report-only sentence, narrowed
+
+The PR benchmark on PR #237 (set 2, Haiku) fell to 37/40 and then 38/40 under the 2.12 prompt, against 40/40 under
+2.11, so B6's "drops at most one answer" failed. An A/B run on four set-2 tasks (Haiku, full prompt, 3 repeats;
+2.11 prompt on `main`, run 49777227190; 2.12 prompt on the branch, run 49777231291) showed one task that 2.12 made
+worse: `m_park_night` ("park amr1 at either the dock or the charging location") was right 3/3 under 2.11 and 1/3
+under 2.12, Haiku asking which place to use. The new sentence "A task needs a goal also when it only reads and tells
+(E309): write the end state the request gives" reads as a general rule that a request gives one end state. Both
+prompts now say "A request that only reads and tells still needs a goal (E309): end it with the drive the request
+asks for, and make that place the goal.", and the language reference (both copies) says the same. No label changed.
+`x_count_report` was declined under both prompts (2/3 and 3/3): an older Haiku weakness, not 2.12's, and a
+follow-up. A confirming run measures the fix (Haiku on `m_park_night` and `x_count_report`; both models on the report
+tasks `p03`, `p07`, `p10`), and the PR benchmark measures B6 again. The freeze is regenerated.

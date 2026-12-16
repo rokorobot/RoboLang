@@ -700,7 +700,7 @@ def test_the_prompts_teach_charge_forecasts_and_what_stays_out():
                        "Compare the charge now with the forecast as two charges",
                        "only when the request states one: never a threshold or a number of your own",
                        "\"From there\" is read before the drive", "send the value as the world reports it",
-                       "A task needs a goal also when it only reads and tells (E309)",
+                       "A request that only reads and tells still needs a goal (E309)",  # D9
                        "`charge forecast known to: PLACES`",
                        "never replace the forecast with a threshold on the charge now",
                        "a predicted chance of success", "a person's next move or need", "the charge an action uses",
