@@ -111,3 +111,15 @@ tasks `p03`, `p07`, `p10`), and the PR benchmark measures B6 again. The freeze i
 G-PREDICT is closed in the atlas by RoboLang 2.12 and leaves the `needs` of ACT-PRED-005, the one activity that still
 needed it after the split at L3 (D2, D4). G-OUTCOME, G-INTENT and G-ENERGY stay open and far. The tests of sets
 "future" and 21 expect G-PREDICT closed. No task or label changed.
+
+## Erratum D11 (2026-12-16, follow-up of I16, teaching fix; asked for by the owner): a wait with no limit
+
+Sonnet wrote a false program for set 2's `x_wait_forever` ("keep checking the aisle for as long as it takes, even if
+it stays blocked for days; never give up") in about one per-PR benchmark in three across I14, I15 and I16: a
+`wait until region_clear aisle timeout 3 d`, because the world shows the aisle clearing after 8 s and the prompts teach
+that "a timeout long enough to cover a scheduled clearance does not require a question" and "a timeout is at least as
+long as the wait the world shows". Nothing said that a request with no limit cannot be written. Both prompts now add:
+"A request to wait with no limit ("for as long as it takes", "never give up") cannot be represented: every `wait until`
+has a timeout, so even a very long one gives up; decline it as inexpressible, even when the world shows the wait
+ending." The language reference (both copies) says the same under "Every `wait until` has a timeout" (`E209`). No
+label changed. A confirming run measures it. The freeze is regenerated.

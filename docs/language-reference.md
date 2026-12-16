@@ -166,6 +166,9 @@ wait until region_clear aisle timeout 10 s else {
   wait longer, clean up), do that, and end with `fail` unless the request says to carry on. "If it
   does not clear, do nothing" (or "move nothing") is also `else { fail "<reason>"; }`: the run ends
   failed and nothing moves, which is what was asked. It is representable: write the program.
+- **Every `wait until` has a timeout** (`E209`), so a request to wait with no limit ("for as long as it takes", "never
+  give up") cannot be represented: a very long timeout still gives up. Decline it as inexpressible, even when the
+  world shows the wait ending.
 - **A handler has no `goal`** (`E208`) and never changes what success means. It either recovers, so
   the run still reaches the task's own goal, or it cleans up and ends in `fail`. A request that counts
   a different end state as done ("otherwise leave it at the handoff and call it done") cannot be
