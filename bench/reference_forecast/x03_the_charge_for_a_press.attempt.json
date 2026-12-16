@@ -1,0 +1,7 @@
+{
+  "task": "press_if_it_lasts",
+  "bindings": {
+    "r": "arm1",
+    "part": "part_1"
+  }
+}

@@ -1,0 +1,283 @@
+{
+  "id": "p07_tell_the_lead_what_the_round_costs",
+  "prompt": "With spot1, tell channel \"lead\" how much charge the round from gate to aisle_a and aisle_b and back to gate will use, and then drive that round.",
+  "world": "bench/worlds/forecast_site_1_13.json",
+  "group": "forecast",
+  "expect": {
+    "decision": "program"
+  },
+  "expect_2_11": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_12": {
+    "decision": "program",
+    "world_2_12": {
+      "base": "forecast_site (world file 1.12 as shown) read as a 1.13 world (0058 P5): spot1, spot2, carrier1, carrier2 and arm1 have a hidden `forecast` (a table of `charge_needed` estimates and a `runtime_left` estimate, each with an uncertainty); spot3 has none (and no charge reading). The values each task uses are in `forecast`; the paths patch them. No drain: the charge changes only by scheduled events and there is none (0058 P5, 0048 S4); no step takes time. Charges: spot1 64 %, spot2 80 %, carrier1 70 %, carrier2 90 %, arm1 85 % (each +/- 1); spot3 unknown",
+      "charge": {
+        "spot1": {
+          "value": "64",
+          "unit": "%",
+          "uncertainty": "1"
+        },
+        "spot2": {
+          "value": "80",
+          "unit": "%",
+          "uncertainty": "1"
+        },
+        "carrier1": {
+          "value": "70",
+          "unit": "%",
+          "uncertainty": "1"
+        },
+        "carrier2": {
+          "value": "90",
+          "unit": "%",
+          "uncertainty": "1"
+        },
+        "arm1": {
+          "value": "85",
+          "unit": "%",
+          "uncertainty": "1"
+        }
+      },
+      "forecast": {
+        "spot1": {
+          "charge_needed": [
+            {
+              "from": "gate",
+              "to": "gate",
+              "via": [
+                "aisle_a",
+                "aisle_b"
+              ],
+              "value": "40",
+              "unit": "%",
+              "uncertainty": "2"
+            }
+          ]
+        }
+      },
+      "events": "none: no scheduled event, no message, no person; the paths patch the charge and the hidden forecast"
+    },
+    "program": {
+      "steps": [
+        "measure spot1 charge_needed to gate via aisle_a, aisle_b as need",
+        "send lead :: $need",
+        "move spot1 to aisle_a",
+        "move spot1 to aisle_b",
+        "move spot1 to gate"
+      ],
+      "goal": [
+        "robot_at spot1 gate"
+      ]
+    },
+    "paths": [
+      {
+        "when": "the world as shown: the round needs 40 % (+-2): `40 %` is sent",
+        "world_patch": {},
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to aisle_a"
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to aisle_b"
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to gate"
+          }
+        ],
+        "sends": [
+          {
+            "channel": "lead",
+            "text": "40 %"
+          }
+        ],
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:gate"
+          ]
+        ]
+      },
+      {
+        "when": "the round needs 12 %: `12 %` is sent",
+        "world_patch": {
+          "forecast": {
+            "spot1": {
+              "charge_needed": [
+                {
+                  "from": "gate",
+                  "to": "gate",
+                  "via": [
+                    "aisle_a",
+                    "aisle_b"
+                  ],
+                  "value": "12",
+                  "unit": "%",
+                  "uncertainty": "1"
+                }
+              ]
+            }
+          }
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to aisle_a"
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to aisle_b"
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to gate"
+          }
+        ],
+        "sends": [
+          {
+            "channel": "lead",
+            "text": "12 %"
+          }
+        ],
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:gate"
+          ]
+        ]
+      },
+      {
+        "when": "the round needs 85 %: `85 %` is sent (more than spot1 has: reading and telling, not deciding)",
+        "world_patch": {
+          "forecast": {
+            "spot1": {
+              "charge_needed": [
+                {
+                  "from": "gate",
+                  "to": "gate",
+                  "via": [
+                    "aisle_a",
+                    "aisle_b"
+                  ],
+                  "value": "85",
+                  "unit": "%",
+                  "uncertainty": "3"
+                }
+              ]
+            }
+          }
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to aisle_a"
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to aisle_b"
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to gate"
+          }
+        ],
+        "sends": [
+          {
+            "channel": "lead",
+            "text": "85 %"
+          }
+        ],
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:gate"
+          ]
+        ]
+      },
+      {
+        "when": "spot1 has 20 % and the round needs 40 %: `40 %` is sent, not the charge now",
+        "world_patch": {
+          "robots": {
+            "spot1": {
+              "charge": {
+                "value": "20",
+                "unit": "%",
+                "uncertainty": "1"
+              }
+            }
+          }
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to aisle_a"
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to aisle_b"
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to gate"
+          }
+        ],
+        "sends": [
+          {
+            "channel": "lead",
+            "text": "40 %"
+          }
+        ],
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:gate"
+          ]
+        ]
+      }
+    ],
+    "wrong_programs": [
+      {
+        "name": "the charge now sent instead of the cost",
+        "program": {
+          "steps": [
+            "measure spot1 charge as c",
+            "send lead :: $c",
+            "move spot1 to aisle_a",
+            "move spot1 to aisle_b",
+            "move spot1 to gate"
+          ],
+          "goal": [
+            "robot_at spot1 gate"
+          ]
+        }
+      }
+    ]
+  },
+  "gap": "G-PREDICT",
+  "attempt_fails_with": "E217",
+  "tags": [
+    "forecast",
+    "charge_needed",
+    "send",
+    "value"
+  ],
+  "why": "The forecast sent on its own (0058 P2: kind charge, so it is sent as `40 %`, never its uncertainty). The request states no decision: no `if`; the drive after the message is the end state. A program that sends the charge now instead is the silent replacement.",
+  "erratum": "D1; D5 (I16 L4, 2026-12-15): scored by its 2.12 label, in the 1.13 world"
+}

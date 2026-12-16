@@ -1,0 +1,14 @@
+// RoboLang v2.12 fixture: invalid
+// expect: error E318 (static) line 11
+// why: the name a forecast binds must be new.
+
+robolang 2.12;
+
+task t(robot r, location g) {
+    goal { robot_at r g; }
+    plan {
+        measure r charge as need;
+        measure r charge_needed to g as need;
+        move r to g;
+    }
+}

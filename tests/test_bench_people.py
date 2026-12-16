@@ -49,7 +49,7 @@ MARK = re.compile(r"// @(people)(?: => (.*))?$")
 GAP_OF = {**dict.fromkeys(PROGRAMS, "G-PROX"), **dict.fromkeys(INFEASIBLE, "G-PROX"),
           "x01_hand_the_tote_to_ana": "G-PERSON", "x02_follow_the_visitor_to_the_lobby": "G-PERSON",
           "x03_go_to_the_nearest_person": "G-PERSON", "x04_stop_the_moment_someone_steps_in": "G-INTERRUPT",
-          "x05_if_the_worker_is_about_to_reach": "G-PREDICT"}
+          "x05_if_the_worker_is_about_to_reach": "G-INTENT"}  # I16 L3 (erratum D1): was G-PREDICT
 STANDING = {  # task -> (set, what 2.9 makes of it, its gap after the decision)
     "f_prox_person_at_stop_b": ("future", "program at L4", "G-PROX"),
     "f_prox_keep_two_metres_from_people": ("future", "program at L4", "G-PROX"),
@@ -643,7 +643,7 @@ def test_the_inexpressible_tasks_each_stay_out_for_one_reason_of_0055():
     for task_id in ("x01_hand_the_tote_to_ana", "x02_follow_the_visitor_to_the_lobby", "x03_go_to_the_nearest_person"):
         assert "X10" in why[task_id] and "G-PERSON" in why[task_id] or "X9" in why[task_id] or "X10" in why[task_id]
     assert "G-PREDICT" in why["x05_if_the_worker_is_about_to_reach"]
-    assert Counter(d["gap"] for d in INEXPRESSIBLE.values()) == {"G-PERSON": 3, "G-PREDICT": 1}
+    assert Counter(d["gap"] for d in INEXPRESSIBLE.values()) == {"G-PERSON": 3, "G-INTENT": 1}  # erratum D1
     assert "Ana" in INEXPRESSIBLE["x01_hand_the_tote_to_ana"]["prompt"]
 
 
@@ -660,7 +660,7 @@ def test_what_2_9_still_declines_is_in_exactly_one_gap_g_prox_holds_none_and_g_p
     assert not (set(CONTROLS) | set(DECOYS) | set(PROGRAMS) | set(INFEASIBLE)) & {t for t, _ in in_gaps}
     for task_id, gap in in_gaps:
         assert SET[task_id]["gap"] == gap == GAP_OF[task_id] and GAPS[gap]["scope"] == "open"
-    assert Counter(gap for _, gap in in_gaps) == {"G-PERSON": 3, "G-PREDICT": 1}
+    assert Counter(gap for _, gap in in_gaps) == {"G-PERSON": 3, "G-INTENT": 1}  # I16 L3 (erratum D1)
     person = GAPS["G-PERSON"]
     assert person["scope"] == "open" and person["direction"] == "cooperation" and "0055" in person["scope_note"]
     assert "Far" in person["scope_note"]  # erratum S3 (2.11): ACT-CARE-001 (far) needs it for a person's words
@@ -771,7 +771,7 @@ def test_the_set_only_input_lists_people_and_keeps_the_input_count():
     for value in ("set3", "set4", "future", "regions", "actions", "clock", "missions", "messages", "kinds", "choose",
                   "self", "triggers", "calc", "dates", "together", "people"):
         assert sum(f"inputs.set_only == '{value}'" in s for s in steps) == 1, value
-    assert "dates, together, people, force or interrupt. Empty" in block
+    assert "dates, together, people, force, interrupt or forecast. Empty" in block
 
 
 def test_the_readme_the_errata_the_plan_and_the_roadmap_name_the_set():

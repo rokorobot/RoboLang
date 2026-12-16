@@ -1,0 +1,15 @@
+// RoboLang v2.12 fixture: invalid
+// expect: error E320 (static) line 11
+// why: a forecast is a charge with an uncertainty: never ==.
+
+robolang 2.12;
+
+task t(robot r, location g) {
+    goal { robot_at r g; }
+    plan {
+        measure r charge_needed to g as need;
+        if need == 5 % {
+            move r to g;
+        }
+    }
+}

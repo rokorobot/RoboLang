@@ -1,0 +1,17 @@
+// bench/reference_forecast/p06_the_backup_robot_has_the_charge.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.11;
+task carry_if_backed_up(robot r, robot b, object t, location s, location p) {
+    goal { object_at t p; }
+    plan {
+        measure b charge as now;                                        // @forecast
+        measure b charge_needed to p via s as need;                     // @forecast
+        if now >= need {                                                // @forecast
+            move r to s;
+            grasp r t;
+            move r to p;
+            place r t at p;
+        } else {                                                        // @forecast
+            communicate r to "lead" with "no backup";                   // @forecast
+        }                                                               // @forecast
+    }
+}

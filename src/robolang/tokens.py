@@ -163,9 +163,14 @@ FORCE_UNITS = ("N", "kN")
 INTERRUPT_WORD = "interrupt"
 RESUME_WORD = "resume"
 MAX_INTERRUPTS = 4
+# RoboLang 2.12 adds charge forecasts (decision 0058): two measured kinds after `measure r`, `charge_needed to L [via A,
+# B, ...]` (P2) and `runtime_left` (P3). Both are recognised by position and are not reserved: a 2.11 program may use
+# either word as a name, and `via` is a word only after the location of `charge_needed`. There is no live form (P4).
+FORECAST_KINDS = ("charge_needed", "runtime_left")
+VIA_WORD = "via"
 # Every language version, oldest first. `since("1.6")` is the versions from 1.6 on.
 VERSIONS = ("1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "2.0", "2.1", "2.2", "2.3", "2.4", "2.5",
-            "2.6", "2.7", "2.8", "2.9", "2.10", "2.11")
+            "2.6", "2.7", "2.8", "2.9", "2.10", "2.11", "2.12")
 
 
 def since(first: str) -> tuple[str, ...]:
@@ -179,7 +184,7 @@ RESERVED_BY_VERSION = {
     "1.7": RESERVED_V1_6, "1.8": RESERVED_V1_8, "1.9": RESERVED_V1_9, "2.0": RESERVED_V2_0,
     "2.1": RESERVED_V2_0, "2.2": RESERVED_V2_0, "2.3": RESERVED_V2_0, "2.4": RESERVED_V2_0,
     "2.5": RESERVED_V2_0, "2.6": RESERVED_V2_0, "2.7": RESERVED_V2_0, "2.8": RESERVED_V2_0,
-    "2.9": RESERVED_V2_0, "2.10": RESERVED_V2_0, "2.11": RESERVED_V2_0,
+    "2.9": RESERVED_V2_0, "2.10": RESERVED_V2_0, "2.11": RESERVED_V2_0, "2.12": RESERVED_V2_0,
 }
 
 # Recognized only in their grammatical position; not reserved.

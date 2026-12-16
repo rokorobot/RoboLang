@@ -1,0 +1,13 @@
+// RoboLang v2.12 fixture: invalid
+// expect: error E217 (syntax) line 10
+// why: charge_needed is a measured kind only from 2.12.
+
+robolang 2.11;
+
+task t(robot r, location g) {
+    goal { robot_at r g; }
+    plan {
+        measure r charge_needed to g as need;
+        move r to g;
+    }
+}

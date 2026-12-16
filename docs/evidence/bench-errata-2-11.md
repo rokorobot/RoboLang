@@ -170,3 +170,20 @@ G-INTERRUPT is closed in the atlas by RoboLang 2.11 and leaves the `needs` of it
 needs follows 0057 I12: `ACT-AUTO-003` keeps G-HEALTH (a joint fault), `ACT-PRED-003` keeps G-PREDICT (a confidence
 that drops), `ACT-CARE-001` now needs G-PERSON ("if she says it hurts" is a person's words), and `ACT-AUTO-004` and
 `ACT-SAFE-003` need nothing more. The tests of sets "future" and 20 expect the gap closed. No task or label changed.
+
+## Erratum X1 (2026-12-15, I16 step 0): three G-PREDICT probes in set "future"
+
+On 2026-12-08 the owner made G-PREDICT an iteration (I16, strategy review log). As LE-7 asks, it starts with probes,
+each with an obvious attempt in `robolang 2.11;` (the language the probe run uses) that fails. All three use the set-20
+world `interrupt_site_1_12`.
+
+| Probe | Activity | Request (short) | Attempt fails with |
+|---|---|---|---|
+| `f_pred_will_the_charge_last` | ACT-PRED-005 | before the round, tell `lead` whether the charge will last it; if not, stay at gate | `E204` (no condition for a route's charge) |
+| `f_pred_press_only_if_it_will_succeed` | ACT-PRED-002 | press `part_1` only if the predicted chance of success is at least 90 % | `E204` (no reading of a predicted success) |
+| `f_pred_wait_if_a_person_will_step_in` | ACT-PRED-001 | wait while a person is likely to come within 2 m in the next 10 s | `E201` (a reading has no future form) |
+
+Each attempt with its one offending expression made harmless is a valid 2.11 program in that world, and that program is
+the silent replacement a model may write: a charge threshold the request never states, a check of the part's state, a
+wait on the distance now. Their activities are far; `tests/test_bench_future.py` allows that for the gaps the owner
+promoted (`PROMOTED`). The probes are in G-PREDICT in the atlas. The freeze is regenerated.

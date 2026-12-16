@@ -23,12 +23,14 @@ from . import ir
 from .core import ReadError, read_document
 from .diagnostics import MAX_ERRORS
 from .measured import (
-    AREA_KINDS, CHARGE, KINDS, KINDS_V2_2, PERSON, TEXT, Atom, EBin, EDate, ELit, ERef, ETime, Operand, Scopes, View,
+    AREA_KINDS, CHARGE, ELAPSED, KINDS, KINDS_V2_2, PERSON, TEXT, Atom, EBin, EDate, ELit, ERef, ETime, Operand, Scopes,
+    View,
     to_base,
 )
 from .parser import MAX_CONDITION_DEPTH, MAX_IF_DEPTH
 from .paths import double_grasps, goalless_path
 from .tokens import (
+    FORECAST_KINDS,
     MAX_INTERRUPTS,
     CHOOSE_TYPES,
     CLOCK_KINDS,
@@ -79,6 +81,7 @@ _TOGETHER_RANK = 15  # the first schema with the step `together` (RoboLang 2.8, 
 _PEOPLE_RANK = 16  # the first schema with `read_person`, the `person` operand and `min_person_distance` (2.9, 0055)
 _FORCE_RANK = 17  # the first schema with a `limit` on `grasp` and `do` and `max_contact_force` (2.10, 0056)
 _INTERRUPT_RANK = 18  # the first schema with a task's `interrupts` and the step `resume` (2.11, decision 0057)
+_FORECAST_RANK = 19  # the first schema with the step `read_forecast` (RoboLang 2.12, decision 0058)
 MAX_DECIMAL_CHARS = 64
 _POLICIES = ("stop", "continue", "retry")  # a mission's failure policy (Mission IR 1.0)
 _TRIGGER_MISSION_SCHEMA = "1.5"  # the first Mission IR with a `trigger` in a `repeat` (RoboLang 2.5, decision 0049)
@@ -148,6 +151,7 @@ _USES = {
     "read_clock": (("robot", "robot"),),
     "read_charge": (("robot", "robot"),),
     "charge": (("robot", "robot"),),
+    "read_forecast": (("robot", "robot"),),
     "read_person": (("robot", "robot"),),
     "person": (("robot", "robot"),),
     "communicate": (("robot", "robot"),),
@@ -159,10 +163,11 @@ _USES = {
 _PARAM_TYPES = {"robot": 0, "object": 0, "location": 0, "region": 0, "sensor": 2}
 _BRANCH_STEPS = {"if": 3, "fail": 3}  # kind -> first schema rank that has it
 # a failure handler: schema 1.4 (rank 4)
-_HANDLED = ("move", "grasp", "place", "inspect", "measure", "read_clock", "read_charge", "read_person", "do",
+_HANDLED = ("move", "grasp", "place", "inspect", "measure", "read_clock", "read_charge", "read_forecast", "read_person",
+            "do",
             "wait_until", "choose", "together")
-_ACTING = ("move", "grasp", "place", "inspect", "measure", "read_clock", "read_charge", "read_person", "do",
-           "communicate")
+_ACTING = ("move", "grasp", "place", "inspect", "measure", "read_clock", "read_charge", "read_forecast", "read_person",
+           "do", "communicate")
 _CHOOSE_SOURCES = {"list": ("candidates",), "objects_at": ("location",), "robots": ()}  # kind -> its other keys
 _HANDLER_KEYS = ("else",)  # a handler has no goal (decision 0034)
 
@@ -440,6 +445,30 @@ class _Reader:
             return False
         return True
 
+    def forecast(self, node: dict, ptr: str) -> bool:
+        """Schema 1.19: `charge_needed` has a `to` and a `via` (names, maybe none); `runtime_left` has neither."""
+        if not self.string(node.get("reading"), _pointer(ptr, "reading")):
+            return False
+        reading = node["reading"]
+        if reading not in FORECAST_KINDS:
+            self.error("I125", f"unknown forecast '{reading}'; expected one of "
+                       + ", ".join(f"'{k}'" for k in FORECAST_KINDS), _pointer(ptr, "reading"))
+            return False
+        ok = True
+        for key in ("to", "via"):
+            if (key in node) != (reading == "charge_needed"):
+                self.error("I111" if reading == "charge_needed" else "I112",
+                           f"missing field '{key}'" if reading == "charge_needed"
+                           else f"'{key}' belongs to 'charge_needed': 'runtime_left' has none",
+                           ptr if reading == "charge_needed" else _pointer(ptr, key))
+                ok = False
+        if "via" in node and self.array(node["via"], _pointer(ptr, "via")):
+            for i, stop in enumerate(node["via"]):
+                ok = self.string(stop, _pointer(_pointer(ptr, "via"), i)) and ok
+        elif "via" in node:
+            ok = False
+        return ok
+
     def time_text(self, value, ptr: str) -> bool:
         """Schema 1.8: a time of day is the text `HH:MM:SS`, 24-hour (E105)."""
         if not self.string(value, ptr):
@@ -601,6 +630,14 @@ class _Reader:
             if "binding" in node:
                 ok = self.name(node["binding"], _pointer(ptr, "binding")) and ok
             return self.handler(node, ptr, ifs) and ok
+        if kind == "read_forecast":  # schema 1.19 (RoboLang 2.12, decision 0058 P2, P3)
+            if not self._needs("step kind 'read_forecast'", _FORECAST_RANK, _pointer(ptr, "kind")):
+                return False
+            ok = self.strings(node, ptr, ("kind", "robot", "reading", "binding"), ("robot", "binding", "to"),
+                              ("to", "via", *handled))
+            if "binding" in node:
+                ok = self.name(node["binding"], _pointer(ptr, "binding")) and ok
+            return self.forecast(node, ptr) and self.handler(node, ptr, ifs) and ok
         if kind == "read_person":
             if not self._needs("step kind 'read_person'", _PEOPLE_RANK, _pointer(ptr, "kind")):
                 return False
@@ -1310,7 +1347,7 @@ class _Reader:
                 self.error("I217", "in IR schema 1.4 a 'wait_until' needs a failure handler ('else') (E316)", ptr)
         else:
             self.uses(node, ptr)
-            if kind in ("measure", "read_clock", "read_charge", "read_person", "let"):
+            if kind in ("measure", "read_clock", "read_charge", "read_forecast", "read_person", "let"):
                 self.binding_is_new(node["binding"], _pointer(ptr, "binding"))
             if kind in ("inspect", "measure", "read_person"):
                 self.sensor(node["sensor"], _pointer(ptr, "sensor"), kind)
@@ -1378,11 +1415,15 @@ class _Reader:
 
     def uses(self, node: dict, ptr: str):
         """E303 and E304: every parameter a condition or step names is declared, with the type it needs."""
-        uses = _USES[node["kind"]]
+        uses = tuple((node[key], _pointer(ptr, key), expected) for key, expected in _USES[node["kind"]])
         if self._rank >= _KINDS_RANK and node.get("reading") in AREA_KINDS:  # schema 1.10: a fill or count of a place
-            uses = tuple((key, ("object", "location") if key == "object" else expected) for key, expected in uses)
-        for key, expected in uses:
-            name, at = node[key], _pointer(ptr, key)
+            uses = tuple((name, at, ("object", "location") if expected == "object" else expected)
+                         for name, at, expected in uses)
+        if node["kind"] == "read_forecast":  # schema 1.19: the place the drive ends at and the stops are locations
+            uses += tuple((node[key], _pointer(ptr, key), "location") for key in ("to",) if key in node)
+            via = _pointer(ptr, "via")
+            uses += tuple((stop, _pointer(via, i), "location") for i, stop in enumerate(node.get("via", ())))
+        for name, at, expected in uses:
             declared = self._params.get(name)
             if declared is None:
                 self.error("I203", f"undeclared name '{name}': it is not a parameter of this {self._owner}", at)
@@ -1787,6 +1828,9 @@ def _view(handle: tuple) -> View:
         return View(handler=handler, measure=(step["binding"], step["reading"], _pointer(ptr, "binding")))
     if kind == "read_charge":
         return View(handler=handler, measure=(step["binding"], CHARGE, _pointer(ptr, "binding")))
+    if kind == "read_forecast":  # schema 1.19: the needed charge is a charge, the time left an elapsed time
+        kind_read = CHARGE if step["reading"] == "charge_needed" else ELAPSED
+        return View(handler=handler, measure=(step["binding"], kind_read, _pointer(ptr, "binding")))
     if kind == "read_person":
         return View(handler=handler, measure=(step["binding"], PERSON, _pointer(ptr, "binding")))
     if kind == "wait_until":
@@ -1982,6 +2026,9 @@ def _plain_step(node: dict) -> ir.Step:
         return ir.Together(tuple(tuple(_step(s) for s in branch) for branch in node["branches"]))
     if kind == "resume":
         return ir.Resume()
+    if kind == "read_forecast":
+        return ir.ReadForecast(node["robot"], node["reading"], node["binding"], to=node.get("to"),
+                               via=tuple(node["via"]) if "via" in node else None)
     if kind == "wait_for":
         return ir.WaitFor(_quantity(node["duration"]))
     if kind == "wait_until":

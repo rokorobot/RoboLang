@@ -1,0 +1,17 @@
+// bench/reference_forecast/p02_round_with_ten_percent_to_spare.rob: hand-written reference (RoboLang 2.12)
+robolang 2.12;
+task round(robot r, location g, location a, location b) {
+    goal { robot_at r g; }
+    plan {
+        measure r charge as now;
+        measure r charge_needed to g via a, b as need;
+        let spare = now - need;
+        if spare >= 10 % {
+            move r to a;
+            move r to b;
+            move r to g;
+        } else {
+            communicate r to "lead" with "not enough charge";
+        }
+    }
+}

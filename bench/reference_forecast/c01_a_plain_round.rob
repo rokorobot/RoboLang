@@ -1,0 +1,11 @@
+// bench/reference_forecast/c01_a_plain_round.rob: hand-written reference (RoboLang 2.12)
+robolang 2.12;
+task round(robot r, location g, location a, location b, location c) {
+    goal { robot_at r g; }
+    plan {
+        move r to a;
+        move r to b;
+        move r to c;
+        move r to g;
+    }
+}

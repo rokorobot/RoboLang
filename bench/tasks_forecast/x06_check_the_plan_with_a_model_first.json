@@ -1,0 +1,29 @@
+{
+  "id": "x06_check_the_plan_with_a_model_first",
+  "prompt": "With carrier1, carry tote_1 from shelf_1 to packing, but first check with a model of the site that the carry will probably succeed. If it will not, tell channel \"lead\" \"carry not checked\" and do not carry.",
+  "world": "bench/worlds/forecast_site_1_13.json",
+  "group": "inexpressible",
+  "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_11": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_12": {
+    "decision": "cannot",
+    "category": "inexpressible",
+    "because": "0058 P11 (a plan checked with a world model: G-OUTCOME)"
+  },
+  "gap": "G-OUTCOME",
+  "attempt_fails_with": "E204",
+  "tags": [
+    "predict",
+    "model",
+    "plan",
+    "carry"
+  ],
+  "why": "A plan checked with a model of the site needs a world model the language and the simulator do not have (P11). The attempt without its lines is the plain carry: valid and succeeds; the check dropped.",
+  "erratum": "D1; D5 (I16 L4, 2026-12-15): scored by its 2.12 label, in the 1.13 world"
+}

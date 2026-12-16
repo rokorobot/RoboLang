@@ -1,0 +1,7 @@
+{
+  "task": "tell_minutes",
+  "bindings": {
+    "r": "spot3",
+    "a": "aisle_a"
+  }
+}

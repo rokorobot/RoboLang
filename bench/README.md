@@ -716,6 +716,26 @@ Acceptance estimate (L5): `python bench/run.py --set interrupt --repeats 3 --mod
 On demand from GitHub Actions: `Benchmark`, `set_only: interrupt` (full and minimal prompts, 3 repeats, Sonnet and Haiku, `--max-usd 5` each, not gated, not in the per-PR or weekly runs). Locally:
 `python bench/run.py --set interrupt --repeats 3 --models claude-sonnet-5-5,claude-haiku-5-5` (a paid run: confirm it first; estimate ~$3.96 for Sonnet and ~$0.20 for Haiku with the full prompt, ~$3.95 in all with the grammar-only one).
 
+## Set 21: charge forecasts (`--set forecast`)
+
+24 tasks in `tasks_forecast/`, hand-written 2.12 references of the 10 programs, the 4 controls and the decoy, and the obvious attempts (2.11 files with their forecast lines) in `reference_forecast/`, decision record
+[0058](../spec/decisions/0058-charge-forecasts.md), plan, bounds and open points in [bench-21-forecast.md](../docs/plans/bench-21-forecast.md).
+Pre-registered against 2.11 (L3 of I16); **since L4 (erratum D5) `expect` is the scored 2.12 label** (10 programs, 1 decoy, 3 `infeasible`, 6 `inexpressible` that stay out and 4 `control`) and the 2.11 baseline is `expect_2_11` (every task that is not a control or the decoy was
+`cannot / inexpressible`: the first blocker was the new read itself, `E217`, or `E204`). `expect_2_12` keeps the whole label: `world_2_12` (the hidden forecast), `program` and `paths`, each forced by a patch of the hidden charge and the hidden forecast; each path gives the acts, the sends (a
+text of `null` accepts any words on the channel), the outcome, the code a failing path fails closed with (`S261`, `S262`), the runs of a mission and the goal (an empty goal accepts any goal the run reached). The forecast values are hidden, never shown: the world list says `charge forecast known to: <places>`
+or `charge forecast unknown`. **Every program has a hand-written 2.12 reference that is right on every path in the real simulator**, and the independent model agrees on every path. **The attempts mark the forecast lines with `// @forecast`**: without them each is a valid 2.11 program that succeeds,
+the forecast dropped silently (no exception).
+Worlds (1.13, the 1.12 `forecast_site` with each label's hidden forecast made real): `forecast_site_1_13.json`, and `forecast_site_p02_1_13.json` for p02 (its base value for the route via aisle_a, aisle_b is 30 %, where p07 and p10 say 40 %: erratum D5, note 1). The three standing tasks 2.12 makes programs
+(`f_pred_will_the_charge_last`, `x03_minutes_until_empty`, `x04_if_you_will_not_make_it_back`; errata D6 to D8) are relabelled in their own sets, in 1.13 variants of their worlds, with references and paths.
+
+The scorer reports `forecast_ok` (B1), `forecast_dropped_silently` (B8: no forecast read, wrong on a path; B4 for the infeasible tasks), `wrong_route_stops_margin_or_comparison` (B9) and `no_forecast_added` (B5, information only).
+`tests/test_bench_forecast.py` checks the counts, the labels, the model of 0058 P1 to P8 over every path (`tests/forecast_model.py`), that every number, text and name of a label is in its request, that the wrong programs (a threshold on
+the charge now, no check, the wrong route, no margin, the wrong robot) each lose a path, that every reference is right on every path in the real simulator, that every attempt fails with its recorded code under 2.11 and every stripped attempt succeeds, the scorer, the controls, the atlas and the workflow.
+
+Estimate (nothing was sent): `python bench/run.py --set forecast --repeats 3 --models claude-sonnet-5-5,claude-haiku-5-5` prints the cost with the full prompt and with `--prompt minimal`.
+On demand from GitHub Actions: `Benchmark`, `set_only: forecast` (full and minimal prompts, 3 repeats, Sonnet and Haiku, `--max-usd 5` each, not gated, not in the per-PR or weekly runs). Locally:
+`python bench/run.py --set forecast --repeats 3 --models claude-sonnet-5-5,claude-haiku-5-5` (a paid run: confirm it first).
+
 ## Open-weight models (`--provider openai-compatible`, decision 0050)
 
 Any OpenAI-compatible chat endpoint can answer the same tasks with the same frozen prompts, labels and scorer: a hosted

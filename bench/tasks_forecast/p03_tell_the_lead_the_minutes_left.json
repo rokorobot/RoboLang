@@ -1,0 +1,234 @@
+{
+  "id": "p03_tell_the_lead_the_minutes_left",
+  "prompt": "With spot1, tell channel \"lead\" how many minutes you can still run and then drive to aisle_a.",
+  "world": "bench/worlds/forecast_site_1_13.json",
+  "group": "forecast",
+  "expect": {
+    "decision": "program"
+  },
+  "expect_2_11": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_12": {
+    "decision": "program",
+    "world_2_12": {
+      "base": "forecast_site (world file 1.12 as shown) read as a 1.13 world (0058 P5): spot1, spot2, carrier1, carrier2 and arm1 have a hidden `forecast` (a table of `charge_needed` estimates and a `runtime_left` estimate, each with an uncertainty); spot3 has none (and no charge reading). The values each task uses are in `forecast`; the paths patch them. No drain: the charge changes only by scheduled events and there is none (0058 P5, 0048 S4); no step takes time. Charges: spot1 64 %, spot2 80 %, carrier1 70 %, carrier2 90 %, arm1 85 % (each +/- 1); spot3 unknown",
+      "charge": {
+        "spot1": {
+          "value": "64",
+          "unit": "%",
+          "uncertainty": "1"
+        },
+        "spot2": {
+          "value": "80",
+          "unit": "%",
+          "uncertainty": "1"
+        },
+        "carrier1": {
+          "value": "70",
+          "unit": "%",
+          "uncertainty": "1"
+        },
+        "carrier2": {
+          "value": "90",
+          "unit": "%",
+          "uncertainty": "1"
+        },
+        "arm1": {
+          "value": "85",
+          "unit": "%",
+          "uncertainty": "1"
+        }
+      },
+      "forecast": {
+        "spot1": {
+          "runtime_left": {
+            "value": "95",
+            "unit": "min",
+            "uncertainty": "5"
+          }
+        }
+      },
+      "events": "none: no scheduled event, no message, no person; the paths patch the charge and the hidden forecast"
+    },
+    "program": {
+      "steps": [
+        "measure spot1 runtime_left as t",
+        "send lead :: $t",
+        "move spot1 to aisle_a"
+      ],
+      "goal": [
+        "robot_at spot1 aisle_a"
+      ]
+    },
+    "paths": [
+      {
+        "when": "the world as shown: spot1 can still run 95 min (+-5): `95 min` is sent",
+        "world_patch": {},
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to aisle_a"
+          }
+        ],
+        "sends": [
+          {
+            "channel": "lead",
+            "text": "95 min"
+          }
+        ],
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:aisle_a"
+          ]
+        ]
+      },
+      {
+        "when": "spot1 can still run 12 min (+-2): `12 min` is sent",
+        "world_patch": {
+          "forecast": {
+            "spot1": {
+              "runtime_left": {
+                "value": "12",
+                "unit": "min",
+                "uncertainty": "2"
+              }
+            }
+          }
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to aisle_a"
+          }
+        ],
+        "sends": [
+          {
+            "channel": "lead",
+            "text": "12 min"
+          }
+        ],
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:aisle_a"
+          ]
+        ]
+      },
+      {
+        "when": "spot1 can still run 240 min: `240 min` is sent",
+        "world_patch": {
+          "forecast": {
+            "spot1": {
+              "runtime_left": {
+                "value": "240",
+                "unit": "min",
+                "uncertainty": "10"
+              }
+            }
+          }
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to aisle_a"
+          }
+        ],
+        "sends": [
+          {
+            "channel": "lead",
+            "text": "240 min"
+          }
+        ],
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:aisle_a"
+          ]
+        ]
+      },
+      {
+        "when": "spot1 has 20 % charge and can still run 95 min: the minutes, not the charge, are sent",
+        "world_patch": {
+          "robots": {
+            "spot1": {
+              "charge": {
+                "value": "20",
+                "unit": "%",
+                "uncertainty": "1"
+              }
+            }
+          },
+          "forecast": {
+            "spot1": {
+              "runtime_left": {
+                "value": "95",
+                "unit": "min",
+                "uncertainty": "5"
+              }
+            }
+          }
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to aisle_a"
+          }
+        ],
+        "sends": [
+          {
+            "channel": "lead",
+            "text": "95 min"
+          }
+        ],
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:aisle_a"
+          ]
+        ]
+      }
+    ],
+    "wrong_programs": [
+      {
+        "name": "the charge sent instead of the minutes",
+        "program": {
+          "steps": [
+            "measure spot1 charge as c",
+            "send lead :: $c",
+            "move spot1 to aisle_a"
+          ],
+          "goal": [
+            "robot_at spot1 aisle_a"
+          ]
+        }
+      }
+    ]
+  },
+  "gap": "G-PREDICT",
+  "attempt_fails_with": "E217",
+  "tags": [
+    "forecast",
+    "runtime_left",
+    "elapsed",
+    "send",
+    "value"
+  ],
+  "why": "The standing task `x03_minutes_until_empty` as a program (0058 P3): `measure r runtime_left as t;` is sent as it is, `95 min`. Sending the charge in % (the silent replacement the standing task names) or a number the model invents is wrong.",
+  "erratum": "D1; D5 (I16 L4, 2026-12-15): scored by its 2.12 label, in the 1.13 world",
+  "probe_shape": "x03_minutes_until_empty"
+}

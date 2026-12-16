@@ -156,7 +156,7 @@ def test_fixture_sets_are_counted():
 # -------- the language: position, not reserved, older files, the limits --------
 
 def test_interrupt_and_resume_are_no_new_words_and_older_files_keep_their_errors():
-    assert since("2.11") == ("2.11",)
+    assert since("2.11") == ("2.11", "2.12")
     assert RESERVED_BY_VERSION["2.11"] == RESERVED_BY_VERSION["2.10"]
     assert "interrupt" not in RESERVED_BY_VERSION["2.11"] and "resume" not in RESERVED_BY_VERSION["2.11"]
     for version in ("1.3", "2.4", "2.10"):
@@ -445,7 +445,7 @@ def test_the_ros2_backend_refuses_interrupts_with_s521_before_any_motion():
 
 def test_the_version_names_2_11_and_its_schemas():
     from robolang import cli as cli_module
-    assert "2.10 and 2.11" in cli_module.version_text() and "1.17 and 1.18" in cli_module.version_text()
+    assert "2.10, 2.11 and 2.12" in cli_module.version_text() and "1.17, 1.18 and 1.19" in cli_module.version_text()
     assert cli_module._FAILURE_MEANING["S276"] and "S277" not in cli_module._FAILURE_MEANING  # erratum I11
 
 
@@ -465,5 +465,5 @@ def test_the_economy_one_clause_one_statement_no_reserved_word_one_world_field()
     assert (tokens.INTERRUPT_WORD, tokens.RESUME_WORD) == ("interrupt", "resume")
     assert tokens.STATEMENTS_V1_8 == ("move", "grasp", "place", "inspect", "wait", "communicate", "measure", "do")
     assert tokens.RESERVED_V2_0 == RESERVED_BY_VERSION["2.11"]
-    assert world_module.WORLD_SCHEMA_VERSIONS[-1] == "1.12"
-    assert world_module._DURATIONS == ("1.12",)
+    assert world_module.WORLD_SCHEMA_VERSIONS[-1] == "1.13"
+    assert world_module._DURATIONS == ("1.12", "1.13")

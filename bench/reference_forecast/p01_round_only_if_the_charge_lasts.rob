@@ -1,0 +1,17 @@
+// bench/reference_forecast/p01_round_only_if_the_charge_lasts.rob: hand-written reference (RoboLang 2.12)
+robolang 2.12;
+task round(robot r, location g, location a, location b, location c) {
+    goal { robot_at r g; }
+    plan {
+        measure r charge as now;
+        measure r charge_needed to g via a, b, c as need;
+        if now >= need {
+            move r to a;
+            move r to b;
+            move r to c;
+            move r to g;
+        } else {
+            communicate r to "lead" with "the charge will not last";
+        }
+    }
+}

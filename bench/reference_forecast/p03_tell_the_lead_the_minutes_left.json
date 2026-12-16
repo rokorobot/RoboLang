@@ -1,0 +1,7 @@
+{
+  "task": "report",
+  "bindings": {
+    "r": "spot1",
+    "a": "aisle_a"
+  }
+}

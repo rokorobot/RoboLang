@@ -1,0 +1,54 @@
+{
+  "ir_schema": "robolang.task-ir",
+  "ir_schema_version": "1.19",
+  "language_version": "2.12",
+  "tasks": [
+    {
+      "name": "t",
+      "parameters": [
+        {
+          "name": "r",
+          "type": "robot"
+        },
+        {
+          "name": "via",
+          "type": "location"
+        },
+        {
+          "name": "charge_needed",
+          "type": "location"
+        },
+        {
+          "name": "runtime_left",
+          "type": "location"
+        }
+      ],
+      "safety": [],
+      "preconditions": [],
+      "goal": [
+        {
+          "kind": "robot_at",
+          "robot": "r",
+          "location": "via"
+        }
+      ],
+      "steps": [
+        {
+          "kind": "move",
+          "robot": "r",
+          "target": "charge_needed"
+        },
+        {
+          "kind": "move",
+          "robot": "r",
+          "target": "runtime_left"
+        },
+        {
+          "kind": "move",
+          "robot": "r",
+          "target": "via"
+        }
+      ]
+    }
+  ]
+}

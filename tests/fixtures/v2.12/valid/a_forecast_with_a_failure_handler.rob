@@ -1,0 +1,15 @@
+// RoboLang v2.12 fixture: valid
+// expect: ok
+// why: a forecast read may have a handler, as any measure.
+
+robolang 2.12;
+
+task go(robot r, location d) {
+    goal { robot_at r d; }
+    plan {
+        measure r charge_needed to d as need else {
+            fail "no forecast";
+        }
+        move r to d;
+    }
+}

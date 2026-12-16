@@ -356,6 +356,23 @@ class MeasureCharge:
 
 
 @dataclass(frozen=True)
+class MeasureForecast:
+    """
+    RoboLang 2.12 (decision 0058 P2, P3): `measure r charge_needed to L [via A, B, ...] as NAME;`, the controller's
+    estimate of the charge a drive from where `r` is now, through the stops in order, to `L` uses (`target` and `via`);
+    or `measure r runtime_left as NAME;`, an estimate of how long `r` can still run (no `target`, no `via`).
+    """
+
+    robot: Name
+    kind: Name
+    target: Name | None
+    via: tuple[Name, ...]
+    binding: Name
+    span: Span
+    handler: Branch | None = None
+
+
+@dataclass(frozen=True)
 class MeasurePerson:
     """
     RoboLang 2.9 (decision 0055 X2): `measure r person_distance using S as d;`, the distance from `r` to the nearest
@@ -535,10 +552,12 @@ class Resume:
     span: Span
 
 
-Statement = Union[Move, Grasp, Place, Inspect, Measure, MeasureClock, MeasureCharge, MeasurePerson, Do, WaitFor,
+Statement = Union[Move, Grasp, Place, Inspect, Measure, MeasureClock, MeasureCharge, MeasureForecast, MeasurePerson,
+                  Do, WaitFor,
                   WaitUntil, Communicate, If, Fail, Choose, Let, Together, Resume]
 # the statements with a failure handler
-HANDLED = (Move, Grasp, Place, Inspect, Measure, MeasureClock, MeasureCharge, MeasurePerson, Do, WaitUntil, Choose,
+HANDLED = (Move, Grasp, Place, Inspect, Measure, MeasureClock, MeasureCharge, MeasureForecast, MeasurePerson, Do,
+           WaitUntil, Choose,
            Together)
 
 

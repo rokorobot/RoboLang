@@ -20,6 +20,7 @@ RoboLang 2.9 has Task IR 1.16 (ir-schema-v1.16.md: the step `read_person`, the o
 RoboLang 2.10 has Task IR 1.17 (ir-schema-v1.17.md: a `limit` on the steps `grasp` and `do`, and the safety kind
 `max_contact_force`) and Mission IR 1.10.
 RoboLang 2.11 has Task IR 1.18 (ir-schema-v1.18.md: a task's `interrupts`, and the step `resume`) and Mission IR 1.11.
+RoboLang 2.12 has Task IR 1.19 (ir-schema-v1.19.md: the step `read_forecast`) and Mission IR 1.12.
 
 The IR is a description of validated tasks with source details removed:
 no spans, comments or formatting. Two sources that differ only in layout
@@ -52,12 +53,14 @@ LANGUAGE_VERSION = DEFAULT_VERSION
 IR_SCHEMA_VERSIONS = {"1.1": "1.0", "1.2": "1.1", "1.3": "1.2", "1.4": "1.3", "1.5": "1.4", "1.6": "1.5", "1.7": "1.6",
                      "1.8": "1.7", "1.9": "1.8", "2.0": "1.8", "2.1": "1.9",
                      "2.2": "1.10", "2.3": "1.11", "2.4": "1.12", "2.5": "1.12", "2.6": "1.13",
-                     "2.7": "1.14", "2.8": "1.15", "2.9": "1.16", "2.10": "1.17", "2.11": "1.18"}  # 2.0: 1.8
+                     "2.7": "1.14", "2.8": "1.15", "2.9": "1.16", "2.10": "1.17", "2.11": "1.18",
+                     "2.12": "1.19"}  # 2.0: 1.8
 MISSION_IR_SCHEMA = "robolang.mission-ir"
 # Language version (of a file that has a mission) -> Mission IR version: 1.1 holds Task IR 1.9 tasks (RoboLang 2.1),
 # 1.2 holds Task IR 1.10 tasks (RoboLang 2.2)
 MISSION_IR_SCHEMA_VERSIONS = {"2.0": "1.0", "2.1": "1.1", "2.2": "1.2", "2.3": "1.3", "2.4": "1.4", "2.5": "1.5",
-                               "2.6": "1.6", "2.7": "1.7", "2.8": "1.8", "2.9": "1.9", "2.10": "1.10", "2.11": "1.11"}
+                               "2.6": "1.6", "2.7": "1.7", "2.8": "1.8", "2.9": "1.9", "2.10": "1.10", "2.11": "1.11",
+                               "2.12": "1.12"}
 MISSION_IR_SCHEMA_VERSION = MISSION_IR_SCHEMA_VERSIONS["2.0"]  # the first version
 
 
@@ -432,6 +435,25 @@ class ReadCharge:
 
 
 @dataclass(frozen=True)
+class ReadForecast:
+    """
+    Schema 1.19 (RoboLang 2.12, decision 0058 P2, P3): read the controller's forecast for `robot` and bind it to
+    `binding`. `reading` "charge_needed": the charge, in %, that a drive from where `robot` is now, through the stops
+    `via` in order, to `to` uses. `reading` "runtime_left": how long `robot` can still run, an elapsed time (`to` and
+    `via` are absent). The forecast is a reading with an uncertainty; a robot with no forecast, or a route the forecast
+    does not cover, gives none, and the step fails.
+    """
+
+    KIND: ClassVar[str] = "read_forecast"
+    robot: str
+    reading: str
+    to: str | None = field(default=None, kw_only=True, metadata={"omit_none": True})
+    via: tuple[str, ...] | None = field(default=None, kw_only=True, metadata={"omit_none": True})
+    binding: str = _key("binding")
+    orelse: tuple[Step, ...] | None = _handler()
+
+
+@dataclass(frozen=True)
 class ReadPerson:
     """
     Schema 1.16 (RoboLang 2.9, decision 0055 X2): read, with `sensor`, the distance from `robot` to the nearest person
@@ -618,10 +640,11 @@ class Resume:
     KIND: ClassVar[str] = "resume"
 
 
-Step = Union[Move, Grasp, Place, Inspect, Measure, ReadClock, ReadCharge, ReadPerson, Do, WaitFor, WaitUntil,
-             Communicate, If, Fail, Choose, Let, Together, Resume]
+Step = Union[Move, Grasp, Place, Inspect, Measure, ReadClock, ReadCharge, ReadForecast, ReadPerson, Do, WaitFor,
+             WaitUntil, Communicate, If, Fail, Choose, Let, Together, Resume]
 # the step kinds with a failure handler
-HANDLED = (Move, Grasp, Place, Inspect, Measure, ReadClock, ReadCharge, ReadPerson, Do, WaitUntil, Choose, Together)
+HANDLED = (Move, Grasp, Place, Inspect, Measure, ReadClock, ReadCharge, ReadForecast, ReadPerson, Do, WaitUntil, Choose,
+           Together)
 
 
 def reads_people(task: Task) -> bool:
@@ -649,6 +672,15 @@ def uses_force(task: Task) -> bool:
     """
     return bool(task.contact_limits) or any(
         isinstance(step, (Grasp, Do)) and step.limit is not None for _, step in walk(task.steps))
+
+
+def uses_forecast(task: Task) -> bool:
+    """
+    True when the task reads a forecast (RoboLang 2.12, decision 0058 P9): a `read_forecast` step, in the plan or in an
+    interrupt. `delegate`, `export-goal` and the ROS 2, G1 and Isaac OS backends refuse it before any other check: Core
+    has no form for a forecast and no backend reports one.
+    """
+    return any(isinstance(step, ReadForecast) for _, step in walk_task(task))
 
 
 def uses_interrupt(task: Task) -> bool:
@@ -1064,6 +1096,10 @@ def _plain_step(node: ast.Statement, calc: bool) -> Step:
         return ReadClock(node.robot.text, node.kind.text, node.binding.text)
     if isinstance(node, ast.MeasureCharge):
         return ReadCharge(node.robot.text, node.binding.text)
+    if isinstance(node, ast.MeasureForecast):
+        return ReadForecast(node.robot.text, node.kind.text, node.binding.text,
+                            to=None if node.target is None else node.target.text,
+                            via=None if node.target is None else tuple(v.text for v in node.via))
     if isinstance(node, ast.MeasurePerson):
         return ReadPerson(node.robot.text, _sensor(node.sensor), node.binding.text)
     if isinstance(node, ast.Do):

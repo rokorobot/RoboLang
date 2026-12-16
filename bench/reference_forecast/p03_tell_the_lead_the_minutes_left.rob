@@ -1,0 +1,10 @@
+// bench/reference_forecast/p03_tell_the_lead_the_minutes_left.rob: hand-written reference (RoboLang 2.12)
+robolang 2.12;
+task report(robot r, location a) {
+    goal { robot_at r a; }
+    plan {
+        measure r runtime_left as t;
+        communicate r to "lead" with t;
+        move r to a;
+    }
+}

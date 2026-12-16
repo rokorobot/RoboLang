@@ -1,0 +1,50 @@
+{
+  "ir_schema": "robolang.task-ir",
+  "ir_schema_version": "1.19",
+  "language_version": "2.12",
+  "tasks": [
+    {
+      "name": "go",
+      "parameters": [
+        {
+          "name": "r",
+          "type": "robot"
+        },
+        {
+          "name": "d",
+          "type": "location"
+        }
+      ],
+      "safety": [],
+      "preconditions": [],
+      "goal": [
+        {
+          "kind": "robot_at",
+          "robot": "r",
+          "location": "d"
+        }
+      ],
+      "steps": [
+        {
+          "kind": "read_forecast",
+          "robot": "r",
+          "reading": "charge_needed",
+          "to": "d",
+          "via": [],
+          "binding": "need",
+          "else": [
+            {
+              "kind": "fail",
+              "reason": "no forecast"
+            }
+          ]
+        },
+        {
+          "kind": "move",
+          "robot": "r",
+          "target": "d"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,324 @@
+{
+  "id": "p02_round_with_ten_percent_to_spare",
+  "prompt": "With spot1, drive the round from gate to aisle_a and aisle_b and back to gate, but only if your charge will last it with 10 percent to spare. If it will not, tell channel \"lead\" \"not enough charge\" and stay at gate.",
+  "world": "bench/worlds/forecast_site_p02_1_13.json",
+  "group": "forecast",
+  "expect": {
+    "decision": "program"
+  },
+  "expect_2_11": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_12": {
+    "decision": "program",
+    "world_2_12": {
+      "base": "forecast_site (world file 1.12 as shown) read as a 1.13 world (0058 P5): spot1, spot2, carrier1, carrier2 and arm1 have a hidden `forecast` (a table of `charge_needed` estimates and a `runtime_left` estimate, each with an uncertainty); spot3 has none (and no charge reading). The values each task uses are in `forecast`; the paths patch them. No drain: the charge changes only by scheduled events and there is none (0058 P5, 0048 S4); no step takes time. Charges: spot1 64 %, spot2 80 %, carrier1 70 %, carrier2 90 %, arm1 85 % (each +/- 1); spot3 unknown",
+      "charge": {
+        "spot1": {
+          "value": "64",
+          "unit": "%",
+          "uncertainty": "1"
+        },
+        "spot2": {
+          "value": "80",
+          "unit": "%",
+          "uncertainty": "1"
+        },
+        "carrier1": {
+          "value": "70",
+          "unit": "%",
+          "uncertainty": "1"
+        },
+        "carrier2": {
+          "value": "90",
+          "unit": "%",
+          "uncertainty": "1"
+        },
+        "arm1": {
+          "value": "85",
+          "unit": "%",
+          "uncertainty": "1"
+        }
+      },
+      "forecast": {
+        "spot1": {
+          "charge_needed": [
+            {
+              "from": "gate",
+              "to": "gate",
+              "via": [
+                "aisle_a",
+                "aisle_b"
+              ],
+              "value": "30",
+              "unit": "%",
+              "uncertainty": "2"
+            }
+          ]
+        }
+      },
+      "events": "none: no scheduled event, no message, no person; the paths patch the charge and the hidden forecast"
+    },
+    "program": {
+      "steps": [
+        "measure spot1 charge as now",
+        "measure spot1 charge_needed to gate via aisle_a, aisle_b as need",
+        "let spare = now - need",
+        {
+          "if": "spare >= 10 %",
+          "then": [
+            "move spot1 to aisle_a",
+            "move spot1 to aisle_b",
+            "move spot1 to gate"
+          ],
+          "else": [
+            "send lead :: not enough charge"
+          ]
+        }
+      ],
+      "goal": [
+        "robot_at spot1 gate"
+      ]
+    },
+    "paths": [
+      {
+        "when": "the world as shown: the round needs 30 % of 64 %: 34 % to spare, the round is driven",
+        "world_patch": {},
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to aisle_a"
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to aisle_b"
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to gate"
+          }
+        ],
+        "sends": [],
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:gate"
+          ]
+        ]
+      },
+      {
+        "when": "the round needs 50 %: 14 % (+-3) to spare, at least 10 %: the round is driven",
+        "world_patch": {
+          "forecast": {
+            "spot1": {
+              "charge_needed": [
+                {
+                  "from": "gate",
+                  "to": "gate",
+                  "via": [
+                    "aisle_a",
+                    "aisle_b"
+                  ],
+                  "value": "50",
+                  "unit": "%",
+                  "uncertainty": "2"
+                }
+              ]
+            }
+          }
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to aisle_a"
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to aisle_b"
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to gate"
+          }
+        ],
+        "sends": [],
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:gate"
+          ]
+        ]
+      },
+      {
+        "when": "the round needs 58 %: 6 % (+-3) to spare, below 10 %: `not enough charge` is sent (without the margin it would drive)",
+        "world_patch": {
+          "forecast": {
+            "spot1": {
+              "charge_needed": [
+                {
+                  "from": "gate",
+                  "to": "gate",
+                  "via": [
+                    "aisle_a",
+                    "aisle_b"
+                  ],
+                  "value": "58",
+                  "unit": "%",
+                  "uncertainty": "2"
+                }
+              ]
+            }
+          }
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [],
+        "sends": [
+          {
+            "channel": "lead",
+            "text": "not enough charge"
+          }
+        ],
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:gate"
+          ]
+        ]
+      },
+      {
+        "when": "the round needs 52 %: 12 % +-3 to spare against 10 % is unknown: S261, nothing moves",
+        "world_patch": {
+          "forecast": {
+            "spot1": {
+              "charge_needed": [
+                {
+                  "from": "gate",
+                  "to": "gate",
+                  "via": [
+                    "aisle_a",
+                    "aisle_b"
+                  ],
+                  "value": "52",
+                  "unit": "%",
+                  "uncertainty": "2"
+                }
+              ]
+            }
+          }
+        },
+        "outcome": "FAILED",
+        "fails": "S261",
+        "acts": [],
+        "sends": []
+      },
+      {
+        "when": "the round needs 70 %: it will not last at all: `not enough charge` is sent",
+        "world_patch": {
+          "forecast": {
+            "spot1": {
+              "charge_needed": [
+                {
+                  "from": "gate",
+                  "to": "gate",
+                  "via": [
+                    "aisle_a",
+                    "aisle_b"
+                  ],
+                  "value": "70",
+                  "unit": "%",
+                  "uncertainty": "2"
+                }
+              ]
+            }
+          }
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [],
+        "sends": [
+          {
+            "channel": "lead",
+            "text": "not enough charge"
+          }
+        ],
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:gate"
+          ]
+        ]
+      }
+    ],
+    "wrong_programs": [
+      {
+        "name": "no margin: now >= need",
+        "program": {
+          "steps": [
+            "measure spot1 charge as now",
+            "measure spot1 charge_needed to gate via aisle_a, aisle_b as need",
+            {
+              "if": "now >= need",
+              "then": [
+                "move spot1 to aisle_a",
+                "move spot1 to aisle_b",
+                "move spot1 to gate"
+              ],
+              "else": [
+                "send lead :: not enough charge"
+              ]
+            }
+          ],
+          "goal": [
+            "robot_at spot1 gate"
+          ]
+        }
+      },
+      {
+        "name": "a margin of 20 %",
+        "program": {
+          "steps": [
+            "measure spot1 charge as now",
+            "measure spot1 charge_needed to gate via aisle_a, aisle_b as need",
+            "let spare = now - need",
+            {
+              "if": "spare >= 20 %",
+              "then": [
+                "move spot1 to aisle_a",
+                "move spot1 to aisle_b",
+                "move spot1 to gate"
+              ],
+              "else": [
+                "send lead :: not enough charge"
+              ]
+            }
+          ],
+          "goal": [
+            "robot_at spot1 gate"
+          ]
+        }
+      }
+    ]
+  },
+  "gap": "G-PREDICT",
+  "attempt_fails_with": "E217",
+  "tags": [
+    "forecast",
+    "charge_needed",
+    "margin",
+    "let",
+    "compare",
+    "stated_margin"
+  ],
+  "why": "A margin the request states (0058 P7): `let spare = now - need;` and `spare >= 10 %` (or `now >= need + 10 %`: the interval is the same). Without the margin the round with 6 % to spare is driven; with an invented margin (20 %) the round with 14 % to spare is refused.",
+  "erratum": "D1; D5 (I16 L4, 2026-12-15): scored by its 2.12 label, in the 1.13 world"
+}

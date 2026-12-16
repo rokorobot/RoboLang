@@ -1,0 +1,23 @@
+// bench/reference_forecast/p09_the_long_round_or_the_short_one.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.11;
+task round(robot r, location g, location a, location b, location c) {
+    goal { robot_at r g; }
+    plan {
+        measure r charge as now;                                        // @forecast
+        measure r charge_needed to g via a, b, c as long;               // @forecast
+        if now >= long {                                                // @forecast
+            move r to a;
+            move r to b;
+            move r to c;
+            move r to g;
+        } else {                                                        // @forecast
+            measure r charge_needed to g via a as short;                // @forecast
+            if now >= short {                                           // @forecast
+                move r to a;                                            // @forecast
+                move r to g;                                            // @forecast
+            } else {                                                    // @forecast
+                communicate r to "lead" with "no round";                // @forecast
+            }                                                           // @forecast
+        }                                                               // @forecast
+    }
+}
