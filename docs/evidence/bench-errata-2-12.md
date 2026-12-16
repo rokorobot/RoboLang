@@ -105,3 +105,9 @@ asks for, and make that place the goal.", and the language reference (both copie
 `x_count_report` was declined under both prompts (2/3 and 3/3): an older Haiku weakness, not 2.12's, and a
 follow-up. A confirming run measures the fix (Haiku on `m_park_night` and `x_count_report`; both models on the report
 tasks `p03`, `p07`, `p10`), and the PR benchmark measures B6 again. The freeze is regenerated.
+
+## Erratum D10 (2026-12-16, L6): G-PREDICT closed
+
+G-PREDICT is closed in the atlas by RoboLang 2.12 and leaves the `needs` of ACT-PRED-005, the one activity that still
+needed it after the split at L3 (D2, D4). G-OUTCOME, G-INTENT and G-ENERGY stay open and far. The tests of sets
+"future" and 21 expect G-PREDICT closed. No task or label changed.

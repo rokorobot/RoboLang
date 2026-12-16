@@ -32,7 +32,7 @@ headed, and what a near design must not rule out. It never gives syntax by itsel
 | 6 | autonomy | 0.76 | 0.18 | 0.60 | 5 | — |
 | 7 | reasoning | 0.68 | 0.52 | 0.88 | 7 | — |
 | 8 | safety | 0.55 | 0.00 | 0.89 | 6 | — |
-| 9 | prediction | 0.34 | 0.50 | 0.90 | 5 | — |
+| 9 | prediction | 0.34 | 0.32 | 0.90 | 5 | — |
 
 ## Suggested order of language work
 
@@ -56,7 +56,7 @@ roadmap, funding, standard, demand, forecast.
 | `ACT-AUTO-003` Self-diagnosis, safe degradation and service requests | autonomy, safety | research | 3-7y | 0.45 | G-HEALTH | [research](https://arxiv.org/abs/2602.01515) [roadmap](https://en.edaily.co.kr/news/eda202606185436/) |
 | `ACT-LRN-003` A fleet that improves overnight from the day's remote takeovers | learning, cooperation | research | 3-7y | 0.45 | G-TEACH | [research](https://arxiv.org/abs/2605.00416) [funding](https://www.therobotreport.com/avatar-robotics-raises-6-5-m-seed-round-address-industrial-labor-constraints/) |
 | `ACT-PRED-002` Checking a plan with a world model before acting | prediction, learning | research | 3-7y | 0.45 | G-OUTCOME | [research](https://arxiv.org/abs/2606.13672) [research](https://arxiv.org/abs/2611.25243) [research](https://arxiv.org/abs/2607.26789) |
-| `ACT-PRED-005` Declining or re-planning a job it cannot finish on its charge | prediction, autonomy | concept | 3-7y | 0.45 | G-PREDICT | [research](https://arxiv.org/abs/2606.15915) [roadmap](https://www.eweek.com/news/digit-v5-20-hour-workdays/) |
+| `ACT-PRED-005` Declining or re-planning a job it cannot finish on its charge | prediction, autonomy | concept | 3-7y | 0.45 | — | [research](https://arxiv.org/abs/2606.15915) [roadmap](https://www.eweek.com/news/digit-v5-20-hour-workdays/) |
 | `ACT-HOME-002` General household chores by a home humanoid | action, reasoning | demo | 3-7y | 0.40 | G-EACH, G-DETECT | [research](https://arxiv.org/abs/2604.15483) [forecast](https://humanoid.guide/goldman-raises-2035-humanoid-robot-forecast-to-6-5-million/) |
 | `ACT-HRC-002` Following ambiguous and corrective instructions during shared work | reasoning, cooperation | research | 3-7y | 0.40 | — | [research](https://arxiv.org/abs/2602.14551) [research](https://arxiv.org/abs/2611.04708) |
 | `ACT-HRC-003` Handing a stuck job to a remote operator and taking it back | cooperation, communication | concept | 3-7y | 0.40 | — | [roadmap](https://roadtovr.com/helper-robot-neo-vr-telepresence/) [roadmap](https://sacra.com/chat/h/93dc70de-7775-4bc2-b477-ce4cd741da03/) [research](https://arxiv.org/abs/2605.00416) [funding](https://www.therobotreport.com/avatar-robotics-raises-6-5-m-seed-round-address-industrial-labor-constraints/) |
@@ -82,6 +82,7 @@ before.
 
 | Date | Note | Added | Removed | Changed | Ranking |
 |---|---|---|---|---|---|
+| 2026-12-16 | L6 of I16: G-PREDICT closed by RoboLang 2.12 charge forecasts | — | — | — | 1. action 4.58 · 2. perception 2.78 · 3. cooperation 1.16 · 4. communication 0.95 · 5. learning 0.84 · 6. autonomy 0.76 · 7. reasoning 0.68 · 8. safety 0.55 · 9. prediction 0.34 |
 | 2026-12-15 | I16 L4: RoboLang 2.12 built and taught | — | — | — | 1. action 4.58 · 2. perception 2.78 · 3. cooperation 1.16 · 4. communication 0.95 · 5. learning 0.84 · 6. autonomy 0.76 · 7. reasoning 0.68 · 8. safety 0.55 · 9. prediction 0.34 |
 | 2026-12-15 | I16 L3: set 21 forecast pre-registered (24 tasks) | — | — | — | 1. action 4.58 · 2. perception 2.78 · 3. cooperation 1.16 · 4. communication 0.95 · 5. learning 0.84 · 6. autonomy 0.76 · 7. reasoning 0.68 · 8. safety 0.55 · 9. prediction 0.34 |
 | 2026-12-15 | L6 of I15: G-INTERRUPT closed by RoboLang 2.11 interrupts | — | — | — | 1. action 4.58 · 2. perception 2.78 · 3. cooperation 1.16 · 4. communication 0.95 · 5. learning 0.84 · 6. autonomy 0.76 · 7. reasoning 0.68 · 8. safety 0.55 · 9. prediction 0.34 |
@@ -272,7 +273,7 @@ before.
 | `ACT-AUTO-001` Self-charging on long inspection missions | deployment | now | 0.65 | 0.65 | — | [1](https://bostondynamics.com/blog/making-every-step-count-with-spot/) |
 | `ACT-AUTO-002` Battery swapping for whole-shift humanoid work | demo | 1-3y | 0.55 | 0.39 | — | [1](https://newatlas.com/ai-humanoids/walker-s2-humanoid-robot-swaps-batteries) |
 | `ACT-AUTO-003` Self-diagnosis, safe degradation and service requests | research | 3-7y | 0.45 | 0.18 | G-HEALTH | [1](https://en.edaily.co.kr/news/eda202606185436/) [2](https://arxiv.org/abs/2602.01515) |
-| `ACT-PRED-005` Declining or re-planning a job it cannot finish on its charge | concept | 3-7y | 0.45 | 0.18 | G-PREDICT | [1](https://arxiv.org/abs/2606.15915) [2](https://www.eweek.com/news/digit-v5-20-hour-workdays/) |
+| `ACT-PRED-005` Declining or re-planning a job it cannot finish on its charge | concept | 3-7y | 0.45 | 0.18 | — | [1](https://arxiv.org/abs/2606.15915) [2](https://www.eweek.com/news/digit-v5-20-hour-workdays/) |
 | `ACT-AUTO-004` Mid-shift relief: a low-battery robot hands its job to a peer | concept | 3-7y | 0.30 | 0.12 | — | [1](https://arxiv.org/abs/2603.22731) [2](https://newatlas.com/ai-humanoids/walker-s2-humanoid-robot-swaps-batteries) [3](https://www.therobotreport.com/new-iso-interoperability-standard-covers-collaboration-among-mobile-robots-from-multiple-vendors/) |
 
 | Language gap | Scope | Priority | Near | Benchmark tasks |
@@ -332,7 +333,7 @@ before.
 | Sub-activity | Maturity | Horizon | p | Priority | Needs | Sources |
 |---|---|---|---|---|---|---|
 | `ACT-PRED-002` Checking a plan with a world model before acting | research | 3-7y | 0.45 | 0.18 | G-OUTCOME | [1](https://arxiv.org/abs/2606.13672) [2](https://arxiv.org/abs/2611.25243) [3](https://arxiv.org/abs/2607.26789) |
-| `ACT-PRED-005` Declining or re-planning a job it cannot finish on its charge | concept | 3-7y | 0.45 | 0.18 | G-PREDICT | [1](https://arxiv.org/abs/2606.15915) [2](https://www.eweek.com/news/digit-v5-20-hour-workdays/) |
+| `ACT-PRED-005` Declining or re-planning a job it cannot finish on its charge | concept | 3-7y | 0.45 | 0.18 | — | [1](https://arxiv.org/abs/2606.15915) [2](https://www.eweek.com/news/digit-v5-20-hour-workdays/) |
 | `ACT-PRED-001` Anticipating a coworker's next movement | research | 3-7y | 0.40 | 0.16 | G-INTENT | [1](https://arxiv.org/abs/2604.03065) |
 | `ACT-PRED-003` Forecasting its own failure and asking before it happens | research | 3-7y | 0.35 | 0.14 | G-OUTCOME | [1](https://arxiv.org/abs/2604.16677) [2](https://deepmind.google/blog/gemini-robotics-2-brings-whole-body-intelligence-to-robots/) [3](https://arxiv.org/abs/2605.29605) [4](https://arxiv.org/abs/2510.01389) |
 | `ACT-PRED-004` Helping before being asked: acting on a predicted need | concept | 7y+ | 0.15 | 0.01 | G-INTENT | [1](https://arxiv.org/abs/2603.23950) [2](https://e27.co/when-the-carer-has-dementia-too-japan-turns-to-physical-ai-to-rescue-eldercare-20261007/) |
@@ -340,5 +341,5 @@ before.
 | Language gap | Scope | Priority | Near | Benchmark tasks |
 |---|---|---|---|---|
 | `G-OUTCOME` A predicted chance that an action or a plan succeeds: success estimates, plans checked with a world model | open | 0.32 | — | 4 |
-| `G-PREDICT` The robot's own charge and time forecast: the charge a route will use and how long it can still run | open | 0.18 | — | 0 |
 | `G-ENERGY` Forecasts beyond a drive read between steps: the charge an action uses, a forecast watched during a run | open | 0.00 | — | 2 |
+| `G-PREDICT` The robot's own charge and time forecast: the charge a route will use and how long it can still run | closed | 0.00 | — | 0 |

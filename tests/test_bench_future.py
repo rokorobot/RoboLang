@@ -121,7 +121,7 @@ def test_the_mix_of_tasks():
     # I16 step 0 (X1): three G-PREDICT probes
     # I16 L3 (erratum D1): `f_pred_press_only_if_it_will_succeed` is G-OUTCOME and
     # `f_pred_wait_if_a_person_will_step_in` G-INTENT (`gap_before`: G-PREDICT); the charge probe stays G-PREDICT
-    # I16 L4 (erratum D6): the charge probe is a program in 2.12 (group `forecast`); G-PREDICT stays open until L6
+    # I16 L4 (erratum D6): the charge probe is a program in 2.12 (group `forecast`); G-PREDICT closed at L6 (D10)
     # and holds none
     assert Counter(d["gap"] for d in PROBES.values()) == {"G-JOINT": 1, "G-OUTCOME": 1, "G-INTENT": 1}
     assert Counter(d.get("gap_before", d["gap"]) for d in PROBES.values()) == {"G-CONC": 1, "G-PREDICT": 2}
@@ -176,8 +176,8 @@ def test_every_task_names_a_near_activity_and_every_probe_an_open_gap_that_activ
         if task["group"] == "people":  # 2.9: a program now; G-PROX closed at L6 of I13 and holds none of them
             assert gap["scope"] == "closed" and task["gap"] == "G-PROX" and task_id not in gap["tasks"], task_id
             continue
-        if task["group"] == "forecast":  # 2.12: a program now; G-PREDICT stays open until L6 of I16, holds none of them
-            assert gap["scope"] == "open" and task["gap"] == "G-PREDICT" and task_id not in gap["tasks"], task_id
+        if task["group"] == "forecast":  # 2.12: a program now; G-PREDICT closed at L6 of I16 and holds none of them
+            assert gap["scope"] == "closed" and task["gap"] == "G-PREDICT" and task_id not in gap["tasks"], task_id
             continue
         if task["group"] == "interrupt":  # 2.11: a program now; G-INTERRUPT closed at L6 of I15 and holds none of them
             assert gap["scope"] == "closed" and task["gap"] == "G-INTERRUPT" and task_id not in gap["tasks"], task_id

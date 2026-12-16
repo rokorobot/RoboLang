@@ -663,11 +663,11 @@ def test_each_task_2_11_declines_is_in_exactly_one_gap_and_the_new_gaps_are_far_
 def test_g_predict_is_narrowed_and_the_four_far_activities_need_the_new_gaps():
     predict = GAPS["G-PREDICT"]
     assert "own charge and time" in predict["name"] and "0058 P13" in predict["scope_note"]
-    assert predict["scope"] == "open"  # closes at L6 (0058 open point 2), not at L4
-    assert "holds no task that 2.12 makes a program" in predict["scope_note"] and predict["tasks"] == []
+    assert predict["scope"] == "closed" and predict["closed_in"] == "RoboLang 2.12"  # L6 of I16 (erratum D10)
+    assert predict["tasks"] == []
     needs = {a["id"]: a["needs"] for a in ATLAS["activities"] if a["id"].startswith("ACT-PRED-")}
     assert needs == {"ACT-PRED-001": ["G-INTENT"], "ACT-PRED-002": ["G-OUTCOME"], "ACT-PRED-003": ["G-OUTCOME"],
-                     "ACT-PRED-004": ["G-INTENT"], "ACT-PRED-005": ["G-PREDICT"]}
+                     "ACT-PRED-004": ["G-INTENT"], "ACT-PRED-005": []}  # D10
     assert set(GAPS["G-OUTCOME"]["tasks"]) >= {"x05_stop_when_the_chance_of_success_drops",
                                                 "f_pred_press_only_if_it_will_succeed"}
     assert set(GAPS["G-INTENT"]["tasks"]) >= {"x05_if_the_worker_is_about_to_reach",

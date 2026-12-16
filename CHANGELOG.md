@@ -3,10 +3,11 @@
 The distribution version (this file) is independent of the language versions (1.1 to 2.12), the Task IR schema
 versions (1.0 to 1.19) and the Mission IR schema (1.0 to 1.12). Decision records are in [`spec/decisions/`](https://github.com/rokorobot/RoboLang/tree/main/spec/decisions).
 
-## Unreleased
+## 0.19.0 (2026-12-16)
 
 RoboLang 2.12, charge forecasts: iteration I16 of the [roadmap](docs/LANGUAGE_ROADMAP.md) (decision 0058 P1 to P13, open points 1 to 4 and the 10
-clarifications of set 21). Built and taught (L4); the acceptance run on set 21 (L5) is next. Nothing is released and no gap is closed.
+clarifications of set 21). Accepted on set 21 with every bound met, after erratum D9 (one teaching sentence narrowed, with
+confirming runs) ([acceptance](docs/evidence/bench-2-12-acceptance.md)). G-PREDICT is closed.
 
 - **RoboLang 2.12: charge forecasts.** Two reads of `measure`: `measure r charge_needed to L [via A, B, ...] as need;` (the charge a drive through the stops will use: a charge in `%` with an uncertainty, compared with `measure r charge` and added to or subtracted from it as two charges are) and `measure r runtime_left as t;` (how long the robot can still run: an elapsed time, sent as the world reports it). A forecast is the robot controller's estimate, never computed by RoboLang. A route is one reading (`via`), never a sum of legs. No new reserved word.
 - **No live form:** a forecast is read between steps and never watched (`wait until`, `interrupt when` and a mission's `until` give `E204`). An interval the comparison cannot decide fails closed (`S261`); a margin is written only when the request states one.
