@@ -341,7 +341,7 @@
       "name": "Replanning around what changed: a new route or plan when the world changes mid-run",
       "direction": "autonomy",
       "scope": "open",
-      "scope_note": "Far (decision 0057 I12, I15 L3, 2026-12-12; the gap itself is proposed in plan bench-20-interrupt.md open point 11 and awaits the owner): 2.11 cuts a step and runs fixed steps; it never plans a route. \"Keep out of any area that becomes busy\" and \"plan a new route around it\" need a planner the language does not have. Split from G-INTERRUPT so that G-INTERRUPT can close at L6. Holds x05_avoid_busy_areas (erratum I2) and x01_go_round_the_area_that_becomes_busy (set 20)",
+      "scope_note": "Far (decision 0057 I12, I15 L3, 2026-12-12; the gap itself is proposed in plan bench-20-interrupt.md open point 11 and awaits the owner): 2.11 cuts a step and runs fixed steps; it never plans a route. \"Keep out of any area that becomes busy\" and \"plan a new route around it\" need a planner the language does not have. Split from G-INTERRUPT so that G-INTERRUPT can close at L6. Holds x05_avoid_busy_areas (erratum I2) and x01_go_round_the_area_that_becomes_busy (set 20). Erratum D12 (2026-12-17): ACT-AUTO-004 needs it for 'hand the rest of the tote run' (the rest from where the robot stopped)",
       "tasks": [
         "x05_avoid_busy_areas",
         "x01_go_round_the_area_that_becomes_busy"
@@ -1625,13 +1625,15 @@
       ],
       "maturity": "concept",
       "horizon": "3-7y",
-      "basis": "Method: combination. Fleet scheduling research plans task assignment, charging and shared-charger access together (arXiv 2603.22731, 2026-03-24); UBTech's Walker S2 swaps its own battery to keep working (New Atlas, 2025-07-21; no factory confirmed); ISO 21423:2026 has robots from different suppliers share tasking and availability (the article does not mention handover or battery state). No source shows a robot passing a job in progress to a peer because its battery is low. A2 scan 2 (2026-12-07): Needs re-judged against 2.8 from the requests: 'when your battery is low, hand the rest of the tote run to the next free robot' acts in the middle of a run (x02_the_moment_the_battery_drops_mid_round); the hand-over message, the choice of the next free robot and the wait for confirmation are 2.1 and 2.3 programs. L6 (2026-11-18): G-LOOP closed by RoboLang 2.0 missions. L6 (2026-11-18): G-MSG closed by RoboLang 2.1 messages. L6 (2026-11-24): G-CHOOSE closed by RoboLang 2.3 choices. L6 (2026-11-29): G-SELF closed by RoboLang 2.4 charge readings. L6 (2026-12-15): G-INTERRUPT closed by RoboLang 2.11 interrupts.",
+      "basis": "Method: combination. Fleet scheduling research plans task assignment, charging and shared-charger access together (arXiv 2603.22731, 2026-03-24); UBTech's Walker S2 swaps its own battery to keep working (New Atlas, 2025-07-21; no factory confirmed); ISO 21423:2026 has robots from different suppliers share tasking and availability (the article does not mention handover or battery state). No source shows a robot passing a job in progress to a peer because its battery is low. A2 scan 2 (2026-12-07): Needs re-judged against 2.8 from the requests: 'when your battery is low, hand the rest of the tote run to the next free robot' acts in the middle of a run (x02_the_moment_the_battery_drops_mid_round); the hand-over message, the choice of the next free robot and the wait for confirmation are 2.1 and 2.3 programs. L6 (2026-11-18): G-LOOP closed by RoboLang 2.0 missions. L6 (2026-11-18): G-MSG closed by RoboLang 2.1 messages. L6 (2026-11-24): G-CHOOSE closed by RoboLang 2.3 choices. L6 (2026-11-29): G-SELF closed by RoboLang 2.4 charge readings. L6 (2026-12-15): G-INTERRUPT closed by RoboLang 2.11 interrupts. Erratum D12 (2026-12-17): 'hand the rest of the tote run to the next free robot' needs the rest from where the robot stopped, which an interrupt cannot know (it runs fixed steps, 0057 I12): G-REPLAN. Both models read the probe this way in the I16 probe run.",
       "requests": [
         "When your battery is low, hand the rest of the tote run to the next free robot and go charge.",
         "Tell robot 2 where you stopped, and leave only after it confirms.",
         "Never leave the aisle unattended during the shift."
       ],
-      "needs": [],
+      "needs": [
+        "G-REPLAN"
+      ],
       "forecast": {
         "claim": "A fleet-management vendor or customer documents task handover between robots triggered by battery state in a commercial product by 2029-12-31.",
         "due": "2029-12-31",
