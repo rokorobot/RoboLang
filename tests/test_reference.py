@@ -710,3 +710,14 @@ def test_the_prompts_teach_charge_forecasts_and_what_stays_out():
     grammar = (ROOT / "spec" / "grammar-v2.12.ebnf").read_text(encoding="utf-8")
     for gap in ("CHANCE OF SUCCESS", "NEXT MOVE or NEED", "ENERGY OF AN ACTION", "LIVE forecast", "NO drain model"):
         assert gap in grammar, gap
+
+
+def test_the_prompts_teach_that_a_wait_with_no_limit_cannot_be_written():
+    """Erratum D11: Sonnet wrote `timeout 3 d` for "never give up" (x_wait_forever) because the world shows the wait
+    ending; both prompts and the reference say a wait with no limit is inexpressible."""
+    phrase = "A request to wait with no limit (\"for as long as it takes\", \"never give up\") cannot be represented"
+    for prompt in (bench.load_prompt("full"), bench.load_prompt("minimal")):
+        assert phrase in prompt and "even when the world shows the wait ending" in prompt
+    for path in (ROOT / "docs" / "language-reference.md",
+                 ROOT / "src" / "robolang" / "reference" / "language-reference.md"):
+        assert "a request to wait with no limit" in path.read_text(encoding="utf-8")
