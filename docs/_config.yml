@@ -1,0 +1,5 @@
+# GitHub Pages (Jekyll 3) runs every Markdown file through Liquid, and Liquid cannot be turned off per file in
+# Jekyll 3. This plan documents the 2.6 text templates with a literal `{{`, which Liquid reads as an unterminated
+# variable and stops the whole site build. It is excluded from the site; it stays readable on GitHub.
+exclude:
+  - plans/bench-15-calc.md
