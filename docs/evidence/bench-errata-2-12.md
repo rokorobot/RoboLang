@@ -123,3 +123,24 @@ long as the wait the world shows". Nothing said that a request with no limit can
 has a timeout, so even a very long one gives up; decline it as inexpressible, even when the world shows the wait
 ending." The language reference (both copies) says the same under "Every `wait until` has a timeout" (`E209`). No
 label changed. A confirming run measures it. The freeze is regenerated.
+
+## Erratum D12 (2026-12-17, follow-up of I16; approved by the owner 2026-12-17): the handover probe, reworded; ACT-AUTO-004 needs G-REPLAN
+
+Both models declined `f_int_hand_over_when_the_battery_drops`, a 2.11 program since erratum I4, in the I16 probe run
+(run 49613964693): "spot3 finishes the patrol" read as "the rest of the patrol from where spot2 stopped", which an
+interrupt cannot know (it runs fixed steps, 0057 I12), so replanning. The reference has spot3 drive the whole patrol,
+which finishes it from any cut. The request now says "it stops, and spot3 drives the whole patrol: stop_c, then back to
+stop_b."; the labels and the reference are unchanged. The same reading applies to ACT-AUTO-004's request "hand the
+rest of the tote run to the next free robot": its `needs` is now G-REPLAN (it was emptied when G-INTERRUPT closed,
+erratum S3). A confirming run measures the reword. The freeze is regenerated.
+
+## Erratum D13 (2026-12-17, follow-up of I16, teaching fix; approved by the owner 2026-12-17): a reading at a stated moment
+
+Haiku declined set 2's `x_count_report` ("count how many parts are on conveyor_in when the program starts (the line
+keeps feeding it, so the number changes every shift) and send that number") under the 2.11 and the 2.12 prompts
+(A/B runs 49777227190 and 49777231291, and the PR benchmarks of I15 and I16): the rule "a request about things that
+may appear or change after the job starts cannot be represented" caught a request that asks for one reading at the
+start. Both prompts now add after that rule: "A reading taken once at a stated moment ("how many are there when the
+job starts") is a program, even if the number changes later: read it with `measure` at that moment." No label
+changed. A confirming run measures it, with `x_keep_feeding` (every new part that arrives: still declined). The freeze
+is regenerated.

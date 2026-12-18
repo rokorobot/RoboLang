@@ -31,7 +31,7 @@ from interrupt_model import (ModelError, between_checks, build_world, drop_inter
                              merge, run_program, signature)
 from test_bench import FakeClient, message
 
-from bench import lib, run, score
+from bench import atlas_report, lib, run, score
 
 REPO = Path(__file__).resolve().parent.parent
 SET = lib.load_set("interrupt")
@@ -736,7 +736,9 @@ def test_each_task_2_10_declines_is_in_exactly_one_gap_and_the_new_gaps_are_far_
     for gap, direction in (("G-REPLAN", "autonomy"), ("G-GROUPSTOP", "cooperation")):
         far = GAPS[gap]
         assert far["scope"] == "open" and far["direction"] == direction and "0057" in far["scope_note"]
-        assert "Far" in far["scope_note"] and not [a for a in ATLAS["activities"] if gap in a["needs"]]
+        assert "Far" in far["scope_note"]  # far: no near activity needs it (ACT-AUTO-004, a concept, since D12)
+        assert not [a for a in ATLAS["activities"] if gap in a["needs"] and atlas_report.is_near(a)]
+    assert [a["id"] for a in ATLAS["activities"] if "G-REPLAN" in a["needs"]] == ["ACT-AUTO-004"]  # D12
     notes = [h["note"] for h in ATLAS["history"]]
     assert "I15 L3: set 20 interrupt pre-registered (23 tasks)" in notes  # membership: never the last note
 
