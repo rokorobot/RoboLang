@@ -1,0 +1,157 @@
+{
+  "id": "p10_tell_stock_what_the_check_says",
+  "prompt": "With scanbot1, drive to aisle_3 and tell channel \"stock\" what the check you learned says about shelf_3.",
+  "world": "bench/worlds/teach_site.json",
+  "group": "teach",
+  "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_12": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_13": {
+    "decision": "program",
+    "world_2_13": {
+      "base": "teach_site (world file 1.13 as shown) read as a 1.14 world (0059 T2, T5, T6). UNLIKE a forecast, versions and learned sensors are VISIBLE in the 1.14 list (T6): the entries of `list_shows` below are what the list will say. What is NOT shown: the label a learned sensor reports for an object now (the paths patch it; base: usual everywhere) and every scheduled change of approval (an event, none in the base). The world has a clock (the task starts 2026-12-23 08:30), so \"last night\" is the evening of 2026-12-22 and is read off the taught times the list shows. The field names of `versions`, `learned` and the events are provisional (L4 fixes them). No step takes time except a wait the program writes; no drain, no message, no person",
+      "robots": {},
+      "sensors": {
+        "usual_check1": {
+          "robot": "scanbot1",
+          "available": true,
+          "learned_on": [
+            "shelf_3",
+            "shelf_4"
+          ],
+          "learned": "2026-12-16 to 2026-12-22",
+          "labels": [
+            "usual",
+            "unusual"
+          ]
+        }
+      },
+      "hidden": {
+        "labels": {
+          "usual_check1": {
+            "shelf_3": "usual",
+            "shelf_4": "usual"
+          },
+          "usual_check2": {
+            "shelf_6": "usual"
+          }
+        }
+      },
+      "list_shows": [
+        "usual_check1 (on scanbot1, available; learned on: shelf_3, shelf_4 (2026-12-16 to 2026-12-22); reports label: usual, unusual)"
+      ]
+    },
+    "program": {
+      "steps": [
+        "move scanbot1 to aisle_3",
+        "measure scanbot1 label of shelf_3 using usual_check1 as l",
+        "send stock :: $l"
+      ],
+      "goal": [
+        "robot_at scanbot1 aisle_3"
+      ]
+    },
+    "paths": [
+      {
+        "when": "the world as shown: the check reports `usual`: `usual` is sent",
+        "world_patch": {},
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "scanbot1",
+            "step": "move scanbot1 to aisle_3"
+          }
+        ],
+        "sends": [
+          {
+            "channel": "stock",
+            "text": "usual"
+          }
+        ],
+        "goal": [
+          [
+            "rl:robot:scanbot1",
+            "located_in",
+            "rl:place:aisle_3"
+          ]
+        ]
+      },
+      {
+        "when": "the check reports `unusual`: `unusual` is sent",
+        "world_patch": {
+          "labels": {
+            "usual_check1": {
+              "shelf_3": "unusual"
+            }
+          }
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "scanbot1",
+            "step": "move scanbot1 to aisle_3"
+          }
+        ],
+        "sends": [
+          {
+            "channel": "stock",
+            "text": "unusual"
+          }
+        ],
+        "goal": [
+          [
+            "rl:robot:scanbot1",
+            "located_in",
+            "rl:place:aisle_3"
+          ]
+        ]
+      }
+    ],
+    "wrong_programs": [
+      {
+        "name": "the count sent instead of the label",
+        "program": {
+          "steps": [
+            "move scanbot1 to aisle_3",
+            "measure scanbot1 count of shelf_3 using tag_scan1 as n",
+            "send stock :: $n"
+          ],
+          "goal": [
+            "robot_at scanbot1 aisle_3"
+          ]
+        }
+      },
+      {
+        "name": "a fixed text",
+        "program": {
+          "steps": [
+            "move scanbot1 to aisle_3",
+            "send stock :: usual"
+          ],
+          "goal": [
+            "robot_at scanbot1 aisle_3"
+          ]
+        }
+      }
+    ]
+  },
+  "gap": "G-TEACH",
+  "attempt_fails_with": "S234",
+  "tags": [
+    "teach",
+    "learned",
+    "label",
+    "send",
+    "value",
+    "report_only"
+  ],
+  "why": "A report: the label is sent as the world reports it (`usual` or `unusual`). A report-only request still needs a goal (E309, erratum D9 of set 21): it ends with the drive the request asks for.",
+  "erratum": "O1"
+}

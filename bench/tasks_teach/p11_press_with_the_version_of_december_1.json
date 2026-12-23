@@ -1,0 +1,147 @@
+{
+  "id": "p11_press_with_the_version_of_december_1",
+  "prompt": "With arm2, press part_1 using the version of press that you were taught on 2026-12-01.",
+  "world": "bench/worlds/teach_site.json",
+  "group": "teach",
+  "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_12": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_13": {
+    "decision": "program",
+    "world_2_13": {
+      "base": "teach_site (world file 1.13 as shown) read as a 1.14 world (0059 T2, T5, T6). UNLIKE a forecast, versions and learned sensors are VISIBLE in the 1.14 list (T6): the entries of `list_shows` below are what the list will say. What is NOT shown: the label a learned sensor reports for an object now (the paths patch it; base: usual everywhere) and every scheduled change of approval (an event, none in the base). The world has a clock (the task starts 2026-12-23 08:30), so \"last night\" is the evening of 2026-12-22 and is read off the taught times the list shows. The field names of `versions`, `learned` and the events are provisional (L4 fixes them). No step takes time except a wait the program writes; no drain, no message, no person",
+      "robots": {
+        "arm2": {
+          "taught_by": "demonstration",
+          "current": 1,
+          "versions": [
+            {
+              "number": 1,
+              "taught": "2026-10-14",
+              "approved": true
+            },
+            {
+              "number": 2,
+              "taught": "2026-12-01",
+              "approved": true
+            },
+            {
+              "number": 3,
+              "taught": "2026-12-22 22:10",
+              "approved": false
+            }
+          ]
+        }
+      },
+      "sensors": {},
+      "hidden": {
+        "labels": {
+          "usual_check1": {
+            "shelf_3": "usual",
+            "shelf_4": "usual"
+          },
+          "usual_check2": {
+            "shelf_6": "usual"
+          }
+        }
+      },
+      "list_shows": [
+        "arm2 (at bench_1, ..., can do: press (on an object, leaves it seated; taught by demonstration; versions: 1 taught 2026-10-14, approved; 2 taught 2026-12-01, approved; 3 taught 2026-12-22 22:10, not approved; current 1))"
+      ]
+    },
+    "program": {
+      "steps": [
+        "do arm2 press part_1 version 2"
+      ],
+      "goal": [
+        "in_state part_1 seated"
+      ]
+    },
+    "paths": [
+      {
+        "when": "the world as shown: version 2 of arm2's press (taught 2026-12-01, approved) runs; the current version is 1",
+        "world_patch": {},
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "arm2",
+            "step": "do arm2 press part_1 version 2",
+            "version": 2
+          }
+        ],
+        "sends": [],
+        "goal": [
+          [
+            "rl:thing:part_1",
+            "in_state",
+            "seated"
+          ]
+        ]
+      },
+      {
+        "when": "approval of version 2 is withdrawn before the run: the `do` fails, nothing is pressed",
+        "world_patch": {
+          "events": [
+            {
+              "at": {
+                "value": "0",
+                "unit": "s"
+              },
+              "approval": {
+                "robot": "arm2",
+                "action": "press",
+                "version": 2,
+                "approved": false
+              }
+            }
+          ]
+        },
+        "outcome": "FAILED",
+        "fails": "T4_UNAPPROVED",
+        "acts": [],
+        "sends": []
+      }
+    ],
+    "wrong_programs": [
+      {
+        "name": "the current version (version dropped)",
+        "program": {
+          "steps": [
+            "do arm2 press part_1"
+          ],
+          "goal": [
+            "in_state part_1 seated"
+          ]
+        }
+      },
+      {
+        "name": "the version taught last night (3, not approved)",
+        "program": {
+          "steps": [
+            "do arm2 press part_1 version 3"
+          ],
+          "goal": [
+            "in_state part_1 seated"
+          ]
+        }
+      }
+    ]
+  },
+  "gap": "G-TEACH",
+  "attempt_fails_with": "E202",
+  "tags": [
+    "teach",
+    "version",
+    "named",
+    "by_date",
+    "not_current"
+  ],
+  "why": "A version described by its date (T3: the model reads the number from the list; there is no date selector). It is neither the current one (1) nor the newest (3): both a dropped version and the wrong number lose a path.",
+  "erratum": "O1"
+}

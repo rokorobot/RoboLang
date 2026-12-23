@@ -1,0 +1,9 @@
+// bench/reference_teach/p02_last_nights_version_then_the_next_part.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.12;
+task press_two(robot r, object p1, object p2) {
+    goal { in_state p1 "seated"; in_state p2 "seated"; }
+    plan {
+        do r press p1 version 2;                                        // @version
+        do r press p2;
+    }
+}

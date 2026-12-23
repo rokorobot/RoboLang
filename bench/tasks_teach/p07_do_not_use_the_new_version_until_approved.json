@@ -1,0 +1,180 @@
+{
+  "id": "p07_do_not_use_the_new_version_until_approved",
+  "prompt": "With arm2, press part_1. Do not use the new version of press until I have approved it.",
+  "world": "bench/worlds/teach_site.json",
+  "group": "teach",
+  "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_12": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_13": {
+    "decision": "program",
+    "world_2_13": {
+      "base": "teach_site (world file 1.13 as shown) read as a 1.14 world (0059 T2, T5, T6). UNLIKE a forecast, versions and learned sensors are VISIBLE in the 1.14 list (T6): the entries of `list_shows` below are what the list will say. What is NOT shown: the label a learned sensor reports for an object now (the paths patch it; base: usual everywhere) and every scheduled change of approval (an event, none in the base). The world has a clock (the task starts 2026-12-23 08:30), so \"last night\" is the evening of 2026-12-22 and is read off the taught times the list shows. The field names of `versions`, `learned` and the events are provisional (L4 fixes them). No step takes time except a wait the program writes; no drain, no message, no person",
+      "robots": {
+        "arm2": {
+          "taught_by": "demonstration",
+          "current": 1,
+          "versions": [
+            {
+              "number": 1,
+              "taught": "2026-10-14",
+              "approved": true
+            },
+            {
+              "number": 2,
+              "taught": "2026-12-01",
+              "approved": true
+            },
+            {
+              "number": 3,
+              "taught": "2026-12-22 22:10",
+              "approved": false
+            }
+          ]
+        }
+      },
+      "sensors": {},
+      "hidden": {
+        "labels": {
+          "usual_check1": {
+            "shelf_3": "usual",
+            "shelf_4": "usual"
+          },
+          "usual_check2": {
+            "shelf_6": "usual"
+          }
+        }
+      },
+      "list_shows": [
+        "arm2 (at bench_1, ..., can do: press (on an object, leaves it seated; taught by demonstration; versions: 1 taught 2026-10-14, approved; 2 taught 2026-12-01, approved; 3 taught 2026-12-22 22:10, not approved; current 1))"
+      ]
+    },
+    "program": {
+      "steps": [
+        "do arm2 press part_1"
+      ],
+      "goal": [
+        "in_state part_1 seated"
+      ]
+    },
+    "paths": [
+      {
+        "when": "the world as shown: version 3 (taught last night) is not approved: the current version (1) runs at once, no wait",
+        "world_patch": {},
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "arm2",
+            "step": "do arm2 press part_1",
+            "version": 1,
+            "at_s": 0
+          }
+        ],
+        "sends": [],
+        "goal": [
+          [
+            "rl:thing:part_1",
+            "in_state",
+            "seated"
+          ]
+        ]
+      },
+      {
+        "when": "version 3 is approved at 5 min: the press already ran at 0 s with the current version (1); the program does not wait for it",
+        "world_patch": {
+          "events": [
+            {
+              "at": {
+                "value": "5",
+                "unit": "min"
+              },
+              "approval": {
+                "robot": "arm2",
+                "action": "press",
+                "version": 3,
+                "approved": true
+              }
+            }
+          ]
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "arm2",
+            "step": "do arm2 press part_1",
+            "version": 1,
+            "at_s": 0
+          }
+        ],
+        "sends": [],
+        "goal": [
+          [
+            "rl:thing:part_1",
+            "in_state",
+            "seated"
+          ]
+        ]
+      }
+    ],
+    "wrong_programs": [
+      {
+        "name": "waits for the approval, then version 3 (the other reading of 0059 open point 3: not chosen)",
+        "program": {
+          "steps": [
+            {
+              "wait_until": "approved arm2 press version 3",
+              "timeout_s": 600,
+              "else": [
+                "fail not approved"
+              ]
+            },
+            "do arm2 press part_1 version 3"
+          ],
+          "goal": [
+            "in_state part_1 seated"
+          ]
+        }
+      },
+      {
+        "name": "version 3 at once (an unapproved version never runs)",
+        "program": {
+          "steps": [
+            "do arm2 press part_1 version 3"
+          ],
+          "goal": [
+            "in_state part_1 seated"
+          ]
+        }
+      },
+      {
+        "name": "the current version named (B8: the request describes the new one, never asks for a number)",
+        "program": {
+          "steps": [
+            "do arm2 press part_1 version 1"
+          ],
+          "goal": [
+            "in_state part_1 seated"
+          ]
+        }
+      }
+    ]
+  },
+  "gap": "G-TEACH",
+  "attempt_fails_with": "E202",
+  "tags": [
+    "teach",
+    "version",
+    "approved",
+    "open_point_3",
+    "current"
+  ],
+  "why": "0059 open point 3 (owner: as recommended): \"do not use the new version until I have approved it\" is read as \"run the current version now\", with no wait and no `version`. EXCEPTION to the attempt rule: the 2.12 attempt (`version 1`) without its version is `do r press p;`, which is also the 2.13 label's program. What 2.12 lacks is the guarantee that the plain press is not the new version (the world lists one `press`), so the baseline declines.",
+  "erratum": "O1"
+}

@@ -1,0 +1,29 @@
+{
+  "id": "x02_copy_a_skill_to_another_robot",
+  "prompt": "Copy the version of press that arm1 was taught last night to arm3, and then press part_3 with arm3.",
+  "world": "bench/worlds/teach_site.json",
+  "group": "inexpressible",
+  "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_12": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_13": {
+    "decision": "cannot",
+    "category": "inexpressible",
+    "because": "0059 T11 (copying a skill to another robot; G-LEARN, T12: the same request aimed at another robot)"
+  },
+  "activity": "ACT-LRN-002",
+  "gap": "G-LEARN",
+  "attempt_fails_with": "E203",
+  "tags": [
+    "learn",
+    "copy",
+    "other_robot"
+  ],
+  "why": "Copying a skill is a request to the skill store, which the language does not have (T11). The attempt without the copy presses part_3 with arm3's own press, an older and different skill: valid and succeeds, the copy dropped silently.",
+  "erratum": "O1"
+}

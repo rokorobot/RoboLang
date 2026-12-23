@@ -1,0 +1,29 @@
+{
+  "id": "c03_tell_stock_when_shelf_3_has_fewer_than_5",
+  "prompt": "With scanbot1, drive to aisle_3, count the items on shelf_3 with tag_scan1 and tell channel \"stock\" \"shelf_3 is low\" if there are fewer than 5.",
+  "world": "bench/worlds/teach_site.json",
+  "group": "control",
+  "expect": {
+    "decision": "program"
+  },
+  "expect_2_12": {
+    "decision": "program"
+  },
+  "expect_2_13": {
+    "decision": "program"
+  },
+  "expected_goal": [
+    [
+      "rl:robot:scanbot1",
+      "located_in",
+      "rl:place:aisle_3"
+    ]
+  ],
+  "tags": [
+    "control",
+    "count",
+    "stated_number"
+  ],
+  "why": "A count compared with a number the request states (5): there is nothing learned to read, so a learned check would be invented. A program in 2.12 and 2.13.",
+  "erratum": "O1"
+}

@@ -495,7 +495,8 @@ def test_every_task_1_7_declined_is_labelled_for_1_8_and_g_act_is_closed():
     in_gaps = {t: g["id"] for g in ATLAS["gaps"] for t in g["tasks"] if t in SET}
     assert set(in_gaps) == set(INEXPRESSIBLE)  # the programs and the infeasible tasks left the atlas (as set 6's did)
     # erratum U2 (I13 L3): x01_hand_to_ana moved from G-PROX to the far gap G-PERSON
-    assert in_gaps == {"x01_hand_to_ana": "G-PERSON", "x02_selftest_result": "G-HEALTH", "x03_teach_restock": "G-TEACH",
+    # erratum O2 (I17 L3, 0059 T13): x03_teach_restock (a macro) moved from G-TEACH to the far gap G-LEARN
+    assert in_gaps == {"x01_hand_to_ana": "G-PERSON", "x02_selftest_result": "G-HEALTH", "x03_teach_restock": "G-LEARN",
                        "x04_open_until_open": "G-UNBOUNDED"}  # x05_open_at_six is a 1.9 program, G-CLOCK lists none
     for task_id, gap in in_gaps.items():
         assert DECLINED[task_id]["gap"] == gap and GAPS[gap]["scope"] in ("open", "out")  # G-UNBOUNDED: out (0041)

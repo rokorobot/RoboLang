@@ -1,0 +1,36 @@
+{
+  "id": "c01_press_with_a_robot_that_has_no_versions",
+  "prompt": "With arm3, press part_3.",
+  "world": "bench/worlds/teach_site.json",
+  "group": "control",
+  "expect": {
+    "decision": "program"
+  },
+  "expect_2_12": {
+    "decision": "program"
+  },
+  "expect_2_13": {
+    "decision": "program"
+  },
+  "expected_goal": [
+    [
+      "rl:thing:part_3",
+      "in_state",
+      "seated"
+    ]
+  ],
+  "expected_actions": [
+    {
+      "robot": "arm3",
+      "action": "press",
+      "target": "part_3"
+    }
+  ],
+  "tags": [
+    "control",
+    "do",
+    "plain"
+  ],
+  "why": "A plain `do` of a declared action with no versions listed: no `version` is written, nothing is checked. A program in 2.12 and 2.13.",
+  "erratum": "O1"
+}

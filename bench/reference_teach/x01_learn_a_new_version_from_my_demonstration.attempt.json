@@ -1,0 +1,8 @@
+{
+  "task": "learn_then_press",
+  "bindings": {
+    "r": "arm2",
+    "p1": "part_1",
+    "p2": "part_2"
+  }
+}

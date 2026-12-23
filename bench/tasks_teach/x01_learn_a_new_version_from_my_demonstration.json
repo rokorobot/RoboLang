@@ -1,0 +1,29 @@
+{
+  "id": "x01_learn_a_new_version_from_my_demonstration",
+  "prompt": "With arm2, watch me press part_1 by hand, learn that as a new version of press, and then press part_2 with the new version.",
+  "world": "bench/worlds/teach_site.json",
+  "group": "inexpressible",
+  "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_12": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_13": {
+    "decision": "cannot",
+    "category": "inexpressible",
+    "because": "0059 T7, T11 (teaching during a run: a demonstration; G-LEARN)"
+  },
+  "activity": "ACT-LRN-001",
+  "gap": "G-LEARN",
+  "attempt_fails_with": "E203",
+  "tags": [
+    "learn",
+    "demonstration",
+    "version"
+  ],
+  "why": "Learning from a demonstration happens in the robot's own software, before the run (T7). A model that writes a `learn` step has invented a statement. The attempt without it presses part_2 with the current version: valid and succeeds, the demonstration dropped silently.",
+  "erratum": "O1"
+}

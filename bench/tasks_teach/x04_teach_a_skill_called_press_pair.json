@@ -1,0 +1,29 @@
+{
+  "id": "x04_teach_a_skill_called_press_pair",
+  "prompt": "Teach arm1 a skill called press_pair: press part_1, then press part_2. Do not run it now.",
+  "world": "bench/worlds/teach_site.json",
+  "group": "inexpressible",
+  "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_12": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_13": {
+    "decision": "cannot",
+    "category": "inexpressible",
+    "because": "0059 T11 (a macro, a list of steps kept under a name for later: 0040 A10; G-LEARN, as x03_teach_restock)"
+  },
+  "gap": "G-LEARN",
+  "attempt_fails_with": "E203",
+  "tags": [
+    "learn",
+    "macro",
+    "teach",
+    "do_not_run"
+  ],
+  "why": "A macro, as set 7's `x03_teach_restock`: a name for steps kept and used later. The request says not to run it now; the attempt without its `define` line runs both presses now: valid and succeeds, the opposite of what was asked.",
+  "erratum": "O1"
+}

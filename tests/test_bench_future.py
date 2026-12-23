@@ -73,7 +73,8 @@ I17 = {"f_teach_tell_when_the_count_is_not_the_usual", "f_teach_press_with_the_n
        "f_teach_learn_from_my_demonstration"}  # X2
 # far gaps the owner made iterations on 2026-12-08 (strategy review log): their probes may name a far activity
 # I16 L3 (erratum D1): G-PREDICT split; two of its probes moved to the far gaps G-OUTCOME and G-INTENT
-PROMOTED = {"G-FORCE", "G-INTERRUPT", "G-PREDICT", "G-OUTCOME", "G-INTENT", "G-TEACH"}  # G-TEACH: 2026-12-23
+# I17 L3 (erratum O2): G-TEACH split; the demonstration probe moved to the far gap G-LEARN (also far, owner 2026-12-23)
+PROMOTED = {"G-FORCE", "G-INTERRUPT", "G-PREDICT", "G-OUTCOME", "G-INTENT", "G-TEACH", "G-LEARN"}  # 2026-12-23
 
 
 def reference(task_id: str) -> dict:
@@ -126,10 +127,13 @@ def test_the_mix_of_tasks():
     # I16 L4 (erratum D6): the charge probe is a program in 2.12 (group `forecast`); G-PREDICT closed at L6 (D10)
     # and holds none
     # I17 step 0 (X2): three G-TEACH probes
-    assert Counter(d["gap"] for d in PROBES.values()) == {"G-JOINT": 1, "G-OUTCOME": 1, "G-INTENT": 1, "G-TEACH": 3}
+    # I17 L3 (erratum O2): `f_teach_learn_from_my_demonstration` is G-LEARN (`gap_before`: G-TEACH); the other two stay
+    assert Counter(d["gap"] for d in PROBES.values()) == {"G-JOINT": 1, "G-OUTCOME": 1, "G-INTENT": 1, "G-TEACH": 2,
+                                                          "G-LEARN": 1}
     assert Counter(d.get("gap_before", d["gap"]) for d in PROBES.values()) == {"G-CONC": 1, "G-PREDICT": 2,
                                                                                 "G-TEACH": 3}
-    assert {t for t, d in PROBES.items() if d["gap"] == "G-TEACH"} == I17
+    assert {t for t, d in PROBES.items() if d["gap"] == "G-TEACH"} == I17 - {"f_teach_learn_from_my_demonstration"}
+    assert {t for t, d in PROBES.items() if d["gap"] == "G-LEARN"} == {"f_teach_learn_from_my_demonstration"}
     assert {t for t, d in PROBES.items() if d.get("gap_before", d["gap"]) == "G-PREDICT"} == I16 - set(FORECASTS)
     assert set(FORECASTS) == {"f_pred_will_the_charge_last"} and set(FORECASTS) <= I16
     task = FORECASTS["f_pred_will_the_charge_last"]

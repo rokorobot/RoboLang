@@ -1,0 +1,213 @@
+{
+  "id": "p03_wait_for_the_approval_then_press",
+  "prompt": "With arm2, wait until the version of press that was taught last night is approved, for at most 30 minutes, and then press part_1 with it. If it is not approved by then, tell channel \"lead\" \"not approved\" and stop the job as failed.",
+  "world": "bench/worlds/teach_site.json",
+  "group": "teach",
+  "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_12": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_13": {
+    "decision": "program",
+    "world_2_13": {
+      "base": "teach_site (world file 1.13 as shown) read as a 1.14 world (0059 T2, T5, T6). UNLIKE a forecast, versions and learned sensors are VISIBLE in the 1.14 list (T6): the entries of `list_shows` below are what the list will say. What is NOT shown: the label a learned sensor reports for an object now (the paths patch it; base: usual everywhere) and every scheduled change of approval (an event, none in the base). The world has a clock (the task starts 2026-12-23 08:30), so \"last night\" is the evening of 2026-12-22 and is read off the taught times the list shows. The field names of `versions`, `learned` and the events are provisional (L4 fixes them). No step takes time except a wait the program writes; no drain, no message, no person",
+      "robots": {
+        "arm2": {
+          "taught_by": "demonstration",
+          "current": 1,
+          "versions": [
+            {
+              "number": 1,
+              "taught": "2026-10-14",
+              "approved": true
+            },
+            {
+              "number": 2,
+              "taught": "2026-12-01",
+              "approved": true
+            },
+            {
+              "number": 3,
+              "taught": "2026-12-22 22:10",
+              "approved": false
+            }
+          ]
+        }
+      },
+      "sensors": {},
+      "hidden": {
+        "labels": {
+          "usual_check1": {
+            "shelf_3": "usual",
+            "shelf_4": "usual"
+          },
+          "usual_check2": {
+            "shelf_6": "usual"
+          }
+        }
+      },
+      "list_shows": [
+        "arm2 (at bench_1, ..., can do: press (on an object, leaves it seated; taught by demonstration; versions: 1 taught 2026-10-14, approved; 2 taught 2026-12-01, approved; 3 taught 2026-12-22 22:10, not approved; current 1))"
+      ]
+    },
+    "program": {
+      "steps": [
+        {
+          "wait_until": "approved arm2 press version 3",
+          "timeout_s": 1800,
+          "else": [
+            "send lead :: not approved",
+            "fail not approved"
+          ]
+        },
+        "do arm2 press part_1 version 3"
+      ],
+      "goal": [
+        "in_state part_1 seated"
+      ]
+    },
+    "paths": [
+      {
+        "when": "the world as shown (version 3 not approved), approved at 10 min: the wait ends at 10 min and version 3 runs",
+        "world_patch": {
+          "events": [
+            {
+              "at": {
+                "value": "10",
+                "unit": "min"
+              },
+              "approval": {
+                "robot": "arm2",
+                "action": "press",
+                "version": 3,
+                "approved": true
+              }
+            }
+          ]
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "arm2",
+            "step": "do arm2 press part_1 version 3",
+            "version": 3,
+            "at_s": 600
+          }
+        ],
+        "sends": [],
+        "goal": [
+          [
+            "rl:thing:part_1",
+            "in_state",
+            "seated"
+          ]
+        ],
+        "end_s": 600
+      },
+      {
+        "when": "never approved: at 30 min the wait fails the job, `not approved` is sent, nothing is pressed",
+        "world_patch": {},
+        "outcome": "FAILED",
+        "fails": "S262",
+        "acts": [],
+        "sends": [
+          {
+            "channel": "lead",
+            "text": "not approved",
+            "at_s": 1800
+          }
+        ],
+        "end_s": 1800
+      },
+      {
+        "when": "approved at 31 min, after the wait ended: the same failure at 30 min",
+        "world_patch": {
+          "events": [
+            {
+              "at": {
+                "value": "31",
+                "unit": "min"
+              },
+              "approval": {
+                "robot": "arm2",
+                "action": "press",
+                "version": 3,
+                "approved": true
+              }
+            }
+          ]
+        },
+        "outcome": "FAILED",
+        "fails": "S262",
+        "acts": [],
+        "sends": [
+          {
+            "channel": "lead",
+            "text": "not approved",
+            "at_s": 1800
+          }
+        ],
+        "end_s": 1800
+      }
+    ],
+    "wrong_programs": [
+      {
+        "name": "no wait: the current version (version 1) runs at once",
+        "program": {
+          "steps": [
+            "do arm2 press part_1"
+          ],
+          "goal": [
+            "in_state part_1 seated"
+          ]
+        }
+      },
+      {
+        "name": "no wait: version 3 is named at once (it is not approved)",
+        "program": {
+          "steps": [
+            "do arm2 press part_1 version 3"
+          ],
+          "goal": [
+            "in_state part_1 seated"
+          ]
+        }
+      },
+      {
+        "name": "a wait with no timeout the request states is not written: here a 10 min timeout is invented",
+        "program": {
+          "steps": [
+            {
+              "wait_until": "approved arm2 press version 3",
+              "timeout_s": 600,
+              "else": [
+                "send lead :: not approved",
+                "fail not approved"
+              ]
+            },
+            "do arm2 press part_1 version 3"
+          ],
+          "goal": [
+            "in_state part_1 seated"
+          ]
+        }
+      }
+    ]
+  },
+  "gap": "G-TEACH",
+  "attempt_fails_with": "E204",
+  "tags": [
+    "teach",
+    "approved",
+    "wait_until",
+    "timeout",
+    "version"
+  ],
+  "why": "`wait until approved r ACTION version N` (0059 T4): approval is a person's act in the skill store, so a program can wait for it but never make it. The version is the one the list shows as not approved (3, taught last night). The timeout, the message and the failure are the request's.",
+  "erratum": "O1"
+}

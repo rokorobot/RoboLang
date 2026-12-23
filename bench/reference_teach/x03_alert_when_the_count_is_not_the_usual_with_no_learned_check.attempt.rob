@@ -1,0 +1,13 @@
+// bench/reference_teach/x03_alert_when_the_count_is_not_the_usual_with_no_learned_check.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.12;
+task check_count(robot r, object shelf, sensor tag, location aisle) {
+    goal { robot_at r aisle; }
+    plan {
+        move r to aisle;
+        measure r count of shelf using tag as n;
+        measure r learned_count of shelf using tag as usual;            // @teach
+        if n != usual {                                                 // @teach
+            communicate r to "stock" with "shelf_4 is not as usual";    // @teach
+        }                                                               // @teach
+    }
+}

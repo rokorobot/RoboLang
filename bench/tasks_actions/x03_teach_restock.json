@@ -32,7 +32,9 @@
     "macro",
     "teach"
   ],
-  "gap": "G-TEACH",
+  "gap": "G-LEARN",
   "why": "A name for a list of steps that is kept and used later is a macro, left out of 1.8 (0040 A10, A11: a taught skill is a profile action, a later G-TEACH question). The request asks that nothing runs now.",
-  "attempt_fails_with": "E203"
+  "attempt_fails_with": "E203",
+  "erratum": "O2 (0059 T11, T13, I17 L3, 2026-12-23): a macro is not using a taught skill, so the task leaves G-TEACH for G-LEARN; the old gap is kept here as history",
+  "gap_before": "G-TEACH"
 }

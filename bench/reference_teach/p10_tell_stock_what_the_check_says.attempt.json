@@ -1,0 +1,9 @@
+{
+  "task": "report_shelf",
+  "bindings": {
+    "r": "scanbot1",
+    "shelf": "shelf_3",
+    "chk": "tag_scan1",
+    "aisle": "aisle_3"
+  }
+}

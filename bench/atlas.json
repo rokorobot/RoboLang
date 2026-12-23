@@ -259,15 +259,43 @@
     },
     {
       "id": "G-TEACH",
-      "name": "Teaching the robot a new skill, object or route by demonstration or correction, then using it by name",
+      "name": "Using what a robot was taught: taught skills by name and version, their approval, learned checks",
       "direction": "learning",
       "scope": "open",
-      "scope_note": "from foresight pass 1; its first benchmark task is set 7 `x03_teach_restock` (a macro, 0040 A10). I17 step 0 (erratum X2, 2026-12-23, the owner made it an iteration) adds three probes: f_teach_tell_when_the_count_is_not_the_usual, f_teach_press_with_the_new_version, f_teach_learn_from_my_demonstration",
+      "scope_note": "Narrowed 2026-12-23 (decision 0059 T13, I17 L3, approved by the owner): 2.13 reads what a robot was taught outside the program: a taught skill is a declared action with versions (`do r ACTION TARGET version N;`), `approved r ACTION version N` is a condition, a learned check is a sensor that reports labels (`usual`, `unusual`) for the objects it learned. Teaching, correcting and copying a skill during operation moved to the far gap G-LEARN (erratum O2), so that G-TEACH can close at L6. From foresight pass 1; I17 step 0 (erratum X2, 2026-12-23, the owner made it an iteration) added three probes, of which f_teach_tell_when_the_count_is_not_the_usual and f_teach_press_with_the_new_version stay here (programs at L4) and f_teach_learn_from_my_demonstration moved to G-LEARN. Set 22 `teach` (erratum O1) holds its programs and infeasible tasks",
       "tasks": [
-        "x03_teach_restock",
         "f_teach_tell_when_the_count_is_not_the_usual",
         "f_teach_press_with_the_new_version",
-        "f_teach_learn_from_my_demonstration"
+        "i01_a_version_the_world_does_not_list",
+        "i02_a_learned_check_on_a_shelf_it_did_not_learn",
+        "i03_the_learned_check_is_offline",
+        "p01_press_with_last_nights_version",
+        "p02_last_nights_version_then_the_next_part",
+        "p03_wait_for_the_approval_then_press",
+        "p04_the_new_version_if_approved_else_the_current",
+        "p05_tell_stock_when_shelf_3_is_unusual",
+        "p06_three_rounds_with_the_learned_check",
+        "p07_do_not_use_the_new_version_until_approved",
+        "p08_whichever_arm_has_version_2_approved",
+        "p09_two_shelves_with_the_learned_check",
+        "p10_tell_stock_what_the_check_says",
+        "p11_press_with_the_version_of_december_1",
+        "p12_tell_stock_either_way"
+      ]
+    },
+    {
+      "id": "G-LEARN",
+      "name": "Teaching, correcting and copying a skill during operation: a demonstration, a video, the day's takeovers, a skill copied to another robot",
+      "direction": "learning",
+      "scope": "open",
+      "scope_note": "Far (decision 0059 T13, I17 L3, 2026-12-23, approved by the owner): 2.13 reads what was taught outside the program (G-TEACH) and never teaches, corrects or copies a skill: that happens in the robot's own software and skill store, before the run (T7, T11). \"Watch me, then do it the same way\", \"learn from today's takeovers\", \"let the other two use it too\" and a macro (a list of steps kept under a name, 0040 A10) need a request to that software (T12: a `learn` step would record `requested`, the new version would appear unapproved, and T4 would keep it from running until a person approves), which waits for a simulator that can show a taught skill working. A decline is the right answer. Split from G-TEACH (decision 0059 open point 4, answered by the owner 2026-12-23; erratum O2). Holds the two tasks it took (`f_teach_learn_from_my_demonstration`, `x03_teach_restock`, gap_before G-TEACH) and set 22's inexpressible tasks",
+      "tasks": [
+        "x03_teach_restock",
+        "f_teach_learn_from_my_demonstration",
+        "x01_learn_a_new_version_from_my_demonstration",
+        "x02_copy_a_skill_to_another_robot",
+        "x03_alert_when_the_count_is_not_the_usual_with_no_learned_check",
+        "x04_teach_a_skill_called_press_pair"
       ]
     },
     {
@@ -791,7 +819,7 @@
       ],
       "maturity": "demo",
       "horizon": "1-3y",
-      "basis": "Boston Dynamics blog: AIVI-Learning (5S audits, pallet counting, sight-glass levels, gauge reading) went live on Gemini Robotics-ER 1.6 for enrolled customers on 2026-04-08, and is 'designed to continuously learn and adapt' to the facility, with data shared with Boston Dynamics. No customer is named. L6 (2026-11-18): G-PERCEIVE closed by RoboLang 2.2 measured kinds. L6 (2026-12-07): G-CALC closed by RoboLang 2.6 calculation and text.",
+      "basis": "Boston Dynamics blog: AIVI-Learning (5S audits, pallet counting, sight-glass levels, gauge reading) went live on Gemini Robotics-ER 1.6 for enrolled customers on 2026-04-08, and is 'designed to continuously learn and adapt' to the facility, with data shared with Boston Dynamics. No customer is named. L6 (2026-11-18): G-PERCEIVE closed by RoboLang 2.2 measured kinds. L6 (2026-12-07): G-CALC closed by RoboLang 2.6 calculation and text. I17 L3 (2026-12-23): keeps G-TEACH only (0059 T13): \"alert me when the count differs from normal\" reads a learned check; \"add this valve\" is an edit of a stored mission with a taught object.",
       "requests": [
         "Learn what a normal pallet count looks like in bay 3 and alert me when it differs.",
         "Add this valve to your inspection route.",
@@ -1533,14 +1561,14 @@
       ],
       "maturity": "research",
       "horizon": "3-7y",
-      "basis": "Method: combination. HumanEgo (arXiv 2605.24934, 2026-05-24) learns a manipulation policy from 30 minutes of human egocentric video per task with no robot data (92.5% average success on four real tasks; 75% with 15 minutes; 41% better than matched-time teleoperation) and transfers zero-shot across robots and cameras. Four tasks in a lab are not a product, and no source shows a customer teaching a robot by video. A2 scan 2 (2026-12-07): two more fetched papers put real humanoids on the same path: EgoHumanoid (arXiv 2602.10106, 2026-02-10, revised 2026-06-04) co-trains a humanoid loco-manipulation policy on robot-free egocentric human demonstrations plus a little robot data, 51% better than robot-only baselines in real-world experiments; Human-as-Humanoid (arXiv 2606.32009, 2026-06-30) converts human ego-exo videos into training data for a 60-DoF upper-body humanoid, with real-robot deployment on several tasks and no target-task robot demonstrations. With HumanEgo (UMD news page, 2026-06-03: 92.5% on four real tasks from 30 minutes of video, open source, no industry partner), 'learns a task from a worker's video' is shown in papers and labs (LE-3 `research`, was `concept`). No product and no customer: the forecast stays. L6 (2026-11-18): G-PERCEIVE closed by RoboLang 2.2 measured kinds.",
+      "basis": "Method: combination. HumanEgo (arXiv 2605.24934, 2026-05-24) learns a manipulation policy from 30 minutes of human egocentric video per task with no robot data (92.5% average success on four real tasks; 75% with 15 minutes; 41% better than matched-time teleoperation) and transfers zero-shot across robots and cameras. Four tasks in a lab are not a product, and no source shows a customer teaching a robot by video. A2 scan 2 (2026-12-07): two more fetched papers put real humanoids on the same path: EgoHumanoid (arXiv 2602.10106, 2026-02-10, revised 2026-06-04) co-trains a humanoid loco-manipulation policy on robot-free egocentric human demonstrations plus a little robot data, 51% better than robot-only baselines in real-world experiments; Human-as-Humanoid (arXiv 2606.32009, 2026-06-30) converts human ego-exo videos into training data for a 60-DoF upper-body humanoid, with real-robot deployment on several tasks and no target-task robot demonstrations. With HumanEgo (UMD news page, 2026-06-03: 92.5% on four real tasks from 30 minutes of video, open source, no industry partner), 'learns a task from a worker's video' is shown in papers and labs (LE-3 `research`, was `concept`). No product and no customer: the forecast stays. L6 (2026-11-18): G-PERCEIVE closed by RoboLang 2.2 measured kinds. I17 L3 (2026-12-23): needs G-LEARN instead of G-TEACH (decision 0059 T13): teaching from a video is not using a taught skill.",
       "requests": [
         "Watch me pack this carton for half an hour, then do it yourself.",
         "Learn how I stack the pallet from this video, and tell me which step is unclear.",
         "Add the routine I just showed you to your jobs, called close_the_cell."
       ],
       "needs": [
-        "G-TEACH"
+        "G-LEARN"
       ],
       "forecast": {
         "claim": "A vendor ships a feature where a customer trains a new manipulation task from human video alone, without robot teleoperation, by 2029-12-31.",
@@ -1587,14 +1615,14 @@
       ],
       "maturity": "concept",
       "horizon": "3-7y",
-      "basis": "Method: extrapolation: the learning path of ACT-INSP-002 (one facility's robots learn and share) applied to different robot bodies. Gemini Robotics On-Device 2 is described as natively multi-embodiment, adapting to a new bi-arm robot in a few hours from fewer than 200 examples, and one checkpoint controlled three embodiments in testing (2026-07-30; early-access partners only). HumanEgo reports zero-shot transfer across novel robots. No source shows a customer reusing a taught skill on a robot of another make. L6 (2026-11-24): G-CHOOSE closed by RoboLang 2.3 choices.",
+      "basis": "Method: extrapolation: the learning path of ACT-INSP-002 (one facility's robots learn and share) applied to different robot bodies. Gemini Robotics On-Device 2 is described as natively multi-embodiment, adapting to a new bi-arm robot in a few hours from fewer than 200 examples, and one checkpoint controlled three embodiments in testing (2026-07-30; early-access partners only). HumanEgo reports zero-shot transfer across novel robots. No source shows a customer reusing a taught skill on a robot of another make. L6 (2026-11-24): G-CHOOSE closed by RoboLang 2.3 choices. I17 L3 (2026-12-23): needs G-LEARN instead of G-TEACH (0059 T13): copying a skill to another robot is not in 2.13; \"which of my robots can already do X?\" is a question (T11).",
       "requests": [
         "The new AMR should do the pallet routine the humanoid learned yesterday.",
         "Teach one robot to open this door, and let the other two use it too.",
         "Which of my robots can already do restock_shelf?"
       ],
       "needs": [
-        "G-TEACH"
+        "G-LEARN"
       ],
       "forecast": {
         "claim": "A vendor publicly shows a skill trained on one robot body running at a customer site on a body of a different make or model by 2029-12-31.",
@@ -1895,14 +1923,15 @@
       ],
       "maturity": "research",
       "horizon": "3-7y",
-      "basis": "Method: combination, with extrapolation from ACT-HRC-003. Learning While Deploying (arXiv 2605.00416, 2026-05-01, revised 2026-09-16) uses autonomous rollouts and human interventions from a fleet of 16 dual-arm robots across eight real manipulation tasks to post-train one VLA policy, reaching an average success of 95% as fleet experience grows. Avatar Robotics (Robot Report, 2026-08-07; seed round 6.5 M USD, funds for advancing autonomy software) has remote operators control its robots first, feeds that data to robotic foundation models and moves routine tasks to autonomy, with more than 900,000 products shipped in live customer facilities (customers unnamed); the page does not say how or when a robot is updated. No source shows a named customer's fleet updated from its own interventions with the customer's approval. Needs judged against 2.8: 'carry the routine the operator just showed under a name' is a taught skill used by name (G-TEACH, x03_teach_restock); asking before using a new version is a 2.1 message wait.",
+      "basis": "Method: combination, with extrapolation from ACT-HRC-003. Learning While Deploying (arXiv 2605.00416, 2026-05-01, revised 2026-09-16) uses autonomous rollouts and human interventions from a fleet of 16 dual-arm robots across eight real manipulation tasks to post-train one VLA policy, reaching an average success of 95% as fleet experience grows. Avatar Robotics (Robot Report, 2026-08-07; seed round 6.5 M USD, funds for advancing autonomy software) has remote operators control its robots first, feeds that data to robotic foundation models and moves routine tasks to autonomy, with more than 900,000 products shipped in live customer facilities (customers unnamed); the page does not say how or when a robot is updated. No source shows a named customer's fleet updated from its own interventions with the customer's approval. Needs judged against 2.8: 'carry the routine the operator just showed under a name' is a taught skill used by name (G-TEACH, x03_teach_restock); asking before using a new version is a 2.1 message wait. I17 L3 (2026-12-23): needs G-TEACH (its approval request, \"do not use the new version until I have approved it\", is 2.13: the current version runs, 0059 open point 3) and G-LEARN (learning from takeovers and sharing what was learned are not, 0059 T13).",
       "requests": [
         "Tonight, learn from today's operator takeovers, and tell me in the morning what you can now do that you could not yesterday.",
         "Do not use the new version of restock_shelf until I have approved it.",
         "Share what robot 1 learned from today's takeovers with every robot of the same model."
       ],
       "needs": [
-        "G-TEACH"
+        "G-TEACH",
+        "G-LEARN"
       ],
       "forecast": {
         "claim": "A humanoid or mobile-manipulator vendor states that fleets at named paying customers are post-trained from field interventions by 2029-12-31.",
@@ -5673,6 +5702,66 @@
     {
       "date": "2026-12-16",
       "note": "L6 of I16: G-PREDICT closed by RoboLang 2.12 charge forecasts",
+      "activities": {
+        "ACT-LOG-001": "deployment now",
+        "ACT-LOG-002": "deployment now",
+        "ACT-MFG-001": "pilot 1-3y",
+        "ACT-MFG-002": "pilot 1-3y",
+        "ACT-RET-001": "deployment now",
+        "ACT-HOS-001": "deployment now",
+        "ACT-HLTH-001": "deployment now",
+        "ACT-ELD-001": "pilot 3-7y",
+        "ACT-HOME-001": "demo 3-7y",
+        "ACT-HOME-002": "demo 3-7y",
+        "ACT-INSP-001": "demo now",
+        "ACT-INSP-002": "demo 1-3y",
+        "ACT-SEC-001": "pilot 1-3y",
+        "ACT-SAFE-001": "demo 3-7y",
+        "ACT-CON-001": "deployment now",
+        "ACT-AGR-001": "pilot 3-7y",
+        "ACT-EV-001": "pilot 1-3y",
+        "ACT-CLN-001": "deployment now",
+        "ACT-MRC-001": "demo 3-7y",
+        "ACT-MRC-002": "demo 1-3y",
+        "ACT-HRC-001": "research 3-7y",
+        "ACT-HRC-002": "research 3-7y",
+        "ACT-ASM-001": "research 7y+",
+        "ACT-PRED-001": "research 3-7y",
+        "ACT-PRED-002": "research 3-7y",
+        "ACT-AUTO-001": "deployment now",
+        "ACT-AUTO-002": "demo 1-3y",
+        "ACT-AUTO-003": "research 3-7y",
+        "ACT-MFG-003": "demo 1-3y",
+        "ACT-AGR-002": "deployment now",
+        "ACT-SOL-001": "deployment now",
+        "ACT-PRED-003": "research 3-7y",
+        "ACT-PRED-004": "concept 7y+",
+        "ACT-LRN-001": "research 3-7y",
+        "ACT-LRN-002": "concept 3-7y",
+        "ACT-AUTO-004": "concept 3-7y",
+        "ACT-SAFE-002": "concept 3-7y",
+        "ACT-CARE-001": "concept 7y+",
+        "ACT-MFG-004": "demo 1-3y",
+        "ACT-HRC-003": "concept 3-7y",
+        "ACT-SAFE-003": "research 3-7y",
+        "ACT-LRN-003": "research 3-7y",
+        "ACT-PRED-005": "concept 3-7y"
+      },
+      "directions": {
+        "perception": 2.78,
+        "reasoning": 0.68,
+        "prediction": 0.34,
+        "action": 4.58,
+        "learning": 0.84,
+        "cooperation": 1.16,
+        "safety": 0.55,
+        "communication": 0.95,
+        "autonomy": 0.76
+      }
+    },
+    {
+      "date": "2026-12-23",
+      "note": "I17 L3: set 22 teach pre-registered (24 tasks)",
       "activities": {
         "ACT-LOG-001": "deployment now",
         "ACT-LOG-002": "deployment now",

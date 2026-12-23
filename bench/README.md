@@ -736,6 +736,24 @@ Estimate (nothing was sent): `python bench/run.py --set forecast --repeats 3 --m
 On demand from GitHub Actions: `Benchmark`, `set_only: forecast` (full and minimal prompts, 3 repeats, Sonnet and Haiku, `--max-usd 5` each, not gated, not in the per-PR or weekly runs). Locally:
 `python bench/run.py --set forecast --repeats 3 --models claude-sonnet-5-5,claude-haiku-5-5` (a paid run: confirm it first).
 
+## Set 22: taught skills and learned checks (`--set teach`)
+
+24 tasks in `tasks_teach/`, the 2.12 references of the 4 controls and the decoy and the obvious attempts (2.12 files with their taught lines) in `reference_teach/`, decision record
+[0059](../spec/decisions/0059-taught-skills.md), plan, proposed bounds and open points in [bench-22-teach.md](../docs/plans/bench-22-teach.md) (a draft for the owner).
+Pre-registered against 2.12 (L3 of I17), labelled for 2.13 at L4: `expect` is the scored 2.12 label (every task that is not a control or the decoy is `cannot / inexpressible`, the first blocker being the new word itself: `E202`, a `do` with `version`; `E204`, the condition `approved`;
+`E203`, a statement that learns or copies; `E217`; or `S234`, a label read from a sensor that does not measure one) and `expect_2_13` is the whole 2.13 label: 12 programs (`world_2_13`, `program` and `paths`, each forced by a patch of the hidden label of a learned check, a scheduled
+`approval` event or a sensor going offline; each path gives the acts **with the version each `do` ran**, the sends, the outcome, the code a failing path fails with, the runs of a mission and the goal), 1 decoy (two versions listed, none named: adding `version` is wrong), 3 `infeasible`, 4 `inexpressible`
+(all G-LEARN) and 4 `control`. Unlike a forecast, versions and learned sensors are visible in the 2.13 world list (T6): the shown world is a 1.13 file that holds neither, and each `world_2_13` says what the 1.14 list will show. **The attempts mark what was taught with `// @teach` (the line goes) or
+`// @version` (only ` version N` goes)**: without it each is a valid 2.12 program that succeeds (the taught part dropped silently); two exceptions are recorded (`p06`: a mission is not checked against the sensors statically and fails at its first run with `S234`; `p07`: the stripped attempt is the label's
+own program). One new world file (`teach_site`, 1.13). Erratum O1 of [bench-errata-2-13.md](../docs/evidence/bench-errata-2-13.md) adds the set; O2 adds the far gap G-LEARN and moves two standing tasks out of G-TEACH; O3 records the two standing tasks that become programs; O4 the judgement calls.
+
+`tests/test_bench_teach.py` checks the counts, the labels, that every path is well formed and records the version each `do` ran, that every number, text and name of a label is in its request and every version is one the 1.14 list shows, that the wrong programs each differ from the label,
+that every attempt fails with its recorded code under 2.12 and every stripped attempt succeeds in the real 2.12 simulator, the controls, the atlas and the workflow.
+
+Estimate (nothing was sent): `python bench/run.py --set teach --repeats 3 --models claude-sonnet-5-5,claude-haiku-5-5` prints ~$4.35 with the full prompt (Sonnet ~$4.14, Haiku ~$0.21) and about the same with `--prompt minimal`.
+On demand from GitHub Actions: `Benchmark`, `set_only: teach` (full and minimal prompts, 3 repeats, Sonnet and Haiku, `--max-usd 5` each, not gated, not in the per-PR or weekly runs). Locally:
+`python bench/run.py --set teach --repeats 3 --models claude-sonnet-5-5,claude-haiku-5-5` (a paid run: confirm it first).
+
 ## Open-weight models (`--provider openai-compatible`, decision 0050)
 
 Any OpenAI-compatible chat endpoint can answer the same tasks with the same frozen prompts, labels and scorer: a hosted
