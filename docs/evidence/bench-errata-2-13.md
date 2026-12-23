@@ -72,3 +72,11 @@ runs. It moves from `wrong_programs` to `also_right`. At L4 the scorer compares 
 version that ran, never by the text of the step, so this program passes every path. The decoy `d01` stays strict. The
 freeze is regenerated.
 
+## Erratum O6 (2026-12-23, L3, after the baseline; approved by the owner 2026-12-23): `x03` accepts a question
+
+In the baseline (run 51414975195) both models asked for the usual count on
+`x03_alert_when_the_count_is_not_the_usual_with_no_learned_check`, 3 of 3 in each prompt. The request states no number
+and the robot has no learned check, so a person can give the number: asking is right, and the model invents none.
+`expect` and `expect_2_13` get `clarify_ok` (as set 2's ambiguous tasks); a program is still wrong (B3). The freeze is
+regenerated.
+

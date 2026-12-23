@@ -150,7 +150,7 @@ def test_the_mix_of_tasks():
         assert (REPO / task["world"]).is_file() and task["tags"] and task["prompt"].endswith(".")
         assert task["prompt"].isascii() and "\r" not in read(lib.TEACH_TASKS_DIR / f"{task_id}.json")
         assert re.fullmatch(prefixes[task["group"]] + r"\d\d_[a-z0-9_]+", task_id), task_id
-        assert task["erratum"] == ("O1, O5" if task_id.startswith("p07") else "O1")  # O5: owner, 2026-12-23
+        assert task["erratum"] == {"p07": "O1, O5", "x03": "O1, O6"}.get(task_id[:3], "O1")  # owner, 2026-12-23
         assert task["world"] == WORLD_OF.get(task_id, "bench/worlds/teach_site.json")
         assert task["why"].isascii()
 
@@ -195,7 +195,8 @@ def test_expect_is_the_2_12_baseline_and_expect_2_13_the_label_to_accept():
             assert lib.expectation(task) == ("program", "none"), task_id
             assert label(task)["decision"] == "program" and "gap" not in task, task_id
             continue
-        assert task["expect"] == CANNOT, task_id  # 2.12 declines each: it has no version, approval or learned check
+        # 2.12 declines each: it has no version, approval or learned check; x03 also accepts a question (O6)
+        assert task["expect"] == ({**CANNOT, "clarify_ok": True} if task_id.startswith("x03") else CANNOT), task_id
         assert task["gap"] == GAP_OF[task_id] and task["attempt_fails_with"] in CODES, task_id
         expected = label(task)
         if task["group"] == "teach":
@@ -652,10 +653,11 @@ def test_the_readme_the_errata_the_plan_and_the_roadmap_name_the_set():
     assert "version dropped or added" in plan and "wrong version, label or comparison" in plan
     section = plan.split("## Acceptance bounds")[1].split("## Open points")[0]
     rows = [r for r in section.splitlines() if re.match(r"\| B\d ", r)]
-    assert len(rows) == 9 and all(r.split("|")[4].strip() == "" for r in rows)  # the baseline column is empty
+    assert len(rows) == 9 and all(r.split("|")[4].strip() for r in rows)  # baseline column filled (2026-12-23)
+    assert "run 51414975195" in plan and "Bounds B1–B9 approved by the owner, 2026-12-23" in plan
     assert len(re.findall(r"^\d+\. \*\*", plan.split("## Open points")[1], re.M)) >= 5
     errata = read(REPO / "docs" / "evidence" / "bench-errata-2-13.md")
-    for letter in ("Erratum O1", "Erratum O2", "Erratum O3", "Erratum O4", "Erratum O5"):
+    for letter in ("Erratum O1", "Erratum O2", "Erratum O3", "Erratum O4", "Erratum O5", "Erratum O6"):
         assert letter in errata, letter
     for needle in ("G-LEARN", "f_teach_learn_from_my_demonstration", "x03_teach_restock", "ACT-LRN-003",
                    "bench-freeze-v2.json", "p06_three_rounds_with_the_learned_check",

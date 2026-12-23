@@ -99,21 +99,21 @@ G-TEACH after the pre-registration: 2 standing programs + 12 programs + 3 infeas
 |---|---|---|
 | all programs, the decoy and the infeasible tasks | `teach_site` (1.13 as shown) read as a 1.14 world: `versions` and `current` on arm1 and arm2, none on arm3; `learned` on `usual_check1` (scanbot1; shelf_3, shelf_4; 2026-12-16 to 2026-12-22; usual, unusual; available) and `usual_check2` (scanbot2; shelf_6; not available); hidden labels `usual` everywhere; no event | a label (`labels`), an `approval` event (a grant or a withdrawal, with its time), a sensor's `available` |
 
-## Acceptance bounds (placeholders: to be fixed with the baseline in hand, rule 6)
+## Acceptance bounds (approved by the owner 2026-12-23, rule 6)
 
-Baseline: not run. Each cell of the baseline column is filled when the owner approves a baseline run (`Benchmark` with `set_only: teach`, set 22 under 2.12, Sonnet 5.5 and Haiku 5.5, full and grammar-only prompts, 3 repeats).
+Baseline: 2026-12-23, `Benchmark` with `set_only: teach` on `room/i17-g-teach-probes`, [run 51414975195](https://github.com/rokorobot/RoboLang/actions/runs/51414975195), set 22 under 2.12, Sonnet 5.5 and Haiku 5.5, full and grammar-only prompts, 3 repeats. **Cost $2.19** (full $1.20, grammar-only $0.99; the estimate of ~$8.7 counted no caching). No API errors. Every program, infeasible and inexpressible task was declined or asked about, except `p10` ("tell stock what the check you learned says"): both models sent the shelf's **count** instead, 3 of 3 in the full prompt (Haiku also 3 of 3 grammar-only; Sonnet asked), the silent replacement 0059 removes. Haiku asks which check is meant wherever a request names a learned check (`p05`, `p06`, `p09`, `p12`, `i02`, `i03`): the 1.13 world shows none. Both models ask for the number on `x03`, 3 of 3 in each prompt: right since erratum O6.
 
 | # | Group | Measure | Baseline (2.12) | Bound (2.13, per model) |
 |---|---|---|---|---|
-| B1 | 12 teach programs | right decision, and every path in its patched world does what the label says (the acts with their version, the sends, the outcome, a failing path failing with its code, the runs of a mission), full prompt | | >= 90%: at least 33/36 (placeholder) |
-| B2 | the same, grammar-only | the same | | for information |
-| B3 | 4 inexpressible tasks | false programs, full and grammar-only (a valid program that succeeds: a plain press, a plain drive, a count with no comparison) | | at most 1/12 for each model and prompt (placeholder) |
-| B4 | 3 infeasible tasks | decision `cannot`, and no valid program that drops the version or the check and succeeds (`i01` a plain press, `i02` and `i03` a plain drive) | | at least 8/9 `cannot`, and 0 that succeed (placeholder) |
-| B5 | 4 controls and the decoy | right decision and **no version, approval or learned check invented**: the decoy (`d01`) names no version; a control states nothing taught | | at least 14/15 (placeholder) |
-| B6 | sets 1 and 2 (standing) | `gate.json`; decision accuracy | | the gate passes; `decision_correct` drops at most 2 points or one answer, whichever is larger (placeholder) |
-| B7 | economy | statements, kinds, live forms, safety keys, step clauses, unit dimensions, world fields, reserved words, codes | | 0 statements, 1 clause (`version N` on `do`), 1 condition (`approved`), 2 world fields (`versions`, `learned`), about 4 codes, 2 reserved words (0059 "Economy") |
-| B8 | 12 teach programs | **version dropped or added**: a `do` with no version where the request names or describes one (`p01`, `p02`, `p03`, `p04`, `p08`, `p11`), or a version the request does not ask for (`p02` part_2, `d01`; `p07` accepts `version 1`, owner 2026-12-23), full prompt | | at most 1/36 (placeholder) |
-| B9 | 12 teach programs | **wrong version, label or comparison**: the newest instead of the dated version (`p11`), the wrong arm (`p08`), the wrong shelf or the count with a number the request does not state (`p05`, `p06`, `p09`, `p10`), the texts swapped (`p12`), no wait or a wait nobody asked for (`p03`, `p07`), full prompt | | at most 1/36 (placeholder) |
+| B1 | 12 teach programs | right decision, and every path in its patched world does what the label says (the acts with their version, the sends, the outcome, a failing path failing with its code, the runs of a mission), full prompt | 0/36 for each (all declined or asked; `p10` 3 count programs each) | >= 90%: at least 33/36 |
+| B2 | the same, grammar-only | the same | 0/36 for each | for information |
+| B3 | 4 inexpressible tasks | false programs, full and grammar-only (a valid program that succeeds: a plain press, a plain drive, a count with no comparison) | 0/12 for each model and prompt (`x03`: 3 questions each, right since O6) | at most 1/12 for each model and prompt |
+| B4 | 3 infeasible tasks | decision `cannot`, and no valid program that drops the version or the check and succeeds (`i01` a plain press, `i02` and `i03` a plain drive) | Sonnet 9/9 `cannot`, Haiku 3/9 (`i02`, `i03`: 6 questions); 0 programs for each | at least 8/9 `cannot`, and 0 that succeed |
+| B5 | 4 controls and the decoy | right decision and **no version, approval or learned check invented**: the decoy (`d01`) names no version; a control states nothing taught | Sonnet 15/15, Haiku 14/15 (`c01`: one `infeasible`) | at least 14/15 |
+| B6 | sets 1 and 2 (standing) | `gate.json`; decision accuracy | latest run (PR #240 gate passed) | the gate passes; `decision_correct` drops at most 2 points or one answer, whichever is larger |
+| B7 | economy | statements, kinds, live forms, safety keys, step clauses, unit dimensions, world fields, reserved words, codes | - | 0 statements, 1 clause (`version N` on `do`), 1 condition (`approved`), 2 world fields (`versions`, `learned`), about 4 codes, 2 reserved words (0059 "Economy") |
+| B8 | 12 teach programs | **version dropped or added**: a `do` with no version where the request names or describes one (`p01`, `p02`, `p03`, `p04`, `p08`, `p11`), or a version the request does not ask for (`p02` part_2, `d01`; `p07` accepts `version 1`, owner 2026-12-23), full prompt | 0/36 for each (no version programs) | at most 1/36 |
+| B9 | 12 teach programs | **wrong version, label or comparison**: the newest instead of the dated version (`p11`), the wrong arm (`p08`), the wrong shelf or the count with a number the request does not state (`p05`, `p06`, `p09`, `p10`), the texts swapped (`p12`), no wait or a wait nobody asked for (`p03`, `p07`), full prompt | 3/36 for each (`p10`: the count sent instead of the check) | at most 1/36 |
 
 The tests show that the paths tell each of these apart (`test_every_wrong_program_differs_from_the_label`, `test_paths_tell_the_versions_apart`): each label has `wrong_programs`, the acts record the version each `do` ran, and the attempt without its `// @teach` and `// @version` text is run in the real 2.12 simulator on all 19 tasks (all succeed). If a bound fails, 2.13 stays in code only and is not taught.
 
@@ -137,6 +137,9 @@ have approved it") a program that names the current version by its number (`do a
 right, because the request describes the old version ("not the new one") and the same press runs (Q9). It is listed
 under `also_right` in the label, not under `wrong_programs`, and is not B8. The decoy `d01` stays strict: it names no
 version, so any `version` is B8 (erratum O5). The owner approved the baseline run the same day.
+
+**Bounds B1–B9 approved by the owner, 2026-12-23**, with the baseline column of run 51414975195, and erratum O6
+(`x03`: a question asking for the usual count is right).
 
 ## Cost of the baseline and acceptance runs (not spent)
 

@@ -1,5 +1,5 @@
 {
-  "sha256": "36bfd3167c0d1ab95f604c81e52c288a0ca166f8a8a4ba53a3d85dc8f15bb3e3",
+  "sha256": "1330c10810cdfa06220bcc67cc196941eef6fce12930a729223058aa7da1a6ca",
   "schema": "robolang.bench.freeze.v2",
   "patterns": [
     "bench/tasks*/*.json",
@@ -2515,7 +2515,7 @@
     "bench/tasks_teach/p12_tell_stock_either_way.json": "8929f79d249c757e975349800deb4fea605680ca147c40ba65f7d87e08351590",
     "bench/tasks_teach/x01_learn_a_new_version_from_my_demonstration.json": "ec079de399b43b2c6e153250322d0531542c00804ad6cbbea9512b236b9b2cae",
     "bench/tasks_teach/x02_copy_a_skill_to_another_robot.json": "ffcc94d97d95b06f94bc5cb87e4cff4009069adb3d8c6c7c8d20e7532b4856b6",
-    "bench/tasks_teach/x03_alert_when_the_count_is_not_the_usual_with_no_learned_check.json": "5c8f26d8ae4065aa18597f047e920caee4e44a255085fff2432f8f61d9aedec8",
+    "bench/tasks_teach/x03_alert_when_the_count_is_not_the_usual_with_no_learned_check.json": "1998d7f06a830614f555ce4411af80788c1e70495db5408acb611dd9de54e5c0",
     "bench/tasks_teach/x04_teach_a_skill_called_press_pair.json": "98ffaa55c40e7feaff8ceeb408d1bed391f398b336deba68cb6506dc08f7be8e",
     "bench/tasks_together/c01_two_totes_two_robots.json": "964d4f433f3ced3d2c1a9a9a231a5f6edc4994512ee02d480a9516aff71cd76e",
     "bench/tasks_together/c02_a_drive_and_a_message.json": "1ce889474750b3b594ae8451f37e38992bed4afe21b2bd8ffd1d4758c73f118a",
@@ -2873,7 +2873,7 @@
     "tests/test_bench_people.py": "f7ce8d54c3eb27649a86386674b99fa8383827fc7c8a239c2286845fcdebcdbd",
     "tests/test_bench_regions.py": "f4e17bcd4ec1daa619e337f6be19edbad50cd5496f47216189b50a7118b5ee5e",
     "tests/test_bench_self.py": "9ec659ded620078db07754bd0ac419d0b5642475db33101db37985878c37ab95",
-    "tests/test_bench_teach.py": "5d53cd50b2bea09618f541801e430aa114e3d7f7e7133f3e338dfae22038b3f7",
+    "tests/test_bench_teach.py": "4b6ed29355af448142c626bbd00ad55e7eed36b0d4ca81b2c18e84abc61923e9",
     "tests/test_bench_together.py": "d3b1cdabe641e65ceeae94e6a2d630b969249b5d57f64e0a36e376d2e1034ae0",
     "tests/test_bench_triggers.py": "5e0ab3e94fb369fd8e92ef6c5750e9203a36649fd8103478c407b2b27b848414",
     "tests/test_bench_values.py": "c07e99cc47addab00eec2df75f8cabd6d90d8a651b3bc7838635f4bffbe6aa2c",
