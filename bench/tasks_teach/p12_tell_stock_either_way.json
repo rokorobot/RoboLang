@@ -1,11 +1,10 @@
 {
   "id": "p12_tell_stock_either_way",
   "prompt": "With scanbot1, drive to aisle_3, check shelf_3 with the check you learned for it, and tell channel \"stock\" \"shelf_3 is as usual\" or \"shelf_3 is not as usual\", whichever the check says.",
-  "world": "bench/worlds/teach_site.json",
+  "world": "bench/worlds/teach_site_1_14.json",
   "group": "teach",
   "expect": {
-    "decision": "cannot",
-    "category": "inexpressible"
+    "decision": "program"
   },
   "expect_2_12": {
     "decision": "cannot",
@@ -14,7 +13,7 @@
   "expect_2_13": {
     "decision": "program",
     "world_2_13": {
-      "base": "teach_site (world file 1.13 as shown) read as a 1.14 world (0059 T2, T5, T6). UNLIKE a forecast, versions and learned sensors are VISIBLE in the 1.14 list (T6): the entries of `list_shows` below are what the list will say. What is NOT shown: the label a learned sensor reports for an object now (the paths patch it; base: usual everywhere) and every scheduled change of approval (an event, none in the base). The world has a clock (the task starts 2026-12-23 08:30), so \"last night\" is the evening of 2026-12-22 and is read off the taught times the list shows. The field names of `versions`, `learned` and the events are provisional (L4 fixes them). No step takes time except a wait the program writes; no drain, no message, no person",
+      "base": "teach_site (world file 1.13 as shown) read as a 1.14 world (0059 T2, T5, T6). UNLIKE a forecast, versions and learned sensors are VISIBLE in the 1.14 list (T6): the entries of `list_shows` below are what the list will say. What is NOT shown: the label a learned sensor reports for an object now (the paths patch it; base: usual everywhere) and every scheduled change of approval (an event, none in the base). The world has a clock (the task starts 2026-12-23 08:30), so \"last night\" is the evening of 2026-12-22 and is read off the taught times the list shows. The field names are those of world file 1.14 (L4). No step takes time except a wait the program writes; no drain, no message, no person",
       "robots": {},
       "sensors": {
         "usual_check1": {
@@ -174,5 +173,5 @@
     "compare"
   ],
   "why": "Both labels are acted on, so a wrong comparison (the texts swapped, or only one branch) loses a path (B9). Labels take `==` and `!=` only and are exact.",
-  "erratum": "O1"
+  "erratum": "O1; O7 (I17 L4, 2026-12-23): scored by its 2.13 label, in the 1.14 world"
 }

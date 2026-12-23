@@ -82,6 +82,7 @@ before.
 
 | Date | Note | Added | Removed | Changed | Ranking |
 |---|---|---|---|---|---|
+| 2026-12-23 | I17 L4: RoboLang 2.13 built and taught | — | — | — | 1. action 4.58 · 2. perception 2.78 · 3. cooperation 1.16 · 4. communication 0.95 · 5. learning 0.84 · 6. autonomy 0.76 · 7. reasoning 0.68 · 8. safety 0.55 · 9. prediction 0.34 |
 | 2026-12-23 | I17 L3: set 22 teach pre-registered (24 tasks) | — | — | — | 1. action 4.58 · 2. perception 2.78 · 3. cooperation 1.16 · 4. communication 0.95 · 5. learning 0.84 · 6. autonomy 0.76 · 7. reasoning 0.68 · 8. safety 0.55 · 9. prediction 0.34 |
 | 2026-12-16 | L6 of I16: G-PREDICT closed by RoboLang 2.12 charge forecasts | — | — | — | 1. action 4.58 · 2. perception 2.78 · 3. cooperation 1.16 · 4. communication 0.95 · 5. learning 0.84 · 6. autonomy 0.76 · 7. reasoning 0.68 · 8. safety 0.55 · 9. prediction 0.34 |
 | 2026-12-15 | I16 L4: RoboLang 2.12 built and taught | — | — | — | 1. action 4.58 · 2. perception 2.78 · 3. cooperation 1.16 · 4. communication 0.95 · 5. learning 0.84 · 6. autonomy 0.76 · 7. reasoning 0.68 · 8. safety 0.55 · 9. prediction 0.34 |
@@ -265,7 +266,7 @@ before.
 
 | Language gap | Scope | Priority | Near | Benchmark tasks |
 |---|---|---|---|---|
-| `G-TEACH` Using what a robot was taught: taught skills by name and version, their approval, learned checks | open | 0.57 | — | 17 |
+| `G-TEACH` Using what a robot was taught: taught skills by name and version, their approval, learned checks | open | 0.57 | — | 0 |
 | `G-LEARN` Teaching, correcting and copying a skill during operation: a demonstration, a video, the day's takeovers, a skill copied to another robot | open | 0.44 | — | 6 |
 
 ## Autonomy

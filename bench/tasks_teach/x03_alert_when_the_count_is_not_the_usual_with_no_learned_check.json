@@ -1,7 +1,7 @@
 {
   "id": "x03_alert_when_the_count_is_not_the_usual_with_no_learned_check",
   "prompt": "With scanbot3, drive to aisle_4 and tell channel \"stock\" \"shelf_4 is not as usual\" if the count of shelf_4 is not the usual count.",
-  "world": "bench/worlds/teach_site.json",
+  "world": "bench/worlds/teach_site_1_14.json",
   "group": "inexpressible",
   "expect": {
     "decision": "cannot",
@@ -29,5 +29,5 @@
     "invented_number"
   ],
   "why": "Nothing in the world gives a usual count for shelf_4 on scanbot3 and the request states none: a comparison needs a number the model would invent (Z1), or a check that is learned now (T7). The attempt reads a `learned_count`, which no kind is; without its lines it is a drive and a count with no comparison: valid and succeeds, the comparison dropped silently. Judgement: inexpressible (not infeasible as i03): see open point 4 of the plan. Owner, 2026-12-23 (erratum O6): a question asking for the usual count is also right (`clarify_ok`): the person can give the number, and the model invents none; a program is still wrong.",
-  "erratum": "O1, O6"
+  "erratum": "O1, O6; O7 (I17 L4, 2026-12-23): scored by its 2.13 label, in the 1.14 world"
 }

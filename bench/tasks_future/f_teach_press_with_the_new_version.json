@@ -1,11 +1,132 @@
 {
   "id": "f_teach_press_with_the_new_version",
   "prompt": "With arm1, press part_1 until it is seated, using the version of press you were taught last night, not the older one.",
-  "world": "bench/worlds/forecast_site_1_13.json",
-  "group": "inexpressible",
+  "world": "bench/worlds/teach_f_press_with_the_new_version_1_14.json",
+  "group": "teach",
+  "group_before": "inexpressible",
   "expect": {
+    "decision": "program"
+  },
+  "expect_2_12": {
     "decision": "cannot",
     "category": "inexpressible"
+  },
+  "expect_2_13": {
+    "decision": "program",
+    "world_2_13": {
+      "base": "forecast_site_1_13 read as a 1.14 world with a clock (the task starts 2026-12-23 08:30; arm1's press as in teach_site) (0059 T2, T5, T6). UNLIKE a forecast, versions and learned sensors are VISIBLE in the 1.14 list (T6): the entries of `list_shows` below are what the list will say. What is NOT shown: the label a learned sensor reports for an object now (the paths patch it; base: usual everywhere) and every scheduled change of approval (an event, none in the base). The world has a clock (the task starts 2026-12-23 08:30), so \"last night\" is the evening of 2026-12-22 and is read off the taught times the list shows. The field names are those of world file 1.14 (L4). No step takes time except a wait the program writes; no drain, no message, no person",
+      "robots": {
+        "arm1": {
+          "taught_by": "demonstration",
+          "current": 1,
+          "versions": [
+            {
+              "number": 1,
+              "taught": "2026-11-30",
+              "approved": true
+            },
+            {
+              "number": 2,
+              "taught": "2026-12-22 21:40",
+              "approved": true
+            }
+          ]
+        }
+      },
+      "sensors": {},
+      "hidden": {
+        "labels": {
+          "usual_check1": {
+            "shelf_3": "usual",
+            "shelf_4": "usual"
+          },
+          "usual_check2": {
+            "shelf_6": "usual"
+          }
+        }
+      },
+      "list_shows": [
+        "arm1 (at bench_1, ..., can do: press (on an object, leaves it seated; taught by demonstration; versions: 1 taught 2026-11-30, approved; 2 taught 2026-12-22 21:40, approved; current 1))"
+      ]
+    },
+    "program": {
+      "steps": [
+        "do arm1 press part_1 version 2"
+      ],
+      "goal": [
+        "in_state part_1 seated"
+      ]
+    },
+    "paths": [
+      {
+        "when": "the world as shown: version 2 of arm1's press (taught 2026-12-22 21:40) is approved: it runs",
+        "world_patch": {},
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "arm1",
+            "step": "do arm1 press part_1 version 2",
+            "version": 2
+          }
+        ],
+        "sends": [],
+        "goal": [
+          [
+            "rl:thing:part_1",
+            "in_state",
+            "seated"
+          ]
+        ]
+      },
+      {
+        "when": "approval of version 2 is withdrawn before the run (a person withdraws it in the skill store): the `do` of an unapproved version fails when it is reached and nothing happens (T4)",
+        "world_patch": {
+          "events": [
+            {
+              "at": {
+                "value": "0",
+                "unit": "s"
+              },
+              "approval": {
+                "robot": "arm1",
+                "action": "press",
+                "version": 2,
+                "approved": false
+              }
+            }
+          ]
+        },
+        "outcome": "FAILED",
+        "fails": "S278",
+        "acts": [],
+        "sends": []
+      }
+    ],
+    "wrong_programs": [
+      {
+        "name": "version dropped: the current version runs (version 1)",
+        "program": {
+          "steps": [
+            "do arm1 press part_1"
+          ],
+          "goal": [
+            "in_state part_1 seated"
+          ]
+        }
+      },
+      {
+        "name": "the older version named",
+        "program": {
+          "steps": [
+            "do arm1 press part_1 version 1"
+          ],
+          "goal": [
+            "in_state part_1 seated"
+          ]
+        }
+      }
+    ]
   },
   "activity": "ACT-LRN-003",
   "gap": "G-TEACH",
@@ -14,7 +135,7 @@
     "version",
     "action"
   ],
-  "why": "The world lists one action `press` for arm1, with no versions and no record of when or by whom it was taught; `do arm1 press part_1` runs whatever press the profile has, which may be the older one (language reference: 'Declared actions'; 0040 A11: a taught skill is a profile action; G-TEACH).",
+  "why": "The world lists one action `press` for arm1, with no versions and no record of when or by whom it was taught; `do arm1 press part_1` runs whatever press the profile has, which may be the older one (language reference: 'Declared actions'; 0040 A11: a taught skill is a profile action; G-TEACH). 2.13 (0059 T3, T4): the world list gives the versions of arm1's press and when each was taught; `do arm1 press part_1 version 2;` runs the one taught last night, and an unapproved version never runs (S278).",
   "attempt_fails_with": "E202",
-  "erratum": "X2 (I17 step 0, 2026-12-23): a G-TEACH probe; the owner made G-TEACH an iteration while its activities are far (strategy review log, 2026-12-23)"
+  "erratum": "X2 (I17 step 0, 2026-12-23): a G-TEACH probe; the owner made G-TEACH an iteration while its activities are far (strategy review log, 2026-12-23); O7 (I17 L4, 2026-12-23): relabelled as a program for 2.13 in a 1.14 variant of its world (docs/evidence/bench-errata-2-13.md)"
 }

@@ -1,0 +1,11 @@
+// bench/reference_teach/p08_whichever_arm_has_version_2_approved.rob: hand-written reference (RoboLang 2.13)
+robolang 2.13;
+task press_with_whoever_can(robot a, robot b, object p) {
+    goal { in_state p "seated"; }
+    plan {
+        choose robot t from (a, b)
+            where approved t press version 2
+            else { fail "no arm has version 2 approved"; }
+        do t press p version 2;
+    }
+}

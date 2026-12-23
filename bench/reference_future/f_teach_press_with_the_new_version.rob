@@ -1,0 +1,8 @@
+// bench/reference_future/f_teach_press_with_the_new_version.rob: hand-written reference (RoboLang 2.13)
+robolang 2.13;
+task press_new(robot r, object p) {
+    goal { in_state p "seated"; }
+    plan {
+        do r press p version 2;
+    }
+}

@@ -1,0 +1,9 @@
+{
+  "task": "say_either_way",
+  "bindings": {
+    "r": "scanbot1",
+    "shelf": "shelf_3",
+    "chk": "usual_check1",
+    "aisle": "aisle_3"
+  }
+}

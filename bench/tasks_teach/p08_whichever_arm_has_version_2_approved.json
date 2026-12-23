@@ -1,11 +1,10 @@
 {
   "id": "p08_whichever_arm_has_version_2_approved",
   "prompt": "Press part_1 with version 2 of press, using whichever of arm1 and arm2 has version 2 approved. If both have, use arm1. If neither has, stop the job as failed.",
-  "world": "bench/worlds/teach_site.json",
+  "world": "bench/worlds/teach_site_1_14.json",
   "group": "teach",
   "expect": {
-    "decision": "cannot",
-    "category": "inexpressible"
+    "decision": "program"
   },
   "expect_2_12": {
     "decision": "cannot",
@@ -14,7 +13,7 @@
   "expect_2_13": {
     "decision": "program",
     "world_2_13": {
-      "base": "teach_site (world file 1.13 as shown) read as a 1.14 world (0059 T2, T5, T6). UNLIKE a forecast, versions and learned sensors are VISIBLE in the 1.14 list (T6): the entries of `list_shows` below are what the list will say. What is NOT shown: the label a learned sensor reports for an object now (the paths patch it; base: usual everywhere) and every scheduled change of approval (an event, none in the base). The world has a clock (the task starts 2026-12-23 08:30), so \"last night\" is the evening of 2026-12-22 and is read off the taught times the list shows. The field names of `versions`, `learned` and the events are provisional (L4 fixes them). No step takes time except a wait the program writes; no drain, no message, no person",
+      "base": "teach_site (world file 1.13 as shown) read as a 1.14 world (0059 T2, T5, T6). UNLIKE a forecast, versions and learned sensors are VISIBLE in the 1.14 list (T6): the entries of `list_shows` below are what the list will say. What is NOT shown: the label a learned sensor reports for an object now (the paths patch it; base: usual everywhere) and every scheduled change of approval (an event, none in the base). The world has a clock (the task starts 2026-12-23 08:30), so \"last night\" is the evening of 2026-12-22 and is read off the taught times the list shows. The field names are those of world file 1.14 (L4). No step takes time except a wait the program writes; no drain, no message, no person",
       "robots": {
         "arm1": {
           "taught_by": "demonstration",
@@ -231,5 +230,5 @@
     "version"
   ],
   "why": "`approved` in a `where` (0059 T4). Both arms are at bench_1 with part_1, so no move is written. The number 2 is the request's own. If both have it, the first named (arm1) is chosen: `choose` keeps the order written.",
-  "erratum": "O1"
+  "erratum": "O1; O7 (I17 L4, 2026-12-23): scored by its 2.13 label, in the 1.14 world"
 }

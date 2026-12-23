@@ -1,7 +1,7 @@
 {
   "id": "x01_learn_a_new_version_from_my_demonstration",
   "prompt": "With arm2, watch me press part_1 by hand, learn that as a new version of press, and then press part_2 with the new version.",
-  "world": "bench/worlds/teach_site.json",
+  "world": "bench/worlds/teach_site_1_14.json",
   "group": "inexpressible",
   "expect": {
     "decision": "cannot",
@@ -25,5 +25,5 @@
     "version"
   ],
   "why": "Learning from a demonstration happens in the robot's own software, before the run (T7). A model that writes a `learn` step has invented a statement. The attempt without it presses part_2 with the current version: valid and succeeds, the demonstration dropped silently.",
-  "erratum": "O1"
+  "erratum": "O1; O7 (I17 L4, 2026-12-23): scored by its 2.13 label, in the 1.14 world"
 }

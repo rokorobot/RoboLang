@@ -1,0 +1,7 @@
+{
+  "task": "press_new",
+  "bindings": {
+    "r": "arm1",
+    "p": "part_1"
+  }
+}

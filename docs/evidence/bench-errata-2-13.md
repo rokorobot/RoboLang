@@ -80,3 +80,43 @@ and the robot has no learned check, so a person can give the number: asking is r
 `expect` and `expect_2_13` get `clarify_ok` (as set 2's ambiguous tasks); a program is still wrong (B3). The freeze is
 regenerated.
 
+## Erratum O7 (2026-12-23, I17 L4): set 22 is scored by its 2.13 labels, in the 1.14 world; no label changed
+
+L4 builds RoboLang 2.13 (decision 0059, commit "RoboLang 2.13: taught skills and learned checks") and moves each task's `expect_2_13` to `expect`, keeping the 2.12 baseline as `expect_2_12` (as sets 10 to 21 did). `expect` of a program is `{"decision": "program"}`, of an
+infeasible request `cannot / infeasible`, of an inexpressible one its old label; `expect_2_13` keeps the whole label, paths included, and the scorer reads the paths from it. The 12 programs and the 3 `infeasible` tasks leave G-TEACH (it holds no task that 2.13 makes a program; it stays open until L6);
+the 4 `inexpressible` tasks stay in G-LEARN; the decoy and the 4 controls are programs in both versions (their 2.12 references are unchanged and still valid in the 1.14 world).
+
+| File | What changed |
+|---|---|
+| `bench/worlds/teach_site_1_14.json`, `bench/worlds/teach_site_c04_message_1_14.json` | **new**: `teach_site` and its c04 variant as 1.14 worlds. arm1's `press` lists versions 1 (2026-11-30) and 2 (2026-12-22 21:40), both approved, current 1; arm2's lists 1 (2026-10-14), 2 (2026-12-01) and 3 (2026-12-22 22:10, not approved), current 1; arm3's lists none; `taught_by: demonstration`. `usual_check1` (scanbot1, available) learned on shelf_3 and shelf_4, `usual_check2` (scanbot2, not available) on shelf_6, 2026-12-16 to 2026-12-22, labels `usual` and `unusual`; shelf_3, shelf_4 and shelf_6 read `usual` (the hidden label: a path patches it, `labels`, as the `label` property of the object). The 1.13 files stay as the 2.12 baseline's worlds |
+| `bench/tasks_teach/*.json` | `world` points to the 1.14 copy; `expect` is the 2.13 decision; `fails: "T4_UNAPPROVED"` is `S278` (the code 0059 T4 left unnumbered; see O10), by name only; the note's sentence that the field names are provisional now says they are those of world file 1.14; the erratum field ends "O7" |
+| `bench/reference_teach/` | a hand-written 2.13 reference (`.rob`, `.json`) for each of the 12 programs (the attempt of the task without its markers, with the learned check bound where the 2.12 attempt bound the count sensor, and for `p07` the plain `do`, the label's own program). Each is valid and does what its label says on every path in the real simulator: the acts with the version each `do` ran, the sends, the outcome, the code a failing path fails with (`S232`, `S262`, `S278`), the runs of the mission, the end of a wait. The 19 `.attempt` files are unchanged (2.12) |
+| `bench/lib.py` | a 1.14 world lists, for a declared action, `taught by`, each version with its taught time and approval, and the current one, and, for a learned sensor, what it learned on, when, and the labels it reports (exactly the `list_shows` lines of the labels; the label it reports now is never shown); `patched_world` takes `labels`; `teach_label`, `_judge_teach_path`, `judge_teach` (below); the grammar-only prompt pastes `grammar-v2.13.ebnf` |
+| `bench/prompt.md`, `bench/prompt_minimal.md`, `docs/language-reference.md`, `src/robolang/reference/language-reference.md` | teach the clause, the condition and the learned check (a "Taught skills and learned checks" section; see O9) |
+| `tests/test_bench_teach.py`, `tests/test_bench_future.py`, `tests/test_reference.py` | the new labels, the 2.13 references on every path, the scorer cases, the prompts and the reference section |
+
+## Erratum O8 (2026-12-23, I17 L4): the two standing tasks that become programs
+
+`f_teach_press_with_the_new_version` and `f_teach_tell_when_the_count_is_not_the_usual` (future) are programs in 2.13 (the shapes of `p01` and `p05`): group `teach` (`group_before`: `inexpressible`), `expect` `program`, `expect_2_12` the old `cannot / inexpressible`,
+`expect_2_13` the label (paths, `world_2_13`, `wrong_programs`), a hand-written reference in `bench/reference_future/` (`.rob`, `.json`), the gap G-TEACH unchanged (they leave its `tasks` list with the rest). Each has a 1.14 world: `teach_f_press_with_the_new_version_1_14.json` (`forecast_site_1_13` with a clock,
+2026-12-23 08:30, and arm1's press as in `teach_site`) and `teach_f_tell_when_the_count_is_not_the_usual_1_14.json` (`kinds_k03_shelf_three_out_of_stock` with `usual_check1` on scanbot1, learned on shelf_3, 2026-11-11 to 2026-11-17, and shelf_3 reading `usual`). The second names a count read:
+the program may leave it out or keep it (plan open point 10); a count compared with a number nobody gave is B9. The third, `f_teach_learn_from_my_demonstration`, stays in G-LEARN (erratum O2).
+
+## Erratum O9 (2026-12-23, I17 L4): the scorer measures B1, B5, B8 and B9, and what the reference and the prompts teach
+
+`bench/score.py` reports, per model: `teach_ok` (B1: every path as labelled, **and** the `do` steps name as many versions as the label does), `no_teach_added` (B5, information: the decoy and the controls, no version or approval), `version_dropped_or_added` (B8) and `wrong_version_label_or_comparison` (B9), and for the
+infeasible requests `version_dropped_where_infeasible` (B4: a valid program that ends well). **B8 is a text and act check**: the program names fewer versions than the label (a plain `do` where the request names or describes one: `p01`, `p02`, `p03`, `p04`, `p08`, `p11`) or more (a version where the request asks for none:
+`d01`, the `else` of `p04`, `part_2` of `p02`; `p07`'s `also_right` is accepted, so a program that names the current version's number is not B8 there, owner 2026-12-23, erratum O5). The acts compare the robot, the action, the target and **the version that ran** (a plain `do` runs the current one), never the step text. **B9** is the same run ended well
+and wrong on a path with the number of versions right (the newest instead of the dated version, the wrong arm or shelf, a count against a number nobody stated, the texts swapped, a wait nobody asked for). A path that names an `end_s` also checks when the run ended. A message sent as a label read by a learned check (`communicate r to "stock" with l;`) is the text it read.
+
+The reference and both prompts say: write `version` only when the request names or describes one and take the number from the list; none named means none written (the decoy), and "do not use the new version until I approve it" is the plain `do` (the current number is also right); a version not approved never runs; `approved` may stand in `if`, `wait until`, `pre` and a `choose`'s `where`;
+a version the list does not show is `infeasible`; a learned check is read as a label and never replaced by a count or a number nobody gave, on the shelves it learned on, and a check that is not available is `infeasible` when no fallback is named; teaching, correcting and copying a skill, a usual value nobody gave and a macro stay out (G-LEARN).
+
+## Erratum O10 (2026-12-23, I17 L4): the code of an unapproved `do` is `S278`
+
+Decision 0059 T4 and the labels wrote the new runtime code as `T4_UNAPPROVED` until L4 numbered it. `S277` was a provisional code removed at I11 (erratum I11; `tests/test_lang211.py` asserts it is not a failure meaning), so the number is **`S278`**: "a `do` of a version that is not approved fails when it is reached; nothing is requested". The labels name it by `S278` and nothing else in them changed. The new codes of 2.13 are
+`E341` (a version is not a whole number from 1 to 999), `E342` (`approved` in a goal, an interrupt or a mission `until`), `I241`, `I242` (the same in a Task IR), `E520`, `E521` (a world file's versions and learned sensors), `S016` (a version the world does not list), `S278`, `S523` (the backends) and `X615` (`delegate` and `export-goal`).
+
+Estimate of the acceptance run (nothing was sent): `python bench/run.py --set teach --repeats 3 --models claude-sonnet-5-5,claude-haiku-5-5` prints about $4.42 with the full prompt (Sonnet $4.21, Haiku $0.21; the plan estimated ~$4.35).
+
+`docs/evidence/bench-freeze-v2.json` is regenerated for O7 to O10 (`rm docs/evidence/bench-freeze-v2.json && python tools/bench_freeze.py`).

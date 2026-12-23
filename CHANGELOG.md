@@ -14,6 +14,7 @@ Built (L4); the acceptance run on set 22 (L5) is next. Nothing is released and G
 - **Not in 2.13** (stated in the spec and the grammar): teaching or correcting a skill during a run, copying a skill to another robot and a macro (G-LEARN), and a learned value compared by the program.
 - **Task IR 1.20, Mission IR 1.13** (a `version` on `do` and the condition `approved`), run record 1.20 (a `do` records the version that ran), mission record 1.13. Core is unchanged.
 - **Refusals:** `delegate` and `export-goal` refuse a version and an `approved` condition (`X615`, `taught_unsupported`); the ROS 2, G1 and Isaac OS backends refuse them with `S523` before any other check. Safety case hazard H38. 2.13 is simulation only for versions.
+- **Taught in the reference and both prompts** (a "Taught skills and learned checks" section); **set 22 is scored by its 2.13 labels** in 1.14 worlds with a hand-written 2.13 reference for each of the 12 programs, the two standing G-TEACH probes that become programs are relabelled, and the scorer reports B1, B8 (version dropped or added) and B9 (wrong version, label or comparison) for each model (errata O7 to O10 of `docs/evidence/bench-errata-2-13.md`). No paid run was made.
 - **New codes:** `E341`, `E342`, `I241`, `I242`, `E520`, `E521`, `S016`, `S278`, `S523`, `X615` (`S239`, `S012`, `S261`, `E505` are reused).
 
 ## 0.19.0 (2026-12-16)

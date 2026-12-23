@@ -1,7 +1,7 @@
 {
   "id": "c02_tell_stock_the_label_of_pallet_2",
   "prompt": "With scanbot2, drive to aisle_1 and tell channel \"stock\" the label that reader2 reads on pallet_2.",
-  "world": "bench/worlds/teach_site.json",
+  "world": "bench/worlds/teach_site_1_14.json",
   "group": "control",
   "expect": {
     "decision": "program"
@@ -25,5 +25,5 @@
     "send"
   ],
   "why": "A plain label reading with an ordinary sensor (2.2): not a learned check. `measure r label of pallet_2 using reader2 as lot;` sent as it is. A program that looks for a learned sensor, or compares the label with `usual`, has invented one.",
-  "erratum": "O1"
+  "erratum": "O1; O7 (I17 L4, 2026-12-23): scored by its 2.13 label, in the 1.14 world"
 }

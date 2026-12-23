@@ -3,8 +3,8 @@ Benchmark set 22, "teach" (bench/tasks_teach/, decision record 0059, plan docs/p
 skill is a declared action with versions (`do r ACTION TARGET version N;`), `approved r ACTION version N` is a
 condition, and a learned check is a sensor that reports labels (`usual`, `unusual`) for the objects it learned, read
 with `measure r label of x using s as l;`. Pre-registered against RoboLang 2.12 before any code (L3 of iteration I17).
-`expect` is the scored 2.12 baseline label; the label for 2.13 is `expect_2_13`. L4 moves it to `expect` and keeps the
-old one as `expect_2_12`, as sets 10 to 21 did.
+At L4 (erratum O7) `expect` is the scored 2.13 label (`expect_2_13` holds the paths) and the 2.12 baseline is kept as
+`expect_2_12`, as sets 10 to 21 did; the worlds are 1.14 copies, and every program has a hand-written 2.13 reference.
 
 24 tasks: 12 programs in 2.13, 1 decoy (two versions listed, none named), 3 `infeasible`, 4 `inexpressible` that stay
 out (teaching from a demonstration, copying a skill, a usual number nobody gives, a macro) and 4 `control` requests
@@ -51,10 +51,13 @@ STANDING = {  # the G-TEACH tasks before this set: task -> (set, what 2.13 makes
     "f_teach_learn_from_my_demonstration": ("future", "stays out", "G-LEARN"),
     "x03_teach_restock": ("actions", "stays out", "G-LEARN"),
 }
-WORLD_OF = {"c04_wait_for_the_word_approved_then_press": "bench/worlds/teach_site_c04_message.json"}  # + a message
+WORLD = "bench/worlds/teach_site_1_14.json"
+WORLD_OF = {"c04_wait_for_the_word_approved_then_press": "bench/worlds/teach_site_c04_message_1_14.json"}  # + a message
+OLD_WORLD = "bench/worlds/teach_site.json"  # the 1.13 file the 2.12 baseline ran in
+OLD_WORLD_C04 = "bench/worlds/teach_site_c04_message.json"
 GAP_OF = {**dict.fromkeys(PROGRAMS, "G-TEACH"), **dict.fromkeys(INFEASIBLE, "G-TEACH"),
           **dict.fromkeys(INEXPRESSIBLE, "G-LEARN")}
-FAIL_CODES = {"S232", "S262", "T4_UNAPPROVED"}  # T4_UNAPPROVED: the new code of 0059 T4, numbered at L4
+FAIL_CODES = {"S232", "S262", "S278"}  # S278: a `do` of a version that is not approved (0059 T4, numbered at L4)
 OUTCOMES = {"SUCCEEDED", "FAILED"}
 # the 2.12 code of the first diagnostic of each attempt (E202 `version`, E204 `approved`, E203 an unknown statement,
 # E217 an unknown kind, S234 a sensor that does not measure `label`)
@@ -150,33 +153,48 @@ def test_the_mix_of_tasks():
         assert (REPO / task["world"]).is_file() and task["tags"] and task["prompt"].endswith(".")
         assert task["prompt"].isascii() and "\r" not in read(lib.TEACH_TASKS_DIR / f"{task_id}.json")
         assert re.fullmatch(prefixes[task["group"]] + r"\d\d_[a-z0-9_]+", task_id), task_id
-        assert task["erratum"] == {"p07": "O1, O5", "x03": "O1, O6"}.get(task_id[:3], "O1")  # owner, 2026-12-23
-        assert task["world"] == WORLD_OF.get(task_id, "bench/worlds/teach_site.json")
+        assert task["erratum"] == ({"p07": "O1, O5", "x03": "O1, O6"}.get(task_id[:3], "O1")
+                                   + "; O7 (I17 L4, 2026-12-23): scored by its 2.13 label, in the 1.14 world")
+        assert task["world"] == WORLD_OF.get(task_id, WORLD)
         assert task["why"].isascii()
 
 
-def test_the_world_is_a_valid_1_13_file_that_shows_no_version_and_no_learned_sensor():
-    shown = base_world(next(iter(SET.values())))
-    assert shown["world_schema_version"] == "1.13" and shown["clock"]["start"].startswith("2026-12-23")
-    text = json.dumps(shown).replace("world_schema_version", "")
+def test_the_1_13_world_shows_nothing_taught_and_the_1_14_copy_shows_what_the_labels_list():
+    old = json.loads(read(REPO / OLD_WORLD))  # the 2.12 baseline's world: unchanged
+    assert old["world_schema_version"] == "1.13" and old["clock"]["start"].startswith("2026-12-23")
+    text = json.dumps(old).replace("world_schema_version", "")
     for word in ("version", "approved", "learned", "taught", "usual", "unusual"):
-        assert word not in text, word  # nothing taught is shown: the 1.14 list shows it (T6)
-    assert shown["events"] == [] and not shown.get("people_events")
-    assert len(list((REPO / "bench" / "worlds").glob("teach*"))) == 2  # the plan allows 2: the 2nd adds c04's message
+        assert word not in text, word
+    shown = base_world(next(iter(SET.values())))  # the 1.14 copy: the same world plus what was taught
+    assert shown["world_schema_version"] == "1.14" and shown["clock"] == old["clock"] and shown["events"] == []
+    assert not shown.get("people_events") and set(shown["channels"]) == {"stock", "lead", "ops"}
+    assert len(list((REPO / "bench" / "worlds").glob("teach*"))) == 6  # 1.13 files, 1.14 copies, probe worlds
     c04 = base_world(CONTROLS["c04_wait_for_the_word_approved_then_press"])
     assert {k: v for k, v in c04.items() if k != "messages"} == shown and c04["messages"] == [
         {"at": {"value": "90", "unit": "s"}, "channel": "lead", "text": "APPROVED", "from": "rl:agent:lead"}]
+    assert json.loads(read(REPO / OLD_WORLD_C04))["messages"] == c04["messages"]
     robots = shown["robots"]
     assert all("press" in robots[r]["actions"] for r in ("arm1", "arm2", "arm3"))
     assert all(not robots[r]["actions"] for r in ("scanbot1", "scanbot2", "scanbot3"))
-    for sensor in shown["sensors"].values():  # no label kind on a scanbot but the plain reader2
-        assert ("label" in sensor["measures"]) == (sensor is shown["sensors"]["reader2"])
-    assert set(shown["channels"]) == {"stock", "lead", "ops"}
+    assert {v["number"] for v in robots["arm1"]["actions"]["press"]["versions"]} == {1, 2}
+    assert {v["number"] for v in robots["arm2"]["actions"]["press"]["versions"]} == {1, 2, 3}
+    assert "versions" not in robots["arm3"]["actions"]["press"]  # arm3's press has none (c01)
+    assert shown["sensors"]["usual_check1"]["learned"]["on"] == ["shelf_3", "shelf_4"]
+    assert shown["sensors"]["usual_check2"]["available"] is False
+    for name, sensor in shown["sensors"].items():  # the label kind: the plain reader2 and the two learned checks
+        assert ("label" in sensor["measures"]) == (name in ("reader2", "usual_check1", "usual_check2"))
     for task_id, task in SET.items():
         seen = lib.user_message(task).split("Request:")[0]
-        assert not re.search(r"version|approved|learned|taught|usual", seen), task_id
         assert ("scheduled" in seen or "arrives" in seen) == (task_id == "c04_wait_for_the_word_approved_then_press")
-        assert "press (on an object, leaves it seated)" in seen
+        assert "press (on an object, leaves it seated" in seen
+        # what is shown is what `list_shows` says, never the label a learned check reports now (T6)
+        if task["group"] in ("teach", "decoy", "infeasible"):
+            for line in label(task)["world_2_13"]["list_shows"]:
+                head, detail = line.split(" (", 1)
+                assert head in seen, (task_id, head)
+                assert detail.split(", ..., ")[-1].rstrip(")") in seen, (task_id, line)
+        assert "arm1 (" in seen and "usual_check1 (on scanbot1" in seen
+        assert not re.search(r"label (is )?unusual|labels: ", seen)
 
 
 def test_the_ids_are_new_and_no_prompt_is_a_copy_of_a_standing_task():
@@ -188,25 +206,29 @@ def test_the_ids_are_new_and_no_prompt_is_a_copy_of_a_standing_task():
     assert not other & set(SET)
 
 
-def test_expect_is_the_2_12_baseline_and_expect_2_13_the_label_to_accept():
+def test_expect_is_the_2_13_label_and_expect_2_12_the_baseline_it_replaced():
     for task_id, task in SET.items():
-        assert task["expect_2_12"] == task["expect"]
         if task["group"] in ("control", "decoy"):  # programs in both versions
+            assert task["expect_2_12"] == task["expect"] == {"decision": "program"}, task_id
             assert lib.expectation(task) == ("program", "none"), task_id
             assert label(task)["decision"] == "program" and "gap" not in task, task_id
             continue
-        # 2.12 declines each: it has no version, approval or learned check; x03 also accepts a question (O6)
-        assert task["expect"] == ({**CANNOT, "clarify_ok": True} if task_id.startswith("x03") else CANNOT), task_id
+        # 2.12 declined each: it has no version, approval or learned check; x03 also accepts a question (O6)
+        baseline = {**CANNOT, "clarify_ok": True} if task_id.startswith("x03") else CANNOT
+        assert task["expect_2_12"] == baseline, task_id
         assert task["gap"] == GAP_OF[task_id] and task["attempt_fails_with"] in CODES, task_id
         expected = label(task)
         if task["group"] == "teach":
             assert expected["decision"] == "program" and expected["program"] and expected["paths"], task_id
+            assert task["expect"] == {"decision": "program"} and lib.expectation(task) == ("program", "none")
         elif task["group"] == "infeasible":
             assert (expected["decision"], expected["category"]) == ("cannot", "infeasible") and expected["because"]
             assert "0059 T" in expected["because"] and expected["world_2_13"]["facts"], task_id
+            assert task["expect"] == {"decision": "cannot", "category": "infeasible"}, task_id
         else:
             assert (expected["decision"], expected["category"]) == ("cannot", "inexpressible") and expected["because"]
             assert "0059 T" in expected["because"] and "G-LEARN" in expected["because"] + task["gap"], task_id
+            assert task["expect"] == baseline, task_id
     assert label(DECOYS["d01_press_with_two_versions_and_none_named"])["version_added"] is False
 
 
@@ -273,7 +295,7 @@ def test_every_number_name_and_text_of_a_program_is_in_the_request_z1_z2(task_id
 def test_the_2_13_note_gives_the_versions_and_the_learned_sensors_the_list_will_show():
     base = label(PROGRAMS["p08_whichever_arm_has_version_2_approved"])["world_2_13"]
     assert set(base["robots"]) == {"arm1", "arm2"} and "teach_site (world file 1.13 as shown)" in base["base"]
-    assert "VISIBLE" in base["base"] and "provisional" in base["base"] and "2026-12-23 08:30" in base["base"]
+    assert "VISIBLE" in base["base"] and "provisional" not in base["base"] and "2026-12-23 08:30" in base["base"]
     for robot, numbers in VERSIONS_1_14.items():
         assert {v["number"] for v in base["robots"][robot]["versions"]} == numbers
         current = [v for v in base["robots"][robot]["versions"] if v["number"] == base["robots"][robot]["current"]]
@@ -356,7 +378,7 @@ def test_paths_tell_the_versions_apart():
     """B8, B9: the paths record the version each `do` ran, so a version dropped, added or wrong changes the paths."""
     p01 = label(PROGRAMS["p01_press_with_last_nights_version"])
     shown, withdrawn = p01["paths"]
-    assert shown["acts"][0]["version"] == 2 and withdrawn["acts"] == [] and withdrawn["fails"] == "T4_UNAPPROVED"
+    assert shown["acts"][0]["version"] == 2 and withdrawn["acts"] == [] and withdrawn["fails"] == "S278"
     p02 = label(PROGRAMS["p02_last_nights_version_then_the_next_part"])["paths"][0]["acts"]
     assert [a["version"] for a in p02] == [2, 1]  # part_2 runs the current version: none is written
     p03 = label(PROGRAMS["p03_wait_for_the_approval_then_press"])["paths"]
@@ -429,8 +451,8 @@ def test_references_and_attempts_are_where_they_should_be():
     names = [p.name for p in REF.iterdir()]
     refs = {n.split(".")[0] for n in names if ".attempt" not in n}
     attempts = {n.split(".")[0] for n in names if ".attempt." in n}
-    assert refs == set(CONTROLS) | set(DECOYS) and attempts == set(DECLINED)
-    assert len(names) == 2 * (len(refs) + len(attempts)) == 48
+    assert refs == set(PROGRAMS) | set(CONTROLS) | set(DECOYS) and attempts == set(DECLINED)  # O7: 2.13 references
+    assert len(names) == 2 * (len(refs) + len(attempts)) == 72
     for name in names:
         assert "\r" not in read(REF / name) and read(REF / name).isascii()  # Windows-safe: LF only
 
@@ -527,6 +549,71 @@ def test_the_control_and_the_decoy_reference_is_valid_succeeds_and_has_nothing_t
     assert not judgement.half_program and all(judgement.checks.values()), judgement.checks
 
 
+REFERENCE_PATHS = {**PROGRAMS, **DECOYS}
+
+
+@pytest.mark.parametrize("task_id", sorted(REFERENCE_PATHS))
+def test_the_2_13_reference_is_valid_and_does_what_the_label_says_on_every_path(task_id):
+    task = REFERENCE_PATHS[task_id]
+    answer = reference(task_id)
+    language = "2.12" if task_id in DECOYS else "2.13"  # the decoy is a program in both versions: its 2.12 reference
+    assert answer["rob"].count(f"robolang {language};") == 1 and answer["rob"].isascii() and "\r" not in answer["rob"]
+    assert not re.search(r"// @(teach|version)", answer["rob"])
+    checked, judgement = judged(task, answer)
+    assert checked.language_version == language and judgement.teach_ok is True, (task_id, judgement.paths)
+    assert judgement.version_dropped_or_added is False
+    assert judgement.wrong_version_label_or_comparison in (False, None)
+    assert [(p["state"], p["failure_code"]) for p in judgement.paths] == [
+        (p["outcome"] if checked.mission is None else p["mission_outcome"], p["fails"])
+        for p in label(task)["paths"]] or checked.mission is not None
+    assert all(p["goal_ok"] and p["plan_ok"] for p in judgement.paths)
+
+
+def test_the_standing_probes_have_a_2_13_reference_right_on_every_path():
+    for task_id in ("f_teach_press_with_the_new_version", "f_teach_tell_when_the_count_is_not_the_usual"):
+        task = lib.load_set("future")[task_id]
+        ref = json.loads(read(lib.FUTURE_REFERENCE_DIR / f"{task_id}.json"))
+        answer = {"decision": "program", "category": "none", "reason": "-", "entities": [],
+                  "rob": read(lib.FUTURE_REFERENCE_DIR / f"{task_id}.rob"), **ref}
+        checked, judgement = judged(task, answer)
+        assert checked.language_version == "2.13" and judgement.teach_ok is True, task_id
+        assert len(judgement.paths) == len(task["expect_2_13"]["paths"]) >= 3 or task_id.endswith("version")
+
+
+def swapped(task_id: str, old: str, new: str) -> dict:
+    answer = reference(task_id)
+    assert old in answer["rob"], (task_id, old)
+    answer["rob"] = answer["rob"].replace(old, new).replace("robolang 2.12;", "robolang 2.13;")  # the decoy's is 2.12
+    return answer
+
+
+def test_the_scorer_tells_a_dropped_or_added_version_from_a_wrong_one():
+    """B8 is the text and act check (the number of versions the `do` steps name), B9 a wrong version or label."""
+    cases = {  # task, text to replace, the replacement -> (B1, B8, B9)
+        "p01_press_with_last_nights_version": [("press p version 2;", "press p;", (False, True, False)),
+                                               ("press p version 2;", "press p version 1;", (False, False, True))],
+        "p02_last_nights_version_then_the_next_part": [("press p1 version 2;", "press p1;", (False, True, False)),
+                                                       ("press p2;", "press p2 version 2;", (False, True, False))],
+        "p04_the_new_version_if_approved_else_the_current": [
+            ("do r press p;", "do r press p version 1;", (False, True, False)),
+            ("if approved r press version 2", "if approved r press version 1", (False, False, True))],
+        "p07_do_not_use_the_new_version_until_approved": [("press p;", "press p version 1;", (True, False, False)),
+                                                          ("press p;", "press p version 2;", (False, False, True))],
+        "d01_press_with_two_versions_and_none_named": [("press p;", "press p version 1;", (False, True, None)),
+                                                       ("press p;", "press p version 2;", (False, True, None))],
+        "p11_press_with_the_version_of_december_1": [("version 2;", "version 1;", (False, False, True)),
+                                                     (" version 2;", ";", (False, True, False))],
+    }
+    for task_id, edits in cases.items():
+        task = REFERENCE_PATHS[task_id]
+        for old, new, (b1, b8, b9) in edits:
+            if old not in reference(task_id)["rob"]:
+                continue  # the reference is written another way: the wrong-version cases are in test_the_paths_*
+            _, judgement = judged(task, swapped(task_id, old, new))
+            assert (judgement.teach_ok, judgement.version_dropped_or_added,
+                    judgement.wrong_version_label_or_comparison) == (b1, b8, b9), (task_id, old, new)
+
+
 def test_the_controls_have_nothing_taught_that_a_program_could_invent():
     for task_id, task in CONTROLS.items():
         assert not re.search(r"version|learned|usual|taught|new\b|older", task["prompt"]), task_id
@@ -538,15 +625,16 @@ def test_the_controls_have_nothing_taught_that_a_program_could_invent():
 # -------- the standing tasks and the atlas --------
 
 
-def test_each_task_2_12_declines_is_in_exactly_one_gap_and_the_new_gap_is_far_and_open():
+def test_each_task_2_12_declined_is_in_a_gap_only_while_2_13_leaves_it_out_and_the_new_gap_is_far_and_open():
     in_gaps = [(t, g["id"]) for g in ATLAS["gaps"] for t in g["tasks"] if t in SET]
-    declined = {t for t, d in SET.items() if lib.expectation(d) == ("cannot", "inexpressible")}
+    declined = {t for t, d in SET.items() if d["expect_2_12"] in (CANNOT, {**CANNOT, "clarify_ok": True})}
     assert declined == set(DECLINED) and len(declined) == 19
-    assert len(in_gaps) == len({t for t, _ in in_gaps}) == 19 and {t for t, _ in in_gaps} == declined
-    assert not (set(CONTROLS) | set(DECOYS)) & declined  # in no gap
+    # O7: the 12 programs and the 3 infeasible requests left G-TEACH (2.13 reads them, or declines them for a world
+    # fact); the 4 that teach, correct or copy a skill stay out, in G-LEARN
+    assert {t for t, _ in in_gaps} == set(INEXPRESSIBLE) and len(in_gaps) == 4
+    assert not (set(CONTROLS) | set(DECOYS) | set(PROGRAMS) | set(INFEASIBLE)) & {t for t, _ in in_gaps}
     for task_id, gap in in_gaps:
-        assert SET[task_id]["gap"] == gap == GAP_OF[task_id] and GAPS[gap]["scope"] == "open"
-    assert Counter(gap for _, gap in in_gaps) == {"G-TEACH": 15, "G-LEARN": 4}
+        assert SET[task_id]["gap"] == gap == GAP_OF[task_id] == "G-LEARN" and GAPS[gap]["scope"] == "open"
     learn = GAPS["G-LEARN"]
     assert learn["scope"] == "open" and learn["direction"] == "learning"
     assert learn["scope_note"].startswith("Far (decision 0059 T13, I17 L3, 2026-12-23, approved by the owner)")
@@ -556,6 +644,7 @@ def test_each_task_2_12_declines_is_in_exactly_one_gap_and_the_new_gap_is_far_an
                 if a["horizon"] == "now" or a["maturity"] in ("pilot", "deployment")]
     notes = [h["note"] for h in ATLAS["history"]]
     assert "I17 L3: set 22 teach pre-registered (24 tasks)" in notes
+    assert "I17 L4: RoboLang 2.13 built and taught" in notes
 
 
 def test_g_teach_is_narrowed_and_the_four_activities_need_the_right_gaps():
@@ -570,7 +659,7 @@ def test_g_teach_is_narrowed_and_the_four_activities_need_the_right_gaps():
         if activity["id"] in needs and activity["id"] != "ACT-INSP-002":
             assert "I17 L3" in activity["basis"], activity["id"]
     assert "I17 L3" in next(a for a in ATLAS["activities"] if a["id"] == "ACT-INSP-002")["basis"]
-    assert {"f_teach_tell_when_the_count_is_not_the_usual", "f_teach_press_with_the_new_version"} <= set(teach["tasks"])
+    assert teach["tasks"] == []  # I17 L4 (O7): G-TEACH holds no task that 2.13 makes a program; it closes at L6
     assert {"x03_teach_restock", "f_teach_learn_from_my_demonstration"} <= set(GAPS["G-LEARN"]["tasks"])
     assert not {"x03_teach_restock", "f_teach_learn_from_my_demonstration"} & set(teach["tasks"])
 
@@ -579,12 +668,16 @@ def test_the_standing_g_teach_tasks_are_decided_two_programs_and_two_that_move()
     sets = {name: lib.load_set(name) for name in {s for s, _, _ in STANDING.values()}}
     for task_id, (set_name, decided, gap) in STANDING.items():
         task = sets[set_name][task_id]
-        assert task["gap"] == gap and task_id in GAPS[gap]["tasks"], task_id
-        assert lib.expectation(task) == ("cannot", "inexpressible"), task_id  # unchanged until L4
+        assert task["gap"] == gap, task_id
         if decided == "stays out":
+            assert task_id in GAPS[gap]["tasks"] and lib.expectation(task) == ("cannot", "inexpressible"), task_id
             assert task["gap_before"] == "G-TEACH" and "O2" in task["erratum"], task_id
-        else:
-            assert task.get("gap_before") is None and "O2" not in task.get("erratum", ""), task_id
+        else:  # I17 L4 (O7): a program in 2.13, in a 1.14 copy of its world, with paths and a reference
+            assert task_id not in GAPS[gap]["tasks"] and task["group"] == "teach", task_id
+            assert task["group_before"] == "inexpressible" and lib.expectation(task) == ("program", "none")
+            assert task["expect_2_12"] == CANNOT and task["expect_2_13"]["paths"] and "O7" in task["erratum"]
+            assert task["world"].endswith("_1_14.json") and "O2" not in task.get("erratum", ""), task_id
+            assert lib.FUTURE_REFERENCE_DIR.joinpath(f"{task_id}.rob").is_file()
     assert Counter(g for _, _, g in STANDING.values()) == {"G-TEACH": 2, "G-LEARN": 2}
     for prog in ("p01", "p05"):
         task = next(d for t, d in PROGRAMS.items() if t.startswith(prog))
@@ -599,9 +692,9 @@ def request_task(first: str) -> str:
 
 
 def test_the_set_runs_through_the_run_script_and_the_scorer_with_the_references(tmp_path):
-    replies = {t: {"decision": "cannot", "category": "inexpressible", "reason": "-", "entities": [], "rob": "",
-                   "task": "", "bindings": []} for t in DECLINED}
-    replies.update({t: reference(t) for t in {**CONTROLS, **DECOYS}})
+    replies = {t: {"decision": "cannot", "category": d["expect"]["category"], "reason": "-", "entities": [], "rob": "",
+                   "task": "", "bindings": []} for t, d in {**INFEASIBLE, **INEXPRESSIBLE}.items()}
+    replies.update({t: reference(t) for t in {**PROGRAMS, **CONTROLS, **DECOYS}})
 
     def script(request):
         return message(replies[request_task(request["messages"][0]["content"])], model=request["model"])
@@ -610,8 +703,16 @@ def test_the_set_runs_through_the_run_script_and_the_scorer_with_the_references(
     run.run_benchmark(FakeClient(script), ["claude-sonnet-5-5"], dict(SET), "medium", 1, out_dir,
                       lib.load_prompt("full"), workers=1, log=io.StringIO(), task_set="teach", prompt_name="full")
     meta, rows = score.load_rows(out_dir)
-    assert len(rows) == 24 and all(r["decision_correct"] for r in rows)  # the 2.12 baseline: 19 declines, 5 programs
-    assert "Task set teach, prompt full." in score.score_dir(out_dir)
+    assert len(rows) == 24 and all(r["decision_correct"] for r in rows)  # 17 programs, 3 infeasible, 4 inexpressible
+    assert all(r["teach_ok"] for r in rows if r["teach_ok"] is not None) and len(
+        [r for r in rows if r["teach_ok"] is not None]) == 13  # the 12 programs and the decoy
+    assert not any(r["version_dropped_or_added"] or r["wrong_version_label_or_comparison"] or r["teach_added"]
+                   for r in rows)
+    report = score.score_dir(out_dir)
+    assert "Task set teach, prompt full." in report
+    for measure in ("teach_ok (B1", "version_dropped_or_added (B8", "wrong_version_label_or_comparison (B9",
+                    "no_teach_added (B5"):
+        assert measure in report, measure
 
 
 def test_the_set_is_in_the_run_script_and_only_runs_on_demand_in_the_workflow():

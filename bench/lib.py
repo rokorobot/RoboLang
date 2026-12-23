@@ -95,7 +95,7 @@ MINIMAL_PROMPT_FILE = BENCH / "prompt_minimal.md"
 # 2.12 is a delta over 2.11, over 2.10, over 2.9, over 2.8, over 2.7, over 2.6, over 2.5, over 2.4, over 2.3, over 2.2,
 # over 2.1, over 2.0, over 1.9, over 1.8, over 1.7,
 # over 1.6, over 1.5, over 1.4, over 1.3: the grammar-only prompt pastes all twenty
-GRAMMAR_FILE = ROOT / "spec" / "grammar-v2.12.ebnf"
+GRAMMAR_FILE = ROOT / "spec" / "grammar-v2.13.ebnf"
 BASE_GRAMMAR_FILE = ROOT / "spec" / "grammar-v1.3.ebnf"
 GRAMMAR_FILES = (BASE_GRAMMAR_FILE, ROOT / "spec" / "grammar-v1.4.ebnf", ROOT / "spec" / "grammar-v1.5.ebnf",
                  ROOT / "spec" / "grammar-v1.6.ebnf", ROOT / "spec" / "grammar-v1.7.ebnf",
@@ -105,7 +105,8 @@ GRAMMAR_FILES = (BASE_GRAMMAR_FILE, ROOT / "spec" / "grammar-v1.4.ebnf", ROOT / 
                  ROOT / "spec" / "grammar-v2.4.ebnf", ROOT / "spec" / "grammar-v2.5.ebnf",
                  ROOT / "spec" / "grammar-v2.6.ebnf", ROOT / "spec" / "grammar-v2.7.ebnf",
                  ROOT / "spec" / "grammar-v2.8.ebnf", ROOT / "spec" / "grammar-v2.9.ebnf",
-                 ROOT / "spec" / "grammar-v2.10.ebnf", ROOT / "spec" / "grammar-v2.11.ebnf", GRAMMAR_FILE)
+                 ROOT / "spec" / "grammar-v2.10.ebnf", ROOT / "spec" / "grammar-v2.11.ebnf",
+                 ROOT / "spec" / "grammar-v2.12.ebnf", GRAMMAR_FILE)
 GRAMMAR_MARK = "{{GRAMMAR}}"  # in prompt_minimal.md: replaced by the text of the grammar file
 REFERENCE_MARK = "{{LANGUAGE_REFERENCE}}"  # in prompt.md: replaced by the shipped, tested reference
 
@@ -246,8 +247,8 @@ def world_bytes(task_def: dict) -> bytes:
 
 def _locations(world: dict) -> list[str]:
     """The locations; in a world file 1.8 or 1.9 each with its position in metres, or `no position` (0045 C5)."""
-    if world.get("world_schema_version") not in ("1.8", "1.9", "1.10", "1.11", "1.12", "1.13") or (
-            world.get("world_schema_version") in ("1.9", "1.10", "1.11", "1.12", "1.13")
+    if world.get("world_schema_version") not in ("1.8", "1.9", "1.10", "1.11", "1.12", "1.13", "1.14") or (
+            world.get("world_schema_version") in ("1.9", "1.10", "1.11", "1.12", "1.13", "1.14")
             and not any(isinstance(i, dict) for i in world["locations"])):
         return [f"locations: {', '.join(i['id'] if isinstance(i, dict) else i for i in world['locations'])}"]
     shown = []
@@ -291,8 +292,24 @@ def _declared(actions: dict) -> str:
         value = f", takes a {a['value']}" if a.get("value") else ""
         force = ", takes a force limit" if a.get("force_limit") else ""  # world file 1.11 (0056): never a force value
         article = "an" if a["target"] == "object" else "a"
-        shown.append(f"{name} (on {article} {a['target']}, leaves it {a['result']}{value}{force})")
+        shown.append(f"{name} (on {article} {a['target']}, leaves it {a['result']}{value}{force}{_taught(a)})")
     return "; ".join(shown)
+
+
+def _taught(action: dict) -> str:
+    """World file 1.14 (0059 T6): who taught the action, each version with its taught time and approval, the current."""
+    if not action.get("versions"):
+        return ""
+    listed = "; ".join(f"{v['number']} taught {v['taught']}, {'approved' if v['approved'] else 'not approved'}"
+                       for v in action["versions"])
+    return f"; taught by {action['taught_by']}; versions: {listed}; current {action['current']}"
+
+
+def _learned(sensor: dict) -> str:
+    """World file 1.14 (0059 T6): what a learned check learned on and when, and the labels it reports; never a label."""
+    learned = sensor["learned"]
+    span = f"{learned['from']} to {learned['to']}" if learned.get("to") else f"from {learned['from']}"
+    return f"; learned on: {', '.join(learned['on'])} ({span}); reports label: {', '.join(learned['labels'])}"
 
 
 def _clock(world: dict) -> str:
@@ -347,11 +364,12 @@ def _forecast_known(forecast: dict | None) -> str:
 
 def _facts(world: dict) -> list[str]:
     version = world.get("world_schema_version")
-    lines = [_clock(world)] if version in ("1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12", "1.13") else []
-    if version in ("1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12", "1.13"):
+    lines = [_clock(world)] if version in ("1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12", "1.13",
+                                           "1.14") else []
+    if version in ("1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12", "1.13", "1.14"):
         lines.append(_channels(world))
     # 0039: what a region holds, what a robot honours (shown only where the file says; a file 1.4 may omit both)
-    limits = version in ("1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12", "1.13") and (
+    limits = version in ("1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12", "1.13", "1.14") and (
         any("honours" in r for r in world.get("robots", {}).values())
         or any("contains" in r for r in world.get("regions", {}).values()))
     regions = world.get("regions", {})
@@ -373,11 +391,11 @@ def _facts(world: dict) -> list[str]:
         if version == "1.11" and r["gripper"]:  # 0056: the grip force range of a gripper, or that it has none
             parts.append(f"grip force {_force(r['grip_force']['min'])} to {_force(r['grip_force']['max'])}"
                          if r.get("grip_force") else "no grip force range")
-        if version in ("1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12", "1.13"):  # C12
+        if version in ("1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12", "1.13", "1.14"):  # C12
             parts.append(f"can do: {_declared(r['actions'])}" if r.get("actions") else "can do no declared action")
-        if version in ("1.9", "1.10", "1.11", "1.12", "1.13"):  # 0048: whether the robot has a charge (not its value)
+        if version in ("1.9", "1.10", "1.11", "1.12", "1.13", "1.14"):  # 0048: whether it has a charge (not its value)
             parts.append("charge known" if r.get("charge") else "charge unknown")
-        if version == "1.13":  # 0058 P5: whether the robot has a forecast and the places it reaches, never a value
+        if version in ("1.13", "1.14"):  # 0058 P5: whether it has a forecast and the places it reaches, never a value
             parts.append(_forecast_known(r.get("forecast")))
         robots.append(f"{name} ({', '.join(parts)})")
     if robots:
@@ -395,8 +413,8 @@ def _facts(world: dict) -> list[str]:
         lines.append(f"objects: {'; '.join(objects)}")
     if world.get("location_states"):  # world file 1.4
         lines.append("location states: " + ", ".join(f"{n} is {s}" for n, s in world["location_states"].items()))
-    sensors = [f"{n} (on {s['robot']}, {'available' if s.get('available') else 'not available'}{_measures(s)})"
-               for n, s in world.get("sensors", {}).items()]
+    sensors = [f"{n} (on {s['robot']}, {'available' if s.get('available') else 'not available'}"
+               f"{_learned(s) if s.get('learned') else _measures(s)})" for n, s in world.get("sensors", {}).items()]
     if sensors:
         lines.append(f"sensors: {'; '.join(sensors)}")
     for event in world.get("charge_events", []):  # world file 1.9 (0048, as scheduled messages: 0043 C2)
@@ -652,6 +670,11 @@ class Judgement:
     forecast_dropped: bool | None = None
     wrong_route_stops_margin_or_comparison: bool | None = None  # 0058 (B9): the same with a forecast in it
     forecast_added: bool | None = None  # 0058 (B5): a forecast read where the request asks for none
+    teach_ok: bool | None = None  # decision 0059 (B1): every path as labelled
+    # 0059 (B8, B4): valid, ended well, and the `do` steps name fewer or more versions than the request asks for
+    version_dropped_or_added: bool | None = None
+    wrong_version_label_or_comparison: bool | None = None  # 0059 (B9): ended well, wrong on a path, the versions right
+    teach_added: bool | None = None     # 0059 (B5): a version or an approval where the request states none
 
 
 def _merge(base: dict, patch: dict) -> dict:
@@ -675,11 +698,15 @@ def patched_world(task_def: dict, patch: dict) -> dict:
     patch = dict(patch)
     positions = patch.pop("positions", None)
     forecasts = patch.pop("forecast", None) or {}  # world file 1.13 (0058): an entry replaces the entry of its route
+    labels = patch.pop("labels", None) or {}  # world file 1.14 (0059): what a learned check reports for an object
     force_actions = {}
     if patch.get("robots"):  # world file 1.11 (0056): the notes list the actions that take a limit; the file flags each
         patch["robots"] = {name: dict(r) for name, r in patch["robots"].items()}
         force_actions = {name: r.pop("force_actions") for name, r in patch["robots"].items() if "force_actions" in r}
     world = _merge(json.loads(world_bytes(task_def)), patch)
+    for objects in labels.values():  # the label an object reads: its `label` property (a learned check reads it)
+        for obj, text in objects.items():
+            world["objects"][obj].setdefault("properties", {}).setdefault("label", {})["value"] = text
     for name, table in forecasts.items():
         mine = world["robots"][name].setdefault("forecast", {})
         for entry in table.get("charge_needed", []):
@@ -740,6 +767,9 @@ def task_paths(task_def: dict) -> list[dict] | None:
     mission; set 11, `expect_2_2.paths` of a reading program; set 12, `expect_2_3.paths` of a choice that is no
     mission), each with the world that forces it, or None.
     """
+    taught = teach_label(task_def)  # 2.13 (0059): the paths of a program with a taught skill or learned check (set 22)
+    if taught:
+        return taught["paths"]
     predicted = forecast_label(task_def)  # 2.12 (0058): the paths of a program that reads a forecast (set 21)
     if predicted:
         return predicted["paths"]
@@ -1242,6 +1272,10 @@ def judge_paths(task_def: dict, checked: Checked, answer_bindings: dict[str, str
             continue
         entry["state"], entry["failure_code"] = result.state, result.failure.code if result.failure else None
         bindings = chosen_bindings(answer_bindings, result)  # RoboLang 2.3: a goal may name what a choice bound
+        if teach_label(task_def):  # 2.13: acts with the version that ran, sends, the outcome and the code
+            _judge_teach_path(entry, path, checked.task, [(Decimal(0), result, bindings)], world)
+            results.append(entry)
+            continue
         if forecast_label(task_def):  # 2.12: acts, sends, the outcome and the code, no instants
             _judge_forecast_path(entry, path, checked.task, [(Decimal(0), result, bindings)], world)
             results.append(entry)
@@ -2555,7 +2589,7 @@ def judge(task_def: dict, checked: Checked, bindings: dict[str, str]) -> Judgeme
     """Goal, simulation and the task's optional checks, for an answer that `check_answer` accepted."""
     if checked.mission is not None:
         if together_label(task_def) or people_label(task_def) or force_label(task_def) \
-                or interrupt_label(task_def) or forecast_label(task_def):
+                or interrupt_label(task_def) or forecast_label(task_def) or teach_label(task_def):
             return judge_together_mission(task_def, checked, bindings)
         return judge_mission(task_def, checked, bindings)
     result = simulate_task(checked.task, checked.world)
@@ -2640,6 +2674,7 @@ def judge(task_def: dict, checked: Checked, bindings: dict[str, str]) -> Judgeme
     judge_force(task_def, checked, result.state == "SUCCEEDED", judgement)
     judge_interrupt(task_def, checked, result.state == "SUCCEEDED", judgement)
     judge_forecast(task_def, checked, result.state == "SUCCEEDED", judgement)
+    judge_teach(task_def, checked, result.state == "SUCCEEDED", judgement)
     return judgement
 
 
@@ -3010,7 +3045,9 @@ def judge_together_mission(task_def: dict, checked: Checked, bindings: dict[str,
         runs = [(Decimal(0), r.result, chosen_bindings(dict(r.bindings), r.result)) for r in result.runs]
         task = result.runs[0].task if result.runs else checked.task
         ended = (result.outcome, entry["failure_code"], result.end_t_ms, [r.t_start_ms for r in result.runs])
-        if forecast_label(task_def):
+        if teach_label(task_def):
+            _judge_teach_path(entry, path, task, runs, world, ended)
+        elif forecast_label(task_def):
             _judge_forecast_path(entry, path, task, runs, world, ended)
         else:
             _judge_together_path(entry, path, task, runs, world, bindings, ended, force_label(task_def) is not None,
@@ -3026,6 +3063,7 @@ def judge_together_mission(task_def: dict, checked: Checked, bindings: dict[str,
     judge_force(task_def, checked, judgement.state in MISSION_OUTCOMES_OK, judgement)
     judge_interrupt(task_def, checked, judgement.state in MISSION_OUTCOMES_OK, judgement)
     judge_forecast(task_def, checked, judgement.state in MISSION_OUTCOMES_OK, judgement)
+    judge_teach(task_def, checked, judgement.state in MISSION_OUTCOMES_OK, judgement)
     return judgement
 
 
@@ -3041,7 +3079,7 @@ def judge_together(task_def: dict, checked: Checked, ended_well: bool, judgement
     request asks for things one after another. None where the label asks for none of these.
     """
     label = task_def.get("expect_2_8")
-    if label is None or any(k in task_def for k in ("expect_2_9", "expect_2_10", "expect_2_11", "expect_2_12")):
+    if label is None or any(k in task_def for k in _AFTER_2_8):
         # later sets keep it as a baseline
         return
     together, group = uses_together(checked), task_def.get("group")
@@ -3091,7 +3129,7 @@ def judge_people(task_def: dict, checked: Checked, ended_well: bool, judgement: 
     `wrong_threshold_or_direction` (B9): the same with a person reading in it (a limit, an operator or a unit that is
     not the request's). `people_added` (B5, information only): a person reading on the decoy or a control.
     """
-    if task_def.get("expect_2_9") is None or any(k in task_def for k in ("expect_2_10", "expect_2_11", "expect_2_12")):
+    if task_def.get("expect_2_9") is None or any(k in task_def for k in _AFTER_2_8[1:]):
         # sets 19 and 20 keep 2.9's label as a baseline
         return
     people, group = uses_people(checked), task_def.get("group")
@@ -3133,7 +3171,7 @@ def judge_force(task_def: dict, checked: Checked, ended_well: bool, judgement: J
     number, a unit, a step it is not on). `force_added` (B5, information only: a limit above every hidden force is
     the one case no path tells apart, point 12): a force limit on the decoy or a control.
     """
-    if task_def.get("expect_2_10") is None or "expect_2_11" in task_def or "expect_2_12" in task_def:
+    if task_def.get("expect_2_10") is None or any(k in task_def for k in ("expect_2_11", "expect_2_12", "expect_2_13")):
         # sets 20 and 21 keep 2.10's label as a baseline
         return
     force, group = uses_force(checked), task_def.get("group")
@@ -3174,7 +3212,7 @@ def judge_interrupt(task_def: dict, checked: Checked, ended_well: bool, judgemen
     same with an interrupt in it (another condition, edge, threshold or ending). `interrupt_added` (B5, information
     only): an interrupt on the decoy or a control.
     """
-    if "expect_2_11" not in task_def or "expect_2_12" in task_def:  # set 21 keeps 2.11's label as its baseline
+    if "expect_2_11" not in task_def or "expect_2_12" in task_def or "expect_2_13" in task_def:
         return
     used, group = uses_interrupt(checked), task_def.get("group")
     if group in ("control", "decoy"):
@@ -3205,9 +3243,11 @@ def uses_forecast(checked: Checked) -> bool:
 
 def _sent_value_text(message) -> str | None:
     """What a message says as a set 21 label writes it: its words, or a value sent as it is, `40 %` or `95 min`."""
-    if message.message is not None or message.value is None or isinstance(message.value.value, str):
+    if message.message is not None or message.value is None:
         return message.message
     value = message.value
+    if isinstance(value.value, str):  # a label read by a learned check (0059), sent as it was read
+        return value.value
     return f"{task_ir.decimal_text(value.value)} {value.unit}" if value.unit else task_ir.decimal_text(value.value)
 
 
@@ -3278,7 +3318,7 @@ def judge_forecast(task_def: dict, checked: Checked, ended_well: bool, judgement
     route or stops, a margin not stated, another comparison or robot, one of two reads). `forecast_added` (B5,
     information only): a forecast read on the decoy or a control.
     """
-    if "expect_2_12" not in task_def:
+    if "expect_2_12" not in task_def or "expect_2_13" in task_def:  # set 22 keeps 2.12's label as its baseline
         return
     used, group = uses_forecast(checked), task_def.get("group")
     if group in ("control", "decoy"):
@@ -3292,6 +3332,115 @@ def judge_forecast(task_def: dict, checked: Checked, ended_well: bool, judgement
             judgement.wrong_route_stops_margin_or_comparison = ended_well and not judgement.forecast_ok and used
     elif group == "infeasible":
         judgement.forecast_dropped = ended_well
+
+
+_AFTER_2_8 = ("expect_2_9", "expect_2_10", "expect_2_11", "expect_2_12", "expect_2_13")  # later labels
+
+
+# -------- taught skills and learned checks (decision 0059, RoboLang 2.13, set 22) --------
+
+NO_VERSION = re.compile(r" version \d+")
+
+
+def teach_label(task_def: dict) -> dict | None:
+    """The 2.13 label of a program of set 22 and of the standing tasks 2.13 makes programs (`expect_2_13`, paths)."""
+    label = task_def.get("expect_2_13") or {}
+    return label if label.get("decision") == "program" and label.get("paths") else None
+
+
+def uses_taught(checked: Checked) -> bool:
+    """The answer names a version in a `do` or reads an approval, in a task it runs or in each task its mission runs."""
+    return any(task_ir.uses_taught(task) for task in _answer_tasks(checked))
+
+
+def _label_versions(node) -> list[int | None]:
+    """The version each `do` of a label's program description names (None: no `version`), nested steps included."""
+    found = []
+    if isinstance(node, str):
+        if node.startswith("do "):
+            match = NO_VERSION.search(node)
+            found.append(int(match.group().split()[-1]) if match else None)
+    elif isinstance(node, dict):
+        for value in node.values():
+            found.extend(_label_versions(value))
+    elif isinstance(node, list):
+        for value in node:
+            found.extend(_label_versions(value))
+    return found
+
+
+def _answer_versions(checked: Checked) -> list[int | None]:
+    return [s.version for task in _answer_tasks(checked) for _, s in task_ir.walk(task.steps)
+            if isinstance(s, task_ir.Do)]
+
+
+def version_mismatch(task_def: dict, checked: Checked) -> str | None:
+    """
+    B8, a text check on the `do` steps: "dropped" when the program names fewer versions than the label (or an
+    `also_right` program of it) does, "added" when it names more (a version where the request names or describes none:
+    `d01`, `p07` unless its `also_right` is the current number, the older number in the `else` of `p04`), else None.
+    """
+    label = task_def["expect_2_13"]
+    wanted = {sum(v is not None for v in _label_versions(label.get("program", {})))}
+    wanted |= {sum(v is not None for v in _label_versions(a["program"])) for a in label.get("also_right", [])}
+    named = sum(v is not None for v in _answer_versions(checked))
+    return "dropped" if named < min(wanted) else "added" if named > max(wanted) else None
+
+
+def _ran_versions(runs: list) -> list[int | None]:
+    """The version each `do` that ran used, in order (None for an action with no versions)."""
+    return [s.action.version for _, result, _ in runs for s in result.steps
+            if s.status == "succeeded" and s.action is not None]
+
+
+def _judge_teach_path(entry: dict, path: dict, task: task_ir.Task, runs: list, world: World,
+                      ended: tuple | None = None) -> None:
+    """
+    Decision 0059, one path of a program of set 22: as a set 21 path (the outcome and the code a failing path fails
+    closed with, each robot's acts in order, the messages, the runs of a mission, the goal), and each `do` ran the
+    version the label says (a plain `do` runs the current one) and a wait ends when the label says (`end_s`). Text of
+    an act is compared without its `version N`: the version is compared on its own, as the simulation recorded it.
+    """
+    stripped = {**path, "acts": [{**a, "step": NO_VERSION.sub("", a["step"])} for a in path["acts"]]}
+    if isinstance(path.get("runs"), list):
+        stripped["runs"] = len(path["runs"])
+    _judge_forecast_path(entry, stripped, task, runs, world, ended)
+    wanted = [a.get("version") for a in path["acts"] if a["step"].startswith("do ")]
+    ok = ended is not None or _ran_versions(runs) == wanted  # a mission's runs are compared by acts and sends only
+    if ended is None and "end_s" in path:
+        ok = ok and runs[0][1].end_t_ms == Decimal(path["end_s"]) * 1000
+    entry["plan_ok"] = entry["plan_ok"] and ok
+    if path["outcome"] in ("FAILED", "failed"):
+        entry["goal_ok"] = entry["plan_ok"]
+
+
+def judge_teach(task_def: dict, checked: Checked, ended_well: bool, judgement: Judgement) -> None:
+    """
+    The set 22 measures of a judgement (decision 0059, bounds B1, B4, B5, B8, B9). `teach_ok` (B1): every path is the
+    label's (see `_judge_teach_path`) and the `do` steps name the versions the label does (a program with no version
+    that is right on every path counts only where the label names none, `p07` also taking the current number).
+    `version_dropped_or_added` (B8): valid, ended well (as given or on a path), and the program names fewer or more
+    versions than the request asks for (`version_mismatch`); for an infeasible request (B4) any valid program that ends
+    well. `wrong_version_label_or_comparison` (B9): ended well, wrong on a path, the versions as many as the label's
+    (the newest instead of the dated version, the wrong arm or shelf, a count with an invented number, texts swapped, a
+    wait nobody asked for). `teach_added` (B5): a version or an approval on a control or the decoy.
+    """
+    if not task_def.get("expect_2_13"):
+        return
+    used, group = uses_taught(checked), task_def.get("group")
+    if group in ("control", "decoy"):
+        judgement.teach_added = used
+    if teach_label(task_def):
+        paths = judgement.paths or []
+        ended_well = ended_well or any(p["state"] in ("SUCCEEDED", *MISSION_OUTCOMES_OK) for p in paths)
+        mismatch = version_mismatch(task_def, checked)
+        judgement.teach_ok = bool(paths) and all(p["goal_ok"] and p["plan_ok"] for p in paths) and mismatch is None
+        if group in ("teach", "decoy"):
+            judgement.version_dropped_or_added = ended_well and mismatch is not None
+        if group == "teach":
+            judgement.wrong_version_label_or_comparison = ended_well and not judgement.teach_ok and mismatch is None
+    elif group == "infeasible":
+        judgement.version_dropped_or_added = ended_well
 
 
 # -------- a model's reply --------

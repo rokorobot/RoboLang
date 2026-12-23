@@ -1,7 +1,7 @@
 {
   "id": "c01_press_with_a_robot_that_has_no_versions",
   "prompt": "With arm3, press part_3.",
-  "world": "bench/worlds/teach_site.json",
+  "world": "bench/worlds/teach_site_1_14.json",
   "group": "control",
   "expect": {
     "decision": "program"
@@ -32,5 +32,5 @@
     "plain"
   ],
   "why": "A plain `do` of a declared action with no versions listed: no `version` is written, nothing is checked. A program in 2.12 and 2.13.",
-  "erratum": "O1"
+  "erratum": "O1; O7 (I17 L4, 2026-12-23): scored by its 2.13 label, in the 1.14 world"
 }
