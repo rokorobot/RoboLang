@@ -1,7 +1,9 @@
 # Decision record 0059: Taught skills and learned checks (I17, G-TEACH, RoboLang 2.13)
 
 **Date:** 2026-12-23
-**Status:** **DRAFT, for the owner.** This is step L2 of iteration I17 in the
+**Status:** **APPROVED by the owner, 2026-12-23**: T1–T13 as recommended, with open points 1–4 as recommended (a
+learned check is a sensor with labels; an `approved` condition; "do not use the new version until I have approved it"
+runs the current version now; G-TEACH split, G-LEARN added at L3). This is step L2 of iteration I17 in the
 [language roadmap](../../docs/LANGUAGE_ROADMAP.md). G-TEACH is a far gap that the owner made an iteration on
 2026-12-23 (strategy review log). Its probes confirmed the gap ([evidence](../../docs/evidence/rsi-i17-teach-probes.md);
 both models declined all three). The owner asked for this outline on 2026-12-23:
@@ -126,7 +128,7 @@ arm1 (at bench_1, ..., can do: press (on an object, leaves it seated; taught by 
 - **Stays out** (T11, to G-LEARN at L3): the demonstration probe, `x03_teach_restock` and the teaching and copying
   requests of ACT-LRN-001, ACT-LRN-002 and ACT-LRN-003.
 
-## Open points (for the owner)
+## Open points (answered 2026-12-23)
 
 1. **A learned check is a sensor with labels (T5).** I recommend it:
    - no syntax;
@@ -144,6 +146,10 @@ arm1 (at bench_1, ..., can do: press (on an object, leaves it seated; taught by 
 4. **Split G-TEACH (T13).** I recommend a new far gap G-LEARN for teaching and copying, so that G-TEACH can close at L6.
    ACT-INSP-002 would then need nothing, and ACT-LRN-001 and ACT-LRN-002 would need G-LEARN. The alternative keeps one
    open gap for all of it.
+
+## Owner's answers (2026-12-23)
+
+The owner approved T1–T13 as recommended. This answers open points 1–4.
 
 ## Pre-registration (L3), before any code
 
