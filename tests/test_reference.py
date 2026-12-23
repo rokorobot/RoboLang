@@ -1,4 +1,4 @@
-"""The shipped RoboLang 2.5 reference, CLI command, examples, vocabulary and benchmark integration."""
+"""The shipped RoboLang reference, CLI command, examples, vocabulary and benchmark integration."""
 
 from __future__ import annotations
 import io
@@ -28,6 +28,14 @@ def test_docs_package_cli_and_benchmark_use_the_same_reference():
     assert (out.getvalue(), err.getvalue()) == (text, "")
     prompt = bench.load_prompt("full")
     assert bench.REFERENCE_MARK not in prompt and prompt.count(text.rstrip("\n")) == 1
+
+
+def test_the_help_names_the_version_the_reference_command_prints(capsys):
+    version = re.match(r"# RoboLang (\d+\.\d+) language reference\n", reference()).group(1)
+    for args in (["--help"], ["reference", "--help"]):
+        assert main(args) == 0
+        shown = set(re.findall(r"(?:RoboLang|shipped) (\d+\.\d+)(?: language)? reference", capsys.readouterr().out))
+        assert shown == {version}, args
 
 
 def test_every_complete_rob_example_compiles():

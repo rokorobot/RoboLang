@@ -1,7 +1,7 @@
 """
 Developer commands for RoboLang 1.1 to 2.12.
 
-    reference              print the shipped RoboLang 2.7 language reference
+    reference              print the language reference shipped with this installation
     example [DIR]          write a sample task (fetch.rob) and world (world.json) to start from
     validate FILE          check a .rob file against the language contract
     inspect  FILE          show what a validated file describes (text or JSON IR)
@@ -83,10 +83,11 @@ NOT_A_SAFETY_CHECK_IR = (
 )
 NOTHING_EXECUTED = "This is a description only. Nothing was executed."
 
+_LATEST = next(reversed(task_ir.IR_SCHEMA_VERSIONS))  # the newest language this installation reads
 _DESCRIPTION = f"""\
-Tools for RoboLang 1.1 to 2.12 task and mission files.
+Tools for RoboLang 1.1 to {_LATEST} task and mission files.
 
-reference prints the shipped 2.7 language reference. validate and inspect check and describe .rob
+reference prints the shipped {_LATEST} language reference. validate and inspect check and describe .rob
 files; they never execute anything.
 simulate runs a validated task in a symbolic, deterministic simulation only: it never loads a
 robot adapter or connects to ROS 2 or hardware, and its result is not evidence that a task is
@@ -1088,8 +1089,9 @@ def _parser(prog: str) -> argparse.ArgumentParser:
 
     reference = commands.add_parser(
         "reference",
-        help="print the shipped RoboLang 2.7 language reference",
-        description="Print the exact RoboLang 2.7 reference shipped with this installation. Nothing is executed.",
+        help=f"print the shipped RoboLang {_LATEST} language reference",
+        description=f"Print the exact RoboLang {_LATEST} reference shipped with this installation. "
+                    "Nothing is executed.",
     )
     reference.set_defaults(run=_reference)
 
