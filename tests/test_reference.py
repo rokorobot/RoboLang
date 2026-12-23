@@ -63,7 +63,7 @@ def test_every_diagnostic_code_in_the_reference_exists_in_the_implementation():
 
 def test_reference_is_2_3_and_teaches_branching_handlers_missions_and_what_stays_out():
     text = reference()
-    assert text.startswith("# RoboLang 2.12 language reference")
+    assert text.startswith("# RoboLang 2.13 language reference")
     for old in ("robolang 1.3;", "robolang 1.4;", "robolang 1.5;", "robolang 1.6;", "robolang 1.7;", "robolang 1.9;"):
         assert old not in text, old
     for new in ("`if", "`else if", "fail \"", "E216", "E307", "E309", "E313", "S261", "S262",
@@ -559,7 +559,7 @@ def test_reference_teaches_people_nearby_and_what_stays_out_0055_l4():
                    "**naming or identifying a person**",
                    "**choosing a person**", "**reacting the moment**", "**a person's pose or intent**"):
         assert phrase in section, phrase
-    assert "**people nearby**" in text and text.startswith("# RoboLang 2.12 language reference")
+    assert "**people nearby**" in text and text.startswith("# RoboLang 2.13 language reference")
 
 
 def test_every_example_of_the_people_section_shows_only_what_its_request_states_z1():
@@ -609,7 +609,7 @@ def test_reference_teaches_force_limits_and_what_stays_out_0056_l4():
                    "**a force that changes over time**", "**reacting to a slip, or \"until it gives\"**",
                    "**a limit on one part of a person**"):
         assert phrase in section, phrase
-    assert "**force limits**" in text and text.startswith("# RoboLang 2.12 language reference")
+    assert "**force limits**" in text and text.startswith("# RoboLang 2.13 language reference")
 
 
 def test_every_example_of_the_force_section_shows_only_what_its_request_states_z1_z2():
@@ -683,7 +683,7 @@ def test_the_reference_teaches_charge_forecasts_and_what_stays_out_0058_l4():
     "from there" read before the drive, no live form, a robot with no forecast, and what stays out. One example,
     placeholders only (lessons Z1, Z2: no invented condition, threshold or margin)."""
     text = reference()
-    assert text.startswith("# RoboLang 2.12 language reference") and "**charge forecasts**" in text
+    assert text.startswith("# RoboLang 2.13 language reference") and "**charge forecasts**" in text
     section = text[text.index("## Charge forecasts"):text.index("## Clock readings")]
     (example,) = re.findall(r"```rob\n(.*?)```", section, flags=re.DOTALL)
     assert "robolang 2.12;" in example and "measure r charge_needed to home via a, b as need;" in example

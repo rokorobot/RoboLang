@@ -1,0 +1,12 @@
+// RoboLang v2.13 fixture: valid
+// expect: ok
+// why: The clause follows the value and precedes the force limit and the handler (0059 T3).
+
+robolang 2.13;
+
+task set_fryer(robot r, object fryer) {
+    goal { in_state fryer "hot"; }
+    plan {
+        do r set fryer to 175 degC version 2 with at most 20 N else { fail "the fryer did not heat"; }
+    }
+}

@@ -1,5 +1,5 @@
 """
-World file, schemas 1.0 to 1.13 (spec/simulation-v1.0.md sections 3, 14, 15, 16, 17 and 19).
+World file, schemas 1.0 to 1.14 (spec/simulation-v1.0.md sections 3, 14, 15, 16, 17 and 19).
 
 `load_world` reads the bytes of a world file and returns a validated, immutable `World`,
 or raises `WorldError` for the first error found (codes E501 to E519, sections 3.9, 14.1, 15.1, 16.1, 17.1 and 19.1).
@@ -18,7 +18,7 @@ from types import MappingProxyType
 
 from .. import ir
 from ..measured import AREA_KINDS, COUNT, KINDS, KINDS_V2_2, LABEL, convert
-from ..tokens import FORCE_KEY, FORCE_UNITS, KIND_UNITS_V2_2, PERSON_KIND, SEPARATION_KEY
+from ..tokens import FORCE_KEY, FORCE_UNITS, KIND_UNITS_V2_2, MAX_VERSION, PERSON_KIND, SEPARATION_KEY
 from .values import DURATION_UNITS, SPEED_UNITS, Speed, duration_ms, parse_decimal
 
 WORLD_SCHEMA = "robolang.sim.world"
@@ -27,23 +27,30 @@ WORLD_SCHEMA_VERSION = "1.0"
 # 1.5 the clock (17); 1.6 channels and incoming messages (19); 1.7 four more measured kinds (20); 1.8 the position of
 # a location (21, decision 0045 C5)
 WORLD_SCHEMA_VERSIONS = ("1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12",
-                         "1.13")
-_MEASURED = ("1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12", "1.13")  # measured values
-_REGIONS = ("1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12", "1.13")  # `contains` and `honours`
+                         "1.13", "1.14")
+_MEASURED = (
+    "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12", "1.13", "1.14")  # measured values
+_REGIONS = (
+    "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12", "1.13", "1.14")  # `contains` and `honours`
 # `actions`, `state`, `location_states`
-_ACTIONS = ("1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12", "1.13")
-_CLOCKS = ("1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12", "1.13")  # the world files with a `clock`
+_ACTIONS = ("1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12", "1.13", "1.14")
+_CLOCKS = ("1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12", "1.13", "1.14")  # the world files with a `clock`
 # the world files with `channels` and `messages`
-_CHANNELS = ("1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12", "1.13")
+_CHANNELS = ("1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12", "1.13", "1.14")
 # fill, confidence, pressure, count, `location_properties`
-_KINDS = ("1.7", "1.8", "1.9", "1.10", "1.11", "1.12", "1.13")
-_POSITIONS = ("1.8", "1.9", "1.10", "1.11", "1.12", "1.13")  # the world files whose `locations` may carry a `position`
-_CHARGES = ("1.9", "1.10", "1.11", "1.12", "1.13")  # a robot's `charge`, `charge_events` (0048 S4)
-_PEOPLE = ("1.10", "1.11", "1.12", "1.13")  # `person_distance`, `min_person_distance`, `people_events` (0055 X6)
+_KINDS = ("1.7", "1.8", "1.9", "1.10", "1.11", "1.12", "1.13", "1.14")
+_POSITIONS = (
+    "1.8", "1.9", "1.10", "1.11", "1.12", "1.13", "1.14")  # the world files whose `locations` may carry a `position`
+_CHARGES = ("1.9", "1.10", "1.11", "1.12", "1.13", "1.14")  # a robot's `charge`, `charge_events` (0048 S4)
+_PEOPLE = (
+    "1.10", "1.11", "1.12", "1.13", "1.14")  # `person_distance`, `min_person_distance`, `people_events` (0055 X6)
 # a robot's `grip_force`, an action's `force_limit`, an object's `grip_needed` (0056 F7)
-_FORCES = ("1.11", "1.12", "1.13")
-_DURATIONS = ("1.12", "1.13")  # a robot's `durations`: what a step takes (decision 0057 I4)
-_FORECASTS = ("1.13",)  # a robot's `forecast`: the controller's estimates (decision 0058 P5)
+_FORCES = ("1.11", "1.12", "1.13", "1.14")
+_DURATIONS = ("1.12", "1.13", "1.14")  # a robot's `durations`: what a step takes (decision 0057 I4)
+_FORECASTS = ("1.13", "1.14")  # a robot's `forecast`: the controller's estimates (decision 0058 P5)
+_TEACH = ("1.14",)  # an action's `taught_by`, `versions` and `current`; a sensor's `learned`; approval events (0059)
+TAUGHT_BY = ("demonstration", "teleoperation", "program")  # how a skill was taught (decision 0059 T1)
+FACT_APPROVAL = "approval"  # the fact of an `approval` event: a version becomes approved or is withdrawn (0059 T4)
 FACT_PERSON = "person"  # the fact of a `people_events` entry, an event like the others (decision 0055 X6)
 FACT_CHARGE = "charge"  # the fact of a `charge_events` entry, an event like the others (decision 0048 S4)
 MAX_POSITION_CHARS = 32
@@ -57,6 +64,7 @@ CLI_BINDINGS_SOURCE = "--bind"
 
 _CLOCK_START = re.compile(r"([0-9]{4})-([0-9]{2})-([0-9]{2})T([0-9]{2}):([0-9]{2}):([0-9]{2})")  # local time, no offset
 _ZONE = re.compile(r"UTC|[A-Za-z][A-Za-z_]*(/[A-Za-z0-9_+-]+)+")  # an IANA zone name, by form: no database is read
+_TAUGHT = re.compile(r"([0-9]{4}-[0-9]{2}-[0-9]{2})(?:[ T]([0-9]{2}:[0-9]{2}(?::[0-9]{2})?))?")  # a taught time
 _COORDINATE = re.compile(r"-?[0-9]+(\.[0-9]+)?")
 _ID = re.compile(r"[A-Za-z][A-Za-z0-9_]*")
 _ACTION_NAME = re.compile(r"[a-z][a-z0-9_]*")  # a declared action's name (world file 1.4)
@@ -101,6 +109,43 @@ class Action:
     result: str
     value: str | None = None
     force_limit: bool = False  # world file 1.11 (decision 0056 F5): the action takes `with at most F`
+    taught_by: str | None = None  # world file 1.14 (decision 0059 T1): how a taught skill was taught
+    versions: tuple["Version", ...] = ()  # world file 1.14 (decision 0059 T2): none listed, none can be named
+    current: int | None = None  # world file 1.14: the number of the version a `do` with no `version` runs
+
+    def version(self, number: int) -> "Version | None":
+        return next((v for v in self.versions if v.number == number), None)
+
+
+@dataclass(frozen=True)
+class Version:
+    """World file 1.14 (decision 0059 T2): one version of a taught action: its number, when it was taught, approval."""
+
+    number: int
+    taught: str  # "2026-11-30" or "2026-12-22 21:40": as the world list shows it
+    approved: bool
+
+
+@dataclass(frozen=True)
+class Learned:
+    """
+    World file 1.14 (decision 0059 T5): what a learned sensor learned on (objects or locations), when, and the labels
+    it reports. It reports only for the entities in `on`; any other entity gives no reading.
+    """
+
+    on: tuple[str, ...]
+    since: str
+    until: str | None
+    labels: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class Approval:
+    """World file 1.14 (decision 0059 T4): the value of an `approval` event; its `target` is the robot."""
+
+    action: str
+    version: int
+    approved: bool
 
 
 @dataclass(frozen=True)
@@ -268,6 +313,7 @@ class Sensor:
     robot: str | None
     available: bool | None
     measures: tuple[Measures, ...] = ()  # world file 1.2, in file order
+    learned: Learned | None = None  # world file 1.14 (decision 0059 T5): a sensor the robot was taught
 
     def measure(self, kind: str) -> Measures | None:
         return next((m for m in self.measures if m.kind == kind), None)
@@ -292,7 +338,8 @@ class Event:
     at_ms: Decimal
     fact: str
     target: str
-    value: bool | Property | Incoming | Charge | Decimal  # a Decimal (metres): the fact `person`, world file 1.10
+    # a Decimal (metres): the fact `person`, world file 1.10; an Approval: the fact `approval`, world file 1.14
+    value: bool | Property | Incoming | Charge | Decimal | Approval
 
 
 @dataclass(frozen=True)
@@ -560,6 +607,8 @@ class _Loader:
         self.check_robots(world)
         self.check_objects(world)
         self.check_sensors(world)
+        self.check_learned(world, location_properties, events)
+        self.check_approvals(world, events)
         self.check_events(world, events)
         self.check_channels(world, channels, events)
         script = self.check_task(world, entries)
@@ -766,6 +815,7 @@ class _Loader:
                 self.fail("E504", ip, f"not an action name: {name!r}; use lowercase letters, digits and '_', "
                                       "starting with a letter")
             keys = ("target", "result", "value") + (("force_limit",) if self.version in _FORCES else ())
+            keys += ("taught_by", "versions", "current") if self.version in _TEACH else ()
             a = self.obj(item, ip, keys, "an action")
             self.require(a, ip, "target", "result")
             target = self.string(a["target"], ip + _pointer("target"), "a target")
@@ -780,8 +830,70 @@ class _Loader:
                     self.fail("E517", ip + _pointer("value"), f"unknown value kind '{kind}'; the kinds are "
                                                                f"{', '.join(KINDS)}")
             takes = self.boolean(a["force_limit"], ip + _pointer("force_limit")) if "force_limit" in a else False
-            out.append(Action(name, target, result, kind, takes))
+            out.append(Action(name, target, result, kind, takes, *self.taught(a, ip)))
         return tuple(out)
+
+    def taught(self, a, p) -> tuple[str | None, tuple[Version, ...], int | None]:
+        """
+        `"taught_by": "demonstration", "versions": [ { "number": 1, "taught": "2026-11-30", "approved": true }, ... ],
+        "current": 1` (world file 1.14, decision 0059 T1, T2): how the skill was taught, its versions and the number of
+        the one a `do` with no `version` runs. `versions` and `current` go together; the current version is approved
+        (E520).
+        """
+        taught_by = None
+        if "taught_by" in a:
+            taught_by = self.string(a["taught_by"], p + _pointer("taught_by"), "how it was taught")
+            if taught_by not in TAUGHT_BY:
+                self.fail("E504", p + _pointer("taught_by"), f"unknown way of teaching '{taught_by}'; one of "
+                                                              f"{', '.join(TAUGHT_BY)}")
+        if ("versions" in a) != ("current" in a):
+            self.fail("E504", p + _pointer("current" if "versions" in a else "versions"),
+                      "'versions' and 'current' go together: the versions an action has, and the one that is current")
+        if "versions" not in a:
+            return taught_by, (), None
+        vp = p + _pointer("versions")
+        if not isinstance(a["versions"], list) or not a["versions"]:
+            self.fail("E504", vp, "'versions' must be an array of at least one version")
+        found: list[Version] = []
+        for i, item in enumerate(a["versions"]):
+            ip = vp + _pointer(i)
+            self.obj(item, ip, ("number", "taught", "approved"), "a version")
+            self.require(item, ip, "number", "taught", "approved")
+            number = self.version_number(item["number"], ip + _pointer("number"))
+            if any(v.number == number for v in found):
+                self.fail("E520", ip + _pointer("number"), f"version {number} is listed twice")
+            found.append(Version(number, self.taught_time(item["taught"], ip + _pointer("taught")),
+                                 self.boolean(item["approved"], ip + _pointer("approved"))))
+        current = self.version_number(a["current"], p + _pointer("current"))
+        chosen = next((v for v in found if v.number == current), None)
+        if chosen is None:
+            self.fail("E520", p + _pointer("current"), f"the current version {current} is not one of the versions "
+                      f"listed ({', '.join(str(v.number) for v in found)})")
+        if not chosen.approved:
+            self.fail("E520", p + _pointer("current"), f"the current version {current} is not approved: the "
+                                                       "current version is always approved (decision 0059 T2)")
+        return taught_by, tuple(found), current
+
+    def version_number(self, value, p) -> int:
+        """A version number: a whole number from 1 to 999 (a JSON integer)."""
+        if isinstance(value, bool) or not isinstance(value, int) or not 1 <= value <= MAX_VERSION:
+            self.fail("E504", p, f"a version number is a whole number from 1 to {MAX_VERSION}")
+        return value
+
+    def taught_time(self, value, p) -> str:
+        """`2026-11-30` or `2026-12-22 21:40` (also `T` between, and seconds): a local date, maybe with the time."""
+        self.string(value, p, "a taught time")
+        match = _TAUGHT.fullmatch(value)
+        try:
+            if match is None:
+                raise ValueError(value)
+            datetime.date.fromisoformat(match.group(1))
+            if match.group(2) is not None:
+                datetime.time.fromisoformat(match.group(2))
+        except ValueError:
+            self.fail("E504", p, f"not a date or a date and time: {value!r}; write '2026-11-30' or '2026-12-22 21:40'")
+        return value if match.group(2) is None else f"{match.group(1)} {match.group(2)[:5]}" + (
+            match.group(2)[5:] if match.group(2)[5:] not in ("", ":00") else "")
 
     def region(self, name, value):
         p = _pointer("regions", name)
@@ -1133,11 +1245,35 @@ class _Loader:
         p = _pointer("sensors", name)
         if name == "":
             self.fail("E504", p, "a sensor name must not be empty")
-        self.obj(value, p, ("robot", "available") + (("measures",) if self.version in _MEASURED else ()), "a sensor")
+        keys = ("robot", "available") + (("measures",) if self.version in _MEASURED else ())
+        self.obj(value, p, keys + (("learned",) if self.version in _TEACH else ()), "a sensor")
         robot = None
         if "robot" in value:
             robot = self.entity_id(value["robot"], p + _pointer("robot"))
-        return Sensor(name, robot, self.optional_bool(value, p, "available"), self.measures(value, p))
+        learned = self.learned(value["learned"], p + _pointer("learned")) if "learned" in value else None
+        return Sensor(name, robot, self.optional_bool(value, p, "available"), self.measures(value, p), learned)
+
+    def learned(self, value, p) -> Learned:
+        """
+        `{ "on": ["shelf_3"], "from": "2026-12-16", "to": "2026-12-22", "labels": ["usual", "unusual"] }` (world file
+        1.14, decision 0059 T5): what the sensor learned on, when (`to` may be left out), and the labels it reports.
+        """
+        self.obj(value, p, ("on", "from", "to", "labels"), "what a sensor learned")
+        self.require(value, p, "on", "from", "labels")
+        lists = {}
+        for key in ("on", "labels"):
+            if not isinstance(value[key], list) or not value[key]:
+                self.fail("E504", p + _pointer(key), f"'{key}' must be an array of at least one entry")
+            lists[key] = value[key]
+        on = [self.entity_id(item, p + _pointer("on", i)) for i, item in enumerate(lists["on"])]
+        labels = [self.label(item, p + _pointer("labels", i), "a label") for i, item in enumerate(lists["labels"])]
+        for key, entries in (("on", on), ("labels", labels)):
+            for i, entry in enumerate(entries):
+                if entry in entries[:i]:
+                    self.fail("E504", p + _pointer(key, i), f"'{entry}' is listed twice")
+        since = self.taught_time(value["from"], p + _pointer("from"))
+        until = self.taught_time(value["to"], p + _pointer("to")) if "to" in value else None
+        return Learned(tuple(on), since, until, tuple(labels))
 
     def measures(self, value, p):
         """`measures: { KIND: { "unit": "degC", "uncertainty": "0.5", "contact": true } }`; a label: `contact` only."""
@@ -1179,8 +1315,27 @@ class _Loader:
             out.append(Measures(kind, unit, uncertainty, contact))
         return tuple(out)
 
+    def approval_event(self, value, p):
+        """
+        `{ "at": T, "approval": { "robot": "arm1", "action": "press", "version": 2, "approved": false } }` (world file
+        1.14, decision 0059 T4): a person approves a version, or withdraws its approval, in the skill store.
+        """
+        self.obj(value, p, ("at", "approval"), "an approval event")
+        number, unit = self.quantity(self.need(value, p, "at"), p + _pointer("at"), tuple(DURATION_UNITS),
+                                     "an event time", zero_ok=True)
+        ap = p + _pointer("approval")
+        self.obj(value["approval"], ap, ("robot", "action", "version", "approved"), "an approval")
+        self.require(value["approval"], ap, "robot", "action", "version", "approved")
+        change = value["approval"]
+        return Event(duration_ms(number, unit), FACT_APPROVAL, self.entity_id(change["robot"], ap + _pointer("robot")),
+                     Approval(self.string(change["action"], ap + _pointer("action"), "an action"),
+                              self.version_number(change["version"], ap + _pointer("version")),
+                              self.boolean(change["approved"], ap + _pointer("approved"))))
+
     def event(self, index, value):
         p = _pointer("events", index)
+        if self.version in _TEACH and isinstance(value, dict) and "approval" in value:
+            return self.approval_event(value, p)
         allowed = ("at", "fact", "target", "value") + (("property",) if self.version in _MEASURED else ())
         self.obj(value, p, allowed, "an event")
         self.require(value, p, "at", "fact", "target", "value")
@@ -1305,6 +1460,53 @@ class _Loader:
             if sender.startswith("rl:robot:") and sender[len("rl:robot:"):] not in world.robots:
                 self.fail("E519", _pointer("messages", i, "from"), f"'{sender}' is not a robot of this world")
 
+    def check_learned(self, world, location_properties, events):
+        """
+        E505, E521 (world file 1.14): a learned sensor learned on declared things, it measures a label, and every label
+        the world gives a thing it learned on (its own, and each `property` event's) is one of the labels it reports.
+        """
+        for name, sensor in world.sensors.items():
+            if sensor.learned is None:
+                continue
+            p = _pointer("sensors", name, "learned")
+            for i, entity in enumerate(sensor.learned.on):
+                if world.kind_of(entity) not in ("object", "location"):
+                    self.fail("E505", p + _pointer("on", i), f"'{entity}' is not a declared object or location")
+            measure = sensor.measure(LABEL)
+            if measure is None:
+                self.fail("E521", p, f"sensor '{name}' is learned and reports labels, so it must measure 'label' "
+                                     "(world file 'measures')")
+            for entity in sensor.learned.on:
+                given = [prop for prop in (*world.objects[entity].properties, *location_properties.get(entity, ()))
+                         if prop.kind == LABEL] if entity in world.objects or entity in location_properties else []
+                given += [e.value for e in events if e.fact == "property" and e.target == entity
+                          and e.value.kind == LABEL]
+                for prop in given:
+                    if prop.value not in sensor.learned.labels:
+                        self.fail("E521", p + _pointer("labels"), f"sensor '{name}' reports only "
+                                  f"{', '.join(sensor.learned.labels)}, and the world gives '{entity}' the label "
+                                  f"'{prop.value}'")
+
+    def check_approvals(self, world, events):
+        """E505, E520 (world file 1.14): an approval event names a listed version and never withdraws the current."""
+        for i, event in enumerate(events):
+            if event.fact != FACT_APPROVAL:
+                continue
+            p = _pointer("events", i, "approval")
+            if world.kind_of(event.target) != "robot":
+                self.fail("E505", p + _pointer("robot"), f"'{event.target}' is not a declared robot")
+            change = event.value
+            action = world.robots[event.target].action(change.action)
+            if action is None or action.version(change.version) is None:
+                listed = "none" if action is None or not action.versions else ", ".join(
+                    str(v.number) for v in action.versions)
+                self.fail("E520", p + _pointer("version"), f"robot '{event.target}' has no version {change.version} of "
+                                                           f"'{change.action}' (versions listed: {listed})")
+            if not change.approved and action.current == change.version:
+                self.fail("E520", p + _pointer("approved"), f"the current version {change.version} of "
+                                                            f"'{change.action}' is always approved: its approval is "
+                                                            "not withdrawn (decision 0059 T2)")
+
     def check_events(self, world, events):
         charged = [e for e in events if e.fact == FACT_CHARGE]
         for i, event in enumerate(charged):  # world file 1.9: the target is a declared robot
@@ -1314,7 +1516,7 @@ class _Loader:
             if world.kind_of(event.target) != "location":
                 self.fail("E505", _pointer("people_events", i, "near"), f"'{event.target}' is not a declared location")
         for i, event in enumerate(events):
-            if event.fact in (FACT_MESSAGE, FACT_CHARGE, FACT_PERSON):  # a message is checked by check_channels
+            if event.fact in (FACT_MESSAGE, FACT_CHARGE, FACT_PERSON, FACT_APPROVAL):  # a message: check_channels
                 continue
             p = _pointer("events", i, "target")
             if event.fact == "property":  # the target is a declared object (E515 if it is not declared at all)

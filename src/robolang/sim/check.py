@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from .. import ir
 from .actions import action_problems
 from .charge import charge_problems
+from .taught import learned_problems
 from .choice import choice_problems
 from .clock import clock_problems
 from ..measured import PERSON
@@ -79,7 +80,8 @@ def check_task(task: ir.Task, world: World) -> list[Finding]:
     for problem in (*step_problems(task, world, bound), *action_problems(task, world, bound),
                     *clock_problems(task, world, bound),
                     *message_problems(task, world), *choice_problems(task, world, bound),
-                    *charge_problems(task, world, bound), *interrupt_problems(task, world, bound)):
+                    *charge_problems(task, world, bound), *learned_problems(task, world, bound),
+                    *interrupt_problems(task, world, bound)):
         if problem.goal is not None:
             findings.append(Finding(problem.code, problem.message, ("goal", problem.goal)))
             continue

@@ -1,0 +1,10 @@
+// RoboLang v2.13 fixture: invalid
+// expect: error E212 (syntax) line 7
+// why: version is a reserved word from 2.13: a parameter cannot be named version (E212).
+
+robolang 2.13;
+
+task t(robot r, object version) {
+    goal { in_state version "seated"; }
+    plan { do r press version; }
+}

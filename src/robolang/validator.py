@@ -29,7 +29,8 @@ from .nodes import ParamType, Span
 from .paths import double_grasps, goalless_path
 from .parser import ParseResult, parse_recovering
 from .tokens import (
-    CHARGE_KIND, LIVE_CLOCK, MAX_MISSION_RUNS, MAX_REGION_LIMITS, MAX_RETRIES, MIN_SEPARATION_MM, PERSON_KIND, since,
+    CHARGE_KIND, LIVE_CLOCK, MAX_MISSION_RUNS, MAX_REGION_LIMITS, MAX_RETRIES, MAX_VERSION, MIN_SEPARATION_MM,
+    PERSON_KIND, since,
 )
 
 
@@ -338,6 +339,7 @@ class _Validator:
                 self._checked(self._trigger, repeat.trigger)
             if repeat.until is not None:
                 self._condition(repeat.until)
+                self._only_where_read(repeat.until, "a mission's 'until'")
                 scopes = Scopes({p: t.value for p, t in self._params.items()},
                                 lambda c: View(condition=c, live_ok=True), _atoms,
                                 lambda rule, message, at: self._report(_VALUE_CODES[rule], message, at))
@@ -444,6 +446,7 @@ class _Validator:
         `resume` is the last step of the interrupt itself (E340).
         """
         self._condition(interrupt.condition)
+        self._only_where_read(interrupt.condition, "an interrupt")
         body = interrupt.body.statements
         self._resume_last = body[-1] if body and isinstance(body[-1], ast.Resume) else None
         try:
@@ -526,9 +529,30 @@ class _Validator:
         if handler is not None:  # a branch without a goal block (decision 0034)
             self._statements(handler.statements, branch=True)
 
+    def _version(self, number: ast.VersionNo):
+        """E341 (RoboLang 2.13, decision 0059 T3, T4): a version is a whole number from 1 to 999."""
+        value = number.value
+        if value != value.to_integral_value() or not 1 <= value <= MAX_VERSION:
+            self._error("E341", f"a version is a whole number from 1 to {MAX_VERSION}, not '{value}' "
+                                "(decision 0059 T3)", number.span)
+
+    def _only_where_read(self, condition: ast.Condition, where: str):
+        """E342 (RoboLang 2.13, decision 0059 T4): `approved` stands in `if`, `wait until`, `pre` and `where` only."""
+        stack = [condition]
+        while stack:
+            node = stack.pop()
+            if isinstance(node, (ast.And, ast.Or)):
+                stack.extend(node.operands)
+            elif isinstance(node, ast.Not):
+                stack.append(node.operand)
+            elif isinstance(node, ast.Approved):
+                self._report("E342", f"'approved' cannot be in {where}: it is read in an 'if', a 'wait until', a 'pre' "
+                                     "or a choice's 'where' (decision 0059 T4)", node.span)
+
     def _goal_condition(self, condition: ast.Condition):
         """A condition of a `goal` block, or of the goal of an `if` branch: never a message (decision 0043 S1)."""
         self._condition(condition)
+        self._only_where_read(condition, "a goal: an approval is not an end state of the world")
         stack = [condition]
         while stack:
             node = stack.pop()
@@ -705,6 +729,9 @@ class _Validator:
             if condition.text is not None and condition.text.value.strip(" ") == "":
                 self._error("E307", "empty string: a message text must not be empty, or only spaces, which are "
                                     "trimmed (decision 0043 S3)", condition.text.span)
+        elif isinstance(condition, ast.Approved):  # RoboLang 2.13 (decision 0059 T4): a robot, a version
+            self._use(condition.robot, ParamType.ROBOT, "approved")
+            self._version(condition.version)
         elif isinstance(condition, ast.InState):  # RoboLang 1.8 (decision 0040 A6)
             self._use_any(condition.target, "in_state")
             self._not_empty(condition.label, "state label")
@@ -775,6 +802,8 @@ class _Validator:
                 self._not_empty(statement.value, "value")
             if statement.limit is not None:  # RoboLang 2.10 (decision 0056 F5)
                 self._positive(statement.limit.value, "a force limit", statement.limit.span)
+            if statement.version is not None:  # RoboLang 2.13 (decision 0059 T3)
+                self._version(statement.version)
         elif isinstance(statement, ast.WaitFor):
             self._positive(statement.duration.value, "duration", statement.duration.span)
         elif isinstance(statement, ast.Let):  # RoboLang 2.6 (decision 0052 C1): the expression is typed by `Scopes`

@@ -1,0 +1,11 @@
+// RoboLang v2.13 fixture: invalid
+// expect: error E342 (static) line 9
+// why: approved is not allowed in an interrupt when (E342).
+
+robolang 2.13;
+
+task t(robot r, object p) {
+    goal { in_state p "seated"; }
+    interrupt when approved r press version 2 { fail "stopped"; }
+    plan { do r press p; }
+}

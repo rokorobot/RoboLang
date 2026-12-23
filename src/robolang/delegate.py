@@ -24,7 +24,7 @@ from .delegate_peer import (
     DEFAULT_LEASE_MS, CustodyPoint, custody_point, handoff_criteria, peer_observation, trust_keys,
 )
 from .export_goal import (
-    MESSAGE_LIFETIME_MS, ExportError, export_goal, refuse_forecast, refuse_interrupt, simulation_key,
+    MESSAGE_LIFETIME_MS, ExportError, export_goal, refuse_forecast, refuse_interrupt, refuse_taught, simulation_key,
 )
 from .sim import DEFAULT_SEED, RunResult, World, WorldError, load_world, run, run_id, sha256_normalized, to_record
 from .sim.messages import has_message
@@ -134,6 +134,8 @@ def _match_alternatives(local: Alternatives, proposed: Alternatives) -> tuple[tu
 def _consider(plan: Plan, task: ir.Task, robot_world: bytes, world_name: str, robot_entity: str | None,
               proposed: Alternatives, core: str) -> tuple[str, _Match | None]:
     """How one library task relates to the proposed goal, and the match if it is one."""
+    if ir.uses_taught(task):
+        return "taught_unsupported", None  # first of all: no backend keeps a version of a skill (2.13, 0059 T9)
     if ir.uses_forecast(task):
         return "forecast_unsupported", None  # first of all: no backend reports a forecast (2.12, 0058 P9)
     if ir.uses_interrupt(task):
@@ -679,6 +681,7 @@ def delegate(task: ir.Task, world: World, *, sender: str, recipient: str, librar
     """
     if mode != "simulation":
         raise DelegateError("D701", f"mode '{mode}' is refused: delegate runs in simulation only")
+    refuse_taught(task)  # RoboLang 2.13 (decision 0059 T9): before every other refusal, X608 included
     refuse_forecast(task)  # RoboLang 2.12 (decision 0058 P9): before every other refusal, X608 included
     refuse_interrupt(task)  # RoboLang 2.11 (decision 0057 I10): before every other refusal, X608 included
     if has_message(task):  # never delegated: the robot would need the trust configuration of the channel (0043 S8)

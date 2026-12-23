@@ -56,6 +56,7 @@ from .tokens import (
     TRIGGER_PERIOD_UNITS,
     TRIGGER_PERIOD_UNITS_V2_7,
     MAX_BRANCHES,
+    MAX_VERSION,
     MAX_DAY_OFFSET,
     VERIFY_KEYS,
     WEEKDAYS,
@@ -82,6 +83,7 @@ _PEOPLE_RANK = 16  # the first schema with `read_person`, the `person` operand a
 _FORCE_RANK = 17  # the first schema with a `limit` on `grasp` and `do` and `max_contact_force` (2.10, 0056)
 _INTERRUPT_RANK = 18  # the first schema with a task's `interrupts` and the step `resume` (2.11, decision 0057)
 _FORECAST_RANK = 19  # the first schema with the step `read_forecast` (RoboLang 2.12, decision 0058)
+_TEACH_RANK = 20  # the first schema with a `version` on `do` and the condition `approved` (RoboLang 2.13, 0059)
 MAX_DECIMAL_CHARS = 64
 _POLICIES = ("stop", "continue", "retry")  # a mission's failure policy (Mission IR 1.0)
 _TRIGGER_MISSION_SCHEMA = "1.5"  # the first Mission IR with a `trigger` in a `repeat` (RoboLang 2.5, decision 0049)
@@ -157,6 +159,7 @@ _USES = {
     "communicate": (("robot", "robot"),),
     "do": (("robot", "robot"), ("target", ("object", "location"))),
     "in_state": (("target", ("object", "location")),),
+    "approved": (("robot", "robot"),),
     "message_received": (),
     "let": (),
 }
@@ -342,6 +345,15 @@ class _Reader:
             ok = self.strings(node, ptr, _MESSAGE_KEYS, ("channel", "text"), optional)
             if "binding" in node and isinstance(node, dict):
                 ok = self.name(node["binding"], _pointer(ptr, "binding")) and ok
+            return ok
+        if kind == "approved":  # schema 1.20 (RoboLang 2.13, decision 0059 T4)
+            if not self._needs(f"condition kind '{kind}'", _TEACH_RANK, _pointer(ptr, "kind")):
+                return False
+            ok = self.strings(node, ptr, ("kind", "robot", "action", "version"), ("robot",))
+            if "action" in node:
+                ok = self.name(node["action"], _pointer(ptr, "action")) and ok
+            if "version" in node:
+                ok = self.count(node["version"], _pointer(ptr, "version")) and ok
             return ok
         if kind in _ATOMS:
             since, keys = _ATOMS[kind]
@@ -763,8 +775,11 @@ class _Reader:
     def do(self, node, ptr: str, ifs: int, handled) -> bool:
         """Schema 1.7: `robot`, `action` and `target` names, an optional `value` (a quantity or a text), a handler."""
         ok = self.strings(node, ptr, ("kind", "robot", "action", "target"), ("robot", "target"),
-                          ("value", "limit", *handled))
+                          ("value", "limit", "version", *handled))
         ok = self.step_limit(node, ptr) and ok
+        if "version" in node:  # schema 1.20 (RoboLang 2.13, decision 0059 T3): a whole number
+            at = _pointer(ptr, "version")
+            ok = self._needs("field 'version'", _TEACH_RANK, at) and self.count(node["version"], at) and ok
         if "action" in node:
             ok = self.name(node["action"], _pointer(ptr, "action")) and ok
         if "value" in node:
@@ -1010,6 +1025,7 @@ class _Reader:
             self._params, self._chosen, self._measured = dict(params), set(), set()
             self._as_ok = None  # `as NAME` is allowed only in an `if` and a `wait_until` (E335)
             self.condition_meaning(interrupt["condition"], _pointer(at, "condition"))
+            self.only_where_read(interrupt["condition"], _pointer(at, "condition"), "an interrupt")
             steps = interrupt["steps"]
             self._resume_last = steps[-1] if steps and steps[-1]["kind"] == "resume" else None
             self.steps_meaning(steps, _pointer(at, "steps"), branch=True)
@@ -1175,6 +1191,24 @@ class _Reader:
         if "max_age" in verify:
             self.positive(verify["max_age"]["value"], "max_age", _pointer(_pointer(ptr, "max_age"), "value"))
 
+    def version(self, value: int, ptr: str):
+        """E341 as I241 (schema 1.20): a version is a whole number from 1 to 999."""
+        if not 1 <= value <= MAX_VERSION:
+            self.error("I241", f"a version is a whole number from 1 to {MAX_VERSION}, not {value} (E341)", ptr)
+
+    def only_where_read(self, node: dict, ptr: str, where: str):
+        """E342 as I242 (schema 1.20): `approved` stands in an `if`, a `wait_until`, a `pre` and a `where` only."""
+        stack = [(node, ptr)]
+        while stack:
+            found, at = stack.pop()
+            if found["kind"] in ("and", "or"):
+                stack.extend((c, _pointer(_pointer(at, "conditions"), i)) for i, c in enumerate(found["conditions"]))
+            elif found["kind"] == "not":
+                stack.append((found["condition"], _pointer(at, "condition")))
+            elif found["kind"] == "approved":
+                self.error("I242", f"'approved' cannot be in {where}: it is read in an 'if', a 'wait until', a 'pre' "
+                                   "or a choice's 'where' (E342, decision 0059 T4)", at)
+
     def condition_list(self, conditions: list, ptr: str):
         for i, condition in enumerate(conditions):
             self.condition_meaning(condition, _pointer(ptr, i))
@@ -1182,6 +1216,8 @@ class _Reader:
     def goal_list(self, conditions: list, ptr: str):
         """A goal (of a task or of an `if` branch): its conditions, and never a message (I228, the form of E327)."""
         self.condition_list(conditions, ptr)
+        for i, condition in enumerate(conditions):
+            self.only_where_read(condition, _pointer(ptr, i), "a goal")
         stack = [(c, _pointer(ptr, i)) for i, c in enumerate(conditions)]
         while stack:
             node, at = stack.pop()
@@ -1223,6 +1259,8 @@ class _Reader:
                 self.sensor(node["sensor"], _pointer(ptr, "sensor"), "sensor_ok")
             elif kind == "in_state":
                 self.not_empty(node["label"], "state label", _pointer(ptr, "label"))
+            elif kind == "approved":  # schema 1.20 (E341)
+                self.version(node["version"], _pointer(ptr, "version"))
 
     def candidate(self, name: str, expected: str, context: str, ptr: str):
         """A candidate, the place of `objects at` or the reference of an order: a parameter, never an earlier choice."""
@@ -1355,6 +1393,8 @@ class _Reader:
                 value = node.get("value")
                 if isinstance(value, dict) and value["kind"] == "text":
                     self.not_empty(value["value"], "value", _pointer(_pointer(ptr, "value"), "value"))
+            if kind == "do" and "version" in node:  # schema 1.20 (E341)
+                self.version(node["version"], _pointer(ptr, "version"))
             if kind in ("grasp", "do") and "limit" in node:  # schema 1.17 (E305)
                 self.positive(node["limit"]["value"], "a force limit", _pointer(_pointer(ptr, "limit"), "value"))
             elif kind == "communicate":
@@ -1637,6 +1677,7 @@ class _Reader:
         if until is not None:
             at = _pointer(ptr, "until")
             self.condition_meaning(until, at)
+            self.only_where_read(until, at, "a mission's 'until'")
             scopes = Scopes(self._params, lambda handle: View(condition=handle, live_ok=True), _atoms,
                             lambda rule, message, where: self.error(_VALUE_CODES[rule], message, where))
             scopes.plan(((until, at),))
@@ -1897,6 +1938,8 @@ def _condition(node: dict) -> ir.Condition:
         return ir.Compare(_operand(node["left"]), node["op"], _operand(node["right"]))
     if kind == "in_state":
         return ir.InState(node["target"], node["label"])
+    if kind == "approved":
+        return ir.Approved(node["robot"], node["action"], node["version"])
     if kind == "message_received":
         return ir.MessageReceived(node["channel"], node.get("text"), node.get("binding"))
     return _of(next(c for c in _CONDITIONS if c.KIND == kind), node)
@@ -2005,7 +2048,7 @@ def _plain_step(node: dict) -> ir.Step:
     if kind == "do":
         return ir.Do(node["robot"], node["action"], node["target"],
                      None if "value" not in node else _operand(node["value"]),
-                     limit=None if "limit" not in node else _quantity(node["limit"]))
+                     limit=None if "limit" not in node else _quantity(node["limit"]), version=node.get("version"))
     if kind == "grasp":
         return ir.Grasp(node["robot"], node["object"], limit=None if "limit" not in node else _quantity(node["limit"]))
     if kind == "if":

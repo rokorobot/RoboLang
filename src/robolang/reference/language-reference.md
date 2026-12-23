@@ -1,4 +1,4 @@
-# RoboLang 2.12 language reference
+# RoboLang 2.13 language reference
 
 RoboLang is a small, checked language for robot tasks. A program describes a desired final state and
 a plan for reaching it in a symbolic world. A program is correct only when it validates, names the

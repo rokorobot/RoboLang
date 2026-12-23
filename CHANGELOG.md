@@ -1,7 +1,20 @@
 # Changelog
 
-The distribution version (this file) is independent of the language versions (1.1 to 2.12), the Task IR schema
-versions (1.0 to 1.19) and the Mission IR schema (1.0 to 1.12). Decision records are in [`spec/decisions/`](https://github.com/rokorobot/RoboLang/tree/main/spec/decisions).
+The distribution version (this file) is independent of the language versions (1.1 to 2.13), the Task IR schema
+versions (1.0 to 1.20) and the Mission IR schema (1.0 to 1.13). Decision records are in [`spec/decisions/`](https://github.com/rokorobot/RoboLang/tree/main/spec/decisions).
+
+## Unreleased
+
+RoboLang 2.13, taught skills and learned checks: iteration I17 of the [roadmap](docs/LANGUAGE_ROADMAP.md) (decision 0059 T1 to T13 and open points 1 to 4).
+Built (L4); the acceptance run on set 22 (L5) is next. Nothing is released and G-TEACH stays open until L6.
+
+- **RoboLang 2.13: taught skills.** A clause on `do`, `do r press p version 2;` (a taught skill is a declared action, and the world lists its versions; with no `version` the current one runs), and a condition, `approved r press version 2` (read from the world like `robot_ready`, in `if`, `wait until`, `pre` and a choice's `where`). **Only an approved version runs:** a `do` of an unapproved version fails when it is reached (`S278`) and nothing happens. A version the world does not list is refused before anything moves (`S016`). Approval is a person's decision in the robot's skill store: the world says it, scheduled events change it in both directions, and a program reads it and never makes it. `version` and `approved` are reserved from 2.13.
+- **Learned checks** need no syntax: a learned check is a sensor with labels, read with `measure r label of x using s as l;`. It reports only for the things it learned on (`S239`, `S012` otherwise).
+- **World file 1.14:** `taught_by`, `versions` and `current` on a declared action, `learned` on a sensor, and `approval` events. A 1.13 world behaves exactly as before.
+- **Not in 2.13** (stated in the spec and the grammar): teaching or correcting a skill during a run, copying a skill to another robot and a macro (G-LEARN), and a learned value compared by the program.
+- **Task IR 1.20, Mission IR 1.13** (a `version` on `do` and the condition `approved`), run record 1.20 (a `do` records the version that ran), mission record 1.13. Core is unchanged.
+- **Refusals:** `delegate` and `export-goal` refuse a version and an `approved` condition (`X615`, `taught_unsupported`); the ROS 2, G1 and Isaac OS backends refuse them with `S523` before any other check. Safety case hazard H38. 2.13 is simulation only for versions.
+- **New codes:** `E341`, `E342`, `I241`, `I242`, `E520`, `E521`, `S016`, `S278`, `S523`, `X615` (`S239`, `S012`, `S261`, `E505` are reused).
 
 ## 0.19.0 (2026-12-16)
 

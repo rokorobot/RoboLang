@@ -1,0 +1,13 @@
+// RoboLang v2.13 fixture: valid
+// expect: ok
+// why: Naming a version, then a plain do that runs the current one (0059 T3).
+
+robolang 2.13;
+
+task press_two_parts(robot r, object a, object b) {
+    goal { in_state a "seated"; in_state b "seated"; }
+    plan {
+        do r press a version 2;
+        do r press b;
+    }
+}

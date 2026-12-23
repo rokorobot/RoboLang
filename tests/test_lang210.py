@@ -158,7 +158,7 @@ def test_fixture_sets_are_counted():
 # -------- the language: position, not reserved, older files, the unit --------
 
 def test_force_limits_are_no_new_word_and_older_files_keep_their_errors():
-    assert since("2.10") == ("2.10", "2.11", "2.12")
+    assert since("2.10") == ("2.10", "2.11", "2.12", "2.13")
     assert RESERVED_BY_VERSION["2.10"] == RESERVED_BY_VERSION["2.9"]
     assert "most" not in RESERVED_BY_VERSION["2.10"] and "max_contact_force" not in RESERVED_BY_VERSION["2.10"]
     for version in ("1.3", "2.4", "2.9"):
@@ -491,7 +491,7 @@ def test_validate_inspect_and_simulate_a_limit(files):
 def test_the_version_names_2_10_and_its_schemas():
     from robolang import cli as cli_module
     text = cli_module.version_text()
-    assert "2.9, 2.10, 2.11 and 2.12" in text and "1.16, 1.17, 1.18 and 1.19" in text
+    assert "2.9, 2.10, 2.11, 2.12 and 2.13" in text and "1.16, 1.17, 1.18, 1.19 and 1.20" in text
     for code in ("S014", "S015", "S274", "S275"):
         assert cli_module._FAILURE_MEANING[code]
 
@@ -508,7 +508,7 @@ def test_the_spec_lists_the_new_codes_and_the_hazard():
     row = next(line for line in safety.splitlines() if line.startswith("| H35 |"))
     for control in ("S003", "S014", "S015", "S274", "S275", "X612", "S520", "LE-13", "ISO 10218"):
         assert control in row, control
-    assert "| H34 |" in safety and "| H38 |" not in safety
+    assert "| H34 |" in safety and "| H39 |" not in safety
 
 
 def test_the_grammar_says_what_2_10_cannot_say():
@@ -538,4 +538,4 @@ def test_the_economy_no_statement_one_key_one_clause_one_unit_dimension_no_reser
     assert (tokens.FORCE_KEY, tokens.FORCE_UNITS) == ("max_contact_force", ("N", "kN"))
     assert {unit_kind("N"), unit_kind("kN")} == {"force"}
     assert tokens.RESERVED_V2_0 == RESERVED_BY_VERSION["2.10"]
-    assert world_module.WORLD_SCHEMA_VERSIONS[-1] == "1.13"
+    assert world_module.WORLD_SCHEMA_VERSIONS[-1] == "1.14"

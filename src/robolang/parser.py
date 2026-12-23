@@ -43,6 +43,7 @@ from .tokens import (
     CONDITIONS_V1_3,
     CONDITIONS_V1_8,
     CONDITIONS_V2_1,
+    CONDITIONS_V2_13,
     CLOCK_KINDS,
     CLOCK_KINDS_V2_7,
     DAY_TOMORROW,
@@ -238,6 +239,11 @@ class _Parser:
         return self._language in since("2.12")
 
     @property
+    def _teaching(self) -> bool:
+        """True in 2.13 files: `do ... version N` and the condition `approved r ACTION version N` (decision 0059)."""
+        return self._language in since("2.13")
+
+    @property
     def _kind_units(self) -> dict[str, tuple[str, ...]]:
         return KIND_UNITS_V2_2 if self._kinds else KIND_UNITS
 
@@ -278,7 +284,8 @@ class _Parser:
         self._record(error.diagnostic)
         starts = self._at(TokenKind.RBRACE) or self._at(TokenKind.LPAREN)
         starts = starts or self._at(TokenKind.AT_SAFETY) or self._at(TokenKind.AT_VERIFY)
-        starts = starts or self._at_keyword(*self._statements, *CONDITIONS, "in_state", "not", "pre", "plan")
+        starts = starts or self._at_keyword(*self._statements, *CONDITIONS, "in_state", "approved", "not", "pre",
+                                            "plan")
         starts = starts or (self._branching and self._at_keyword("if", "fail"))
         starts = starts or (self._calc and self._at_word(LET_WORD))
         skip = not (error.code == "E202" and starts)
@@ -683,6 +690,14 @@ class _Parser:
         unit = self._advance()
         return ast.QuantityLit(Decimal(number.text), unit.text, number.span.to(unit.span))
 
+    def _skill_version(self, after: str) -> ast.VersionNo:
+        """`version N` (RoboLang 2.13, decision 0059 T3, T4): the word and a number; the validator checks it (E341)."""
+        if not self._at_keyword("version"):
+            self._error("E201", f"expected 'version' {after}, found {self._found()}")
+        word = self._advance()
+        number = self._expect(TokenKind.NUMBER, "a version number such as '2' after 'version'")
+        return ast.VersionNo(Decimal(number.text), word.span.to(number.span))
+
     def _limit_clause(self) -> ast.QuantityLit | None:
         """`with at most F` after a `grasp` or a declared `do` (RoboLang 2.10, decision 0056 F4, F5), before `else`."""
         if not (self._forces and self._at_keyword("with")):
@@ -860,8 +875,8 @@ class _Parser:
 
     def _atom(self, expected: str) -> ast.Condition:
         token = self._tok
-        atoms = CONDITIONS_V2_1 if self._messages else CONDITIONS_V1_8 if self._actions \
-            else CONDITIONS_V1_3 if self._typed else CONDITIONS
+        atoms = CONDITIONS_V2_13 if self._teaching else CONDITIONS_V2_1 if self._messages \
+            else CONDITIONS_V1_8 if self._actions else CONDITIONS_V1_3 if self._typed else CONDITIONS
         if self._at_keyword("message_received") and not self._messages:
             self._error("E211", f"'message_received' {_NOT_IN_V1_1}")
         if self._values and (self._at(TokenKind.IDENT) or (self._clock and self._at_keyword(*LIVE_CLOCK))):
@@ -885,6 +900,11 @@ class _Parser:
                 binding = self._name("a binding name after 'as'")
                 last = binding.span
             return ast.MessageReceived(channel, text, token.span.to(last), binding)
+        if token.text == "approved":  # RoboLang 2.13 (decision 0059 T4): `approved r ACTION version N`
+            robot = self._name("a robot name after 'approved'")
+            action = self._name("an action name after the robot")
+            number = self._skill_version("after the action name")
+            return ast.Approved(robot, action, number, token.span.to(number.span))
         if token.text == "in_state":  # RoboLang 1.8 (decision 0040 A2)
             target = self._name("an object or location name after 'in_state'")
             label = self._string("a state label in quotes after the name")
@@ -1470,9 +1490,10 @@ class _Parser:
             else:
                 self._error("E201", "expected a quantity such as '175 degC' or a string after 'to', "
                                     f"found {self._found()}")
-        limit = self._limit_clause()  # RoboLang 2.10: after the value, before the handler
+        number = self._skill_version("after 'version'") if self._teaching and self._at_keyword("version") else None
+        limit = self._limit_clause()  # RoboLang 2.10: after the value (2.13: and the version), before the handler
         handler, end = self._end("the do statement")
-        return ast.Do(robot, action, target, value, start.span.to(end.span), handler, limit)
+        return ast.Do(robot, action, target, value, start.span.to(end.span), handler, limit, number)
 
     def _wait(self, start: Token) -> ast.WaitFor | ast.WaitUntil:
         if self._at_keyword("for"):

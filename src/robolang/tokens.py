@@ -168,9 +168,18 @@ MAX_INTERRUPTS = 4
 # either word as a name, and `via` is a word only after the location of `charge_needed`. There is no live form (P4).
 FORECAST_KINDS = ("charge_needed", "runtime_left")
 VIA_WORD = "via"
+# RoboLang 2.13 adds taught skills and learned checks (decision 0059): the clause `version N` on a `do` (T3) and the
+# condition `approved r ACTION version N` (T4). `version` and `approved` are RESERVED from 2.13 (T3, T4): a 2.12
+# program that uses either as a name still parses, and in a 2.12 file the clause and the condition keep their errors
+# (E202 and E204). A learned check is a sensor with labels: no syntax (T5).
+APPROVED_WORD = "approved"
+VERSION_WORD = "version"
+MAX_VERSION = 999  # a version is a whole number from 1 to 999 (E341)
+RESERVED_V2_13 = RESERVED_V2_0 | frozenset((APPROVED_WORD, VERSION_WORD))
+CONDITIONS_V2_13 = CONDITIONS_V2_1 + (APPROVED_WORD,)
 # Every language version, oldest first. `since("1.6")` is the versions from 1.6 on.
 VERSIONS = ("1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "2.0", "2.1", "2.2", "2.3", "2.4", "2.5",
-            "2.6", "2.7", "2.8", "2.9", "2.10", "2.11", "2.12")
+            "2.6", "2.7", "2.8", "2.9", "2.10", "2.11", "2.12", "2.13")
 
 
 def since(first: str) -> tuple[str, ...]:
@@ -185,6 +194,7 @@ RESERVED_BY_VERSION = {
     "2.1": RESERVED_V2_0, "2.2": RESERVED_V2_0, "2.3": RESERVED_V2_0, "2.4": RESERVED_V2_0,
     "2.5": RESERVED_V2_0, "2.6": RESERVED_V2_0, "2.7": RESERVED_V2_0, "2.8": RESERVED_V2_0,
     "2.9": RESERVED_V2_0, "2.10": RESERVED_V2_0, "2.11": RESERVED_V2_0, "2.12": RESERVED_V2_0,
+    "2.13": RESERVED_V2_13,
 }
 
 # Recognized only in their grammatical position; not reserved.

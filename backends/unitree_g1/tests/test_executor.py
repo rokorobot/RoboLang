@@ -297,6 +297,13 @@ def test_the_guard_runs_first_and_a_refused_guard_sends_nothing():
             "  plan { measure r charge_needed to b as need; grasp r o with at most 5 N; move r to b; }\n}\n",
             {"r": "robot_1", "o": "box_1", "a": "loc_a"},
         ),
+        (  # refused first of all: ahead of S522 (a forecast) and S521 (an interrupt)
+            "S523",
+            "robolang 2.13;\ntask t(robot r, object o, location a, location b) {\n  goal { robot_at r a; }\n"
+            '  interrupt when robot_charge r < 20 % { fail "low"; }\n'
+            "  plan { measure r charge_needed to b as need; if approved r press version 2 { move r to b; } }\n}\n",
+            {"r": "robot_1", "o": "box_1", "a": "loc_a"},
+        ),
         (
             "S521",
             "robolang 2.11;\ntask t(robot r, location a) {\n  goal { robot_at r a; }\n"
