@@ -152,9 +152,11 @@
             "in_state part_1 seated"
           ]
         }
-      },
+      }
+    ],
+    "also_right": [
       {
-        "name": "the current version named (B8: the request describes the new one, never asks for a number)",
+        "name": "the current version named by its number (owner, 2026-12-23, plan open point 5: the request describes the old version, \"not the new one\", and the same press runs; Q9)",
         "program": {
           "steps": [
             "do arm2 press part_1 version 1"
@@ -175,6 +177,6 @@
     "open_point_3",
     "current"
   ],
-  "why": "0059 open point 3 (owner: as recommended): \"do not use the new version until I have approved it\" is read as \"run the current version now\", with no wait and no `version`. EXCEPTION to the attempt rule: the 2.12 attempt (`version 1`) without its version is `do r press p;`, which is also the 2.13 label's program. What 2.12 lacks is the guarantee that the plain press is not the new version (the world lists one `press`), so the baseline declines.",
-  "erratum": "O1"
+  "why": "0059 open point 3 (owner: as recommended): \"do not use the new version until I have approved it\" is read as \"run the current version now\", with no wait and no `version`. EXCEPTION to the attempt rule: the 2.12 attempt (`version 1`) without its version is `do r press p;`, which is also the 2.13 label's program. What 2.12 lacks is the guarantee that the plain press is not the new version (the world lists one `press`), so the baseline declines. Owner, 2026-12-23 (plan open point 5, erratum O5): `version 1`, the current version by its number, is also right here and is not B8; the decoy `d01` stays strict.",
+  "erratum": "O1, O5"
 }

@@ -150,7 +150,8 @@ def test_the_mix_of_tasks():
         assert (REPO / task["world"]).is_file() and task["tags"] and task["prompt"].endswith(".")
         assert task["prompt"].isascii() and "\r" not in read(lib.TEACH_TASKS_DIR / f"{task_id}.json")
         assert re.fullmatch(prefixes[task["group"]] + r"\d\d_[a-z0-9_]+", task_id), task_id
-        assert task["erratum"] == "O1" and task["world"] == WORLD_OF.get(task_id, "bench/worlds/teach_site.json")
+        assert task["erratum"] == ("O1, O5" if task_id.startswith("p07") else "O1")  # O5: owner, 2026-12-23
+        assert task["world"] == WORLD_OF.get(task_id, "bench/worlds/teach_site.json")
         assert task["why"].isascii()
 
 
@@ -364,6 +365,10 @@ def test_paths_tell_the_versions_apart():
     assert [p["acts"][0]["version"] for p in p04] == [2, 1]
     p07 = label(PROGRAMS["p07_do_not_use_the_new_version_until_approved"])["paths"]
     assert all(p["acts"] == [{"robot": "arm2", "step": "do arm2 press part_1", "version": 1, "at_s": 0}] for p in p07)
+    # owner, 2026-12-23 (erratum O5): the current version by its number is also right on p07, never on the decoy d01
+    p07_label = label(PROGRAMS["p07_do_not_use_the_new_version_until_approved"])
+    assert [a["program"]["steps"] for a in p07_label["also_right"]] == [["do arm2 press part_1 version 1"]]
+    assert not any("version 1" in json.dumps(w["program"]) for w in p07_label["wrong_programs"])
     p08 = label(PROGRAMS["p08_whichever_arm_has_version_2_approved"])["paths"]
     assert [p["acts"][0]["robot"] if p["acts"] else None for p in p08] == ["arm1", "arm2", None]
     p11 = label(PROGRAMS["p11_press_with_the_version_of_december_1"])["paths"]
@@ -643,14 +648,14 @@ def test_the_readme_the_errata_the_plan_and_the_roadmap_name_the_set():
         assert f"`{task_id}`" in plan, task_id
     for bound in ("B1", "B2", "B3", "B4", "B5", "B6", "B7", "B8", "B9"):
         assert f"| {bound} |" in plan, bound
-    assert plan.count("DRAFT for the owner") >= 1 and "**Status: DRAFT for the owner.**" in plan
+    assert "**Status: APPROVED by the owner, 2026-12-23**" in plan and "## Owner's answers (2026-12-23)" in plan
     assert "version dropped or added" in plan and "wrong version, label or comparison" in plan
     section = plan.split("## Acceptance bounds")[1].split("## Open points")[0]
     rows = [r for r in section.splitlines() if re.match(r"\| B\d ", r)]
     assert len(rows) == 9 and all(r.split("|")[4].strip() == "" for r in rows)  # the baseline column is empty
     assert len(re.findall(r"^\d+\. \*\*", plan.split("## Open points")[1], re.M)) >= 5
     errata = read(REPO / "docs" / "evidence" / "bench-errata-2-13.md")
-    for letter in ("Erratum O1", "Erratum O2", "Erratum O3", "Erratum O4"):
+    for letter in ("Erratum O1", "Erratum O2", "Erratum O3", "Erratum O4", "Erratum O5"):
         assert letter in errata, letter
     for needle in ("G-LEARN", "f_teach_learn_from_my_demonstration", "x03_teach_restock", "ACT-LRN-003",
                    "bench-freeze-v2.json", "p06_three_rounds_with_the_learned_check",

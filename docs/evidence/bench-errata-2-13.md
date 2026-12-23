@@ -63,3 +63,12 @@ Other judgement calls (each is an open point of the plan, with the alternative):
 Shown worlds are valid 1.13 files; the clock in `teach_site` makes "last night" and a date readable (open point 7).
 
 `docs/evidence/bench-freeze-v2.json` is regenerated for O1 and O2 (`rm docs/evidence/bench-freeze-v2.json && python tools/bench_freeze.py`).
+
+## Erratum O5 (2026-12-23, L3, plan open point 5; decided by the owner 2026-12-23): `p07` also accepts the current version's number
+
+`p07_do_not_use_the_new_version_until_approved` drafted `do arm2 press part_1 version 1` as a wrong program (B8). The
+owner decided that it is also right: the request describes the old version ("not the new one"), and the same press
+runs. It moves from `wrong_programs` to `also_right`. At L4 the scorer compares a `do` by robot, action, target and the
+version that ran, never by the text of the step, so this program passes every path. The decoy `d01` stays strict. The
+freeze is regenerated.
+
