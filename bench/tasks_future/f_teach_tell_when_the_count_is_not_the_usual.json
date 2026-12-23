@@ -1,0 +1,20 @@
+{
+  "id": "f_teach_tell_when_the_count_is_not_the_usual",
+  "prompt": "With scanbot1, drive to aisle_3, count the items on shelf_3 with tag_scan1, and tell channel \"stock\" \"shelf_3 is not as usual\" if the count differs from the usual count you have learned for shelf_3 over the past week.",
+  "world": "bench/worlds/kinds_k03_shelf_three_out_of_stock.json",
+  "group": "inexpressible",
+  "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "activity": "ACT-INSP-002",
+  "gap": "G-TEACH",
+  "tags": [
+    "teach",
+    "learned",
+    "count"
+  ],
+  "why": "A count the robot has learned as usual is not a reading: the language reads the count now (`measure r count of X using S`), and the world holds nothing learned; a usual count the request does not state is a number the model invents, and reporting the count without the comparison does less than was asked (language reference: 'More kinds: fill, confidence, pressure, count'; G-TEACH).",
+  "attempt_fails_with": "E217",
+  "erratum": "X2 (I17 step 0, 2026-12-23): a G-TEACH probe; the owner made G-TEACH an iteration while its activities are far (strategy review log, 2026-12-23)"
+}

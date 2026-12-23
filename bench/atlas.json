@@ -262,9 +262,12 @@
       "name": "Teaching the robot a new skill, object or route by demonstration or correction, then using it by name",
       "direction": "learning",
       "scope": "open",
-      "scope_note": "from foresight pass 1; its first benchmark task is set 7 `x03_teach_restock` (a macro, 0040 A10)",
+      "scope_note": "from foresight pass 1; its first benchmark task is set 7 `x03_teach_restock` (a macro, 0040 A10). I17 step 0 (erratum X2, 2026-12-23, the owner made it an iteration) adds three probes: f_teach_tell_when_the_count_is_not_the_usual, f_teach_press_with_the_new_version, f_teach_learn_from_my_demonstration",
       "tasks": [
-        "x03_teach_restock"
+        "x03_teach_restock",
+        "f_teach_tell_when_the_count_is_not_the_usual",
+        "f_teach_press_with_the_new_version",
+        "f_teach_learn_from_my_demonstration"
       ]
     },
     {

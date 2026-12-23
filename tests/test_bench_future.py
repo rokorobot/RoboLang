@@ -69,9 +69,11 @@ I15 = {"f_int_stop_on_a_stop_message", "f_int_hand_over_when_the_battery_drops",
        "f_int_pause_while_a_person_is_close"}  # J4
 I16 = {"f_pred_will_the_charge_last", "f_pred_press_only_if_it_will_succeed",
        "f_pred_wait_if_a_person_will_step_in"}  # X1
+I17 = {"f_teach_tell_when_the_count_is_not_the_usual", "f_teach_press_with_the_new_version",
+       "f_teach_learn_from_my_demonstration"}  # X2
 # far gaps the owner made iterations on 2026-12-08 (strategy review log): their probes may name a far activity
 # I16 L3 (erratum D1): G-PREDICT split; two of its probes moved to the far gaps G-OUTCOME and G-INTENT
-PROMOTED = {"G-FORCE", "G-INTERRUPT", "G-PREDICT", "G-OUTCOME", "G-INTENT"}
+PROMOTED = {"G-FORCE", "G-INTERRUPT", "G-PREDICT", "G-OUTCOME", "G-INTENT", "G-TEACH"}  # G-TEACH: 2026-12-23
 
 
 def reference(task_id: str) -> dict:
@@ -97,8 +99,8 @@ def decline(category: str = "inexpressible") -> dict:
 # -------- the set --------
 
 def test_the_mix_of_tasks():
-    assert len(SET) == 49
-    assert Counter(d["group"] for d in SET.values()) == {"inexpressible": 3, "forecast": 1, "control": 8, "region": 3,
+    assert len(SET) == 52
+    assert Counter(d["group"] for d in SET.values()) == {"inexpressible": 6, "forecast": 1, "control": 8, "region": 3,
                                                            "action": 3, "clock": 3, "message": 3, "kind": 2,
                                                            "choose": 3, "self": 3, "trigger": 2, "calc": 3, "date": 2,
                                                            "together": 1, "people": 3, "force": 3, "interrupt": 3}
@@ -123,8 +125,11 @@ def test_the_mix_of_tasks():
     # `f_pred_wait_if_a_person_will_step_in` G-INTENT (`gap_before`: G-PREDICT); the charge probe stays G-PREDICT
     # I16 L4 (erratum D6): the charge probe is a program in 2.12 (group `forecast`); G-PREDICT closed at L6 (D10)
     # and holds none
-    assert Counter(d["gap"] for d in PROBES.values()) == {"G-JOINT": 1, "G-OUTCOME": 1, "G-INTENT": 1}
-    assert Counter(d.get("gap_before", d["gap"]) for d in PROBES.values()) == {"G-CONC": 1, "G-PREDICT": 2}
+    # I17 step 0 (X2): three G-TEACH probes
+    assert Counter(d["gap"] for d in PROBES.values()) == {"G-JOINT": 1, "G-OUTCOME": 1, "G-INTENT": 1, "G-TEACH": 3}
+    assert Counter(d.get("gap_before", d["gap"]) for d in PROBES.values()) == {"G-CONC": 1, "G-PREDICT": 2,
+                                                                                "G-TEACH": 3}
+    assert {t for t, d in PROBES.items() if d["gap"] == "G-TEACH"} == I17
     assert {t for t, d in PROBES.items() if d.get("gap_before", d["gap"]) == "G-PREDICT"} == I16 - set(FORECASTS)
     assert set(FORECASTS) == {"f_pred_will_the_charge_last"} and set(FORECASTS) <= I16
     task = FORECASTS["f_pred_will_the_charge_last"]
@@ -306,7 +311,7 @@ def test_every_attempt_fails_with_the_recorded_code():
         answer = attempt_answer(task_id)
         assert answer["rob"].startswith(f"// bench/reference_future/{task_id}.attempt.rob: the obvious attempt")
         version = ("2.2" if task_id in R3B else "2.8" if task_id in I13 else "2.9" if task_id in I14
-                   else "2.10" if task_id in I15 else "2.11" if task_id in I16 else "1.6")
+                   else "2.10" if task_id in I15 else "2.11" if task_id in I16 else "2.12" if task_id in I17 else "1.6")
         assert f"robolang {version};" in answer["rob"]
         checked = lib.check_answer(task, answer)
         assert not checked.valid, task_id
@@ -364,6 +369,13 @@ def test_no_probe_is_a_bug_in_disguise():
         "f_pred_wait_if_a_person_will_step_in": ("person_distance r using lidar in 10 s > 2 m",
                                                  "person_distance r using lidar > 2 m",
                                                  {"r": "spot1", "dst": "aisle_a", "lidar": "lidar_spot1"}),
+        # I17 step 0 (X2): a learned usual count, a version of a taught skill, a skill learned from a demonstration
+        "f_teach_tell_when_the_count_is_not_the_usual": (
+            "learned_count", "count", {"r": "scanbot1", "shelf": "shelf_3", "reader": "tag_scan1", "aisle": "aisle_3"}),
+        "f_teach_press_with_the_new_version": (' version "taught last night"', "", {"r": "arm1", "p": "part_1"}),
+        "f_teach_learn_from_my_demonstration": (
+            "learn r fit_part from demonstration on p1;\n        do r fit_part p2;", "do r press p2;",
+            {"r": "arm1", "p1": "part_1", "p2": "part_2"}),
     }
     for task_id, (bad, good, bindings) in stand_ins.items():
         answer = attempt_answer(task_id)
@@ -471,7 +483,9 @@ def test_the_new_worlds_are_world_1_2_files_and_nothing_else_new_is_added():
                                                               "charge_p06_the_peer_with_enough_charge",
                                                               "assembly_1_11", "prox_site_1_12",
                                                               "charge_p06_the_peer_with_enough_charge_1_12",
-                                                              "interrupt_site_1_12"} | {  # X1: the set-20 world
+                                                              "interrupt_site_1_12",  # X1: the set-20 world
+                                                              "forecast_site_1_13",  # X2: the set-21 world
+                                                              "kinds_k03_shelf_three_out_of_stock"} | {  # X2: set 10
         f"msg_{t}" for t in MESSAGES} | {f"kinds_{t}" for t in KINDS} | {f"choose_{t}" for t in CHOICES} | {
         f"charge_{t}" for t in SELFS}
     # 0042 copies; the 1.6 copies of the message programs (0043); the world file 1.7 copies of the two 2.2 reading

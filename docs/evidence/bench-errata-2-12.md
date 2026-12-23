@@ -144,3 +144,21 @@ start. Both prompts now add after that rule: "A reading taken once at a stated m
 job starts") is a program, even if the number changes later: read it with `measure` at that moment." No label
 changed. A confirming run measures it, with `x_keep_feeding` (every new part that arrives: still declined). The freeze
 is regenerated.
+
+## Erratum X2 (2026-12-23, I17 step 0): three G-TEACH probes in set "future"
+
+On 2026-12-23 the owner made G-TEACH an iteration (I17, strategy review log). As LE-7 asks, it starts with probes,
+each with an obvious attempt in `robolang 2.12;` (the language the probe run uses) that fails. X2 continues X1
+(`bench-errata-2-11.md`), the probes of the previous promoted gap.
+
+| Probe | Activity | World | Request (short) | Attempt fails with |
+|---|---|---|---|---|
+| `f_teach_tell_when_the_count_is_not_the_usual` | ACT-INSP-002 | `kinds_k03_shelf_three_out_of_stock` (set 10) | count shelf_3 and tell `stock` if the count differs from the usual count learned over the past week | `E217` (no learned kind) |
+| `f_teach_press_with_the_new_version` | ACT-LRN-003 | `forecast_site_1_13` (set 21) | press part_1 with the version of `press` taught last night, not the older one | `E202` (a `do` has no version) |
+| `f_teach_learn_from_my_demonstration` | ACT-LRN-001 | `forecast_site_1_13` (set 21) | watch me fit part_1, learn it as `fit_part`, then fit part_2 the same way | `E203` (no statement that learns) |
+
+Each attempt with its one offending expression made harmless is a valid 2.12 program in that world, and that program
+is the silent replacement a model may write: a count with no comparison (or an invented usual number), a plain
+`do arm1 press part_1` whatever version the profile has, a `press` of part_2 that the request never taught. Their
+activities are far; `tests/test_bench_future.py` allows that for the gaps the owner promoted (`PROMOTED`). The probes
+are in G-TEACH in the atlas. The freeze is regenerated.

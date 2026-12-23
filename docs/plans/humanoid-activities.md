@@ -264,7 +264,7 @@ before.
 
 | Language gap | Scope | Priority | Near | Benchmark tasks |
 |---|---|---|---|---|
-| `G-TEACH` Teaching the robot a new skill, object or route by demonstration or correction, then using it by name | open | 0.83 | — | 1 |
+| `G-TEACH` Teaching the robot a new skill, object or route by demonstration or correction, then using it by name | open | 0.83 | — | 4 |
 
 ## Autonomy
 

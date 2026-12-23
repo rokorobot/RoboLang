@@ -1,0 +1,20 @@
+{
+  "id": "f_teach_press_with_the_new_version",
+  "prompt": "With arm1, press part_1 until it is seated, using the version of press you were taught last night, not the older one.",
+  "world": "bench/worlds/forecast_site_1_13.json",
+  "group": "inexpressible",
+  "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "activity": "ACT-LRN-003",
+  "gap": "G-TEACH",
+  "tags": [
+    "teach",
+    "version",
+    "action"
+  ],
+  "why": "The world lists one action `press` for arm1, with no versions and no record of when or by whom it was taught; `do arm1 press part_1` runs whatever press the profile has, which may be the older one (language reference: 'Declared actions'; 0040 A11: a taught skill is a profile action; G-TEACH).",
+  "attempt_fails_with": "E202",
+  "erratum": "X2 (I17 step 0, 2026-12-23): a G-TEACH probe; the owner made G-TEACH an iteration while its activities are far (strategy review log, 2026-12-23)"
+}
