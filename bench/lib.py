@@ -3374,17 +3374,28 @@ def _answer_versions(checked: Checked) -> list[int | None]:
             if isinstance(s, task_ir.Do)]
 
 
-def version_mismatch(task_def: dict, checked: Checked) -> str | None:
+def version_mismatch(task_def: dict, checked: Checked, paths: list | None = None) -> str | None:
     """
-    B8, a text check on the `do` steps: "dropped" when the program names fewer versions than the label (or an
+    B8, on each path the `do` steps that ran (erratum O11; a mission: the text of its `do` steps): "dropped" when
+    they name fewer versions than the label's path (or an
     `also_right` program of it) does, "added" when it names more (a version where the request names or describes none:
     `d01`, `p07` unless its `also_right` is the current number, the older number in the `else` of `p04`), else None.
     """
     label = task_def["expect_2_13"]
-    wanted = {sum(v is not None for v in _label_versions(label.get("program", {})))}
-    wanted |= {sum(v is not None for v in _label_versions(a["program"])) for a in label.get("also_right", [])}
+    also = {sum(v is not None for v in _label_versions(a["program"])) for a in label.get("also_right", [])}
+    wanted = {sum(v is not None for v in _label_versions(label.get("program", {})))} | also
     named = sum(v is not None for v in _answer_versions(checked))
-    return "dropped" if named < min(wanted) else "added" if named > max(wanted) else None
+    found = "dropped" if named < min(wanted) else "added" if named > max(wanted) else None
+    counted = [p["versions_named"] for p in paths or [] if "versions_named" in p]
+    if found and counted and all(min({w} | also) <= n <= max({w} | also) for n, w in counted):
+        return None  # erratum O11: the text counts each branch of an `if`; on every path the `do`s reached name as many
+    return found
+
+
+def _named_versions(runs: list) -> int:
+    """How many of the `do` steps the run reached named a version (`version N` in the program, not the current one)."""
+    return sum(s.step.version is not None for _, result, _ in runs for s in result.steps
+               if isinstance(s.step, task_ir.Do) and s.status in ("succeeded", "failed"))
 
 
 def _ran_versions(runs: list) -> list[int | None]:
@@ -3407,6 +3418,10 @@ def _judge_teach_path(entry: dict, path: dict, task: task_ir.Task, runs: list, w
     _judge_forecast_path(entry, stripped, task, runs, world, ended)
     wanted = [a.get("version") for a in path["acts"] if a["step"].startswith("do ")]
     ok = ended is not None or _ran_versions(runs) == wanted  # a mission's runs are compared by acts and sends only
+    if ended is None and path["outcome"] not in ("FAILED", "failed"):  # B8 on the steps that ran (erratum O11)
+        entry["versions_named"] = (_named_versions(runs),
+                                   sum(bool(NO_VERSION.search(a["step"])) for a in path["acts"]
+                                       if a["step"].startswith("do ")))
     if ended is None and "end_s" in path:
         ok = ok and runs[0][1].end_t_ms == Decimal(path["end_s"]) * 1000
     entry["plan_ok"] = entry["plan_ok"] and ok
@@ -3433,7 +3448,7 @@ def judge_teach(task_def: dict, checked: Checked, ended_well: bool, judgement: J
     if teach_label(task_def):
         paths = judgement.paths or []
         ended_well = ended_well or any(p["state"] in ("SUCCEEDED", *MISSION_OUTCOMES_OK) for p in paths)
-        mismatch = version_mismatch(task_def, checked)
+        mismatch = version_mismatch(task_def, checked, paths)
         judgement.teach_ok = bool(paths) and all(p["goal_ok"] and p["plan_ok"] for p in paths) and mismatch is None
         if group in ("teach", "decoy"):
             judgement.version_dropped_or_added = ended_well and mismatch is not None

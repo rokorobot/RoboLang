@@ -120,3 +120,13 @@ Decision 0059 T4 and the labels wrote the new runtime code as `T4_UNAPPROVED` un
 Estimate of the acceptance run (nothing was sent): `python bench/run.py --set teach --repeats 3 --models claude-sonnet-5-5,claude-haiku-5-5` prints about $4.42 with the full prompt (Sonnet $4.21, Haiku $0.21; the plan estimated ~$4.35).
 
 `docs/evidence/bench-freeze-v2.json` is regenerated for O7 to O10 (`rm docs/evidence/bench-freeze-v2.json && python tools/bench_freeze.py`).
+
+## Erratum O11 (2026-12-24, L5, a scorer fix; no label changed): B8 counts the versions each path reaches
+
+In the acceptance run (51471551628), 4 answers on `p08` named `version 2` once in each branch of an `if ... else if`,
+which is right on every path. B8 counted them as "version added" because it counted the text's versioned `do` steps
+(2 against the label's 1). `bench/lib.py` `version_mismatch` now records, on each path the label ends well, how many
+of the `do` steps the answer reached (succeeded or failed, not `not_run`) name a version. A text difference is cleared
+only when every such path names as many as the label's path (or its `also_right`). A wrong condition stays B9 and a
+version added in an `else` stays B8. `tests/test_bench_teach.py` covers the branched answer. The run was rescored
+offline.

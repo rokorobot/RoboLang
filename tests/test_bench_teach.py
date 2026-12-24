@@ -614,6 +614,20 @@ def test_the_scorer_tells_a_dropped_or_added_version_from_a_wrong_one():
                     judgement.wrong_version_label_or_comparison) == (b1, b8, b9), (task_id, old, new)
 
 
+def test_an_if_with_one_versioned_do_per_branch_names_one_version_on_each_path():
+    """Erratum O11 (L5, run 51471551628): B8 counts the `do`s each path reaches, not each branch of the text."""
+    task_id = "p08_whichever_arm_has_version_2_approved"
+    branches = ('        if approved a press version 2 {\n            do a press p version 2;\n'
+                '        } else if approved b press version 2 {\n            do b press p version 2;\n'
+                '        } else {\n            fail "neither arm has version 2 approved";\n        }\n')
+    answer = reference(task_id)
+    start, end = answer["rob"].index("        choose"), answer["rob"].index("    }\n}")
+    answer["rob"] = answer["rob"][:start] + branches + answer["rob"][end:]
+    _, judgement = judged(REFERENCE_PATHS[task_id], answer)
+    assert (judgement.teach_ok, judgement.version_dropped_or_added,
+            judgement.wrong_version_label_or_comparison) == (True, False, False)
+
+
 def test_the_controls_have_nothing_taught_that_a_program_could_invent():
     for task_id, task in CONTROLS.items():
         assert not re.search(r"version|learned|usual|taught|new\b|older", task["prompt"]), task_id
