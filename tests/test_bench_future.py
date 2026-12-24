@@ -190,8 +190,8 @@ def test_every_task_names_a_near_activity_and_every_probe_an_open_gap_that_activ
         if task["group"] == "people":  # 2.9: a program now; G-PROX closed at L6 of I13 and holds none of them
             assert gap["scope"] == "closed" and task["gap"] == "G-PROX" and task_id not in gap["tasks"], task_id
             continue
-        if task["group"] == "teach":  # 2.13: a program now; G-TEACH is open until L6 of I17 and holds none of them
-            assert task["gap"] == "G-TEACH" and task_id not in gap["tasks"], task_id
+        if task["group"] == "teach":  # 2.13: a program now; G-TEACH closed at L6 of I17 (O12) and holds none of them
+            assert gap["scope"] == "closed" and task["gap"] == "G-TEACH" and task_id not in gap["tasks"], task_id
             continue
         if task["group"] == "forecast":  # 2.12: a program now; G-PREDICT closed at L6 of I16 and holds none of them
             assert gap["scope"] == "closed" and task["gap"] == "G-PREDICT" and task_id not in gap["tasks"], task_id

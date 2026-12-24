@@ -665,15 +665,17 @@ def test_g_teach_is_narrowed_and_the_four_activities_need_the_right_gaps():
     teach = GAPS["G-TEACH"]
     assert teach["name"] == ("Using what a robot was taught: taught skills by name and version, their approval, "
                              "learned checks")
-    assert teach["scope"] == "open" and "0059 T13" in teach["scope_note"] and "G-LEARN" in teach["scope_note"]
+    # L6 of I17 (erratum O12): closed by 2.13; G-LEARN keeps what stays out
+    assert teach["scope"] == "closed" and teach["closed_in"] == "RoboLang 2.13"
+    assert "0059 T13" in teach["scope_note"] and "G-LEARN" in teach["scope_note"]
     needs = {a["id"]: a["needs"] for a in ATLAS["activities"] if a["id"].startswith(("ACT-LRN-", "ACT-INSP-002"))}
-    assert needs == {"ACT-INSP-002": ["G-TEACH"], "ACT-LRN-001": ["G-LEARN"], "ACT-LRN-002": ["G-LEARN"],
-                     "ACT-LRN-003": ["G-TEACH", "G-LEARN"]}
+    assert needs == {"ACT-INSP-002": [], "ACT-LRN-001": ["G-LEARN"], "ACT-LRN-002": ["G-LEARN"],
+                     "ACT-LRN-003": ["G-LEARN"]}  # O12: G-TEACH left both at L6
     for activity in ATLAS["activities"]:
         if activity["id"] in needs and activity["id"] != "ACT-INSP-002":
             assert "I17 L3" in activity["basis"], activity["id"]
     assert "I17 L3" in next(a for a in ATLAS["activities"] if a["id"] == "ACT-INSP-002")["basis"]
-    assert teach["tasks"] == []  # I17 L4 (O7): G-TEACH holds no task that 2.13 makes a program; it closes at L6
+    assert teach["tasks"] == []  # I17 L4 (O7): G-TEACH holds no task that 2.13 makes a program; closed at L6 (O12)
     assert {"x03_teach_restock", "f_teach_learn_from_my_demonstration"} <= set(GAPS["G-LEARN"]["tasks"])
     assert not {"x03_teach_restock", "f_teach_learn_from_my_demonstration"} & set(teach["tasks"])
 

@@ -261,9 +261,10 @@
       "id": "G-TEACH",
       "name": "Using what a robot was taught: taught skills by name and version, their approval, learned checks",
       "direction": "learning",
-      "scope": "open",
-      "scope_note": "Narrowed 2026-12-23 (decision 0059 T13, I17 L3, approved by the owner): 2.13 reads what a robot was taught outside the program: a taught skill is a declared action with versions (`do r ACTION TARGET version N;`), `approved r ACTION version N` is a condition, a learned check is a sensor that reports labels (`usual`, `unusual`) for the objects it learned. Teaching, correcting and copying a skill during operation moved to the far gap G-LEARN (erratum O2), so that G-TEACH can close at L6. From foresight pass 1; I17 step 0 (erratum X2, 2026-12-23, the owner made it an iteration) added three probes, of which f_teach_tell_when_the_count_is_not_the_usual and f_teach_press_with_the_new_version stay here (programs at L4) and f_teach_learn_from_my_demonstration moved to G-LEARN. Set 22 `teach` (erratum O1) holds its programs and infeasible tasks",
-      "tasks": []
+      "scope": "closed",
+      "scope_note": "Closed 2026-12-24 at L6 of iteration I17: RoboLang 2.13 taught skills and learned checks (a taught skill is a declared action whose world entry lists its versions, when each was taught, its approval and the current one; `do r ACTION TARGET version N;` runs a named version and a plain `do` the current one; an unapproved version never runs (S278); `approved r ACTION version N` is a condition; a learned check is a sensor that reports labels for the objects it learned; world file 1.14; simulation only; decision 0059), accepted on set 22 with every bound met after erratum O11 (a scorer fix) (docs/evidence/bench-2-13-acceptance.md). Narrowed at L3 (0059 T13) to using what a robot was taught. What stays out: teaching, correcting and copying a skill during operation, and macros (G-LEARN).",
+      "tasks": [],
+      "closed_in": "RoboLang 2.13"
     },
     {
       "id": "G-LEARN",
@@ -801,15 +802,13 @@
       ],
       "maturity": "demo",
       "horizon": "1-3y",
-      "basis": "Boston Dynamics blog: AIVI-Learning (5S audits, pallet counting, sight-glass levels, gauge reading) went live on Gemini Robotics-ER 1.6 for enrolled customers on 2026-04-08, and is 'designed to continuously learn and adapt' to the facility, with data shared with Boston Dynamics. No customer is named. L6 (2026-11-18): G-PERCEIVE closed by RoboLang 2.2 measured kinds. L6 (2026-12-07): G-CALC closed by RoboLang 2.6 calculation and text. I17 L3 (2026-12-23): keeps G-TEACH only (0059 T13): \"alert me when the count differs from normal\" reads a learned check; \"add this valve\" is an edit of a stored mission with a taught object.",
+      "basis": "Boston Dynamics blog: AIVI-Learning (5S audits, pallet counting, sight-glass levels, gauge reading) went live on Gemini Robotics-ER 1.6 for enrolled customers on 2026-04-08, and is 'designed to continuously learn and adapt' to the facility, with data shared with Boston Dynamics. No customer is named. L6 (2026-11-18): G-PERCEIVE closed by RoboLang 2.2 measured kinds. L6 (2026-12-07): G-CALC closed by RoboLang 2.6 calculation and text. I17 L3 (2026-12-23): keeps G-TEACH only (0059 T13): \"alert me when the count differs from normal\" reads a learned check; \"add this valve\" is an edit of a stored mission with a taught object. L6 (2026-12-24): G-TEACH closed by RoboLang 2.13 taught skills and learned checks.",
       "requests": [
         "Learn what a normal pallet count looks like in bay 3 and alert me when it differs.",
         "Add this valve to your inspection route.",
         "Count the pallets in bay 3 and tell me the number."
       ],
-      "needs": [
-        "G-TEACH"
-      ],
+      "needs": [],
       "forecast": {
         "claim": "Boston Dynamics names at least three customers using AIVI-Learning by 2027-12-31.",
         "due": "2027-12-31",
@@ -1905,14 +1904,13 @@
       ],
       "maturity": "research",
       "horizon": "3-7y",
-      "basis": "Method: combination, with extrapolation from ACT-HRC-003. Learning While Deploying (arXiv 2605.00416, 2026-05-01, revised 2026-09-16) uses autonomous rollouts and human interventions from a fleet of 16 dual-arm robots across eight real manipulation tasks to post-train one VLA policy, reaching an average success of 95% as fleet experience grows. Avatar Robotics (Robot Report, 2026-08-07; seed round 6.5 M USD, funds for advancing autonomy software) has remote operators control its robots first, feeds that data to robotic foundation models and moves routine tasks to autonomy, with more than 900,000 products shipped in live customer facilities (customers unnamed); the page does not say how or when a robot is updated. No source shows a named customer's fleet updated from its own interventions with the customer's approval. Needs judged against 2.8: 'carry the routine the operator just showed under a name' is a taught skill used by name (G-TEACH, x03_teach_restock); asking before using a new version is a 2.1 message wait. I17 L3 (2026-12-23): needs G-TEACH (its approval request, \"do not use the new version until I have approved it\", is 2.13: the current version runs, 0059 open point 3) and G-LEARN (learning from takeovers and sharing what was learned are not, 0059 T13).",
+      "basis": "Method: combination, with extrapolation from ACT-HRC-003. Learning While Deploying (arXiv 2605.00416, 2026-05-01, revised 2026-09-16) uses autonomous rollouts and human interventions from a fleet of 16 dual-arm robots across eight real manipulation tasks to post-train one VLA policy, reaching an average success of 95% as fleet experience grows. Avatar Robotics (Robot Report, 2026-08-07; seed round 6.5 M USD, funds for advancing autonomy software) has remote operators control its robots first, feeds that data to robotic foundation models and moves routine tasks to autonomy, with more than 900,000 products shipped in live customer facilities (customers unnamed); the page does not say how or when a robot is updated. No source shows a named customer's fleet updated from its own interventions with the customer's approval. Needs judged against 2.8: 'carry the routine the operator just showed under a name' is a taught skill used by name (G-TEACH, x03_teach_restock); asking before using a new version is a 2.1 message wait. I17 L3 (2026-12-23): needs G-TEACH (its approval request, \"do not use the new version until I have approved it\", is 2.13: the current version runs, 0059 open point 3) and G-LEARN (learning from takeovers and sharing what was learned are not, 0059 T13). L6 (2026-12-24): G-TEACH closed by RoboLang 2.13 taught skills and learned checks.",
       "requests": [
         "Tonight, learn from today's operator takeovers, and tell me in the morning what you can now do that you could not yesterday.",
         "Do not use the new version of restock_shelf until I have approved it.",
         "Share what robot 1 learned from today's takeovers with every robot of the same model."
       ],
       "needs": [
-        "G-TEACH",
         "G-LEARN"
       ],
       "forecast": {
@@ -5804,6 +5802,66 @@
     {
       "date": "2026-12-23",
       "note": "I17 L4: RoboLang 2.13 built and taught",
+      "activities": {
+        "ACT-LOG-001": "deployment now",
+        "ACT-LOG-002": "deployment now",
+        "ACT-MFG-001": "pilot 1-3y",
+        "ACT-MFG-002": "pilot 1-3y",
+        "ACT-RET-001": "deployment now",
+        "ACT-HOS-001": "deployment now",
+        "ACT-HLTH-001": "deployment now",
+        "ACT-ELD-001": "pilot 3-7y",
+        "ACT-HOME-001": "demo 3-7y",
+        "ACT-HOME-002": "demo 3-7y",
+        "ACT-INSP-001": "demo now",
+        "ACT-INSP-002": "demo 1-3y",
+        "ACT-SEC-001": "pilot 1-3y",
+        "ACT-SAFE-001": "demo 3-7y",
+        "ACT-CON-001": "deployment now",
+        "ACT-AGR-001": "pilot 3-7y",
+        "ACT-EV-001": "pilot 1-3y",
+        "ACT-CLN-001": "deployment now",
+        "ACT-MRC-001": "demo 3-7y",
+        "ACT-MRC-002": "demo 1-3y",
+        "ACT-HRC-001": "research 3-7y",
+        "ACT-HRC-002": "research 3-7y",
+        "ACT-ASM-001": "research 7y+",
+        "ACT-PRED-001": "research 3-7y",
+        "ACT-PRED-002": "research 3-7y",
+        "ACT-AUTO-001": "deployment now",
+        "ACT-AUTO-002": "demo 1-3y",
+        "ACT-AUTO-003": "research 3-7y",
+        "ACT-MFG-003": "demo 1-3y",
+        "ACT-AGR-002": "deployment now",
+        "ACT-SOL-001": "deployment now",
+        "ACT-PRED-003": "research 3-7y",
+        "ACT-PRED-004": "concept 7y+",
+        "ACT-LRN-001": "research 3-7y",
+        "ACT-LRN-002": "concept 3-7y",
+        "ACT-AUTO-004": "concept 3-7y",
+        "ACT-SAFE-002": "concept 3-7y",
+        "ACT-CARE-001": "concept 7y+",
+        "ACT-MFG-004": "demo 1-3y",
+        "ACT-HRC-003": "concept 3-7y",
+        "ACT-SAFE-003": "research 3-7y",
+        "ACT-LRN-003": "research 3-7y",
+        "ACT-PRED-005": "concept 3-7y"
+      },
+      "directions": {
+        "perception": 2.78,
+        "reasoning": 0.68,
+        "prediction": 0.34,
+        "action": 4.58,
+        "learning": 0.84,
+        "cooperation": 1.16,
+        "safety": 0.55,
+        "communication": 0.95,
+        "autonomy": 0.76
+      }
+    },
+    {
+      "date": "2026-12-24",
+      "note": "L6 of I17: G-TEACH closed by RoboLang 2.13 taught skills and learned checks",
       "activities": {
         "ACT-LOG-001": "deployment now",
         "ACT-LOG-002": "deployment now",

@@ -130,3 +130,10 @@ of the `do` steps the answer reached (succeeded or failed, not `not_run`) name a
 only when every such path names as many as the label's path (or its `also_right`). A wrong condition stays B9 and a
 version added in an `else` stays B8. `tests/test_bench_teach.py` covers the branched answer. The run was rescored
 offline.
+
+## Erratum O12 (2026-12-24, L6): G-TEACH closed
+
+The owner accepted 2.13 on 2026-12-24. G-TEACH is closed in the atlas by RoboLang 2.13 and leaves the `needs` of
+ACT-INSP-002 (which now needs nothing) and ACT-LRN-003 (which still needs G-LEARN). G-LEARN stays open and far. The
+tests of sets "future" and 22 expect G-TEACH closed. No task or label changed.
+

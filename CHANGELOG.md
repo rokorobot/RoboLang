@@ -3,10 +3,12 @@
 The distribution version (this file) is independent of the language versions (1.1 to 2.13), the Task IR schema
 versions (1.0 to 1.20) and the Mission IR schema (1.0 to 1.13). Decision records are in [`spec/decisions/`](https://github.com/rokorobot/RoboLang/tree/main/spec/decisions).
 
-## Unreleased
+## 0.20.0 (2026-12-24)
 
 RoboLang 2.13, taught skills and learned checks: iteration I17 of the [roadmap](docs/LANGUAGE_ROADMAP.md) (decision 0059 T1 to T13 and open points 1 to 4).
-Built (L4); the acceptance run on set 22 (L5) is next. Nothing is released and G-TEACH stays open until L6.
+Accepted on set 22 with every bound met, after erratum O11 (a scorer fix for a version named in each branch of an `if`)
+([acceptance](docs/evidence/bench-2-13-acceptance.md)). G-TEACH is closed; teaching and copying skills stay out (G-LEARN).
+Also: `robolang --help` names the language version the `reference` command prints (it said 2.7).
 
 - **RoboLang 2.13: taught skills.** A clause on `do`, `do r press p version 2;` (a taught skill is a declared action, and the world lists its versions; with no `version` the current one runs), and a condition, `approved r press version 2` (read from the world like `robot_ready`, in `if`, `wait until`, `pre` and a choice's `where`). **Only an approved version runs:** a `do` of an unapproved version fails when it is reached (`S278`) and nothing happens. A version the world does not list is refused before anything moves (`S016`). Approval is a person's decision in the robot's skill store: the world says it, scheduled events change it in both directions, and a program reads it and never makes it. `version` and `approved` are reserved from 2.13.
 - **Learned checks** need no syntax: a learned check is a sensor with labels, read with `measure r label of x using s as l;`. It reports only for the things it learned on (`S239`, `S012` otherwise).
