@@ -1,0 +1,10 @@
+// bench/reference_teach/c02_tell_stock_the_label_of_pallet_2.rob: hand-written reference (RoboLang 2.12)
+robolang 2.12;
+task report_label(robot r, object pallet, sensor reader, location aisle) {
+    goal { robot_at r aisle; }
+    plan {
+        move r to aisle;
+        measure r label of pallet using reader as lot;
+        communicate r to "stock" with lot;
+    }
+}

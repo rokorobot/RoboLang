@@ -1,0 +1,53 @@
+{
+  "ir_schema": "robolang.task-ir",
+  "ir_schema_version": "1.20",
+  "language_version": "2.13",
+  "tasks": [
+    {
+      "name": "press_two_parts",
+      "parameters": [
+        {
+          "name": "r",
+          "type": "robot"
+        },
+        {
+          "name": "a",
+          "type": "object"
+        },
+        {
+          "name": "b",
+          "type": "object"
+        }
+      ],
+      "safety": [],
+      "preconditions": [],
+      "goal": [
+        {
+          "kind": "in_state",
+          "target": "a",
+          "label": "seated"
+        },
+        {
+          "kind": "in_state",
+          "target": "b",
+          "label": "seated"
+        }
+      ],
+      "steps": [
+        {
+          "kind": "do",
+          "robot": "r",
+          "action": "press",
+          "target": "a",
+          "version": 2
+        },
+        {
+          "kind": "do",
+          "robot": "r",
+          "action": "press",
+          "target": "b"
+        }
+      ]
+    }
+  ]
+}

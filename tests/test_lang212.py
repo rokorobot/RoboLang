@@ -155,7 +155,7 @@ def test_fixture_sets_are_counted():
 # -------- the language: position, not reserved, older files, the shapes --------
 
 def test_the_three_words_are_no_new_words_and_older_files_keep_their_errors():
-    assert since("2.12") == ("2.12",)
+    assert since("2.12") == ("2.12", "2.13")
     assert RESERVED_BY_VERSION["2.12"] == RESERVED_BY_VERSION["2.11"]
     assert FORECAST_KINDS == ("charge_needed", "runtime_left") and VIA_WORD == "via"
     assert not {"charge_needed", "runtime_left", "via"} & set(RESERVED_BY_VERSION["2.12"])
@@ -421,7 +421,7 @@ def test_the_ros2_backend_refuses_forecasts_with_s522_before_any_motion():
 def test_the_version_names_2_12_and_its_schemas():
     from robolang import cli as cli_module
     text = cli_module.version_text()
-    assert "2.11 and 2.12" in text and "1.18 and 1.19" in text
+    assert "2.11, 2.12 and 2.13" in text and "1.18, 1.19 and 1.20" in text
     assert "forecast" in cli_module._FAILURE_MEANING["S239"] and "forecast" in cli_module._FAILURE_MEANING["S012"]
 
 
@@ -440,4 +440,4 @@ def test_the_economy_two_reads_no_statement_no_reserved_word_one_world_field_two
     from robolang.sim import world as world_module
     assert tokens.STATEMENTS_V1_8 == ("move", "grasp", "place", "inspect", "wait", "communicate", "measure", "do")
     assert tokens.RESERVED_V2_0 == RESERVED_BY_VERSION["2.12"]
-    assert world_module.WORLD_SCHEMA_VERSIONS[-1] == "1.13" and world_module._FORECASTS == ("1.13",)
+    assert world_module.WORLD_SCHEMA_VERSIONS[-1] == "1.14" and world_module._FORECASTS == ("1.13", "1.14")

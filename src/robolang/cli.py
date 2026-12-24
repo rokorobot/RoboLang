@@ -1,7 +1,7 @@
 """
-Developer commands for RoboLang 1.1 to 2.12.
+Developer commands for RoboLang 1.1 to 2.13.
 
-    reference              print the shipped RoboLang 2.7 language reference
+    reference              print the language reference shipped with this installation
     example [DIR]          write a sample task (fetch.rob) and world (world.json) to start from
     validate FILE          check a .rob file against the language contract
     inspect  FILE          show what a validated file describes (text or JSON IR)
@@ -13,7 +13,7 @@ Developer commands for RoboLang 1.1 to 2.12.
                            send the task's goal to a robot that runs its own plan; print the delegate record
 
 validate, inspect, simulate, export-goal and delegate take `--ir IR` instead of FILE: a Task IR JSON
-document (schema 1.0 to 1.19) or a Mission IR document (1.0 to 1.10), read strictly and re-validated in full
+document (schema 1.0 to 1.20) or a Mission IR document (1.0 to 1.13), read strictly and re-validated in full
 (spec/ir-reader-v0.1.md). export-goal and delegate never take a mission: a robot is sent tasks only (X607).
     arch02 --scenario SCENARIO --cases CASES --case ID
                            run one case of the RFC-001 reference scenario in simulation
@@ -83,10 +83,11 @@ NOT_A_SAFETY_CHECK_IR = (
 )
 NOTHING_EXECUTED = "This is a description only. Nothing was executed."
 
+_LATEST = next(reversed(task_ir.IR_SCHEMA_VERSIONS))  # the newest language this installation reads
 _DESCRIPTION = f"""\
-Tools for RoboLang 1.1 to 2.12 task and mission files.
+Tools for RoboLang 1.1 to {_LATEST} task and mission files.
 
-reference prints the shipped 2.7 language reference. validate and inspect check and describe .rob
+reference prints the shipped {_LATEST} language reference. validate and inspect check and describe .rob
 files; they never execute anything.
 simulate runs a validated task in a symbolic, deterministic simulation only: it never loads a
 robot adapter or connects to ROS 2 or hardware, and its result is not evidence that a task is
@@ -414,6 +415,8 @@ def _condition(condition: task_ir.Condition, typed: bool = False) -> str:
         return f"robot_at {condition.robot} {condition.location}"
     if isinstance(condition, task_ir.Holding):
         return f"holding {condition.robot} {condition.obj}"
+    if isinstance(condition, task_ir.Approved):  # RoboLang 2.13 (decision 0059 T4)
+        return f"approved {condition.robot} {condition.action} version {condition.version}"
     if isinstance(condition, task_ir.InState):
         return f"in_state {condition.target} {_quoted(condition.label)}"
     if isinstance(condition, task_ir.MessageReceived):
@@ -464,7 +467,8 @@ def _step(step: task_ir.Step, typed: bool = False) -> str:
         return f"measure {step.robot} person_distance using {_sensor(step.sensor, typed)} as {step.binding}"
     if isinstance(step, task_ir.Do):
         value = "" if step.value is None else f" to {_value(step.value, typed)}"
-        return f"do {step.robot} {step.action} {step.target}{value}{_force_limit(step)}"
+        taught = "" if step.version is None else f" version {step.version}"  # RoboLang 2.13 (decision 0059 T3)
+        return f"do {step.robot} {step.action} {step.target}{value}{taught}{_force_limit(step)}"
     if isinstance(step, task_ir.WaitFor):
         return f"wait for {_quantity(step.duration)}"
     if isinstance(step, task_ir.WaitUntil):
@@ -648,14 +652,18 @@ _FAILURE_MEANING = {
             "(RoboLang 2.10)",
     "S015": "a do step has a force limit, and the action does not take one (RoboLang 2.10)",
     "S006": "a bound robot does not declare an action a do step asks for",
+    "S016": "a do step names a version of an action that the world does not list for that robot (RoboLang 2.13)",
+    "S278": "do: the version asked for is not approved, so nothing was done (RoboLang 2.13)",
     "S007": "the target of a do step is not of the kind (object or location) the robot's action acts on",
     "S008": "the value of a do step is missing, unexpected or not of the kind the robot's action takes",
     "S009": "a goal in_state that no declared action of the task's robots produces and the world does not hold",
     "S012": "a robot's charge is read and the world gives it none (no charge, no event), or (RoboLang 2.12) a forecast "
-            "is read that the robot has none for, and the step has no fallback",
+            "is read that the robot has none for, or (RoboLang 2.13) a learned sensor is read of an object it did not "
+            "learn, and the step has no fallback",
     "S013": "a wait until robot_charge can never be met: no charge the world gives the robot reaches it",
     "S239": "a charge reading needs the robot's charge, and the world file gives it none (an unknown charge); "
-            "RoboLang 2.12: a forecast the robot does not have, or for a route its forecast does not cover",
+            "RoboLang 2.12: a forecast the robot does not have, or for a route its forecast does not cover; "
+            "RoboLang 2.13: a learned sensor has no reading for an object it did not learn",
     "S011": "a message_received names a channel that the world does not declare (the world has channels)",
     "S010": "a wait until clock_time names a time that has already passed at the start (the wait would not wait)",
     "S101": "a pre condition is false",
@@ -1065,7 +1073,7 @@ def _input_arguments(command: argparse.ArgumentParser, what: str, note: str = ""
         "--ir",
         metavar="IR",
         help=(
-            "path to a Task IR JSON file (schema 1.0 to 1.19) instead of FILE. It is read strictly and "
+            "path to a Task IR JSON file (schema 1.0 to 1.20) instead of FILE. It is read strictly and "
             f"re-validated in full, whatever versions it claims (spec/ir-reader-v0.1.md){note}"
         ),
     )
@@ -1088,8 +1096,9 @@ def _parser(prog: str) -> argparse.ArgumentParser:
 
     reference = commands.add_parser(
         "reference",
-        help="print the shipped RoboLang 2.7 language reference",
-        description="Print the exact RoboLang 2.7 reference shipped with this installation. Nothing is executed.",
+        help=f"print the shipped RoboLang {_LATEST} language reference",
+        description=f"Print the exact RoboLang {_LATEST} reference shipped with this installation. "
+                    "Nothing is executed.",
     )
     reference.set_defaults(run=_reference)
 

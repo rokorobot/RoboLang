@@ -1,0 +1,18 @@
+// RoboLang v2.13 fixture: valid
+// expect: ok
+// why: a task with a version and an approved condition, run three times by a mission (0059 T8).
+
+robolang 2.13;
+
+task press_if_approved(robot r, object p) {
+    goal { in_state p "seated"; }
+    plan {
+        if approved r press version 2 { do r press p version 2; } else { do r press p; }
+    }
+}
+
+mission three_presses(robot r, object p) {
+    repeat at most 3 runs {
+        run press_if_approved(r, p);
+    };
+}

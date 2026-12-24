@@ -1,0 +1,90 @@
+{
+  "ir_schema": "robolang.mission-ir",
+  "ir_schema_version": "1.13",
+  "task_ir_schema_version": "1.20",
+  "language_version": "2.13",
+  "tasks": [
+    {
+      "name": "press_if_approved",
+      "parameters": [
+        {
+          "name": "r",
+          "type": "robot"
+        },
+        {
+          "name": "p",
+          "type": "object"
+        }
+      ],
+      "safety": [],
+      "preconditions": [],
+      "goal": [
+        {
+          "kind": "in_state",
+          "target": "p",
+          "label": "seated"
+        }
+      ],
+      "steps": [
+        {
+          "kind": "if",
+          "condition": {
+            "kind": "approved",
+            "robot": "r",
+            "action": "press",
+            "version": 2
+          },
+          "then": [
+            {
+              "kind": "do",
+              "robot": "r",
+              "action": "press",
+              "target": "p",
+              "version": 2
+            }
+          ],
+          "else": [
+            {
+              "kind": "do",
+              "robot": "r",
+              "action": "press",
+              "target": "p"
+            }
+          ],
+          "goal_then": null,
+          "goal_else": null
+        }
+      ]
+    }
+  ],
+  "missions": [
+    {
+      "name": "three_presses",
+      "parameters": [
+        {
+          "name": "r",
+          "type": "robot"
+        },
+        {
+          "name": "p",
+          "type": "object"
+        }
+      ],
+      "repeat": {
+        "max_runs": 3
+      },
+      "runs": [
+        {
+          "task": "press_if_approved",
+          "arguments": [
+            "r",
+            "p"
+          ]
+        }
+      ],
+      "on_failure": {
+        "policy": "stop"
+      }
+    }
+  ]
+}

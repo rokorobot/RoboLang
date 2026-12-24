@@ -1,0 +1,18 @@
+// RoboLang v2.13 fixture: valid
+// expect: ok
+// why: The condition approved in a pre, a wait until and an if, combined with not and and (0059 T4).
+
+robolang 2.13;
+
+task press_when_approved(robot r, object p) {
+    pre { not approved r press version 9; }
+    goal { in_state p "seated"; }
+    plan {
+        wait until approved r press version 3 timeout 30 min else { fail "version 3 is not approved"; }
+        if approved r press version 3 and robot_ready r {
+            do r press p version 3;
+        } else {
+            do r press p;
+        }
+    }
+}

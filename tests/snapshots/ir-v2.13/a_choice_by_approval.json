@@ -1,0 +1,66 @@
+{
+  "ir_schema": "robolang.task-ir",
+  "ir_schema_version": "1.20",
+  "language_version": "2.13",
+  "tasks": [
+    {
+      "name": "press_with_whoever_is_approved",
+      "parameters": [
+        {
+          "name": "a",
+          "type": "robot"
+        },
+        {
+          "name": "b",
+          "type": "robot"
+        },
+        {
+          "name": "p",
+          "type": "object"
+        }
+      ],
+      "safety": [],
+      "preconditions": [],
+      "goal": [
+        {
+          "kind": "in_state",
+          "target": "p",
+          "label": "seated"
+        }
+      ],
+      "steps": [
+        {
+          "kind": "choose",
+          "type": "robot",
+          "name": "t",
+          "source": {
+            "kind": "list",
+            "candidates": [
+              "a",
+              "b"
+            ]
+          },
+          "where": {
+            "kind": "approved",
+            "robot": "t",
+            "action": "press",
+            "version": 2
+          },
+          "else": [
+            {
+              "kind": "fail",
+              "reason": "no arm has version 2 approved"
+            }
+          ]
+        },
+        {
+          "kind": "do",
+          "robot": "t",
+          "action": "press",
+          "target": "p",
+          "version": 2
+        }
+      ]
+    }
+  ]
+}

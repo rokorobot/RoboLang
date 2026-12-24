@@ -102,6 +102,27 @@ class RegionClear:
 
 
 @dataclass(frozen=True)
+class VersionNo:
+    """RoboLang 2.13 (decision 0059 T3): the number after `version`, as written (the validator checks it, E341)."""
+
+    value: Decimal
+    span: Span
+
+
+@dataclass(frozen=True)
+class Approved:
+    """
+    RoboLang 2.13 (decision 0059 T4): `approved r press version 2`: the world says that version 2 of the action
+    `press` of robot `r` is approved. A fact of the world, read like `robot_ready`.
+    """
+
+    robot: Name
+    action: Name
+    version: VersionNo
+    span: Span
+
+
+@dataclass(frozen=True)
 class ObjectExists:
     obj: Name
     span: Span
@@ -280,7 +301,7 @@ class MessageReceived:
 
 
 Condition = Union[RobotReady, RegionClear, ObjectExists, SensorOk, ObjectAt, RobotAt, Holding, And, Or, Not, Compare,
-                  InState, MessageReceived]
+                  InState, MessageReceived, Approved]
 
 
 # -------- statements --------
@@ -401,6 +422,7 @@ class Do:
     span: Span
     handler: Branch | None = None
     limit: QuantityLit | None = None  # RoboLang 2.10 (decision 0056 F5): `with at most F`, a force in N or kN
+    version: VersionNo | None = None  # RoboLang 2.13 (decision 0059 T3): `version N`, a version the world lists
 
 
 @dataclass(frozen=True)

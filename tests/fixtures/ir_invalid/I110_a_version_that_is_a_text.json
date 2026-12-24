@@ -1,0 +1,57 @@
+{
+  "ir_schema": "robolang.task-ir",
+  "ir_schema_version": "1.20",
+  "language_version": "2.13",
+  "tasks": [
+    {
+      "name": "t",
+      "parameters": [
+        {
+          "name": "r",
+          "type": "robot"
+        },
+        {
+          "name": "p",
+          "type": "object"
+        }
+      ],
+      "safety": [],
+      "preconditions": [],
+      "goal": [
+        {
+          "kind": "in_state",
+          "target": "p",
+          "label": "seated"
+        }
+      ],
+      "steps": [
+        {
+          "kind": "if",
+          "condition": {
+            "kind": "approved",
+            "robot": "r",
+            "action": "press",
+            "version": 2
+          },
+          "then": [
+            {
+              "kind": "do",
+              "robot": "r",
+              "action": "press",
+              "target": "p",
+              "version": "2"
+            }
+          ],
+          "else": [
+            {
+              "kind": "fail",
+              "reason": "no"
+            }
+          ],
+          "goal_then": null,
+          "goal_else": null
+        }
+      ]
+    }
+  ]
+}

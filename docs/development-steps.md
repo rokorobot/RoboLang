@@ -42,7 +42,8 @@ timeline
     2026-12-10 : 45 · I14 G-FORCE → 2.10 force limits (0056), 0.17.0
     2026-12-15 : 46 · I15 G-INTERRUPT → 2.11 interrupts (0057), 0.18.0
     2026-12-16 : 47 · I16 G-PREDICT → 2.12 charge forecasts (0058), 0.19.0
-    Next : 48 · Isaac OS phase 4 grasp/place (#226) & open-model sweep (0050) : 49 · Owner ISO check & bench pilot (0047 steps 3–5) : 50 · Partner pilot G7 (not authorized)
+    2026-12-24 : 48 · I17 G-TEACH → 2.13 taught skills and learned checks (0059), 0.20.0
+    Next : 49 · Isaac OS phase 4 grasp/place (#226) & open-model sweep (0050) : 50 · Owner ISO check & bench pilot (0047 steps 3–5) : 51 · Partner pilot G7 (not authorized)
 ```
 
 ## Horizons ([strategy](STRATEGY.md) section 3)

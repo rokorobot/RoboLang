@@ -1,0 +1,9 @@
+// bench/reference_teach/c04_wait_for_the_word_approved_then_press.rob: hand-written reference (RoboLang 2.12)
+robolang 2.12;
+task press_after_word(robot r, object p) {
+    goal { in_state p "seated"; }
+    plan {
+        wait until message_received "lead" with "APPROVED" timeout 10 min else { fail "no approval message"; }
+        do r press p;
+    }
+}

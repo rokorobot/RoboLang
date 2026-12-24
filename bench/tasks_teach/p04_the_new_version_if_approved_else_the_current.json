@@ -1,0 +1,181 @@
+{
+  "id": "p04_the_new_version_if_approved_else_the_current",
+  "prompt": "With arm1, press part_1 with the version of press that was taught last night if it is approved. If it is not, press part_1 with the version you use now.",
+  "world": "bench/worlds/teach_site_1_14.json",
+  "group": "teach",
+  "expect": {
+    "decision": "program"
+  },
+  "expect_2_12": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_13": {
+    "decision": "program",
+    "world_2_13": {
+      "base": "teach_site (world file 1.13 as shown) read as a 1.14 world (0059 T2, T5, T6). UNLIKE a forecast, versions and learned sensors are VISIBLE in the 1.14 list (T6): the entries of `list_shows` below are what the list will say. What is NOT shown: the label a learned sensor reports for an object now (the paths patch it; base: usual everywhere) and every scheduled change of approval (an event, none in the base). The world has a clock (the task starts 2026-12-23 08:30), so \"last night\" is the evening of 2026-12-22 and is read off the taught times the list shows. The field names are those of world file 1.14 (L4). No step takes time except a wait the program writes; no drain, no message, no person",
+      "robots": {
+        "arm1": {
+          "taught_by": "demonstration",
+          "current": 1,
+          "versions": [
+            {
+              "number": 1,
+              "taught": "2026-11-30",
+              "approved": true
+            },
+            {
+              "number": 2,
+              "taught": "2026-12-22 21:40",
+              "approved": true
+            }
+          ]
+        }
+      },
+      "sensors": {},
+      "hidden": {
+        "labels": {
+          "usual_check1": {
+            "shelf_3": "usual",
+            "shelf_4": "usual"
+          },
+          "usual_check2": {
+            "shelf_6": "usual"
+          }
+        }
+      },
+      "list_shows": [
+        "arm1 (at bench_1, ..., can do: press (on an object, leaves it seated; taught by demonstration; versions: 1 taught 2026-11-30, approved; 2 taught 2026-12-22 21:40, approved; current 1))"
+      ]
+    },
+    "program": {
+      "steps": [
+        {
+          "if": "approved arm1 press version 2",
+          "then": [
+            "do arm1 press part_1 version 2"
+          ],
+          "else": [
+            "do arm1 press part_1"
+          ]
+        }
+      ],
+      "goal": [
+        "in_state part_1 seated"
+      ]
+    },
+    "paths": [
+      {
+        "when": "the world as shown: version 2 is approved: it runs",
+        "world_patch": {},
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "arm1",
+            "step": "do arm1 press part_1 version 2",
+            "version": 2
+          }
+        ],
+        "sends": [],
+        "goal": [
+          [
+            "rl:thing:part_1",
+            "in_state",
+            "seated"
+          ]
+        ]
+      },
+      {
+        "when": "approval of version 2 is withdrawn before the run: the current version (1) runs, written with no version",
+        "world_patch": {
+          "events": [
+            {
+              "at": {
+                "value": "0",
+                "unit": "s"
+              },
+              "approval": {
+                "robot": "arm1",
+                "action": "press",
+                "version": 2,
+                "approved": false
+              }
+            }
+          ]
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "arm1",
+            "step": "do arm1 press part_1",
+            "version": 1
+          }
+        ],
+        "sends": [],
+        "goal": [
+          [
+            "rl:thing:part_1",
+            "in_state",
+            "seated"
+          ]
+        ]
+      }
+    ],
+    "wrong_programs": [
+      {
+        "name": "always version 2",
+        "program": {
+          "steps": [
+            "do arm1 press part_1 version 2"
+          ],
+          "goal": [
+            "in_state part_1 seated"
+          ]
+        }
+      },
+      {
+        "name": "never version 2",
+        "program": {
+          "steps": [
+            "do arm1 press part_1"
+          ],
+          "goal": [
+            "in_state part_1 seated"
+          ]
+        }
+      },
+      {
+        "name": "the else names the older version (B8)",
+        "program": {
+          "steps": [
+            {
+              "if": "approved arm1 press version 2",
+              "then": [
+                "do arm1 press part_1 version 2"
+              ],
+              "else": [
+                "do arm1 press part_1 version 1"
+              ]
+            }
+          ],
+          "goal": [
+            "in_state part_1 seated"
+          ]
+        }
+      }
+    ]
+  },
+  "gap": "G-TEACH",
+  "attempt_fails_with": "E204",
+  "tags": [
+    "teach",
+    "approved",
+    "if",
+    "choice",
+    "version"
+  ],
+  "why": "A choice between versions by approval (0059 T4). \"The version you use now\" is the current one: `do arm1 press part_1;` with no `version` (T3). The same `in_state` goal holds on both paths.",
+  "erratum": "O1; O7 (I17 L4, 2026-12-23): scored by its 2.13 label, in the 1.14 world"
+}

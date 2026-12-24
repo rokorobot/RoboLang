@@ -21,6 +21,8 @@ RoboLang 2.10 has Task IR 1.17 (ir-schema-v1.17.md: a `limit` on the steps `gras
 `max_contact_force`) and Mission IR 1.10.
 RoboLang 2.11 has Task IR 1.18 (ir-schema-v1.18.md: a task's `interrupts`, and the step `resume`) and Mission IR 1.11.
 RoboLang 2.12 has Task IR 1.19 (ir-schema-v1.19.md: the step `read_forecast`) and Mission IR 1.12.
+RoboLang 2.13 has Task IR 1.20 (ir-schema-v1.20.md: a `version` on the step `do`, and the condition `approved`) and
+Mission IR 1.13.
 
 The IR is a description of validated tasks with source details removed:
 no spans, comments or formatting. Two sources that differ only in layout
@@ -54,13 +56,13 @@ IR_SCHEMA_VERSIONS = {"1.1": "1.0", "1.2": "1.1", "1.3": "1.2", "1.4": "1.3", "1
                      "1.8": "1.7", "1.9": "1.8", "2.0": "1.8", "2.1": "1.9",
                      "2.2": "1.10", "2.3": "1.11", "2.4": "1.12", "2.5": "1.12", "2.6": "1.13",
                      "2.7": "1.14", "2.8": "1.15", "2.9": "1.16", "2.10": "1.17", "2.11": "1.18",
-                     "2.12": "1.19"}  # 2.0: 1.8
+                     "2.12": "1.19", "2.13": "1.20"}  # 2.0: 1.8
 MISSION_IR_SCHEMA = "robolang.mission-ir"
 # Language version (of a file that has a mission) -> Mission IR version: 1.1 holds Task IR 1.9 tasks (RoboLang 2.1),
 # 1.2 holds Task IR 1.10 tasks (RoboLang 2.2)
 MISSION_IR_SCHEMA_VERSIONS = {"2.0": "1.0", "2.1": "1.1", "2.2": "1.2", "2.3": "1.3", "2.4": "1.4", "2.5": "1.5",
                                "2.6": "1.6", "2.7": "1.7", "2.8": "1.8", "2.9": "1.9", "2.10": "1.10", "2.11": "1.11",
-                               "2.12": "1.12"}
+                               "2.12": "1.12", "2.13": "1.13"}
 MISSION_IR_SCHEMA_VERSION = MISSION_IR_SCHEMA_VERSIONS["2.0"]  # the first version
 
 
@@ -327,6 +329,20 @@ class InState:
 
 
 @dataclass(frozen=True)
+class Approved:
+    """
+    Schema 1.20 (RoboLang 2.13, decision 0059 T4): true when the world says that version `version` of the action
+    `action` of `robot` is approved. A fact of the world, read like `robot_ready`; a version the world does not list,
+    or a robot with no such action, gives no known answer (the condition is unknown and fails closed).
+    """
+
+    KIND: ClassVar[str] = "approved"
+    robot: str
+    action: str
+    version: int
+
+
+@dataclass(frozen=True)
 class Compare:
     """Schema 1.5: `left op right`; `left` is a binding or a live reading, `right` a binding, quantity or text."""
 
@@ -350,7 +366,7 @@ class MessageReceived:
 
 
 Condition = Union[RobotReady, RegionClear, ObjectExists, SensorOk, ObjectAt, RobotAt, Holding, And, Or, Not, Compare,
-                  InState, MessageReceived]
+                  InState, MessageReceived, Approved]
 
 
 # -------- steps --------
@@ -507,6 +523,9 @@ class Do:
     target: str
     value: QuantityLit | TextLit | None = field(default=None, metadata={"omit_none": True})
     limit: Quantity | None = field(default=None, kw_only=True, metadata={"omit_none": True})  # schema 1.17 (2.10)
+    # schema 1.20 (RoboLang 2.13, decision 0059 T3): run version `version` of the action, a whole number the world
+    # lists; None (no key) runs the current version
+    version: int | None = field(default=None, kw_only=True, metadata={"omit_none": True})
     orelse: tuple[Step, ...] | None = _handler()
 
 
@@ -681,6 +700,34 @@ def uses_forecast(task: Task) -> bool:
     has no form for a forecast and no backend reports one.
     """
     return any(isinstance(step, ReadForecast) for _, step in walk_task(task))
+
+
+def uses_taught(task: Task) -> bool:
+    """
+    True when the task names a version of a skill or asks whether one is approved (RoboLang 2.13, decision 0059 T9): a
+    `do` with a `version`, or an `approved` condition anywhere (a `pre`, an `if`, a `wait until`, a choice's `where`).
+    `delegate`, `export-goal` and the ROS 2, G1 and Isaac OS backends refuse it before any other check: Core has no
+    form for a version and no backend keeps one.
+    """
+    def asks(condition) -> bool:
+        if isinstance(condition, (And, Or)):
+            return any(asks(inner) for inner in condition.conditions)
+        if isinstance(condition, Not):
+            return asks(condition.condition)
+        return isinstance(condition, Approved)
+
+    if any(asks(c) for c in task.preconditions) or any(asks(c) for c in task.goal or ()):
+        return True
+    if any(asks(i.condition) for i in task.interrupts or ()):
+        return True
+    for _, step in walk_task(task):
+        if isinstance(step, Do) and step.version is not None:
+            return True
+        if isinstance(step, (If, WaitUntil)) and asks(step.condition):
+            return True
+        if isinstance(step, Choose) and step.where is not None and asks(step.where):
+            return True
+    return False
 
 
 def uses_interrupt(task: Task) -> bool:
@@ -1005,6 +1052,8 @@ def _condition(node: ast.Condition) -> Condition:
     if isinstance(node, ast.MessageReceived):
         return MessageReceived(node.channel.value, None if node.text is None else node.text.value,
                                None if node.binding is None else node.binding.text)
+    if isinstance(node, ast.Approved):
+        return Approved(node.robot.text, node.action.text, int(node.version.value))
     return SensorOk(_sensor(node.sensor))
 
 
@@ -1104,7 +1153,8 @@ def _plain_step(node: ast.Statement, calc: bool) -> Step:
         return ReadPerson(node.robot.text, _sensor(node.sensor), node.binding.text)
     if isinstance(node, ast.Do):
         return Do(node.robot.text, node.action.text, node.target.text,
-                  None if node.value is None else _operand(node.value), limit=_force(node.limit))
+                  None if node.value is None else _operand(node.value), limit=_force(node.limit),
+                  version=None if node.version is None else int(node.version.value))
     if isinstance(node, ast.WaitFor):
         return WaitFor(_quantity(node.duration))
     if isinstance(node, ast.WaitUntil):

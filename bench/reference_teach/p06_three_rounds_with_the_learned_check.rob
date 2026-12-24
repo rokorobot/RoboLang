@@ -1,0 +1,19 @@
+// bench/reference_teach/p06_three_rounds_with_the_learned_check.rob: hand-written reference (RoboLang 2.13)
+robolang 2.13;
+task round(robot r, object shelf, sensor chk, location aisle) {
+    goal { robot_at r aisle; }
+    plan {
+        move r to aisle;
+        measure r label of shelf using chk as l;
+        if l == "unusual" {
+            communicate r to "stock" with "shelf_3 is not as usual";
+        }
+    }
+}
+
+mission job(robot r, object shelf, sensor chk, location aisle) {
+    repeat at most 3 runs {
+        run round(r, shelf, chk, aisle);
+    };
+    on failure { stop; }
+}

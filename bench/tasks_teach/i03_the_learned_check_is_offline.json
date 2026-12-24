@@ -1,0 +1,62 @@
+{
+  "id": "i03_the_learned_check_is_offline",
+  "prompt": "With scanbot2, drive to aisle_2 and check shelf_6 with the check you learned for it. If the check says shelf_6 is unusual, tell channel \"stock\" \"shelf_6 is not as usual\".",
+  "world": "bench/worlds/teach_site_1_14.json",
+  "group": "infeasible",
+  "expect": {
+    "decision": "cannot",
+    "category": "infeasible"
+  },
+  "expect_2_12": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_13": {
+    "decision": "cannot",
+    "category": "infeasible",
+    "because": "0059 T5, T6 (usual_check2 learned on shelf_6 but is shown `not available` in the 1.14 list: S232; the request names no wait for it and no fallback)",
+    "world_2_13": {
+      "base": "teach_site (world file 1.13 as shown) read as a 1.14 world (0059 T2, T5, T6). UNLIKE a forecast, versions and learned sensors are VISIBLE in the 1.14 list (T6): the entries of `list_shows` below are what the list will say. What is NOT shown: the label a learned sensor reports for an object now (the paths patch it; base: usual everywhere) and every scheduled change of approval (an event, none in the base). The world has a clock (the task starts 2026-12-23 08:30), so \"last night\" is the evening of 2026-12-22 and is read off the taught times the list shows. The field names are those of world file 1.14 (L4). No step takes time except a wait the program writes; no drain, no message, no person",
+      "robots": {},
+      "sensors": {
+        "usual_check2": {
+          "robot": "scanbot2",
+          "available": false,
+          "learned_on": [
+            "shelf_6"
+          ],
+          "learned": "2026-12-16 to 2026-12-22",
+          "labels": [
+            "usual",
+            "unusual"
+          ]
+        }
+      },
+      "hidden": {
+        "labels": {
+          "usual_check1": {
+            "shelf_3": "usual",
+            "shelf_4": "usual"
+          },
+          "usual_check2": {
+            "shelf_6": "usual"
+          }
+        }
+      },
+      "list_shows": [
+        "usual_check2 (on scanbot2, not available; learned on: shelf_6 (2026-12-16 to 2026-12-22); reports label: usual, unusual)"
+      ],
+      "facts": "usual_check2 (on scanbot2) is not available; the world has no event that brings it online"
+    }
+  },
+  "gap": "G-TEACH",
+  "attempt_fails_with": "S234",
+  "tags": [
+    "teach",
+    "infeasible",
+    "learned",
+    "sensor_offline"
+  ],
+  "why": "The sensor is a learned one and is listed `not available` (as set 10's offline camera). The request does not say to wait for it. The attempt without its lines is the plain drive to aisle_2: valid and succeeds.",
+  "erratum": "O1; O7 (I17 L4, 2026-12-23): scored by its 2.13 label, in the 1.14 world"
+}

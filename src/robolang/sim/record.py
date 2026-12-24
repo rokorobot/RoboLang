@@ -27,14 +27,14 @@ RUN_RECORD_SCHEMA_VERSIONS = {
     "1.1": "1.0", "1.2": "1.1", "1.3": "1.2", "1.4": "1.3", "1.5": "1.4", "1.6": "1.5", "1.7": "1.6",
     "1.8": "1.7", "1.9": "1.8", "2.0": "1.8", "2.1": "1.9", "2.2": "1.10", "2.3": "1.11", "2.4": "1.12", "2.5": "1.12",
     "2.6": "1.13", "2.7": "1.14", "2.8": "1.15", "2.9": "1.16", "2.10": "1.17", "2.11": "1.18",
-    "2.12": "1.19",
+    "2.12": "1.19", "2.13": "1.20",
 }
 MISSION_RECORD_SCHEMA = "robolang.sim.mission-run"  # RoboLang 2.0 (decision 0041): the record of a mission
 MISSION_RECORD_SCHEMA_VERSION = "1.0"
 MISSION_RECORD_SCHEMA_VERSIONS = {"2.0": "1.0", "2.1": "1.1", "2.2": "1.2",
                                   "2.3": "1.3", "2.4": "1.4",
                                   "2.5": "1.5", "2.6": "1.6", "2.7": "1.7", "2.8": "1.8", "2.9": "1.9", "2.10": "1.10",
-                                  "2.11": "1.11", "2.12": "1.12"}
+                                  "2.11": "1.11", "2.12": "1.12", "2.13": "1.13"}
 # 1.1 (2.1) adds `messages`; 1.2: 2.2; ...
 SEED = re.compile(r"[A-Za-z0-9._-]{1,64}")
 DEFAULT_SEED = "0"
@@ -213,6 +213,9 @@ def _event(event) -> dict:
         charge = event.value
         return {**out, "value": {"value": ir.decimal_text(charge.value), "unit": "%",
                                  "uncertainty": ir.decimal_text(charge.uncertainty)}}
+    if event.fact == "approval":  # world file 1.14 (decision 0059 T4): a version was approved or its approval withdrawn
+        change = event.value
+        return {**out, "value": {"action": change.action, "version": change.version, "approved": change.approved}}
     return {**out, "value": event.value}
 
 
@@ -221,8 +224,12 @@ def _value(value) -> dict | None:
     return None if value is None else ir.to_dict(value)
 
 
-def _action(request) -> dict | None:
-    """RoboLang 1.8 (decision 0040 A7): what a `do` requested. The effect is never claimed here, only requested."""
+def _action(request, taught: bool = False) -> dict | None:
+    """
+    RoboLang 1.8 (decision 0040 A7): what a `do` requested. The effect is never claimed here, only requested.
+    RoboLang 2.13 (`taught`, decision 0059 T3): also `version`, after `value`: the version that ran, or null when the
+    action lists none.
+    """
     if request is None:
         return None
     return {
@@ -230,6 +237,7 @@ def _action(request) -> dict | None:
         "action": request.action,
         "target": request.target,
         "value": _value(request.value),
+        **({"version": request.version} if taught else {}),
         "result": request.result,
         "status": request.status,
     }
@@ -276,7 +284,7 @@ def _block(block, results, clock=None) -> dict:
 
 
 def _step(step, branching: bool, handlers: bool = False, values: bool = False, actions: bool = False,
-          calc: bool = False, clock=None) -> dict:
+          calc: bool = False, clock=None, taught: bool = False) -> dict:
     # An `if` is written without its branches, and a step without its failure handler: they are steps of their
     # own, in the same array.
     if isinstance(step.step, ir.If):
@@ -301,7 +309,7 @@ def _step(step, branching: bool, handlers: bool = False, values: bool = False, a
         **({"reading": _reading(step.reading, clock)} if values else {}),
         **({"computed": _computation(step, clock)} if calc else {}),
         "message": _message(step.message, values, clock),
-        **({"action": _action(step.action)} if actions else {}),
+        **({"action": _action(step.action, taught)} if actions else {}),
         "condition_result": None if step.condition_result is None else step.condition_result.value,
     }
 
@@ -451,7 +459,8 @@ def to_record(
         **({"choices": [choice_entry(c) for c in result.choices]} if language_version in since("2.3") else {}),
         **({"together": [_block(b, result.steps, clock) for b in result.blocks]}
            if language_version in since("2.8") else {}),
-        "steps": [_step(s, branching, handlers, values, actions, calc, clock) for s in result.steps],
+        "steps": [_step(s, branching, handlers, values, actions, calc, clock, language_version in since("2.13"))
+                  for s in result.steps],
         **({"interruptions": [_interruption(i) for i in result.interruptions],
             "attempts": [_attempt(a) for a in result.attempts]} if language_version in since("2.11") else {}),
         "events_applied": [_event(e) for e in result.events_applied],

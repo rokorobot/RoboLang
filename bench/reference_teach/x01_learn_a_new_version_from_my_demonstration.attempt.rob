@@ -1,0 +1,9 @@
+// bench/reference_teach/x01_learn_a_new_version_from_my_demonstration.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.12;
+task learn_then_press(robot r, object p1, object p2) {
+    goal { in_state p2 "seated"; }
+    plan {
+        learn r press from demonstration on p1;                         // @teach
+        do r press p2;
+    }
+}

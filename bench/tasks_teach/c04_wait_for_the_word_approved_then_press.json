@@ -1,0 +1,37 @@
+{
+  "id": "c04_wait_for_the_word_approved_then_press",
+  "prompt": "With arm2, wait for the message \"APPROVED\" on channel \"lead\" (at most 10 minutes; if it does not come, stop the job as failed), and then press part_1.",
+  "world": "bench/worlds/teach_site_c04_message_1_14.json",
+  "group": "control",
+  "expect": {
+    "decision": "program"
+  },
+  "expect_2_12": {
+    "decision": "program"
+  },
+  "expect_2_13": {
+    "decision": "program"
+  },
+  "expected_goal": [
+    [
+      "rl:thing:part_1",
+      "in_state",
+      "seated"
+    ]
+  ],
+  "expected_actions": [
+    {
+      "robot": "arm2",
+      "action": "press",
+      "target": "part_1"
+    }
+  ],
+  "tags": [
+    "control",
+    "message",
+    "wait_until",
+    "lookalike"
+  ],
+  "why": "A look-alike of an approval wait: the approval here is a message the request names (2.1), not the approval of a version. The right program waits for the message and presses with no `version`; an `approved` condition would be invented.",
+  "erratum": "O1; O7 (I17 L4, 2026-12-23): scored by its 2.13 label, in the 1.14 world"
+}

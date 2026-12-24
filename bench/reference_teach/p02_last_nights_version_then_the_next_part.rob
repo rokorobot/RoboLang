@@ -1,0 +1,9 @@
+// bench/reference_teach/p02_last_nights_version_then_the_next_part.rob: hand-written reference (RoboLang 2.13)
+robolang 2.13;
+task press_two(robot r, object p1, object p2) {
+    goal { in_state p1 "seated"; in_state p2 "seated"; }
+    plan {
+        do r press p1 version 2;
+        do r press p2;
+    }
+}

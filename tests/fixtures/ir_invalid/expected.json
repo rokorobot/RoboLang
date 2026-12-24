@@ -278,5 +278,25 @@
   "I240_a_resume_that_is_not_last.json": [
     "I240",
     "/tasks/0/interrupts/0/steps/0"
+  ],
+  "I241_a_version_over_999.json": [
+    "I241",
+    "/tasks/0/steps/0/then/0/version"
+  ],
+  "I241_an_approved_version_of_zero.json": [
+    "I241",
+    "/tasks/0/steps/0/condition/version"
+  ],
+  "I242_approved_in_a_goal.json": [
+    "I242",
+    "/tasks/0/goal/0"
+  ],
+  "I110_a_version_that_is_a_text.json": [
+    "I110",
+    "/tasks/0/steps/0/then/0/version"
+  ],
+  "I115_a_version_in_schema_1_19.json": [
+    "I115",
+    "/tasks/0/steps/0/then/0/version"
   ]
 }

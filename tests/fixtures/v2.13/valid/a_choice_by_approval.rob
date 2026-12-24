@@ -1,0 +1,13 @@
+// RoboLang v2.13 fixture: valid
+// expect: ok
+// why: A choice of a robot whose where is an approved condition over the chosen name (0059 T4).
+
+robolang 2.13;
+
+task press_with_whoever_is_approved(robot a, robot b, object p) {
+    goal { in_state p "seated"; }
+    plan {
+        choose robot t from (a, b) where approved t press version 2 else { fail "no arm has version 2 approved"; }
+        do t press p version 2;
+    }
+}

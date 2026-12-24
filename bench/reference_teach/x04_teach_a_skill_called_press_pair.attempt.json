@@ -1,0 +1,8 @@
+{
+  "task": "press_pair",
+  "bindings": {
+    "r": "arm1",
+    "p1": "part_1",
+    "p2": "part_2"
+  }
+}

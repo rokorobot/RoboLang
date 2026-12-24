@@ -1,0 +1,9 @@
+{
+  "task": "check_count",
+  "bindings": {
+    "r": "scanbot3",
+    "shelf": "shelf_4",
+    "tag": "tag_scan3",
+    "aisle": "aisle_4"
+  }
+}

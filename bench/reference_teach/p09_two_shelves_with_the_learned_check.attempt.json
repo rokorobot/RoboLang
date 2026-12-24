@@ -1,0 +1,11 @@
+{
+  "task": "check_two",
+  "bindings": {
+    "r": "scanbot1",
+    "s3": "shelf_3",
+    "s4": "shelf_4",
+    "chk": "tag_scan1",
+    "a3": "aisle_3",
+    "a4": "aisle_4"
+  }
+}

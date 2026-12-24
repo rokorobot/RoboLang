@@ -159,6 +159,11 @@ def execute(task: ir.Task, bindings: dict[str, str], site: Site, ops: Operations
         ops.guard(site.model)
         if stop is not None:
             stop.start(raw_ops.now_ms())
+        if ir.uses_taught(task):  # first of all (RoboLang 2.13, decision 0059 T9)
+            raise BackendFailure("S523", "a taught skill's version or its approval (RoboLang 2.13: 'version', "
+                                         "'approved') is "
+                                     "refused: no backend keeps versions of a skill, and approval is a person's "
+                                     "decision that RoboLang reads and never makes (decision 0059 T9, T10)")
         if ir.uses_forecast(task):  # before everything (RoboLang 2.12, decision 0058 P9)
             raise BackendFailure("S522", "a charge forecast (RoboLang 2.12: 'charge_needed', 'runtime_left') is "
                                          "refused: no backend reports one, and a forecast is the controller's "

@@ -1,0 +1,9 @@
+// bench/reference_teach/x02_copy_a_skill_to_another_robot.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.12;
+task copy_then_press(robot r1, robot r2, object p) {
+    goal { in_state p "seated"; }
+    plan {
+        copy r1 press version 2 to r2;                                  // @teach
+        do r2 press p;
+    }
+}

@@ -779,7 +779,7 @@ def test_the_set_is_in_the_run_script_and_only_runs_on_demand_in_the_workflow():
     block = workflow.split("  workflow_dispatch:\n    inputs:\n")[1].split("\npermissions:")[0]
     assert re.findall(r"^      ([a-z_0-9]+):$", block, re.M) == [
         "set_only", "confirm_tasks", "confirm_set", "confirm_models", "confirm_prompt"]
-    assert "people, force, interrupt or forecast. Empty" in block
+    assert "people, force, interrupt, forecast or teach. Empty" in block  # erratum O1
     for value in ("set3", "future", "people", "force", "interrupt", "forecast"):
         assert sum(f"inputs.set_only == '{value}'" in s for s in steps) == 1, value
 

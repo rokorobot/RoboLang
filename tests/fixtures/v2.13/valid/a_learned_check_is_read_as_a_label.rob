@@ -1,0 +1,14 @@
+// RoboLang v2.13 fixture: valid
+// expect: ok
+// why: A learned check needs no syntax: a label read with measure and compared with == (0059 T5).
+
+robolang 2.13;
+
+task shelf_3_is_usual(robot r, location aisle, object shelf, sensor check) {
+    goal { robot_at r aisle; }
+    plan {
+        move r to aisle;
+        measure r label of shelf using check as l;
+        if l == "unusual" { communicate r to "stock" with "shelf_3 is not as usual"; }
+    }
+}

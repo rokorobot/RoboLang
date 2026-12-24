@@ -142,6 +142,11 @@ def _check_atoms(condition, names: dict[str, str], site: dict) -> None:
 def refuse(task: ir.Task, bindings: dict[str, str], site: dict) -> dict[str, str]:
     """Everything this backend cannot run or observe, refused before any motion. Returns {parameter: site name}."""
     # first of all, before resolve() and any other refusal: no backend keeps a force (0056 F8), none reports people
+    if ir.uses_taught(task):  # RoboLang 2.13 (decision 0059 T9): first of all, as the refusals below
+        raise BackendFailure("S523", "a taught skill's version or its approval (RoboLang 2.13: 'version', "
+                                 "'approved') is "
+                                 "refused: no backend keeps versions of a skill, and approval is a person's "
+                                 "decision that RoboLang reads and never makes (decision 0059 T9, T10)")
     if ir.uses_forecast(task):  # RoboLang 2.12 (decision 0058 P9): before everything, as the interrupt check below
         raise BackendFailure("S522", "a charge forecast (RoboLang 2.12: 'charge_needed', 'runtime_left') is "
                                      "refused: no backend reports one, and a forecast is the controller's "

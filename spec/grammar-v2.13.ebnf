@@ -1,0 +1,45 @@
+(* RoboLang v2.13 grammar, implemented in src/robolang/parser.py.
+   RoboLang 2.12 plus taught skills and learned checks (decision 0059): one clause on the `do` statement and one condition.
+   Differences from grammar-v2.12.ebnf are marked [2.13]. Two reserved words (version, approved), a new world file (1.14), Core unchanged.
+   Everything not shown here is as in grammar-v2.12.ebnf (and the grammars below it).
+   Normative text, diagnostics and static rules: spec/robolang-v2.13.md *)
+
+version_decl  = "robolang" , NUMBER , ";" ;                (* [2.13] NUMBER written exactly 2.13 *)
+
+do            = "do" , IDENT , IDENT , IDENT , [ "to" , value ] , [ version_clause ] , [ limit_clause ] , [ handler ] , ";" ;
+                                                            (* [2.13] the clause follows the value and precedes "with at most F" and the handler *)
+
+version_clause = "version" , NUMBER ;                      (* [2.13] a whole number from 1 to 999 (E341); the world must list it (S016) *)
+
+condition_atom = ... | approved ;                          (* [2.13] *)
+
+approved      = "approved" , IDENT , IDENT , "version" , NUMBER ;
+                                                            (* [2.13] robot, action, version. A fact of the world, read like robot_ready. In an "if", a
+                                                               "wait until", a "pre" and a choice's "where"; combined with and, or, not. Never in a
+                                                               "goal", an "interrupt when" or a mission "until" (E342). *)
+
+(* [2.13] What a taught skill is. A taught skill is a DECLARED ACTION (decision 0059 T1) whose world entry lists its VERSIONS (world file 1.14).
+     do r press p version 2;     runs version 2.     do r press p;     runs the CURRENT version, as before.
+   Write "version" ONLY when the request names or describes one ("the version taught last night", "the new one", "version 2"): pick the number
+   from the world list. A request that names none has NO version, even when the world lists several. A version the world does not list is S016,
+   before anything moves. ONLY AN APPROVED VERSION RUNS: a "do" of a version that is not approved fails when it is reached (S278) and nothing
+   happens. Approval is a PERSON'S decision, in the robot's skill store: the world says it, scheduled events change it in both directions, and
+   a program reads it (approved r press version 2) and never makes it.
+       wait until approved r press version 3 timeout 30 min else { fail "not approved"; }     (* "once lead has approved it" *)
+       if approved r press version 2 { do r press p version 2; } else { do r press p; }       (* "the new one if it is approved" *)
+   "Do not use the new version until I have approved it" is a plain "do r press p;": the current version, now, with no wait.
+
+   [2.13] What a learned check is: a SENSOR the robot was taught (decision 0059 T5): no syntax. It reports a label (usual, unusual) for the
+   things it learned on, read with "measure r label of x using s as l;" and compared with == and !=. For any other thing it gives no reading
+   (S239; S012 before the run with no fallback). A learned check is read as a LABEL, never replaced by a count or by a number the request does
+   not state.
+
+   [2.13] What 2.13 cannot say (decision 0059 T7, T11). Decline each as inexpressible:
+   - TEACHING or correcting a skill during a run (a demonstration, a video, the day's takeovers) (G-LEARN);
+   - COPYING a skill to another robot (G-LEARN);
+   - a MACRO, a list of steps kept under a name (G-LEARN);
+   - a LEARNED VALUE the program compares ("the usual count") and a usual number the request does not state;
+   and everything grammar-v2.12.ebnf says 2.12 cannot say. A version the world does not list, or a learned check that cannot read the
+   object or is not available, with no fallback the request names, is infeasible. *)
+
+(* Reserved words in a 2.13 file: those of grammar-v2.5.ebnf, and "version" and "approved". *)

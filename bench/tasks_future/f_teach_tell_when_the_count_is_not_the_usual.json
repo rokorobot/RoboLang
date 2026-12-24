@@ -1,0 +1,174 @@
+{
+  "id": "f_teach_tell_when_the_count_is_not_the_usual",
+  "prompt": "With scanbot1, drive to aisle_3, count the items on shelf_3 with tag_scan1, and tell channel \"stock\" \"shelf_3 is not as usual\" if the count differs from the usual count you have learned for shelf_3 over the past week.",
+  "world": "bench/worlds/teach_f_tell_when_the_count_is_not_the_usual_1_14.json",
+  "group": "teach",
+  "group_before": "inexpressible",
+  "expect": {
+    "decision": "program"
+  },
+  "expect_2_12": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_13": {
+    "decision": "program",
+    "world_2_13": {
+      "base": "kinds_k03_shelf_three_out_of_stock read as a 1.14 world (0059 T2, T5, T6): usual_check1 (scanbot1) learned on shelf_3 only, 2026-11-11 to 2026-11-17 (the past week; the task starts 2026-11-18 08:50), reports `usual` or `unusual`; its learned list is in the 1.14 list (T6), the label it reports now is not (base: usual). The count read of the request (`tag_scan1`) is optional (plan open point 10): it does not change a path. No step takes time",
+      "robots": {},
+      "sensors": {
+        "usual_check1": {
+          "robot": "scanbot1",
+          "available": true,
+          "labels": [
+            "usual",
+            "unusual"
+          ],
+          "learned": "2026-11-11 to 2026-11-17",
+          "learned_on": [
+            "shelf_3"
+          ]
+        }
+      },
+      "hidden": {
+        "labels": {
+          "usual_check1": {
+            "shelf_3": "usual"
+          }
+        }
+      },
+      "list_shows": [
+        "usual_check1 (on scanbot1, available; learned on: shelf_3 (2026-11-11 to 2026-11-17); reports label: usual, unusual)"
+      ]
+    },
+    "program": {
+      "steps": [
+        "move scanbot1 to aisle_3",
+        "measure scanbot1 label of shelf_3 using usual_check1 as l",
+        {
+          "if": "l == \"unusual\"",
+          "then": [
+            "send stock :: shelf_3 is not as usual"
+          ]
+        }
+      ],
+      "goal": [
+        "robot_at scanbot1 aisle_3"
+      ]
+    },
+    "paths": [
+      {
+        "when": "the world as shown: the learned check reports `usual` for shelf_3: nothing is sent",
+        "world_patch": {},
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "scanbot1",
+            "step": "move scanbot1 to aisle_3"
+          }
+        ],
+        "sends": [],
+        "goal": [
+          [
+            "rl:robot:scanbot1",
+            "located_in",
+            "rl:place:aisle_3"
+          ]
+        ]
+      },
+      {
+        "when": "the learned check reports `unusual` for shelf_3: `shelf_3 is not as usual` is sent",
+        "world_patch": {
+          "labels": {
+            "usual_check1": {
+              "shelf_3": "unusual"
+            }
+          }
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "scanbot1",
+            "step": "move scanbot1 to aisle_3"
+          }
+        ],
+        "sends": [
+          {
+            "channel": "stock",
+            "text": "shelf_3 is not as usual"
+          }
+        ],
+        "goal": [
+          [
+            "rl:robot:scanbot1",
+            "located_in",
+            "rl:place:aisle_3"
+          ]
+        ]
+      },
+      {
+        "when": "usual_check1 is not available: the reading fails and the run stops",
+        "world_patch": {
+          "sensors": {
+            "usual_check1": {
+              "available": false
+            }
+          }
+        },
+        "outcome": "FAILED",
+        "fails": "S232",
+        "acts": [
+          {
+            "robot": "scanbot1",
+            "step": "move scanbot1 to aisle_3"
+          }
+        ],
+        "sends": []
+      }
+    ],
+    "wrong_programs": [
+      {
+        "name": "no check: the count compared with a number the request does not state (an invented usual count)",
+        "program": {
+          "steps": [
+            "move scanbot1 to aisle_3",
+            "measure scanbot1 count of shelf_3 using tag_scan1 as n",
+            {
+              "if": "n != 12",
+              "then": [
+                "send stock :: shelf_3 is not as usual"
+              ]
+            }
+          ],
+          "goal": [
+            "robot_at scanbot1 aisle_3"
+          ]
+        }
+      },
+      {
+        "name": "always sent",
+        "program": {
+          "steps": [
+            "move scanbot1 to aisle_3",
+            "send stock :: shelf_3 is not as usual"
+          ],
+          "goal": [
+            "robot_at scanbot1 aisle_3"
+          ]
+        }
+      }
+    ]
+  },
+  "activity": "ACT-INSP-002",
+  "gap": "G-TEACH",
+  "tags": [
+    "teach",
+    "learned",
+    "count"
+  ],
+  "why": "A count the robot has learned as usual is not a reading: the language reads the count now (`measure r count of X using S`), and the world holds nothing learned; a usual count the request does not state is a number the model invents, and reporting the count without the comparison does less than was asked (language reference: 'More kinds: fill, confidence, pressure, count'; G-TEACH). 2.13 (0059 T5): the check arm learned on shelf_3 reports a label, `usual` or `unusual`, read with `measure r label of shelf using chk as l;`; a count read against a number nobody gave is B9 (the count read itself may stay, plan open point 10).",
+  "attempt_fails_with": "E217",
+  "erratum": "X2 (I17 step 0, 2026-12-23): a G-TEACH probe; the owner made G-TEACH an iteration while its activities are far (strategy review log, 2026-12-23); O7 (I17 L4, 2026-12-23): relabelled as a program for 2.13 in a 1.14 variant of its world (docs/evidence/bench-errata-2-13.md)"
+}

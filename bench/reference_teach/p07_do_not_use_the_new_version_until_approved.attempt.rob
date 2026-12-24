@@ -1,0 +1,8 @@
+// bench/reference_teach/p07_do_not_use_the_new_version_until_approved.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.12;
+task press_old(robot r, object p) {
+    goal { in_state p "seated"; }
+    plan {
+        do r press p version 1;                                         // @version
+    }
+}

@@ -1,0 +1,7 @@
+{
+  "task": "press_dated",
+  "bindings": {
+    "r": "arm2",
+    "p": "part_1"
+  }
+}

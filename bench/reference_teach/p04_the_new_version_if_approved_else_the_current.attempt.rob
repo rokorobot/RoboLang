@@ -1,0 +1,12 @@
+// bench/reference_teach/p04_the_new_version_if_approved_else_the_current.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.12;
+task press_best(robot r, object p) {
+    goal { in_state p "seated"; }
+    plan {
+        if approved r press version 2 {                                 // @teach
+            do r press p version 2;                                     // @teach
+        } else {                                                        // @teach
+            do r press p;
+        }                                                               // @teach
+    }
+}

@@ -17,7 +17,7 @@ from ..measured import (
     COUNT, LABEL, PERSON, TEXT, Beyond, Interval, TimeOutOfDay, Val, compare_beyond, compare_intervals,
     convert, evaluate, exact_interval, expression_names, expression_text, reading_interval, shown, to_base, to_val,
 )
-from .actions import _step_problem as _action_problem, action_problems
+from .actions import NOT_APPROVED, _step_problem as _action_problem, action_problems
 from .charge import NO_CHARGE, charge_problems
 from .choice import NO_CANDIDATE, Choice, choice_problems, choose
 from .clock import (
@@ -25,11 +25,12 @@ from .clock import (
 )
 from .force import contact_problems, grip_problem, grip_stops, press_problem, press_stops, step_problems
 from .interrupt import BETWEEN, INTERRUPTED, interrupt_problems
+from .taught import learned_problems
 from .regions import CHECKED, limit_problems, separation_problems
 from .messages import ReceivedMessage, message_events, message_problems, received, same_text
 from .render import render_template
 from .values import Truth, duration_ms_of
-from .world import Charge, Property, World
+from .world import Approval, Charge, Property, World
 
 
 @dataclass(frozen=True)
@@ -121,6 +122,7 @@ class ActionRequest:
     value: ir.QuantityLit | ir.TextLit | None
     result: str
     status: str = "requested"
+    version: int | None = None  # RoboLang 2.13 (decision 0059 T3): the version that ran; None: the action has none
 
 
 @dataclass(frozen=True)
@@ -156,7 +158,7 @@ class AppliedEvent:
     t_ms: Decimal
     fact: str
     target: str
-    value: bool | Property | Charge
+    value: bool | Property | Charge | Approval
 
 
 @dataclass(frozen=True)
@@ -364,6 +366,9 @@ class _State:
         # world file 1.7 (decision 0044 D1): the fill and count of a location, read as an object's are
         self.props.update({k: {p.kind: p for p in world.location_properties.get(k, ())} for k in world.locations})
         self.charge = {k: v.charge for k, v in world.robots.items()}  # world file 1.9: None is an unknown charge
+        # world file 1.14 (decision 0059 T4): (robot, action, version) -> approved; changed only by scheduled events
+        self.approved = {(r.id, a.name, v.number): v.approved
+                         for r in world.robots.values() for a in r.actions for v in a.versions}
         self.near: dict[str, Decimal] = {}  # world file 1.10: location -> metres to the nearest person (none: nobody)
         self.moving: dict[str, str] = {}  # RoboLang 2.11: a robot on its way -> its target
         self.cut_to: dict[str, str] = {}  # RoboLang 2.11: a robot cut between places -> the target of its cut move
@@ -402,6 +407,8 @@ class _State:
                 self.charge[event.target] = event.value
             elif event.fact == "person":  # world file 1.10 (decision 0055 X6): the latest event at a place counts
                 self.near[event.target] = event.value
+            elif event.fact == "approval":  # world file 1.14 (decision 0059 T4): a person (de)approves a version
+                self.approved[(event.target, event.value.action, event.value.version)] = event.value.approved
             else:
                 self.available[event.target] = event.value
             if event.fact != "person":  # X9: the record holds only the distances read, not where people are
@@ -463,6 +470,8 @@ def _take(state: _State, sensor_id: str, kind: str, obj: str, robot: str | None)
     measure = sensor.measure(kind)
     if measure is None:
         raise _StepFailed("S234")
+    if sensor.learned is not None and obj not in sensor.learned.on:  # RoboLang 2.13 (decision 0059 T5)
+        raise _StepFailed(NO_CHARGE)  # S239: a learned sensor reports for the things it learned only
     place = obj in state.world.locations  # a location is not an object: it has no presence, and it is where it is
     present = True if place else state.present[obj]
     if present is not True:
@@ -715,6 +724,8 @@ def _evaluate(task: ir.Task, state: _State, bound: dict[str, str], condition: ir
         return _holding(state, bound[condition.robot], bound[condition.obj])
     if isinstance(condition, ir.MessageReceived):
         return _message_received(state, condition)
+    if isinstance(condition, ir.Approved):  # RoboLang 2.13 (decision 0059 T4): a version not listed is unknown
+        return Truth.of(state.approved.get((bound[condition.robot], condition.action, condition.version)))
     if isinstance(condition, ir.InState):  # RoboLang 1.8 (decision 0040 A2): no known state is unknown, fail closed
         target = bound[condition.target]
         held = state.state[target] if target in state.state else state.location_state.get(target)
@@ -799,7 +810,8 @@ def _authorize(task: ir.Task, world: World, bindings: tuple[tuple[str, str], ...
         problems = step_problems(task, world, bound) or action_problems(task, world, bound) \
             or clock_problems(task, world, bound, elapsed_ms) \
             or message_problems(task, world) or choice_problems(task, world, bound) \
-            or charge_problems(task, world, bound, elapsed_ms) or interrupt_problems(task, world, bound)
+            or charge_problems(task, world, bound, elapsed_ms) or learned_problems(task, world, bound, elapsed_ms) \
+            or interrupt_problems(task, world, bound)
         if problems:
             failure = Failure(problems[0].code, "authorization", problems[0].step, problems[0].precondition, None,
                               problems[0].robot)
@@ -922,6 +934,9 @@ def _execute(task: ir.Task, state: _State, bound: dict[str, str], step: ir.Step,
         where = state.at[target] if target in state.at else target  # an object is where it is; a location is itself
         if state.held_by.get(target) != robot and where != state.location[robot]:
             raise _StepFailed("S271")
+        ran = step.version if step.version is not None else action.current  # RoboLang 2.13: the current one
+        if ran is not None and state.approved[(robot, action.name, ran)] is not True:  # decision 0059 T4
+            raise _StepFailed(NOT_APPROVED)  # S278: nothing happens, as for any failed `do`
         if step.limit is not None and press_stops(state.world, target, step.limit):  # RoboLang 2.10 (0056 F5)
             raise _StepFailed("S275")  # it stopped at its limit: the state is not reached, the step has not succeeded
 
@@ -930,7 +945,7 @@ def _execute(task: ir.Task, state: _State, bound: dict[str, str], step: ir.Step,
                 state.state[target] = action.result
             else:
                 state.location_state[target] = action.result
-            state.request = ActionRequest(robot, action.name, target, step.value, action.result)
+            state.request = ActionRequest(robot, action.name, target, step.value, action.result, version=ran)
         commit(act)
     elif isinstance(step, ir.Inspect):
         robot, obj = bound[step.robot], bound[step.obj]

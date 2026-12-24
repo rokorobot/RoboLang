@@ -1,0 +1,12 @@
+// RoboLang v2.13 fixture: invalid
+// expect: error E341 (static) line 10
+// why: A version is a whole number: version 1.5 is not one (E341).
+
+robolang 2.13;
+
+task t(robot r, object p) {
+    goal { in_state p "seated"; }
+    plan {
+        if approved r press version 1.5 { do r press p; } else { fail "no"; }
+    }
+}

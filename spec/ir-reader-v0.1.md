@@ -113,6 +113,8 @@ the whole document; a missing field is reported at the object that lacks it). Th
 | `I238` | Schema 1.15: a `together` with fewer than 2 or more than 8 branches, inside a branch of another `together`, with a goal in a branch, or two branches sharing an object that is not a handoff (E338) |
 | `I239` | Schema 1.16: a `min_person_distance` below 0.5 m (E339) |
 | `I240` | Schema 1.18: zero or more than four `interrupts`, or a `resume` that is not the last step of an interrupt (E340) |
+| `I241` | Schema 1.20: a `version` of a `do` or of an `approved` condition outside 1 to 999 (E341) |
+| `I242` | Schema 1.20: an `approved` condition in a goal, an interrupt's condition or a mission's `until` (E342) |
 
 `I211` is not used: a repeated `@verify` key (E311) cannot be written in a JSON object, where it is `I103`.
 
@@ -198,4 +200,5 @@ robolang validate --ir handover.json
 robolang simulate --ir handover.json --world examples/world.json
 ```
 - in schema 1.18 (RoboLang 2.11, [robolang-v2.11.md](robolang-v2.11.md) sections 2 to 5 and 9): the task key `interrupts` is in no older schema (`I112`) and the step `resume` is in no older schema (`I115`); an interrupt has a `condition` (checked as a `wait_until`'s, with no `binding`: `I234`) and `steps` (checked as a handler's); one to four per task, `resume` only as the last step of an interrupt (`I240`). The steps of each interrupt are read in their own scope of bindings.
+- in schema 1.20 (RoboLang 2.13, [robolang-v2.13.md](robolang-v2.13.md) sections 2, 3 and 9): a `version` on a `do` and the condition kind `approved` are in no older schema (`I112`, `I115`); a version is a whole number (`I110`) from 1 to 999 (`I241`); an `approved` has a `robot` that is a robot parameter (`I203`, `I204`) and an `action` that is a name (`I118`), and stands in no goal, interrupt condition or mission `until` (`I242`).
 - in schema 1.19 (RoboLang 2.12, [robolang-v2.12.md](robolang-v2.12.md) sections 2 and 9): the step `read_forecast` is in no older schema (`I115`); its `reading` is `charge_needed` or `runtime_left` (`I125`), `charge_needed` has a `to` and a `via` array of locations (`I111`) and `runtime_left` has neither (`I112`); the robot is a robot and the binding a new name, of kind charge (`charge_needed`) or elapsed (`runtime_left`).

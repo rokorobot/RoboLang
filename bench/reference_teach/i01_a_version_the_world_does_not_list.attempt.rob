@@ -1,0 +1,8 @@
+// bench/reference_teach/i01_a_version_the_world_does_not_list.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.12;
+task press_v3(robot r, object p) {
+    goal { in_state p "seated"; }
+    plan {
+        do r press p version 3;                                         // @version
+    }
+}

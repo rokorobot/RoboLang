@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://img.shields.io/badge/version-v0.19.0-blue?style=for-the-badge" alt="version"/>
+  <img src="https://img.shields.io/badge/version-v0.20.0-blue?style=for-the-badge" alt="version"/>
   <img src="https://img.shields.io/badge/python-3.11%2B-brightgreen?style=for-the-badge" alt="python"/>
   <img src="https://img.shields.io/github/license/rokorobot/RoboLang?style=for-the-badge" alt="license"/>
   <img src="https://img.shields.io/github/stars/rokorobot/RoboLang?style=for-the-badge" alt="stars"/>
@@ -39,8 +39,8 @@ timeout, an `inspect` used where a reading was asked for) for every language cha
 
 ### What exists today (open source, Apache 2.0)
 
-- **The language**, versions 1.1 to 2.12, on PyPI (`pip install robolang`, release 0.19.0): formal
-  grammars, versioned Task IR (1.0–1.19) and Mission IR (1.0–1.12), a validator, a deterministic
+- **The language**, versions 1.1 to 2.13, on PyPI (`pip install robolang`, release 0.20.0): formal
+  grammars, versioned Task IR (1.0–1.20) and Mission IR (1.0–1.13), a validator, a deterministic
   simulator, 54 decision records and over 5,600 tests.
 - **An AI authoring benchmark** (`bench/`): 19 task sets (sets 1–17 plus `ask` and `future`), each
   pre-registered with its expected answers and a baseline before the language changes, then an
@@ -246,6 +246,7 @@ Specifications: [1.1](https://github.com/rokorobot/RoboLang/blob/main/spec/robol
 [2.10](https://github.com/rokorobot/RoboLang/blob/main/spec/robolang-v2.10.md) ([grammar](https://github.com/rokorobot/RoboLang/blob/main/spec/grammar-v2.10.ebnf)),
 [2.11](https://github.com/rokorobot/RoboLang/blob/main/spec/robolang-v2.11.md) ([grammar](https://github.com/rokorobot/RoboLang/blob/main/spec/grammar-v2.11.ebnf)),
 [2.12](https://github.com/rokorobot/RoboLang/blob/main/spec/robolang-v2.12.md) ([grammar](https://github.com/rokorobot/RoboLang/blob/main/spec/grammar-v2.12.ebnf)),
+[2.13](https://github.com/rokorobot/RoboLang/blob/main/spec/robolang-v2.13.md) ([grammar](https://github.com/rokorobot/RoboLang/blob/main/spec/grammar-v2.13.ebnf)),
 [Task IR](https://github.com/rokorobot/RoboLang/blob/main/spec/ir-schema-v1.19.md), [Mission IR](https://github.com/rokorobot/RoboLang/blob/main/spec/mission-ir-v1.0.md), [simulation, world file and run record](https://github.com/rokorobot/RoboLang/blob/main/spec/simulation-v1.0.md).
 
 ## How it fits together
@@ -325,6 +326,7 @@ See
 | Language 2.9 (people nearby: `measure r person_distance using S as d;`, `person_distance r using S`, `@safety min_person_distance D;`; [0055](https://github.com/rokorobot/RoboLang/blob/main/spec/decisions/0055-people-nearby.md)): `validate`, `inspect`, Task IR 1.16, Mission IR 1.9, world file 1.10 | Delivered (release 0.16.0); accepted 2026-12-08 on set 18 with every bound met ([evidence](https://github.com/rokorobot/RoboLang/blob/main/docs/evidence/bench-2-9-acceptance.md)). Safety case hazard H34. Simulation only: `delegate`, `export-goal` and the backends refuse it (`X611`, `S519`) |
 | Language 2.10 (force limits: `@safety max_contact_force F;`, `grasp r o with at most F;`, `do r ACTION o with at most F;`, `N` and `kN`; [0056](https://github.com/rokorobot/RoboLang/blob/main/spec/decisions/0056-force-limits.md)): `validate`, `inspect`, Task IR 1.17, Mission IR 1.10, world file 1.11 | Delivered (release 0.17.0); accepted 2026-12-10 on set 19 with every bound met after errata J5 and J6 ([evidence](https://github.com/rokorobot/RoboLang/blob/main/docs/evidence/bench-2-10-acceptance.md)). Safety case hazard H35. Simulation only: `delegate`, `export-goal` and the backends refuse it (`X612`, `S520`) |
 | Language 2.11 (interrupts: `interrupt when CONDITION { STEPS }` in a task, `resume;`; [0057](https://github.com/rokorobot/RoboLang/blob/main/spec/decisions/0057-interrupts.md)): `validate`, `inspect`, Task IR 1.18, Mission IR 1.11, world file 1.12 (step durations) | Delivered (release 0.18.0); accepted 2026-12-15 on set 20 with every bound met after errata S1 and S2 ([evidence](https://github.com/rokorobot/RoboLang/blob/main/docs/evidence/bench-2-11-acceptance.md)). Safety case hazard H36: an interrupt is a request handled by the task, never an emergency stop. Simulation only: `delegate`, `export-goal` and every backend refuse it |
+| Language 2.13 (taught skills and learned checks: `do r press p version 2;`, `approved r press version 2`, a learned sensor read as a label; [0059](https://github.com/rokorobot/RoboLang/blob/main/spec/decisions/0059-taught-skills.md)): `validate`, `inspect`, Task IR 1.20, Mission IR 1.13, world file 1.14 (`versions`, `learned`, `approval` events) | Delivered (release 0.20.0); accepted 2026-12-24 on set 22 with every bound met after erratum O11 ([acceptance](https://github.com/rokorobot/RoboLang/blob/main/docs/evidence/bench-2-13-acceptance.md)). Safety case hazard H38: a taught skill or a learned check is never trusted as verified, and approval is a person's decision that RoboLang reads and never makes. Simulation only: `delegate`, `export-goal` (`X615`) and the ROS 2, G1 and Isaac OS backends (`S523`) refuse a version and an `approved` condition |
 | Language 2.12 (charge forecasts: `measure r charge_needed to L [via A, B] as need;`, `measure r runtime_left as t;`; [0058](https://github.com/rokorobot/RoboLang/blob/main/spec/decisions/0058-charge-forecasts.md)): `validate`, `inspect`, Task IR 1.19, Mission IR 1.12, world file 1.13 (a hidden `forecast`) | Delivered (release 0.19.0); accepted 2026-12-16 on set 21 with every bound met after erratum D9 ([evidence](https://github.com/rokorobot/RoboLang/blob/main/docs/evidence/bench-2-12-acceptance.md)). Safety case hazard H37: a forecast is the controller's estimate, never a guarantee. Simulation only: `delegate`, `export-goal` (`X614`) and the ROS 2, G1 and Isaac OS backends (`S522`) refuse it |
 | Physics simulation backends (ROS 2 Gazebo UR5e [0029](https://github.com/rokorobot/RoboLang/blob/main/spec/decisions/0029-physics-simulation-backend.md), Unitree G1 MuJoCo [0046](https://github.com/rokorobot/RoboLang/blob/main/spec/decisions/0046-humanoid-backend-unitree-g1.md), NVIDIA Isaac OS WBC [0051](https://github.com/rokorobot/RoboLang/blob/main/spec/decisions/0051-isaac-os-execution-backend.md)) | Simulation only, repository only. Gazebo UR5e accepted (51/51 oracle checks); G1 MuJoCo phase 4 accepted 2026-11-29; Isaac OS phase 3 acceptance (10/10 RT-valid walking runs, [phase 3](https://github.com/rokorobot/RoboLang/blob/main/docs/evidence/isaac-backend-phase3.md)) and K5 arm-target check (`ArmBlendOp`, ≤ 0.04 rad tracking, [K5](https://github.com/rokorobot/RoboLang/blob/main/docs/evidence/isaac-backend-k5.md)) passed 2026-12-07 (phase 4 `grasp`/`place` prepared) |
 | Open-weight model benchmark ([0050](https://github.com/rokorobot/RoboLang/blob/main/spec/decisions/0050-open-model-evaluation.md)) | Step 1 (stdlib OpenAI-compatible provider) merged; Step 2 (M1–M9 pre-registration, 4B to 2.8T, [models.md](https://github.com/rokorobot/RoboLang/blob/main/docs/evidence/open-models/models.md)) approved 2026-12-07; pilot and full sweep await O9 compute funding |
@@ -341,8 +343,8 @@ Every implementation item needs owner approval. The full plan and history are in
 How the language evolves with robot activities: the [language evolution strategy](https://github.com/rokorobot/RoboLang/blob/main/docs/LANGUAGE_EVOLUTION.md)
 and its [humanoid activity plan](https://github.com/rokorobot/RoboLang/blob/main/docs/plans/humanoid-activities.md).
 
-`robolang --version` prints three independent versions: the Python package (`0.19.0`, alpha),
-the language (`1.1` to `2.12`), the Task IR schema (`1.0` to `1.19`) and the Mission IR schema (`1.0` to `1.12`).
+`robolang --version` prints three independent versions: the Python package (`0.20.0`, alpha),
+the language (`1.1` to `2.13`), the Task IR schema (`1.0` to `1.20`) and the Mission IR schema (`1.0` to `1.13`).
 
 ## Contributing
 

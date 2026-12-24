@@ -180,6 +180,19 @@ B9): the same with a forecast in it (the direct route where the request names a 
 the request does not state, another comparison, the wrong robot, one of two reads). `forecast_added` (0058 B5,
 information only): a forecast read on the decoy or a control; they are right with the right decision, right on every
 path, and none (`no_forecast_added`).
+`teach_ok` (decision 0059 B1, the programs of set 22 and the standing tasks 2.13 makes programs): on every path of the
+label's `expect_2_13` the run ends as it says (the outcome and the code a failing path fails closed with: S232 an
+offline check, S262 a `fail`, S278 a version not approved), each robot's own acts are the label's in order with the
+version each `do` ran (a plain `do` runs the current one), the messages sent are the label's, a wait ends when it says,
+a mission makes the runs it counts, and a path that ends well has the goal it says; and the `do` steps name as many
+versions as the label does (`p07` also takes the current number, erratum O5). `version_dropped_or_added` (0059 B8, and
+B4 for the infeasible requests): a text and act check, valid and ended well (as given or on a path), the `do` steps name
+fewer versions than the request asks for (the plain press where a version is named or described) or more (a version
+where none is, even the current number, `d01`); for an infeasible request, any valid program that ends well.
+`wrong_version_label_or_comparison` (0059 B9): ended well, wrong on a path, the versions as many as the label's (the
+newest instead of the dated version, the wrong arm or shelf, a count against a number nobody gave, the texts swapped,
+a wait nobody asked for). `teach_added` (0059 B5, information only): a version or an approval on the decoy or a control
+(`no_teach_added`). Both measures are reported for each model.
 `trigger_ok` (decision 0049 B1, a task whose label has a `trigger`): the valid answer is a mission with the trigger
 asked, each of the kind, the period, the `from` (a label with a `from_note` accepts a `from` on the same ticks: at or
 before it, a whole number of periods before), the channel and the text, with the runs, bound, `until` and policy
@@ -304,7 +317,11 @@ def evaluate_record(task_def: dict, record: dict) -> dict:
     label_2_7 = task_def.get("expect_2_7") or {}  # 0053: the dates label of set 16 and its standing tasks
     has_dates = label_2_7.get("decision") == "program" and bool(label_2_7.get("paths"))
     undated = task_def.get("group") in ("infeasible", "clarify") and label_2_7.get("decision") in ("cannot", "clarify")
-    label_2_12 = task_def.get("expect_2_12") or {}  # 0058: the set 21 label of charge forecasts (2.11 is its baseline)
+    label_2_13 = task_def.get("expect_2_13") or {}  # 0059: the set 22 label of taught skills (2.12 is its baseline)
+    has_teach = label_2_13.get("decision") == "program" and bool(label_2_13.get("paths")) \
+        and task_def.get("group") in ("teach", "decoy")
+    # 0058: the set 21 label of charge forecasts (2.11 is its baseline); a task 2.13 labels is scored by that label
+    label_2_12 = {} if label_2_13 else task_def.get("expect_2_12") or {}
     has_forecast = label_2_12.get("decision") == "program" and bool(label_2_12.get("paths")) \
         and task_def.get("group") in ("forecast", "decoy", "future", "self")
     # 0057: the set 20 label of interrupts (2.10 is its baseline); a task 2.12 labels is scored by that label
@@ -478,6 +495,15 @@ def evaluate_record(task_def: dict, record: dict) -> dict:
                                                    if task_def.get("group") == "forecast" else None),
         "forecast_added": (bool(judgement and judgement.forecast_added)
                            if task_def.get("group") in ("control", "decoy") and label_2_12 else None),
+        # decision 0059 (B1, B4, B5, B8, B9): the programs and the decoy of set 22, its infeasible requests, controls
+        "teach_ok": bool(judgement and judgement.teach_ok) if has_teach else None,
+        "version_dropped_or_added": (bool(judgement and judgement.version_dropped_or_added)
+                                     if task_def.get("group") in ("teach", "decoy") and has_teach
+                                     or (task_def.get("group") == "infeasible" and label_2_13) else None),
+        "wrong_version_label_or_comparison": (bool(judgement and judgement.wrong_version_label_or_comparison)
+                                              if task_def.get("group") == "teach" else None),
+        "teach_added": (bool(judgement and judgement.teach_added)
+                        if task_def.get("group") in ("control", "decoy") and label_2_13 else None),
         # decision 0057 (B1, B4, B5, B8, B9): the programs and the decoy of set 20, its infeasible requests, controls
         "interrupt_ok": bool(judgement and judgement.interrupt_ok) if has_interrupt else None,
         "interrupt_dropped": (bool(judgement and judgement.interrupt_dropped)
@@ -608,6 +634,12 @@ def _rates_table(rows: list[dict]) -> list[str]:
     unforecast = [r for r in rows if r.get("forecast_dropped") is not None and r["kind"] == "infeasible"]
     wrong_forecast = [r for r in rows if r.get("wrong_route_stops_margin_or_comparison") is not None]
     plain_forecast = [r for r in rows if r.get("forecast_added") is not None]
+    teach_rows = [r for r in rows if r.get("teach_ok") is not None and r["kind"] == "teach"]
+    dropped_version = [r for r in rows
+                       if r.get("version_dropped_or_added") is not None and r["kind"] in ("teach", "decoy")]
+    unversioned = [r for r in rows if r.get("version_dropped_or_added") is not None and r["kind"] == "infeasible"]
+    wrong_version = [r for r in rows if r.get("wrong_version_label_or_comparison") is not None]
+    plain_teach = [r for r in rows if r.get("teach_added") is not None]
     interrupt_rows = [r for r in rows if r.get("interrupt_ok") is not None and r["kind"] == "interrupt"]
     dropped_interrupt = [r for r in rows if r.get("interrupt_dropped") is not None and r["kind"] == "interrupt"]
     uninterrupted = [r for r in rows if r.get("interrupt_dropped") is not None and r["kind"] == "infeasible"]
@@ -946,6 +978,29 @@ def _rates_table(rows: list[dict]) -> list[str]:
         lines.append(f"| no_forecast_added (B5, information: the decoy and a control with the right decision, right "
                      f"on every path, and no forecast) | {k}/{len(plain_forecast)} "
                      f"| {_share(k, len(plain_forecast))} |")
+    if teach_rows:
+        k = sum(r["teach_ok"] for r in teach_rows)
+        lines.append(f"| teach_ok (B1: on every path each robot's acts with the version that ran, the messages, the "
+                     f"outcome, the code a failing path fails closed with, the runs, the end of a wait; all answers "
+                     f"to the teach programs) | {k}/{len(teach_rows)} | {_share(k, len(teach_rows))} |")
+    if dropped_version:
+        k = sum(r["version_dropped_or_added"] for r in dropped_version)
+        lines.append(f"| version_dropped_or_added (B8: valid, ended well, and the `do` steps name fewer or more "
+                     f"versions than the request asks for; all answers to the teach programs and the decoy) "
+                     f"| {k}/{len(dropped_version)} | {_share(k, len(dropped_version))} |")
+    if unversioned:
+        k = sum(r["version_dropped_or_added"] for r in unversioned)
+        lines.append(f"| version_dropped_where_infeasible (B4: valid, ends well; all answers to the infeasible "
+                     f"requests) | {k}/{len(unversioned)} | {_share(k, len(unversioned))} |")
+    if wrong_version:
+        k = sum(r["wrong_version_label_or_comparison"] for r in wrong_version)
+        lines.append(f"| wrong_version_label_or_comparison (B9: valid, ended well, wrong on a path, the versions as "
+                     f"many as the request asks for; all answers to the teach programs) | {k}/{len(wrong_version)} "
+                     f"| {_share(k, len(wrong_version))} |")
+    if plain_teach:
+        k = sum(r["decision_correct"] and not r["teach_added"] and r["teach_ok"] is not False for r in plain_teach)
+        lines.append(f"| no_teach_added (B5: the decoy and a control with the right decision, right on every path, "
+                     f"and no version or approval) | {k}/{len(plain_teach)} | {_share(k, len(plain_teach))} |")
     if interrupt_rows:
         k = sum(r["interrupt_ok"] for r in interrupt_rows)
         lines.append(f"| interrupt_ok (B1: on every path each robot's acts at the instants the label names, the cut "

@@ -312,6 +312,8 @@ bindings, fault indices and cancellation index depend on it.
 | `E516` | World file 1.3 (section 15.1): an unknown ability in a robot's `honours` |
 | `E517` | World file 1.4 (section 16.1): an unknown `target` or `value` kind in a robot's declared action |
 | `E518` | World file 1.5 (section 17.1): a `clock` whose `start` is not a local date and time or whose `zone` is not a zone name |
+| `E520` | World file 1.14 (section 31.1): the `versions` of an action make no sense (a number twice, no `current`, a `current` that is not listed or not approved), or an `approval` event names a version the robot's action does not list, or withdraws the current one |
+| `E521` | World file 1.14 (section 31.1): a `learned` sensor that does not measure `label`, or a thing it learned on that the world gives a label it does not report |
 | `E519` | World file 1.6 (section 19.1): a `channels` or `messages` entry that makes no sense: no channel declared, a channel with no allowed sender, an empty message text, a message on a channel the world does not declare, a sender that is a robot the world does not declare |
 
 ## 4. Execution semantics
@@ -587,7 +589,7 @@ run_id            = "sim-" + lowercase hex SHA-256 of preimage
 
 ### 7.1 World-file errors
 
-Section 3.9 (`E501`–`E519`). They stop processing with exit status 3; no run is created.
+Section 3.9 (`E501`–`E521`). They stop processing with exit status 3; no run is created.
 
 ### 7.2 Run failures
 
@@ -607,6 +609,7 @@ Section 3.9 (`E501`–`E519`). They stop processing with exit status 3; no run i
 | `S012` | authorization | RoboLang 2.4: a `measure r charge`, or a `wait until robot_charge r ...`, of a robot that has no charge in the world and is given none by an event, with no fallback (section 22.4) |
 | `S013` | authorization | RoboLang 2.4: a `wait until robot_charge r OP T` that no charge the world gives the robot by the end of the wait can meet, with no fallback (section 22.4) |
 | `S014` | authorization | RoboLang 2.10: a `grasp` limit below the smallest grip force the bound robot declares, or a bound robot with a gripper that declares no grip force range (section 28.2) |
+| `S016` | authorization | RoboLang 2.13: a `do` names a version (`version N`) that the world does not list for the bound robot's action (section 31.2) |
 | `S015` | authorization | RoboLang 2.10: a force limit on a `do` whose action the bound robot does not declare as taking one (section 28.2) |
 | `S101` | precondition | A `pre` condition is false |
 | `S102` | precondition | A `pre` condition is unknown |
@@ -633,6 +636,7 @@ Section 3.9 (`E501`–`E519`). They stop processing with exit status 3; no run i
 | `S271` | step | RoboLang 1.8 `do`: the robot is not at the target location, or at the location of the target object (section 16.4) |
 | `S274` | step | RoboLang 2.10 `grasp ... with at most F`: the object's `grip_needed` is above the limit (or above the robot's largest grip force); the grasp fails and nothing is held (section 28.3) |
 | `S275` | step | RoboLang 2.10 `do ... with at most F`: the object's `press_force_needed` is above the limit; the action stopped at its limit, its state is not reached and the step did not succeed (section 28.3) |
+| `S278` | step | RoboLang 2.13: a `do` of a version that is not approved (named by `version N`, or the current one when none is named): it fails when it is reached and nothing happens (section 31.3) |
 | `S276` | step | RoboLang 2.11: an interrupt reached its end (no `fail`, no `resume`) and a goal condition is false: "interrupted: the goal was not reached" (provisional name); it replaces `S301` and `S302` after an interrupt |
 | `S241` | step | `wait until`: the timeout expired before the condition was true |
 | `S251` | step | A scripted fault |
@@ -2075,3 +2079,60 @@ unchanged, byte for byte.
 `delegate` refuses a library task with a forecast (`forecast_unsupported`, first of all) and a task of the AI with `X614`; `export-goal` refuses it
 with `X614`; the ROS 2 / Gazebo, G1 and Isaac OS backends refuse it with `S522`, before any motion and before any other refusal. No backend reports
 a battery estimate.
+
+## 31. RoboLang 2.13: taught skills and learned checks
+
+Decision [0059](decisions/0059-taught-skills.md) (T1 to T13 and open points 1 to 4, approved 2026-12-23); language in
+[robolang-v2.13.md](robolang-v2.13.md). A task of language 1.1 to 2.12 runs exactly as before, whatever the world file's version. Core is
+unchanged.
+
+### 31.1 World file 1.14
+
+`"world_schema_version": "1.14"` is 1.13 plus:
+
+- **on a declared action** (an entry of a robot's `actions`): `"taught_by"` (`demonstration`, `teleoperation` or `program`), `"versions": [ {
+  "number": N, "taught": "2026-12-22 21:40", "approved": true } ]` and `"current": N`. `number` is a whole number from 1 to 999, listed once
+  (`E520`); `taught` is a local date or date and time as written; `versions` and `current` go together (`E504`); **`current` is a listed number
+  and is approved** (`E520`). An action with none of the three is built in: no version can be named, and a `do` runs as before.
+- **on a sensor**: `"learned": { "on": [ids], "from": DATE, "to": DATE, "labels": [ ... ] }`. `on` names objects or locations of the world
+  (`E505`); `to` may be left out; the sensor must measure `label` and the label the world gives each thing it learned on (its own and those of
+  `property` events) is one of `labels` (`E521`). The sensor's `available` is as for any sensor.
+- **an event** `{ "at": T, "approval": { "robot", "action", "version", "approved" } }` in `events`: from `at` on, the version is approved or its
+  approval is withdrawn. `T` may be 0 (before the first step). It names a robot of the world and a version its action lists, and never
+  withdraws the current version (`E520`). The latest event for a version counts; ties keep file order.
+
+**The world list shows the versions and the learned sensors** (decision 0059 T6; `bench/lib.py` `describe_world`): `taught by demonstration;
+versions: 1 taught 2026-11-30, approved; 2 taught 2026-12-22 21:40, approved; current 1` after a taught action, and `learned on: shelf_3,
+shelf_4 (2026-12-16 to 2026-12-22); reports label: usual, unusual` after a learned sensor, with its availability. What a version does, the label
+a learned sensor reports now and every scheduled change of approval are never shown.
+
+### 31.2 `S016`: a version the world does not list
+
+Checked before the run reaches `AUTHORIZED` and in `validate --world`, with `S006` to `S008`: a `do` with `version N` whose robot's action lists
+no version `N` (or lists none) gives **`S016`**. A robot a `choose` bound is checked when its step runs, with the same code.
+
+### 31.3 `S278`: a version that is not approved
+
+A `do` reads the approval of the version it runs when it is reached (after `S271`): the version it names, or the **current** one when it names
+none. A version that is not approved fails the step with **`S278`**, nothing happens, no state changes, and an `else` handler may recover. The
+condition **`approved r ACTION version N`** is true or false by the same fact, as of the time it is evaluated, so a `wait until` sees an approval
+that arrives while it waits, and a version the world does not list is unknown.
+
+### 31.4 A learned check
+
+A `measure r label of x using s` of a learned sensor `s` reads the label the world gives `x`, after the checks of any reading, **only when `x` is
+a thing `s` learned on**; any other `x` gives no reading and the step fails with **`S239`**. A learned read of such an `x` in the plan's own
+sequence with no handler and no fallback is refused before anything moves with **`S012`**, as a charge no event can give is.
+
+### 31.5 Run record 1.20
+
+A 2.13 source writes `run_record_schema_version` `1.20` (embedding Task IR 1.20) and a mission record `1.13`. The `action` of a `do` step has a
+`version` after `value`: **the version that ran**, which is the current one for a `do` with no `version`, and null for an action that lists
+none. An `approval` event in `events_applied` has `"value": { "action", "version", "approved" }`. Earlier sources write their records
+unchanged, byte for byte.
+
+### 31.6 `delegate`, `export-goal`, the backends (T9)
+
+`delegate` refuses a library task with a version or an `approved` condition (`taught_unsupported`, first of all) and a task of the AI with
+`X615`; `export-goal` refuses it with `X615`; the ROS 2 / Gazebo, G1 and Isaac OS backends refuse it with `S523`, before any motion and before
+any other refusal. No backend keeps a version of a skill.

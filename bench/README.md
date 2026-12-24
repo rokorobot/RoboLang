@@ -736,6 +736,25 @@ Estimate (nothing was sent): `python bench/run.py --set forecast --repeats 3 --m
 On demand from GitHub Actions: `Benchmark`, `set_only: forecast` (full and minimal prompts, 3 repeats, Sonnet and Haiku, `--max-usd 5` each, not gated, not in the per-PR or weekly runs). Locally:
 `python bench/run.py --set forecast --repeats 3 --models claude-sonnet-5-5,claude-haiku-5-5` (a paid run: confirm it first).
 
+## Set 22: taught skills and learned checks (`--set teach`)
+
+24 tasks in `tasks_teach/`, a hand-written 2.13 reference for each of the 12 programs, the 2.12 references of the 4 controls and the decoy and the obvious attempts (2.12 files with their taught lines) in `reference_teach/`, decision record
+[0059](../spec/decisions/0059-taught-skills.md), plan, bounds and open points in [bench-22-teach.md](../docs/plans/bench-22-teach.md) (approved by the owner 2026-12-23).
+Pre-registered against 2.12 (L3 of I17), scored by its 2.13 labels since L4 (erratum O7 of [bench-errata-2-13.md](../docs/evidence/bench-errata-2-13.md)): `expect` is the scored 2.13 decision (12 programs, 1 decoy, 3 `infeasible` (a version the world does not list, a learned check on a shelf it did not learn, a learned check that is offline),
+4 `inexpressible` (all G-LEARN: teaching, copying, a macro, a usual count nobody gave; `x03` also accepts a question) and 4 `control`), `expect_2_12` is the 2.12 baseline (`cannot / inexpressible` for each of the 19 it declined) and `expect_2_13` is the whole 2.13 label: `world_2_13`, `program`, `paths` (each forced by a patch
+of the hidden label of a learned check (`labels`), a scheduled `approval` event or a sensor going offline; each path gives the acts **with the version each `do` ran**, the sends, the outcome, the code a failing path fails with (`S232`, `S262`, `S278`), the runs of a mission, the end of a wait, and the goal) and `wrong_programs`.
+Worlds are 1.14 files: `teach_site_1_14.json` and `teach_site_c04_message_1_14.json` (the 1.13 files are the baseline's), and one for each of the two standing G-TEACH probes that are programs now (erratum O8). **Unlike a forecast, versions and learned sensors are shown in the world list** (T6); the label a learned check reports and every
+scheduled change of approval are not. **The attempts mark what was taught with `// @teach` (the line goes) or `// @version` (only ` version N` goes)**; two exceptions are recorded (erratum O4).
+
+Scorer (erratum O9): `teach_ok` (B1), `version_dropped_or_added` (B8, a text and act check: fewer or more versions named than the request asks for; `p07` also accepts the current number) and `wrong_version_label_or_comparison` (B9), reported for each model, `no_teach_added` (B5, information) and `version_dropped_where_infeasible` (B4).
+
+`tests/test_bench_teach.py` checks the counts, the labels, that every path is well formed and records the version each `do` ran, that every number, text and name of a label is in its request and every version is one the 1.14 list shows, that the wrong programs each differ from the label, that every 2.13 reference is valid and does what its label says
+on every path in the real simulator, that the scorer tells a dropped or added version from a wrong one, that every attempt fails with its recorded code under 2.12 and every stripped attempt succeeds in the 2.12 simulator, the controls, the atlas and the workflow.
+
+Estimate (nothing was sent): `python bench/run.py --set teach --repeats 3 --models claude-sonnet-5-5,claude-haiku-5-5` prints ~$4.42 with the full prompt (Sonnet ~$4.21, Haiku ~$0.21) and about the same with `--prompt minimal`.
+On demand from GitHub Actions: `Benchmark`, `set_only: teach` (full and minimal prompts, 3 repeats, Sonnet and Haiku, `--max-usd 5` each, not gated, not in the per-PR or weekly runs). Locally:
+`python bench/run.py --set teach --repeats 3 --models claude-sonnet-5-5,claude-haiku-5-5` (a paid run: confirm it first).
+
 ## Open-weight models (`--provider openai-compatible`, decision 0050)
 
 Any OpenAI-compatible chat endpoint can answer the same tasks with the same frozen prompts, labels and scorer: a hosted
