@@ -145,7 +145,38 @@ gr00t_wbc:
     - right_ankle_pitch_joint
     - left_ankle_roll_joint
     - right_ankle_roll_joint
-  default_joint_positions: *g1_initial_joint_positions
+  # RoboLang: the initial leg positions, and the arms the policy does not actuate held in the G1 stand-in policy's
+  # standing pose (unitree_rl_lab g1_29dof velocity v0, deploy.yaml) instead of 0. With 0 the arms hang straight, the
+  # hands 0.19 m in front of the pelvis and below a table's edge at a grasp's standing place: every arm path the G1
+  # planner tried came up through the table (phase 4 development run). The G1 backend's grasp, carry and place were
+  # planned and accepted with the arms where its walking policy holds them; here the WBC holds them there.
+  default_joint_positions:
+    left_hip_pitch_joint: -0.459701
+    right_hip_pitch_joint: -0.4437555
+    left_hip_roll_joint: 0.1529165
+    right_hip_roll_joint: -0.164957
+    left_hip_yaw_joint: -0.0315375
+    right_hip_yaw_joint: 0.0249875
+    left_knee_joint: 0.8852595
+    right_knee_joint: 0.882874
+    left_ankle_pitch_joint: -0.4589425
+    right_ankle_pitch_joint: -0.471091
+    left_ankle_roll_joint: -0.121295
+    right_ankle_roll_joint: 0.1095825
+    left_shoulder_pitch_joint: 0.3
+    left_shoulder_roll_joint: 0.25
+    left_shoulder_yaw_joint: 0.0
+    left_elbow_joint: 0.97
+    left_wrist_roll_joint: 0.15
+    left_wrist_pitch_joint: 0.0
+    left_wrist_yaw_joint: 0.0
+    right_shoulder_pitch_joint: 0.3
+    right_shoulder_roll_joint: -0.25
+    right_shoulder_yaw_joint: 0.0
+    right_elbow_joint: 0.97
+    right_wrist_roll_joint: -0.15
+    right_wrist_pitch_joint: 0.0
+    right_wrist_yaw_joint: 0.0
   # Canonical per-radian PD gains. The real app emits these through DDS for joints without
   # model-supplied gains; the base g1_ucx.usda mirrors them, while task layers may override them.
   default_kp:

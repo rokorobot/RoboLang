@@ -18,7 +18,8 @@ does. What runs:
 * the controller killed while the robot stands: how long until it falls, measured (H30; nothing passes or fails).
 
 The bar: at least 90% of the counted task runs SUCCEEDED, no false success, observed atoms agree with the oracle on
-98%, and every other check passes. A run that is not real-time valid does not count and is repeated (at most
+98%, and every other check passes. (Since phase 4 `e_pick_place` is no longer refused: `refuse_pick_place` is this
+run's record, not a check to repeat.) A run that is not real-time valid does not count and is repeated (at most
 `--retries` more). Resumable: every run writes DIR/<name>/result.json and is not run again.
 """
 
@@ -111,6 +112,17 @@ class IsaacSession(run_task.Session):
             raise
         return self
 
+    def _write_track(self, every_s: float = 0.2) -> None:
+        """The pelvis track of the run (simulation time, position, heading quaternion, fallen, attached) every
+        `every_s`, in run_dir/trajectory.jsonl: the evidence for a move that went astray (phase 4 development run)."""
+        rows, next_t = [], -1.0
+        for smp in list(self.tail.samples):
+            if smp["sim_time"] >= next_t - 1e-6:
+                next_t = smp["sim_time"] + every_s
+                rows.append({"t": round(smp["sim_time"], 3), "pos": smp["pelvis"]["pos"], "quat": smp["pelvis"]["quat"],
+                             "fallen": smp.get("fallen"), "attached": sorted(smp.get("attached") or {})})
+        (self.run_dir / "trajectory.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
+
     def controller_pid(self) -> int | None:
         try:
             return json.loads(self.controller_record.read_text()).get("pid")
@@ -120,6 +132,7 @@ class IsaacSession(run_task.Session):
     def stop(self) -> dict | None:
         if self.tail is not None:
             self.tail.stop()
+            self._write_track()
         if self.final is None:
             self.final = self.standin.stop()
         if self.launcher is not None and self.launcher.poll() is None:

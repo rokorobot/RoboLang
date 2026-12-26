@@ -77,6 +77,7 @@ otherwise ("the controller stopped").
 | 1 | The package, the external-controller stand-in, the robot, the guard, the refusals, the graph source and its build script, the launcher | Cloud sandbox and CI (no GPU): unit tests with a fake publisher and a scripted `rt/lowcmd` holder in place of the WBC | `pytest backends/isaac_os/tests` passes in CI; the G1 backend's tests still pass |
 | 2 | Build and first runs: the stand-in held by the WBC for 60 s, then `e_park_amr` once | Rented GPU box (owner approves the spend) | The robot stands free; `e_park_amr` SUCCEEDED |
 | 3 | Acceptance: `e_park_amr` and `e_pause_home` 5 times each, `fail_camera_covered` (S517), `fail_push_fall` (S516), `e_pick_place` refused (S508, no motion), the V8 stop, and the H30 kill measured | Rented GPU box | Every walking run SUCCEEDED or failed with its code; no run passes on a wrong verdict |
+| 4 | `grasp` and `place` (section "Phase 4") | Rented GPU box | The G1 bar over the G1 family, and the phase 4 checks |
 
 GPU spend per phase, estimated: phase 2 one hour, phase 3 two hours (about 2,000 Cloud Credits an hour on an RTX 4090).
 
@@ -117,10 +118,59 @@ neither run was real-time valid (a few slow seconds).
 **After K5.** Now that it passes, `grasp` and `place` need their own phase: arm work in the free stance (the G1 stand-in welds
 the pelvis for it; here the WBC must balance), the waist lean the G1 grasp may use, and `e_pick_place` acceptance runs.
 
+## Phase 4: `grasp` and `place` (prepared 2026-12-07)
+
+**Asked by the owner, 2026-12-07:** "Yes" (to preparing the phase after K5). `grasp` and `place` are no longer refused;
+the G1 executor and operations run them, with three changes for this backend:
+
+1. **Arm work in the free stance.** The G1 stand-in welds the pelvis for arm work (0046 U4: its walking policy let the
+   robot move about 12 cm when the arm reached). Here the WBC balances while the arms work: `IsaacOperations` asks for
+   `free` whatever the site names. K5 measured 0.8 cm of drift through a reach.
+2. **No waist lean.** The G1 reach may lean the waist pitch up to 0.3 rad (in the G1 planner traces, `docs/evidence/g1-phase4/f3/`,
+   30 of 96 attempts did). The waist is the WBC's here (K5), so `waist_lean` is `(0.0,)`: a target that needs the lean is
+   S502, out of reach. The development run shows which tasks that costs; blending the waist pitch too is the
+   fallback, and a decision of its own (it moves the balance's centre of mass under the policy).
+3. **What counts as an arm command.** The G1 failure cases check that no arm was commanded, from the stand-in's
+   `rt/arm_sdk` count. Here the arms are in `rt/lowcmd`: the stand-in counts an `rt/lowcmd` in the free stance whose
+   arm gains are not the WBC's own as an `arm_sdk` command.
+
+**Decided by the owner, 2026-12-08:** "b, as recommended": `w_pick_from_table` leaves this backend's family (its place
+needs the waist lean; blending the waist pitch is not done now). The acceptance run has 13 tasks × 3, and records the
+task left out and why (`robolang_isaac.phase4.LEFT_OUT`). The development runs also changed two things:
+
+- **The WBC holds its arms in the G1 policy's pose** (`default_joint_positions` in the graph configuration). With the
+  arms at 0 they hung straight, the hands under a table's edge, and no arm path cleared the table.
+- **The motion model is measured with those arms**, three repeats, with four longer forward bursts added to the servo's
+  table (the WBC barely steps for the G1's short forward burst with the arms forward). `scripts/phase4c.sh` measures
+  it, runs `l_vial_to_fridge` once, and starts the acceptance run only if that SUCCEEDED.
+
+Carrying uses the WBC's walking model measured without a load (`wbc_motion.json`), as the G1 backend uses one table
+for both.
+
+**The run** (`scripts/phase4.sh`, `robolang_isaac.phase4`): the G1 acceptance run with this backend under it.
+
+- The G1 family, 14 tasks, 3 counted runs each. Each run is a fresh stand-in and controller.
+- The G1 failure cases on `e_pick_place`: object absent and object moved (S506), place out of reach (S502), camera
+  covered (S517). Phase 3's push-fall case (S516).
+- Checks: the V8 stop mid-walk, RoboLang killed mid-walk (phase 3), and **RoboLang killed while it carries the box**:
+  the watchdog stops the walk, the graph holds the arm, and the box stays in the hand.
+
+**Passes** with the G1 bar (90% of the counted runs SUCCEEDED, 98% of the atoms agree with the oracle, no false
+success, every case FAILED with its code), every check passing, and only real-time-valid runs counted.
+
+**Two GPU runs:**
+
+| Run | What | Time | Cost |
+|---|---|---|---|
+| Development | `--repeats 1`: every task once, the cases and the checks | about 1.5 hours | about 3,100 Cloud Credits |
+| Acceptance | The full run | about 3.5 hours | about 7,300 Cloud Credits |
+
+The G1 acceptance run took 2.5 hours on a sandbox, and every run here adds about 45 s of controller start-up.
+Phase 3 (`robolang_isaac.phase3`) is the record of its own run: its refusal check no longer applies.
+
 ## Follow-ups (not blocking)
 
 - Joint states over ROS 2 (`to_ros2` stops the graph with `kInvalidArgument` in `joint_state_subscriber`). Not needed:
   RoboLang reads `rt/lowstate` directly (K4 accepted as is). The cause is not visible in the source without a run; it
   goes into the upstream report as a question.
-- After K5: `grasp` and `place`.
 - The `unitree_sim` start-up configuration error, upstream (owner).

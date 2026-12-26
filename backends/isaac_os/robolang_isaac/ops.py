@@ -36,6 +36,8 @@ def load_motion_model(path: Path = MOTION_MODEL) -> dict | None:
 
 class IsaacOperations(G1Operations):
     robot_class = IsaacRobot
+    # The waist is the WBC's (part of its balance): the arm blend takes joints 15-28 only, so a reach never leans.
+    waist_lean = (0.0,)
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -58,6 +60,11 @@ class IsaacOperations(G1Operations):
             self.command(0.0, 0.0, sign * TURN_WZ, seconds)
             self.settle(4.0)
             self.look(frames=2)
+
+    def _arm_stance(self, model: str, settle: bool = True) -> str:
+        """Arm work in the free stance, whatever the site names: the WBC balances the robot while the arms work. (The
+        G1 stand-in welds the pelvis for arm work, 0046 U4, because its walking policy cannot hold a reach.)"""
+        return super()._arm_stance("free", settle)
 
     def check(self) -> None:
         """The G1 check (a fall: S516; a stop request or the deadline), then the controller: no `rt/lowcmd` for

@@ -3,8 +3,8 @@
     python -m robolang_isaac.cli FILE.rob --task NAME --site SITE.json --bind P=ID ... --out record.json
         [--stop-file F] [--deadline-s S] [--head-dir DIR] [--controller-record FILE]
 
-As `robolang_g1.cli` (same arguments, exit codes and record), with this backend's robot and refusals: `grasp` and
-`place` are refused with S508 before any motion. The environment must confine ROS 2 (`ROS_DOMAIN_ID` set and not 0,
+As `robolang_g1.cli` (same arguments, exit codes and record), with this backend's robot and refusals (`grasp` and
+`place` run since phase 4). The environment must confine ROS 2 (`ROS_DOMAIN_ID` set and not 0,
 `ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST`) and the guard checks it before any ROS 2 node exists (S501).
 `--controller-record` is the launcher's record (`robolang_isaac.controller`), kept in the run record as readiness.
 """

@@ -1,5 +1,5 @@
 """RoboLang Isaac OS backend (simulation only): the G1 in MuJoCo, balanced by NVIDIA's whole-body controller
-(spec/isaac-backend-v0.1.md, decision 0051). Walking only: `grasp` and `place` are refused (S508)."""
+(spec/isaac-backend-v0.1.md, decision 0051). Walking, and since K5 `grasp` and `place` (phase 4)."""
 
 __version__ = "0.1.0"
 

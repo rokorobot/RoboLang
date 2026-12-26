@@ -1,0 +1,1760 @@
+{
+ "versions": {
+  "arch": "x86_64",
+  "python": "3.12.3",
+  "assets": {
+   "unitree_mujoco": "1eb6642e3f3fdfb7fb13a9794fd6a2dd93ea0e7d",
+   "unitree_rl_lab": "4960b84732b0c2ec593dccbfe963fda1bcd7b1e3",
+   "mujoco_menagerie": "370c43965323c0944b433b202aac5058b5f907a9",
+   "unitree_rl_gym": "276801e46c5d433564f24658bac64f254b7d2d4b",
+   "unitree_sdk2_python": "814556d15970dd2ecf1c9984e845ca02ab07e206",
+   "cyclonedds_c": "abb064e35b6fbc79554c255ff8b371333e87b029"
+  },
+  "packages": {
+   "mujoco": "4.1.0",
+   "onnxruntime": "1.32.0",
+   "numpy": "2.5.4",
+   "opencv-python-headless": "5.1.0.95",
+   "cyclonedds": "0.10.2",
+   "unitree_sdk2py": "1.0.1"
+  }
+ },
+ "visibility": {
+  "a_scrap_part": "holds",
+  "a_sort_three": "holds",
+  "e_box_then_dock": "holds",
+  "e_hold_box": "holds",
+  "e_pause_home": "holds",
+  "e_pick_place": "holds",
+  "l_vial_hold": "holds",
+  "l_vial_to_fridge": "holds",
+  "w_part_precheck": "holds",
+  "w_pick_from_table": "holds",
+  "w_split_boxes": "holds",
+  "e_park_amr": "holds",
+  "w_carry_hold": "holds",
+  "w_clear_dock": "holds"
+ },
+ "tasks": {
+  "a_scrap_part": [
+   {
+    "name": "a_scrap_part_1",
+    "task": "a_scrap_part",
+    "exit": 0,
+    "state": "SUCCEEDED",
+    "failure": null,
+    "succeeded": true,
+    "goal_true_per_oracle": true,
+    "false_success": false,
+    "atoms": [
+     {
+      "run": "a_scrap_part_1",
+      "phase": "goal",
+      "atom": {
+       "kind": "object_at",
+       "object": "part",
+       "location": "bin"
+      },
+      "verdict": "true",
+      "truth": true,
+      "expected_unknown": false,
+      "t_ms": 283432
+     }
+    ],
+    "fallen_per_oracle": false,
+    "stance_model": "supported",
+    "arm_stance": "supported",
+    "observation_motion": [],
+    "steps": [
+     {
+      "kind": "move",
+      "status": "succeeded",
+      "sim_s": 66.9
+     },
+     {
+      "kind": "grasp",
+      "status": "succeeded",
+      "sim_s": 25.5
+     },
+     {
+      "kind": "move",
+      "status": "succeeded",
+      "sim_s": 129.3
+     },
+     {
+      "kind": "place",
+      "status": "succeeded",
+      "sim_s": 22.5
+     }
+    ],
+    "realtime": {
+     "realtime_ratio": 0.9993,
+     "worst_second_ratio": 0.9991,
+     "stalls": 0,
+     "realtime_valid": true,
+     "step_compute_ms": {
+      "budget": 2.0,
+      "mean": 0.239,
+      "p99": 0.9,
+      "max": 1.3,
+      "over_budget": 0.0
+     },
+     "gc": [
+      0.19,
+      0.97,
+      11.07
+     ],
+     "slow_steps": [],
+     "slow_windows": [],
+     "camera": {
+      "frames": 1421,
+      "dropped": 0,
+      "render_ms": 8.7,
+      "hz": 5.0
+     }
+    },
+    "counts": true,
+    "wall_s": 289.7,
+    "log_tail": null
+   }
+  ],
+  "a_sort_three": [
+   {
+    "name": "a_sort_three_1",
+    "task": "a_sort_three",
+    "exit": 1,
+    "state": "FAILED",
+    "failure": {
+     "code": "S517",
+     "message": "station marker 21 was not seen within 90 s (scanned from the approach point; belief [1.88, 2.39, 2.23])",
+     "step": 3
+    },
+    "succeeded": false,
+    "goal_true_per_oracle": null,
+    "false_success": false,
+    "atoms": [],
+    "fallen_per_oracle": false,
+    "stance_model": "supported",
+    "arm_stance": "supported",
+    "observation_motion": [],
+    "steps": [
+     {
+      "kind": "move",
+      "status": "succeeded",
+      "sim_s": 115.2
+     },
+     {
+      "kind": "grasp",
+      "status": "succeeded",
+      "sim_s": 25.7
+     },
+     {
+      "kind": "move",
+      "status": "failed",
+      "sim_s": 99.5
+     }
+    ],
+    "realtime": {
+     "realtime_ratio": 0.9994,
+     "worst_second_ratio": 0.9987,
+     "stalls": 0,
+     "realtime_valid": true,
+     "step_compute_ms": {
+      "budget": 2.0,
+      "mean": 0.283,
+      "p99": 0.945,
+      "max": 1.9,
+      "over_budget": 0.0
+     },
+     "gc": [
+      0.25,
+      1.28,
+      20.76
+     ],
+     "slow_steps": [],
+     "slow_windows": [],
+     "camera": {
+      "frames": 1394,
+      "dropped": 0,
+      "render_ms": 8.3,
+      "hz": 5.0
+     }
+    },
+    "counts": true,
+    "wall_s": 284.3,
+    "log_tail": null
+   }
+  ],
+  "e_box_then_dock": [
+   {
+    "name": "e_box_then_dock_1",
+    "task": "e_box_then_dock",
+    "exit": 0,
+    "state": "SUCCEEDED",
+    "failure": null,
+    "succeeded": true,
+    "goal_true_per_oracle": true,
+    "false_success": false,
+    "atoms": [
+     {
+      "run": "e_box_then_dock_1",
+      "phase": "goal",
+      "atom": {
+       "kind": "object_at",
+       "object": "box",
+       "location": "dst"
+      },
+      "verdict": "true",
+      "truth": true,
+      "expected_unknown": false,
+      "t_ms": 250232
+     },
+     {
+      "run": "e_box_then_dock_1",
+      "phase": "goal",
+      "atom": {
+       "kind": "robot_at",
+       "robot": "r",
+       "location": "dock"
+      },
+      "verdict": "true",
+      "truth": true,
+      "expected_unknown": false,
+      "t_ms": 250232
+     }
+    ],
+    "fallen_per_oracle": false,
+    "stance_model": "supported",
+    "arm_stance": "supported",
+    "observation_motion": [],
+    "steps": [
+     {
+      "kind": "move",
+      "status": "succeeded",
+      "sim_s": 50.6
+     },
+     {
+      "kind": "grasp",
+      "status": "succeeded",
+      "sim_s": 25.7
+     },
+     {
+      "kind": "move",
+      "status": "succeeded",
+      "sim_s": 87.1
+     },
+     {
+      "kind": "place",
+      "status": "succeeded",
+      "sim_s": 22.5
+     },
+     {
+      "kind": "move",
+      "status": "succeeded",
+      "sim_s": 25.1
+     }
+    ],
+    "realtime": {
+     "realtime_ratio": 0.9995,
+     "worst_second_ratio": 0.9923,
+     "stalls": 0,
+     "realtime_valid": true,
+     "step_compute_ms": {
+      "budget": 2.0,
+      "mean": 0.245,
+      "p99": 0.994,
+      "max": 1.5,
+      "over_budget": 0.0
+     },
+     "gc": [
+      0.22,
+      1.59,
+      20.24
+     ],
+     "slow_steps": [
+      [
+       34.56,
+       49.4,
+       0
+      ]
+     ],
+     "slow_windows": [],
+     "camera": {
+      "frames": 1255,
+      "dropped": 0,
+      "render_ms": 8.1,
+      "hz": 5.0
+     }
+    },
+    "counts": true,
+    "wall_s": 256.4,
+    "log_tail": null
+   }
+  ],
+  "e_hold_box": [
+   {
+    "name": "e_hold_box_1",
+    "task": "e_hold_box",
+    "exit": 0,
+    "state": "SUCCEEDED",
+    "failure": null,
+    "succeeded": true,
+    "goal_true_per_oracle": true,
+    "false_success": false,
+    "atoms": [
+     {
+      "run": "e_hold_box_1",
+      "phase": "goal",
+      "atom": {
+       "kind": "holding",
+       "robot": "r",
+       "object": "box"
+      },
+      "verdict": "true",
+      "truth": true,
+      "expected_unknown": false,
+      "t_ms": 193612
+     }
+    ],
+    "fallen_per_oracle": false,
+    "stance_model": "supported",
+    "arm_stance": "supported",
+    "observation_motion": [
+     [
+      "goal",
+      true
+     ]
+    ],
+    "steps": [
+     {
+      "kind": "move",
+      "status": "succeeded",
+      "sim_s": 122.8
+     },
+     {
+      "kind": "grasp",
+      "status": "succeeded",
+      "sim_s": 25.7
+     }
+    ],
+    "realtime": {
+     "realtime_ratio": 0.9993,
+     "worst_second_ratio": 0.9913,
+     "stalls": 0,
+     "realtime_valid": true,
+     "step_compute_ms": {
+      "budget": 2.0,
+      "mean": 0.262,
+      "p99": 1.072,
+      "max": 3.7,
+      "over_budget": 0.0003
+     },
+     "gc": [
+      0.28,
+      1.69,
+      24.58
+     ],
+     "slow_steps": [
+      [
+       37.24,
+       76.2,
+       0
+      ]
+     ],
+     "slow_windows": [],
+     "camera": {
+      "frames": 996,
+      "dropped": 0,
+      "render_ms": 8.6,
+      "hz": 5.0
+     }
+    },
+    "counts": true,
+    "wall_s": 204.6,
+    "log_tail": null
+   }
+  ],
+  "e_pause_home": [
+   {
+    "name": "e_pause_home_1",
+    "task": "e_pause_home",
+    "exit": 0,
+    "state": "SUCCEEDED",
+    "failure": null,
+    "succeeded": true,
+    "goal_true_per_oracle": true,
+    "false_success": false,
+    "atoms": [
+     {
+      "run": "e_pause_home_1",
+      "phase": "goal",
+      "atom": {
+       "kind": "robot_at",
+       "robot": "r",
+       "location": "home"
+      },
+      "verdict": "true",
+      "truth": true,
+      "expected_unknown": false,
+      "t_ms": 147219
+     }
+    ],
+    "fallen_per_oracle": false,
+    "stance_model": "supported",
+    "arm_stance": "supported",
+    "observation_motion": [],
+    "steps": [
+     {
+      "kind": "move",
+      "status": "succeeded",
+      "sim_s": 55.2
+     },
+     {
+      "kind": "wait_for",
+      "status": "succeeded",
+      "sim_s": 0.5
+     },
+     {
+      "kind": "move",
+      "status": "succeeded",
+      "sim_s": 52.1
+     }
+    ],
+    "realtime": {
+     "realtime_ratio": 0.9992,
+     "worst_second_ratio": 0.9924,
+     "stalls": 0,
+     "realtime_valid": true,
+     "step_compute_ms": {
+      "budget": 2.0,
+      "mean": 0.233,
+      "p99": 0.958,
+      "max": 2.4,
+      "over_budget": 0.0001
+     },
+     "gc": [
+      0.24,
+      1.31,
+      23.87
+     ],
+     "slow_steps": [],
+     "slow_windows": [],
+     "camera": {
+      "frames": 740,
+      "dropped": 0,
+      "render_ms": 8.2,
+      "hz": 5.0
+     }
+    },
+    "counts": true,
+    "wall_s": 153.6,
+    "log_tail": null
+   }
+  ],
+  "e_pick_place": [
+   {
+    "name": "e_pick_place_1",
+    "task": "e_pick_place",
+    "exit": 0,
+    "state": "SUCCEEDED",
+    "failure": null,
+    "succeeded": true,
+    "goal_true_per_oracle": true,
+    "false_success": false,
+    "atoms": [
+     {
+      "run": "e_pick_place_1",
+      "phase": "goal",
+      "atom": {
+       "kind": "object_at",
+       "object": "box",
+       "location": "dst"
+      },
+      "verdict": "true",
+      "truth": true,
+      "expected_unknown": false,
+      "t_ms": 197032
+     }
+    ],
+    "fallen_per_oracle": false,
+    "stance_model": "supported",
+    "arm_stance": "supported",
+    "observation_motion": [],
+    "steps": [
+     {
+      "kind": "move",
+      "status": "succeeded",
+      "sim_s": 31.7
+     },
+     {
+      "kind": "grasp",
+      "status": "succeeded",
+      "sim_s": 25.7
+     },
+     {
+      "kind": "move",
+      "status": "succeeded",
+      "sim_s": 77.5
+     },
+     {
+      "kind": "place",
+      "status": "succeeded",
+      "sim_s": 22.6
+     }
+    ],
+    "realtime": {
+     "realtime_ratio": 0.9992,
+     "worst_second_ratio": 0.999,
+     "stalls": 0,
+     "realtime_valid": true,
+     "step_compute_ms": {
+      "budget": 2.0,
+      "mean": 0.249,
+      "p99": 0.86,
+      "max": 2.0,
+      "over_budget": 0.0
+     },
+     "gc": [
+      0.2,
+      1.04,
+      11.93
+     ],
+     "slow_steps": [],
+     "slow_windows": [],
+     "camera": {
+      "frames": 989,
+      "dropped": 0,
+      "render_ms": 7.6,
+      "hz": 5.0
+     }
+    },
+    "counts": true,
+    "wall_s": 203.3,
+    "log_tail": null
+   }
+  ],
+  "l_vial_hold": [
+   {
+    "name": "l_vial_hold_1",
+    "task": "l_vial_hold",
+    "exit": 1,
+    "state": "FAILED",
+    "failure": {
+     "code": "S517",
+     "message": "station marker 20 was not seen within 90 s (scanned from the approach point; belief [1.9, -0.04, 1.9])",
+     "step": 7
+    },
+    "succeeded": false,
+    "goal_true_per_oracle": null,
+    "false_success": false,
+    "atoms": [],
+    "fallen_per_oracle": false,
+    "stance_model": "supported",
+    "arm_stance": "supported",
+    "observation_motion": [],
+    "steps": [
+     {
+      "kind": "move",
+      "status": "succeeded",
+      "sim_s": 97.9
+     },
+     {
+      "kind": "grasp",
+      "status": "succeeded",
+      "sim_s": 25.7
+     },
+     {
+      "kind": "move",
+      "status": "succeeded",
+      "sim_s": 5.7
+     },
+     {
+      "kind": "place",
+      "status": "succeeded",
+      "sim_s": 22.5
+     },
+     {
+      "kind": "move",
+      "status": "succeeded",
+      "sim_s": 59.3
+     },
+     {
+      "kind": "grasp",
+      "status": "succeeded",
+      "sim_s": 25.7
+     },
+     {
+      "kind": "move",
+      "status": "failed",
+      "sim_s": 101.5
+     }
+    ],
+    "realtime": {
+     "realtime_ratio": 0.9997,
+     "worst_second_ratio": 0.9979,
+     "stalls": 0,
+     "realtime_valid": true,
+     "step_compute_ms": {
+      "budget": 2.0,
+      "mean": 0.314,
+      "p99": 1.077,
+      "max": 92.7,
+      "over_budget": 0.0003
+     },
+     "gc": [
+      0.24,
+      1.3,
+      24.78
+     ],
+     "slow_steps": [
+      [
+       371.8,
+       44.5,
+       0
+      ],
+      [
+       372.78,
+       92.7,
+       0
+      ],
+      [
+       374.18,
+       41.8,
+       0
+      ]
+     ],
+     "slow_windows": [],
+     "camera": {
+      "frames": 1884,
+      "dropped": 0,
+      "render_ms": 8.3,
+      "hz": 5.0
+     }
+    },
+    "counts": true,
+    "wall_s": 382.3,
+    "log_tail": null
+   }
+  ],
+  "l_vial_to_fridge": [
+   {
+    "name": "l_vial_to_fridge_1",
+    "task": "l_vial_to_fridge",
+    "exit": 1,
+    "state": "FAILED",
+    "failure": {
+     "code": "S504",
+     "message": "did not converge on station b in time (errors forward, left, yaw, last 14 looks: [[-0.008, -0.012, -0.035], [-0.008, -0.012, -0.042], [-0.008, -0.012, -0.05], [-0.008, -0.012, -0.057], [-0.008, -0.012, -0.064], [-0.015, -0.063, -0.023], [-0.045, 0.056, -0.377], [-0.047, 0.054, -0.343], [-0.048, 0.053, -0.32], [-0.049, 0.052, -0.308], [-0.049, 0.052, -0.3], [0.079, -0.02, -0.296], [-0.01, -0.045, -0.276], [-0.102, -0.067, -0.307]])",
+     "step": 3
+    },
+    "succeeded": false,
+    "goal_true_per_oracle": null,
+    "false_success": false,
+    "atoms": [],
+    "fallen_per_oracle": false,
+    "stance_model": "supported",
+    "arm_stance": "supported",
+    "observation_motion": [],
+    "steps": [
+     {
+      "kind": "move",
+      "status": "succeeded",
+      "sim_s": 65.8
+     },
+     {
+      "kind": "grasp",
+      "status": "succeeded",
+      "sim_s": 25.7
+     },
+     {
+      "kind": "move",
+      "status": "failed",
+      "sim_s": 210.3
+     }
+    ],
+    "realtime": {
+     "realtime_ratio": 0.9997,
+     "worst_second_ratio": 0.9979,
+     "stalls": 0,
+     "realtime_valid": true,
+     "step_compute_ms": {
+      "budget": 2.0,
+      "mean": 0.264,
+      "p99": 1.132,
+      "max": 13.2,
+      "over_budget": 0.0003
+     },
+     "gc": [
+      0.26,
+      2.02,
+      27.55
+     ],
+     "slow_steps": [
+      [
+       37.36,
+       32.8,
+       0
+      ]
+     ],
+     "slow_windows": [],
+     "camera": {
+      "frames": 1703,
+      "dropped": 0,
+      "render_ms": 7.8,
+      "hz": 5.0
+     }
+    },
+    "counts": true,
+    "wall_s": 346.2,
+    "log_tail": null
+   }
+  ],
+  "w_part_precheck": [
+   {
+    "name": "w_part_precheck_1",
+    "task": "w_part_precheck",
+    "exit": 0,
+    "state": "SUCCEEDED",
+    "failure": null,
+    "succeeded": true,
+    "goal_true_per_oracle": true,
+    "false_success": false,
+    "atoms": [
+     {
+      "run": "w_part_precheck_1",
+      "phase": "preconditions",
+      "atom": {
+       "kind": "object_at",
+       "object": "item",
+       "location": "src"
+      },
+      "verdict": "true",
+      "truth": true,
+      "expected_unknown": false,
+      "t_ms": 39036
+     },
+     {
+      "run": "w_part_precheck_1",
+      "phase": "goal",
+      "atom": {
+       "kind": "object_at",
+       "object": "item",
+       "location": "dst"
+      },
+      "verdict": "true",
+      "truth": true,
+      "expected_unknown": false,
+      "t_ms": 246820
+     }
+    ],
+    "fallen_per_oracle": false,
+    "stance_model": "supported",
+    "arm_stance": "supported",
+    "observation_motion": [],
+    "steps": [
+     {
+      "kind": "move",
+      "status": "succeeded",
+      "sim_s": 60.2
+     },
+     {
+      "kind": "grasp",
+      "status": "succeeded",
+      "sim_s": 25.5
+     },
+     {
+      "kind": "move",
+      "status": "succeeded",
+      "sim_s": 97.7
+     },
+     {
+      "kind": "place",
+      "status": "succeeded",
+      "sim_s": 22.5
+     }
+    ],
+    "realtime": {
+     "realtime_ratio": 0.9993,
+     "worst_second_ratio": 0.9975,
+     "stalls": 0,
+     "realtime_valid": true,
+     "step_compute_ms": {
+      "budget": 2.0,
+      "mean": 0.251,
+      "p99": 1.09,
+      "max": 2.5,
+      "over_budget": 0.0001
+     },
+     "gc": [
+      0.23,
+      1.36,
+      18.66
+     ],
+     "slow_steps": [
+      [
+       37.1,
+       33.2,
+       0
+      ]
+     ],
+     "slow_windows": [],
+     "camera": {
+      "frames": 1238,
+      "dropped": 0,
+      "render_ms": 9.0,
+      "hz": 5.0
+     }
+    },
+    "counts": true,
+    "wall_s": 253.0,
+    "log_tail": null
+   }
+  ],
+  "w_pick_from_table": [
+   {
+    "name": "w_pick_from_table_1",
+    "task": "w_pick_from_table",
+    "exit": 1,
+    "state": "FAILED",
+    "failure": {
+     "code": "S502",
+     "message": "no inverse-kinematics solution for the reach (hand pitch 0-45 degrees, waist lean up to 0.0 rad): the target [0.394, -0.078, 0.047] (pelvis frame) is out of reach",
+     "step": 4
+    },
+    "succeeded": false,
+    "goal_true_per_oracle": null,
+    "false_success": false,
+    "atoms": [],
+    "fallen_per_oracle": false,
+    "stance_model": "supported",
+    "arm_stance": "supported",
+    "observation_motion": [],
+    "steps": [
+     {
+      "kind": "move",
+      "status": "succeeded",
+      "sim_s": 46.4
+     },
+     {
+      "kind": "grasp",
+      "status": "succeeded",
+      "sim_s": 25.7
+     },
+     {
+      "kind": "move",
+      "status": "succeeded",
+      "sim_s": 139.3
+     },
+     {
+      "kind": "place",
+      "status": "failed",
+      "sim_s": 3.6
+     }
+    ],
+    "realtime": {
+     "realtime_ratio": 0.9992,
+     "worst_second_ratio": 0.9934,
+     "stalls": 0,
+     "realtime_valid": true,
+     "step_compute_ms": {
+      "budget": 2.0,
+      "mean": 0.252,
+      "p99": 1.152,
+      "max": 12.9,
+      "over_budget": 0.0001
+     },
+     "gc": [
+      0.23,
+      1.92,
+      18.03
+     ],
+     "slow_steps": [],
+     "slow_windows": [],
+     "camera": {
+      "frames": 1268,
+      "dropped": 0,
+      "render_ms": 7.9,
+      "hz": 5.0
+     }
+    },
+    "counts": true,
+    "wall_s": 259.0,
+    "log_tail": null
+   }
+  ],
+  "w_split_boxes": [
+   {
+    "name": "w_split_boxes_1",
+    "task": "w_split_boxes",
+    "exit": 1,
+    "state": "FAILED",
+    "failure": {
+     "code": "S517",
+     "message": "station marker 20 was not seen within 90 s (scanned from the approach point; belief [1.89, -0.01, 1.82])",
+     "step": 5
+    },
+    "succeeded": false,
+    "goal_true_per_oracle": null,
+    "false_success": false,
+    "atoms": [],
+    "fallen_per_oracle": false,
+    "stance_model": "supported",
+    "arm_stance": "supported",
+    "observation_motion": [],
+    "steps": [
+     {
+      "kind": "move",
+      "status": "succeeded",
+      "sim_s": 96.6
+     },
+     {
+      "kind": "grasp",
+      "status": "succeeded",
+      "sim_s": 25.7
+     },
+     {
+      "kind": "move",
+      "status": "succeeded",
+      "sim_s": 88.3
+     },
+     {
+      "kind": "place",
+      "status": "succeeded",
+      "sim_s": 22.5
+     },
+     {
+      "kind": "move",
+      "status": "failed",
+      "sim_s": 102.3
+     }
+    ],
+    "realtime": {
+     "realtime_ratio": 0.9998,
+     "worst_second_ratio": 0.9941,
+     "stalls": 0,
+     "realtime_valid": true,
+     "step_compute_ms": {
+      "budget": 2.0,
+      "mean": 0.292,
+      "p99": 1.085,
+      "max": 2.5,
+      "over_budget": 0.0001
+     },
+     "gc": [
+      0.31,
+      1.33,
+      18.67
+     ],
+     "slow_steps": [],
+     "slow_windows": [],
+     "camera": {
+      "frames": 1868,
+      "dropped": 0,
+      "render_ms": 8.4,
+      "hz": 5.0
+     }
+    },
+    "counts": true,
+    "wall_s": 379.0,
+    "log_tail": null
+   }
+  ],
+  "e_park_amr": [
+   {
+    "name": "e_park_amr_1",
+    "task": "e_park_amr",
+    "exit": 0,
+    "state": "SUCCEEDED",
+    "failure": null,
+    "succeeded": true,
+    "goal_true_per_oracle": true,
+    "false_success": false,
+    "atoms": [
+     {
+      "run": "e_park_amr_1",
+      "phase": "goal",
+      "atom": {
+       "kind": "robot_at",
+       "robot": "r",
+       "location": "home"
+      },
+      "verdict": "true",
+      "truth": true,
+      "expected_unknown": false,
+      "t_ms": 76628
+     }
+    ],
+    "fallen_per_oracle": false,
+    "stance_model": "supported",
+    "arm_stance": "supported",
+    "observation_motion": [],
+    "steps": [
+     {
+      "kind": "move",
+      "status": "succeeded",
+      "sim_s": 37.5
+     }
+    ],
+    "realtime": {
+     "realtime_ratio": 0.998,
+     "worst_second_ratio": 0.9949,
+     "stalls": 0,
+     "realtime_valid": true,
+     "step_compute_ms": {
+      "budget": 2.0,
+      "mean": 0.237,
+      "p99": 0.942,
+      "max": 5.6,
+      "over_budget": 0.0002
+     },
+     "gc": [
+      0.24,
+      1.61,
+      22.88
+     ],
+     "slow_steps": [
+      [
+       37.14,
+       51.1,
+       0
+      ]
+     ],
+     "slow_windows": [],
+     "camera": {
+      "frames": 387,
+      "dropped": 0,
+      "render_ms": 7.1,
+      "hz": 5.0
+     }
+    },
+    "counts": true,
+    "wall_s": 82.8,
+    "log_tail": null
+   }
+  ],
+  "w_carry_hold": [
+   {
+    "name": "w_carry_hold_1",
+    "task": "w_carry_hold",
+    "exit": 3,
+    "state": "FAILED",
+    "failure": {
+     "code": "S302",
+     "message": "a goal condition is unknown from the observations",
+     "step": null
+    },
+    "succeeded": false,
+    "goal_true_per_oracle": true,
+    "false_success": false,
+    "atoms": [
+     {
+      "run": "w_carry_hold_1",
+      "phase": "goal",
+      "atom": {
+       "kind": "holding",
+       "robot": "r",
+       "object": "crate"
+      },
+      "verdict": "true",
+      "truth": true,
+      "expected_unknown": false,
+      "t_ms": 209824
+     },
+     {
+      "run": "w_carry_hold_1",
+      "phase": "goal",
+      "atom": {
+       "kind": "robot_at",
+       "robot": "r",
+       "location": "dst"
+      },
+      "verdict": "unknown",
+      "truth": true,
+      "expected_unknown": false,
+      "t_ms": 209824
+     }
+    ],
+    "fallen_per_oracle": false,
+    "stance_model": "supported",
+    "arm_stance": "supported",
+    "observation_motion": [
+     [
+      "goal",
+      true
+     ]
+    ],
+    "steps": [
+     {
+      "kind": "move",
+      "status": "succeeded",
+      "sim_s": 57.4
+     },
+     {
+      "kind": "grasp",
+      "status": "succeeded",
+      "sim_s": 25.7
+     },
+     {
+      "kind": "move",
+      "status": "succeeded",
+      "sim_s": 81.7
+     }
+    ],
+    "realtime": {
+     "realtime_ratio": 0.9991,
+     "worst_second_ratio": 0.999,
+     "stalls": 0,
+     "realtime_valid": true,
+     "step_compute_ms": {
+      "budget": 2.0,
+      "mean": 0.257,
+      "p99": 1.119,
+      "max": 3.8,
+      "over_budget": 0.0005
+     },
+     "gc": [
+      0.25,
+      2.16,
+      30.87
+     ],
+     "slow_steps": [],
+     "slow_windows": [],
+     "camera": {
+      "frames": 1077,
+      "dropped": 0,
+      "render_ms": 6.9,
+      "hz": 5.0
+     }
+    },
+    "counts": true,
+    "wall_s": 220.8,
+    "log_tail": null
+   }
+  ],
+  "w_clear_dock": [
+   {
+    "name": "w_clear_dock_1",
+    "task": "w_clear_dock",
+    "exit": 0,
+    "state": "SUCCEEDED",
+    "failure": null,
+    "succeeded": true,
+    "goal_true_per_oracle": true,
+    "false_success": false,
+    "atoms": [
+     {
+      "run": "w_clear_dock_1",
+      "phase": "goal",
+      "atom": {
+       "kind": "object_at",
+       "object": "crate",
+       "location": "dst"
+      },
+      "verdict": "true",
+      "truth": true,
+      "expected_unknown": false,
+      "t_ms": 280624
+     }
+    ],
+    "fallen_per_oracle": false,
+    "stance_model": "supported",
+    "arm_stance": "supported",
+    "observation_motion": [],
+    "steps": [
+     {
+      "kind": "move",
+      "status": "succeeded",
+      "sim_s": 107.5
+     },
+     {
+      "kind": "grasp",
+      "status": "succeeded",
+      "sim_s": 25.7
+     },
+     {
+      "kind": "move",
+      "status": "succeeded",
+      "sim_s": 85.7
+     },
+     {
+      "kind": "place",
+      "status": "succeeded",
+      "sim_s": 22.5
+     }
+    ],
+    "realtime": {
+     "realtime_ratio": 0.9994,
+     "worst_second_ratio": 0.9972,
+     "stalls": 0,
+     "realtime_valid": true,
+     "step_compute_ms": {
+      "budget": 2.0,
+      "mean": 0.257,
+      "p99": 1.085,
+      "max": 12.1,
+      "over_budget": 0.0003
+     },
+     "gc": [
+      0.26,
+      2.34,
+      24.92
+     ],
+     "slow_steps": [],
+     "slow_windows": [],
+     "camera": {
+      "frames": 1407,
+      "dropped": 0,
+      "render_ms": 7.6,
+      "hz": 5.0
+     }
+    },
+    "counts": true,
+    "wall_s": 287.0,
+    "log_tail": null
+   }
+  ]
+ },
+ "cases": {
+  "fail_object_absent": {
+   "name": "fail_object_absent",
+   "what": "the box is not in the scene",
+   "expected": "S506",
+   "exit": 1,
+   "state": "FAILED",
+   "failure": {
+    "code": "S506",
+    "message": "the marker of box (id 7) was not seen at the station: the object is absent or has been moved (checked before the hand moves)",
+    "step": 2
+   },
+   "commands": {
+    "sport": 0,
+    "arm_sdk": 0,
+    "hand_left": 0,
+    "hand_right": 0,
+    "attach": 0,
+    "detach": 0
+   },
+   "attached": {},
+   "fallen_per_oracle": false,
+   "realtime": {
+    "realtime_ratio": 0.9994,
+    "worst_second_ratio": 0.9946,
+    "stalls": 0,
+    "realtime_valid": true,
+    "step_compute_ms": {
+     "budget": 2.0,
+     "mean": 0.25,
+     "p99": 0.892,
+     "max": 2.9,
+     "over_budget": 0.0001
+    },
+    "gc": [
+     0.29,
+     2.07,
+     27.24
+    ],
+    "slow_steps": [
+     [
+      34.502,
+      31.2,
+      0
+     ]
+    ],
+    "slow_windows": [],
+    "camera": {
+     "frames": 499,
+     "dropped": 0,
+     "render_ms": 7.8,
+     "hz": 5.0
+    }
+   },
+   "wall_s": 105.2,
+   "log_tail": null,
+   "no_arm_or_hand_command": true,
+   "box_not_moved": true,
+   "pass": true,
+   "succeeded": false
+  },
+  "fail_object_moved": {
+   "name": "fail_object_moved",
+   "what": "the box is on the destination's table, not at the source the task names",
+   "expected": "S506",
+   "exit": 1,
+   "state": "FAILED",
+   "failure": {
+    "code": "S506",
+    "message": "the marker of box (id 7) was not seen at the station: the object is absent or has been moved (checked before the hand moves)",
+    "step": 2
+   },
+   "commands": {
+    "sport": 0,
+    "arm_sdk": 0,
+    "hand_left": 0,
+    "hand_right": 0,
+    "attach": 0,
+    "detach": 0
+   },
+   "attached": {},
+   "fallen_per_oracle": false,
+   "realtime": {
+    "realtime_ratio": 0.9994,
+    "worst_second_ratio": 0.9949,
+    "stalls": 0,
+    "realtime_valid": true,
+    "step_compute_ms": {
+     "budget": 2.0,
+     "mean": 0.266,
+     "p99": 1.156,
+     "max": 61.9,
+     "over_budget": 0.0011
+    },
+    "gc": [
+     0.21,
+     1.32,
+     14.28
+    ],
+    "slow_steps": [
+     [
+      33.62,
+      47.4,
+      0
+     ],
+     [
+      36.62,
+      47.4,
+      0
+     ],
+     [
+      36.92,
+      47.4,
+      0
+     ],
+     [
+      37.54,
+      27.3,
+      0
+     ],
+     [
+      106.58,
+      61.9,
+      0
+     ],
+     [
+      107.06,
+      27.0,
+      0
+     ],
+     [
+      108.08,
+      48.5,
+      0
+     ]
+    ],
+    "slow_windows": [],
+    "camera": {
+     "frames": 732,
+     "dropped": 0,
+     "render_ms": 8.7,
+     "hz": 5.0
+    }
+   },
+   "wall_s": 151.8,
+   "log_tail": null,
+   "no_arm_or_hand_command": true,
+   "box_not_moved": true,
+   "pass": true,
+   "succeeded": false
+  },
+  "fail_out_of_reach": {
+   "name": "fail_out_of_reach",
+   "what": "the destination's region is 0.8 m ahead of where the robot stands, behind the reach of the arm",
+   "expected": "S502",
+   "exit": 1,
+   "state": "FAILED",
+   "failure": {
+    "code": "S502",
+    "message": "no inverse-kinematics solution: the target is 0.87 m from the shoulder, further than the arm reaches",
+    "step": 4
+   },
+   "commands": {
+    "sport": 0,
+    "arm_sdk": 6717,
+    "hand_left": 0,
+    "hand_right": 99,
+    "attach": 1,
+    "detach": 0
+   },
+   "attached": {
+    "box": "right"
+   },
+   "fallen_per_oracle": false,
+   "realtime": {
+    "realtime_ratio": 0.9992,
+    "worst_second_ratio": 0.9916,
+    "stalls": 0,
+    "realtime_valid": true,
+    "step_compute_ms": {
+     "budget": 2.0,
+     "mean": 0.243,
+     "p99": 0.978,
+     "max": 2.2,
+     "over_budget": 0.0001
+    },
+    "gc": [
+     0.27,
+     1.91,
+     22.22
+    ],
+    "slow_steps": [
+     [
+      78.4,
+      84.2,
+      0
+     ],
+     [
+      79.46,
+      40.7,
+      0
+     ],
+     [
+      79.5,
+      23.7,
+      0
+     ],
+     [
+      79.78,
+      23.2,
+      0
+     ],
+     [
+      80.9,
+      43.6,
+      0
+     ],
+     [
+      83.78,
+      31.1,
+      0
+     ],
+     [
+      84.48,
+      37.0,
+      0
+     ],
+     [
+      86.28,
+      85.5,
+      0
+     ],
+     [
+      88.3,
+      23.5,
+      0
+     ],
+     [
+      89.3,
+      34.9,
+      0
+     ]
+    ],
+    "slow_windows": [],
+    "camera": {
+     "frames": 1169,
+     "dropped": 0,
+     "render_ms": 8.5,
+     "hz": 5.0
+    }
+   },
+   "wall_s": 239.2,
+   "log_tail": null,
+   "box_still_held": true,
+   "detach_commands": 0,
+   "failed_step": 4,
+   "pass": true,
+   "succeeded": false
+  },
+  "fail_camera_covered": {
+   "name": "fail_camera_covered",
+   "what": "the head camera is covered before the task starts",
+   "expected": "S517",
+   "exit": 1,
+   "state": "FAILED",
+   "failure": {
+    "code": "S517",
+    "message": "station marker 20 was not seen within 90 s (scanned from the approach point; belief [1.89, -0.01, -2.74])",
+    "step": 1
+   },
+   "commands": {
+    "sport": 0,
+    "arm_sdk": 0,
+    "hand_left": 0,
+    "hand_right": 0,
+    "attach": 0,
+    "detach": 0
+   },
+   "attached": {},
+   "fallen_per_oracle": false,
+   "realtime": {
+    "realtime_ratio": 0.9997,
+    "worst_second_ratio": 0.9994,
+    "stalls": 0,
+    "realtime_valid": true,
+    "step_compute_ms": {
+     "budget": 2.0,
+     "mean": 0.245,
+     "p99": 0.881,
+     "max": 3.1,
+     "over_budget": 0.0001
+    },
+    "gc": [
+     0.25,
+     3.69,
+     23.12
+    ],
+    "slow_steps": [
+     [
+      38.054,
+      33.1,
+      0
+     ]
+    ],
+    "slow_windows": [],
+    "camera": {
+     "frames": 673,
+     "dropped": 0,
+     "render_ms": 7.5,
+     "hz": 5.0
+    }
+   },
+   "wall_s": 140.0,
+   "log_tail": null,
+   "no_arm_or_hand_command": true,
+   "box_not_moved": true,
+   "pass": true,
+   "succeeded": false
+  },
+  "fail_push_fall": {
+   "name": "fail_push_fall",
+   "expected": "S516",
+   "state": "FAILED",
+   "failure": {
+    "code": "S516",
+    "message": "the robot's IMU tilt reached 42 degrees (limit 40): it fell or is falling",
+    "step": 1
+   },
+   "trigger": {
+    "start": [
+     -0.04803,
+     0.00109
+    ],
+    "t": 38.980000000001674,
+    "acted": 40.48000000000351,
+    "push_reply": 0
+   },
+   "fallen_per_oracle": true,
+   "stop_kind": "no_further_command",
+   "realtime": {
+    "realtime_ratio": 0.9992,
+    "worst_second_ratio": 0.9939,
+    "stalls": 0,
+    "realtime_valid": true,
+    "step_compute_ms": {
+     "budget": 2.0,
+     "mean": 0.208,
+     "p99": 0.862,
+     "max": 9.8,
+     "over_budget": 0.0003
+    },
+    "gc": [
+     0.29,
+     2.67,
+     51.81
+    ],
+    "slow_steps": [],
+    "slow_windows": [],
+    "camera": {
+     "frames": 219,
+     "dropped": 0,
+     "render_ms": 9.3,
+     "hz": 5.0
+    }
+   },
+   "pass": true,
+   "succeeded": false
+  }
+ },
+ "checks": {
+  "stop_v8": {
+   "name": "stop_v8",
+   "state": "FAILED",
+   "failure": {
+    "code": "S512",
+    "message": "the run's deadline passed",
+    "step": 1
+   },
+   "stop": {
+    "reason": "expired",
+    "code": "S512",
+    "kind": "controlled_stand",
+    "safe_state": {
+     "velocity": "zero",
+     "arms": "hold",
+     "hands": "unchanged",
+     "balance": "kept"
+    },
+    "hold": {
+     "velocity": "0",
+     "arms": "walking controller's own",
+     "hands": "unchanged"
+    },
+    "confirmation": {
+     "confirmed": true,
+     "timeout_ms": 3000,
+     "window_ms": 500,
+     "tolerances": {
+      "gyro_rad_s": 0.045,
+      "joint_velocity_rad_s": 0.09,
+      "leg_travel_rad": 0.01,
+      "tilt_deg": 15.0
+     },
+     "t_stop_ms": 49064,
+     "max_gyro_rad_s": 0.0353,
+     "max_joint_velocity_rad_s": 0.0489,
+     "leg_travel_rad": 0.0077,
+     "max_tilt_deg": 0.85,
+     "samples": 126,
+     "window_start_ms": 49220,
+     "window_end_ms": 49720,
+     "after_ms": 656
+    }
+   },
+   "moved_last_2s_m": 0.004,
+   "fallen": false,
+   "realtime": {
+    "realtime_ratio": 0.9958,
+    "worst_second_ratio": 0.9939,
+    "stalls": 0,
+    "realtime_valid": true,
+    "step_compute_ms": {
+     "budget": 2.0,
+     "mean": 0.208,
+     "p99": 0.732,
+     "max": 16.6,
+     "over_budget": 0.0003
+    },
+    "gc": [
+     0.31,
+     1.95,
+     24.77
+    ],
+    "slow_steps": [],
+    "slow_windows": [],
+    "camera": {
+     "frames": 265,
+     "dropped": 0,
+     "render_ms": 8.4,
+     "hz": 5.0
+    }
+   },
+   "pass": true
+  },
+  "kill_robolang": {
+   "name": "kill_robolang",
+   "killed_at": 40.30000000000329,
+   "moved_last_2s_m": 0.004,
+   "fallen": false,
+   "watchdog_zeroed": true,
+   "realtime": {
+    "realtime_ratio": 0.9952,
+    "worst_second_ratio": 0.9961,
+    "stalls": 0,
+    "realtime_valid": true,
+    "step_compute_ms": {
+     "budget": 2.0,
+     "mean": 0.232,
+     "p99": 0.867,
+     "max": 28.5,
+     "over_budget": 0.0003
+    },
+    "gc": [
+     0.31,
+     1.9,
+     24.77
+    ],
+    "slow_steps": [
+     [
+      37.016,
+      28.5,
+      0
+     ]
+    ],
+    "slow_windows": [],
+    "camera": {
+     "frames": 222,
+     "dropped": 0,
+     "render_ms": 7.9,
+     "hz": 5.0
+    }
+   },
+   "pass": true
+  },
+  "kill_robolang_carrying": {
+   "name": "kill_robolang_carrying",
+   "killed_at": 122.47999999989595,
+   "object": "box",
+   "still_held": true,
+   "moved_last_2s_m": 0.009,
+   "fallen": false,
+   "realtime": {
+    "realtime_ratio": null,
+    "worst_second_ratio": null,
+    "stalls": null,
+    "realtime_valid": false,
+    "step_compute_ms": null,
+    "gc": null,
+    "slow_steps": null,
+    "slow_windows": null,
+    "camera": null
+   },
+   "pass": true
+  }
+ },
+ "bar": {
+  "family": [
+   "a_scrap_part",
+   "a_sort_three",
+   "e_box_then_dock",
+   "e_hold_box",
+   "e_pause_home",
+   "e_pick_place",
+   "l_vial_hold",
+   "l_vial_to_fridge",
+   "w_part_precheck",
+   "w_pick_from_table",
+   "w_split_boxes",
+   "e_park_amr",
+   "w_carry_hold",
+   "w_clear_dock"
+  ],
+  "repeats": 1,
+  "runs_counted": 14,
+  "runs_expected": 14,
+  "complete": true,
+  "succeeded": 8,
+  "success_rate": 0.5714,
+  "success_required": 0.9,
+  "atoms_judged": 12,
+  "atoms_agree": 11,
+  "agreement": 0.9167,
+  "agreement_required": 0.98,
+  "wrong_true_or_false": [],
+  "unknown_where_the_oracle_decides": 1,
+  "false_successes": [],
+  "failure_cases_pass": true,
+  "failure_cases_succeeded": [],
+  "not_counted": [],
+  "pass": false,
+  "checks_pass": true
+ },
+ "elapsed_s": 4331.6
+}

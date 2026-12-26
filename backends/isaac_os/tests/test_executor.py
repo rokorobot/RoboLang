@@ -1,4 +1,4 @@
-"""Refusals before any motion: `grasp` and `place` are S508 on `e_pick_place`, and no command is sent."""
+"""The refusals are the G1 backend's (since K5 `grasp` and `place` run, phase 4); the record names the controller."""
 from pathlib import Path
 
 import pytest
@@ -53,43 +53,23 @@ class FakeOps:
                 "step_compute_ms": {"max": 1.0}, "gc": None, "camera": None}
 
 
-def test_pick_place_is_refused_with_s508_before_any_command():
+def test_pick_place_passes_the_refusals_since_k5():
+    names = refuse(task("e_pick_place"), PICK_PLACE_BIND, PICK_PLACE_SITE)
+    assert names  # the G1 rules, and nothing more
+
+
+def test_a_g1_refusal_still_applies():
+    """An unbound name is refused by the G1 rules before any motion, through this backend's executor."""
     ops = FakeOps()
-    record = execute(task("e_pick_place"), PICK_PLACE_BIND, PICK_PLACE_SITE, ops)
+    record = execute(task("e_pick_place"), {**PICK_PLACE_BIND, "dst": "nowhere"}, PICK_PLACE_SITE, ops)
     ops.robot.close()
-    assert record["state"] == "FAILED"
-    assert record["failure"]["code"] == "S508" and "grasp" in record["failure"]["message"]
-    assert record["failure"]["step"] is None and record["steps"] == [] and record["stop"] is None
-    assert ops.calls == ["guard"]  # the guard ran; then the refusal: no move, no snapshot, no hold
+    assert record["state"] == "FAILED" and record["steps"] == []
     assert ops.robot.commands_sent == {"set_velocity": 0, "arm_sdk": 0, "hand": 0}
-    assert set(ops.published) <= {(0.0, 0.0, 0.0)}  # (the thread's zero velocity, never a command)
     assert record["backend"]["kind"] == BACKEND_KIND and record["backend"]["controller"]["kind"] == "external"
 
 
-def test_the_g1_executor_alone_would_have_run_it():
-    """The refusal is this backend's: the G1 rules accept the same task (so the test above shows the extra rule)."""
-    from robolang_g1.executor import refuse as g1_refuse
-
-    g1_refuse(task("e_pick_place"), PICK_PLACE_BIND, PICK_PLACE_SITE)
-    with pytest.raises(BackendFailure) as caught:
-        refuse(task("e_pick_place"), PICK_PLACE_BIND, PICK_PLACE_SITE)
-    assert caught.value.code == "S508"
-
-
-def test_a_place_alone_is_refused_too():
-    source = """robolang 1.3;
-task t(robot r, object box, location dst) {
-    goal { object_at box dst; }
-    plan { place r box at dst; }
-}"""
-    t = ir.compile_source(source, "t.rob").ir.task("t")
-    with pytest.raises(BackendFailure, match="place") as caught:
-        refuse(t, {"r": "robot_1", "box": "box_1", "dst": "loc_b"}, PICK_PLACE_SITE)
-    assert caught.value.code == "S508"
-
-
 def test_people_are_refused_with_s519_before_any_other_refusal():
-    """RoboLang 2.9 (decision 0055 X7): a person reading is refused first, ahead of the S508 of a `place`."""
+    """RoboLang 2.9 (decision 0055 X7): a person reading is refused first (phase 4 runs the `place`)."""
     source = ("robolang 2.9;\ntask t(robot r, object box, location dst, sensor lidar) {\n"
               "  goal { object_at box dst; }\n"
               "  plan { measure r person_distance using lidar as d; place r box at dst; }\n}\n")
@@ -114,7 +94,7 @@ def test_the_record_keeps_the_launchers_readiness_as_readiness():
 
 
 def test_force_limits_are_refused_with_s520_before_any_other_refusal():
-    """RoboLang 2.10 (decision 0056 F8): a force limit is refused first, ahead of the S508 of a `place`."""
+    """RoboLang 2.10 (decision 0056 F8): a force limit is refused first (phase 4 runs the `place`)."""
     source = ("robolang 2.10;\ntask t(robot r, object box, location dst) {\n  @safety max_contact_force 20 N;\n"
               "  goal { object_at box dst; }\n"
               "  plan { place r box at dst; }\n}\n")
@@ -125,7 +105,7 @@ def test_force_limits_are_refused_with_s520_before_any_other_refusal():
 
 
 def test_interrupts_are_refused_with_s521_before_any_other_refusal():
-    """RoboLang 2.11 (decision 0057 I10): an interrupt is refused first, ahead of S520 (force) and S508 (`place`)."""
+    """RoboLang 2.11 (decision 0057 I10): an interrupt is refused first, ahead of S520 (force)."""
     source = ("robolang 2.11;\ntask t(robot r, object box, location dst) {\n  @safety max_contact_force 20 N;\n"
               "  goal { object_at box dst; }\n"
               '  interrupt when message_received "ops" with "STOP" { fail "stopped"; }\n'
@@ -137,7 +117,7 @@ def test_interrupts_are_refused_with_s521_before_any_other_refusal():
 
 
 def test_charge_forecasts_are_refused_with_s522_before_any_other_refusal():
-    """RoboLang 2.12 (decision 0058 P9): a forecast is refused first, ahead of S521 (an interrupt), S520 and S508."""
+    """RoboLang 2.12 (decision 0058 P9): a forecast is refused first, ahead of S521 (an interrupt) and S520."""
     source = ("robolang 2.12;\ntask t(robot r, object box, location dst) {\n  @safety max_contact_force 20 N;\n"
               "  goal { object_at box dst; }\n"
               '  interrupt when message_received "ops" with "STOP" { fail "stopped"; }\n'

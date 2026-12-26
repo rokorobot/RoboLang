@@ -27,7 +27,11 @@ out_run = Path(sys.argv[1])
 out = out_run / "exp"
 out.mkdir(parents=True, exist_ok=True)
 site = S.load_site(out_run / "site.json")
-REPEATS = int(sys.argv[2]) if len(sys.argv) > 2 else 1
+REPEATS = int(sys.argv[2]) if len(sys.argv) > 2 else int(__import__("os").environ.get("EXP_REPEATS", "1"))
+# Bursts this backend adds to the G1 table: longer pushes forward. With the arms forward the WBC barely steps for the
+# G1's short forward burst (0.4 m/s for 0.4 s: 1.1 cm), and the servo had nothing to close the last 5 cm with
+# (phase 4, second development run: l_vial_to_fridge S504).
+EXTRA = [((0.4, 0.0, 0.0, 0.6),), ((0.4, 0.0, 0.0, 0.8),), ((0.3, 0.0, 0.0, 1.0),), ((0.5, 0.0, 0.0, 0.6),)]
 GAIN_LEGS = [(0.5, 0.0, 0.0, 2.0), (0.5, 0.0, 0.0, 3.0), (-0.4, 0.0, 0.0, 1.5), (0.1, 0.3, 0.0, 2.0),
              (0.1, -0.3, 0.0, 2.0)]
 AFTER = (0.0, 1.0, SETTLE_LOOK_S, 5.0)
@@ -113,7 +117,7 @@ print("walk gains", walk_gains, flush=True)
 
 rows = {}
 for k in range(REPEATS):
-    for cmd in [c for c in RESPONSE if c]:
+    for cmd in [c for c in RESPONSE if c] + EXTRA:
         go_home(home)
         ops.settle(6.0)
         r = run(cmd)["after"][str(SETTLE_LOOK_S)]
