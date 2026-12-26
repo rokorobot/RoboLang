@@ -1,0 +1,15 @@
+// bench/reference_interrupt/x04_a_joint_fault_in_the_middle_of_a_carry.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.10;
+task carry(robot r, object t, location src, location dst) {
+    goal { object_at t dst; }
+    interrupt when joint_fault r {                                      // @interrupt
+        place r t at src;                                               // @interrupt
+        fail "a joint reported a fault";                                // @interrupt
+    }                                                                   // @interrupt
+    plan {
+        move r to src;
+        grasp r t;
+        move r to dst;
+        place r t at dst;
+    }
+}

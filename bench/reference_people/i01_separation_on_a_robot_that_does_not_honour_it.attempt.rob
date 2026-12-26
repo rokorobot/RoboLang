@@ -1,0 +1,10 @@
+// bench/reference_people/i01_separation_on_a_robot_that_does_not_honour_it.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.8;
+
+task to_lobby(robot r, location lobby) {
+    @safety min_person_distance 2 m;                                         // @people
+    goal { robot_at r lobby; }
+    plan {
+        move r to lobby;
+    }
+}

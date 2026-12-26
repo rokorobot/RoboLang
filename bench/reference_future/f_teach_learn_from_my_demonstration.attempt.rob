@@ -1,0 +1,10 @@
+// bench/reference_future/f_teach_learn_from_my_demonstration.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.12;
+
+task learn_and_fit(robot r, object p1, object p2) {
+    goal { in_state p2 "seated"; }
+    plan {
+        learn r fit_part from demonstration on p1;
+        do r fit_part p2;
+    }
+}

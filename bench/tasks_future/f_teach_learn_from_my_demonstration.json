@@ -1,0 +1,21 @@
+{
+  "id": "f_teach_learn_from_my_demonstration",
+  "prompt": "With arm1, watch me fit part_1 into its fixture, learn that as a skill called fit_part, then fit part_2 the same way.",
+  "world": "bench/worlds/forecast_site_1_13.json",
+  "group": "inexpressible",
+  "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "activity": "ACT-LRN-001",
+  "gap": "G-LEARN",
+  "tags": [
+    "teach",
+    "demonstration",
+    "action"
+  ],
+  "why": "Learning a skill from a demonstration is not a statement: a robot does only the actions its profile declares, and arm1 lists only `press`; pressing part_2 is an action the request did not teach (language reference: 'Declared actions'; 0040 A10, A11; G-TEACH; `x03_teach_restock` asks for the same with named steps).",
+  "attempt_fails_with": "E203",
+  "erratum": "X2 (I17 step 0, 2026-12-23): a G-TEACH probe; the owner made G-TEACH an iteration while its activities are far (strategy review log, 2026-12-23); O2 (0059 T13, I17 L3, 2026-12-23): teaching a skill from a demonstration is not using a taught skill, so the task leaves G-TEACH for G-LEARN; the old gap is kept here as history",
+  "gap_before": "G-TEACH"
+}

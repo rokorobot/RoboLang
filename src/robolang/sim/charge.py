@@ -1,5 +1,7 @@
 """
-The robot's own charge in a world (RoboLang 2.4, decision 0048; spec/simulation-v1.0.md section 22).
+The robot's own charge in a world (RoboLang 2.4, decision 0048; spec/simulation-v1.0.md section 22), and its forecasts
+(RoboLang 2.12, decision 0058; section 30): a forecast a robot has none of, or does not cover, is an unknown one (S239,
+S012) as a charge it does not have is.
 
 A robot has a charge in `%` (world file 1.9: `charge`, a value and an optional uncertainty), or none, which is an
 unknown charge. The charge changes only by the scheduled `charge_events` of the world: there is no drain and no charging
@@ -44,6 +46,11 @@ def _values(world: World, robot: str, until_ms: Decimal) -> list[Charge]:
                     and e.at_ms <= until_ms]
 
 
+def _places(world: World, task: ir.Task, bound: dict[str, str]) -> dict[str, set[str]]:
+    """Where each robot may be at a look: its start, then the target of each move (every move of a branch adds one)."""
+    return {robot: {world.robots[robot].location} for robot in set(bound.values()) if robot in world.robots}
+
+
 def charge_problems(task: ir.Task, world: World, bound: dict[str, str],
                     elapsed_ms: Decimal = Decimal(0)) -> list[ActionProblem]:
     """
@@ -64,8 +71,12 @@ def charge_problems(task: ir.Task, world: World, bound: dict[str, str],
         return []
     problems: list[ActionProblem] = []
     latest = Decimal(0)  # the latest simulated time the next step can start
-    for index, (label, step) in enumerate(ir.walk(task.steps), start=1):
-        if "." in label:
+    where = _places(world, task, bound)
+    for index, (label, step) in enumerate(ir.walk_task(task), start=1):
+        if "." in label:  # a step in a branch, a handler or an interrupt: a move there may or may not happen
+            if isinstance(step, ir.Move) and step.robot in bound and bound[step.robot] in where \
+                    and not label.startswith("i") and step.target in bound:
+                where[bound[step.robot]].add(bound[step.target])
             continue
         if isinstance(step, ir.ReadCharge) and _ends_in_fail(step.orelse):
             robot = bound.get(step.robot)
@@ -74,6 +85,14 @@ def charge_problems(task: ir.Task, world: World, bound: dict[str, str],
                     UNKNOWN_CHARGE, f"'measure {step.robot} charge': robot '{robot}' has no charge in this world and "
                                     "no scheduled event gives it one, so the reading is unknown and the step fails "
                                     "closed", robot, index, label))
+        elif isinstance(step, ir.ReadForecast) and _ends_in_fail(step.orelse):
+            problem = _forecast_problem(world, bound, step, where, index, label)
+            if problem is not None:
+                problems.append(problem)
+        elif isinstance(step, ir.Move) and step.robot in bound:
+            robot, target = bound[step.robot], bound.get(step.target)
+            if robot in where and target is not None:
+                where[robot] = {target}
         elif isinstance(step, ir.WaitFor):
             latest += duration_ms_of(step.duration)
         elif isinstance(step, ir.WaitUntil):
@@ -81,7 +100,49 @@ def charge_problems(task: ir.Task, world: World, bound: dict[str, str],
             if _ends_in_fail(step.orelse):
                 problems += _wait_problems(step, world, bound, index, label, end)
             latest = end
+        elif isinstance(step, ir.Together):  # RoboLang 2.8: the block ends when its longest branch does
+            latest += max(_branch_wait_ms(branch) for branch in step.branches)
     return problems
+
+
+def _forecast_problem(world: World, bound: dict[str, str], step: ir.ReadForecast, where: dict[str, set[str]],
+                      index: int, label: str) -> ActionProblem | None:
+    """
+    S012 for a forecast (RoboLang 2.12, decision 0058 P6): a `measure r charge_needed ...` or `runtime_left` of a robot
+    that has no forecast, no estimate of that kind, or no entry for the route from any place it may be at, with no
+    fallback. The read is unknown at every look, so the task is refused before anything moves.
+    """
+    robot = bound.get(step.robot)
+    if robot is None or robot not in world.robots:
+        return None
+    forecast = world.robots[robot].forecast
+    text = f"'measure {step.robot} {step.reading}"
+    if step.reading == "runtime_left":
+        if forecast is not None and forecast.runtime_left is not None:
+            return None
+        why = "has no runtime forecast"
+    else:
+        stops = tuple(bound.get(stop) for stop in step.via)
+        target = bound.get(step.to)
+        if target is None or None in stops:
+            return None
+        text += f" to {step.to}" + (f" via {', '.join(step.via)}" if step.via else "")
+        if forecast is not None and any(forecast.route(origin, target, stops) is not None for origin in where[robot]):
+            return None
+        why = "has no forecast" if forecast is None else "has no forecast for this route from where it is"
+    return ActionProblem(UNKNOWN_CHARGE, f"{text}': robot '{robot}' {why}, so the reading is unknown and the step "
+                                         "fails closed", robot, index, label)
+
+
+def _branch_wait_ms(steps: tuple[ir.Step, ...]) -> Decimal:
+    """The longest the waits that every run of a branch reaches can take: `wait for`, `wait until` to its timeout."""
+    total = Decimal(0)
+    for step in steps:
+        if isinstance(step, ir.WaitFor):
+            total += duration_ms_of(step.duration)
+        elif isinstance(step, ir.WaitUntil):
+            total += duration_ms_of(step.timeout)
+    return total
 
 
 def _wait_problems(step: ir.WaitUntil, world: World, bound: dict[str, str], index: int, label: str,

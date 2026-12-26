@@ -1,0 +1,10 @@
+// RoboLang v2.13 fixture: invalid
+// expect: error E342 (static) line 8
+// why: An approval is not an end state of the world: approved is read in a pre, an if, a wait until and a where, never in a goal (E342).
+
+robolang 2.13;
+
+task t(robot r, object p) {
+    goal { in_state p "seated"; approved r press version 1; }
+    plan { do r press p; }
+}

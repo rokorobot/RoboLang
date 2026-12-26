@@ -1,0 +1,12 @@
+// bench/reference_forecast/x05_carry_it_before_she_needs_it.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.11;
+task carry_when_needed(robot r, object t, location s, location p) {
+    goal { object_at t p; }
+    plan {
+        wait until need_predicted t at p timeout 10 min else { fail "no need"; }// @forecast
+        move r to s;
+        grasp r t;
+        move r to p;
+        place r t at p;
+    }
+}

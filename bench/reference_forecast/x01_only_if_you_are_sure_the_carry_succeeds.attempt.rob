@@ -1,0 +1,15 @@
+// bench/reference_forecast/x01_only_if_you_are_sure_the_carry_succeeds.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.11;
+task carry_if_sure(robot r, object t, location s, location p) {
+    goal { object_at t p; }
+    plan {
+        if predicted_success r carry t >= 95 % {                        // @forecast
+            move r to s;
+            grasp r t;
+            move r to p;
+            place r t at p;
+        } else {                                                        // @forecast
+            communicate r to "lead" with "not sure";                    // @forecast
+        }                                                               // @forecast
+    }
+}

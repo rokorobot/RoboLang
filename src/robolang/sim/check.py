@@ -13,11 +13,15 @@ from dataclasses import dataclass
 from .. import ir
 from .actions import action_problems
 from .charge import charge_problems
+from .taught import learned_problems
 from .choice import choice_problems
 from .clock import clock_problems
+from ..measured import PERSON
 from .executor import _sensor_id
+from .force import contact_problems, step_problems
+from .interrupt import interrupt_problems
 from .messages import message_problems
-from .regions import limit_problems
+from .regions import limit_problems, separation_problems
 from .world import World
 
 
@@ -48,6 +52,14 @@ def check_task(task: ir.Task, world: World) -> list[Finding]:
             problems = limit_problems(task, world, bound, limit)
             findings += [Finding(p.code, p.message, ("safety", index)) for p in problems]
             continue
+        if isinstance(limit, ir.SeparationLimit):  # RoboLang 2.9 (decision 0055 X5): S003 for a robot that moves
+            findings += [Finding(p.code, p.message, ("safety", index))
+                         for p in separation_problems(task, world, bound, limit)]
+            continue
+        if isinstance(limit, ir.ContactLimit):  # RoboLang 2.10 (decision 0056 F3): S003 for a robot that acts
+            findings += [Finding(p.code, p.message, ("safety", index))
+                         for p in contact_problems(task, world, bound, limit)]
+            continue
         unit = limit.limit.unit
         if unit is None:
             continue
@@ -65,29 +77,37 @@ def check_task(task: ir.Task, world: World) -> list[Finding]:
                 break
     # section 16.3 (RoboLang 1.8), section 17.3 (RoboLang 1.9, K3), section 19.3 (RoboLang 2.1, S011) and section 21.3
     # (RoboLang 2.3, S273) and section 22.3 (RoboLang 2.4, S012, S013), every problem
-    for problem in (*action_problems(task, world, bound), *clock_problems(task, world, bound),
+    for problem in (*step_problems(task, world, bound), *action_problems(task, world, bound),
+                    *clock_problems(task, world, bound),
                     *message_problems(task, world), *choice_problems(task, world, bound),
-                    *charge_problems(task, world, bound)):
+                    *charge_problems(task, world, bound), *learned_problems(task, world, bound),
+                    *interrupt_problems(task, world, bound)):
         if problem.goal is not None:
             findings.append(Finding(problem.code, problem.message, ("goal", problem.goal)))
             continue
         if problem.precondition is not None:
             findings.append(Finding(problem.code, problem.message, ("preconditions", problem.precondition - 1)))
             continue
-        nested = "." in problem.label
-        findings.append(Finding(problem.code, f"{problem.message} (on path {_branch_of(problem.label)})" if nested
-                                else problem.message, ("steps", int(problem.label.split(".")[0]) - 1),
-                                problem.label if nested else ""))
-    for label, step in ir.walk(task.steps):  # section 4.5; every step of every branch, each reported once
-        where = ("steps", int(label.split(".")[0]) - 1)
+        findings.append(_finding(problem.code, problem.message, problem.label))
+    for label, step in ir.walk_task(task):  # section 4.5; every step of every branch, each reported once
         problem = _step_problem(task, world, bound, step)
         if problem:
-            code, message = problem
-            nested = "." in label
-            on = _branch_of(label)
-            findings.append(Finding(code, f"{message} (on path {on})" if nested else message, where,
-                                    label if nested else ""))
+            findings.append(_finding(problem[0], problem[1], label))
     return findings
+
+
+def _finding(code: str, message: str, label: str) -> Finding:
+    """
+    The finding of a problem at `label`. A step of an interrupt (RoboLang 2.11) has the label `i1.2` (the second step of
+    the first interrupt) and a finding is at ("interrupts", 0) with that label; the condition of an interrupt is `i1`.
+    """
+    if label.startswith("i"):
+        nested = "." in label
+        return Finding(code, f"{message} (on path {_branch_of(label)})" if nested and label.count(".") > 1 else message,
+                       ("interrupts", int(label[1:].split(".")[0]) - 1), label)
+    nested = "." in label
+    return Finding(code, f"{message} (on path {_branch_of(label)})" if nested else message,
+                   ("steps", int(label.split(".")[0]) - 1), label if nested else "")
 
 
 def _branch_of(label: str) -> str:
@@ -101,7 +121,7 @@ def _step_problem(task: ir.Task, world: World, bound: dict[str, str], step: ir.S
         return None  # RoboLang 2.3: the robot is bound by a `choose`; the step is checked when it runs
     if isinstance(step, ir.Grasp) and not world.robots[bound[step.robot]].gripper:
         return "S211", f"robot '{bound[step.robot]}' has no gripper"
-    if isinstance(step, (ir.Inspect, ir.Measure)):
+    if isinstance(step, (ir.Inspect, ir.Measure, ir.ReadPerson)):
         robot, sensor_id = bound[step.robot], _sensor_id(task, bound, step.sensor)
         sensor = world.sensors.get(sensor_id)
         if sensor is None:
@@ -111,4 +131,6 @@ def _step_problem(task: ir.Task, world: World, bound: dict[str, str], step: ir.S
             return "S231", f"sensor '{sensor_id}' is {mounted}, not on robot '{robot}'"
         if isinstance(step, ir.Measure) and sensor.measure(step.reading) is None:
             return "S234", f"sensor '{sensor_id}' does not measure {step.reading} (world file 1.2 'measures')"
+        if isinstance(step, ir.ReadPerson) and sensor.measure(PERSON) is None:  # RoboLang 2.9 (decision 0055 X2)
+            return "S234", f"sensor '{sensor_id}' does not detect people (no 'person_distance' in its 'measures')"
     return None

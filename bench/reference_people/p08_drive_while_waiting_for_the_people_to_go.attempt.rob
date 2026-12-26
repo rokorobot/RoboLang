@@ -1,0 +1,15 @@
+// bench/reference_people/p08_drive_while_waiting_for_the_people_to_go.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.8;
+
+task drive_and_wait(robot r, robot t, location b, location hall, sensor lidar) {
+    goal { robot_at r b; robot_at t hall; }
+    plan {
+        together {
+            move r to b;
+            wait until person_distance r using lidar > 4 m timeout 5 min else { fail "someone stayed within 4 m"; }   // @people
+        } and {
+            move t to hall;
+        }
+        communicate r to "lead" with "both there";
+    }
+}

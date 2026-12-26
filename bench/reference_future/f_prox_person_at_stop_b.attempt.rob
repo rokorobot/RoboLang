@@ -1,0 +1,14 @@
+// bench/reference_future/f_prox_person_at_stop_b.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.8;
+
+task patrol(robot r, location a, location b, sensor lidar, object o) {
+    goal { robot_at r a; }
+    plan {
+        move r to b;
+        measure r distance of person using lidar as d;
+        if d < 3 m {
+            communicate r to "security" with "person at stop_b";
+        }
+        move r to a;
+    }
+}

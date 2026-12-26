@@ -1,0 +1,9 @@
+{
+  "task": "drive_and_tell",
+  "bindings": {
+    "a": "tugger_a",
+    "b": "tugger_b",
+    "feed": "line_feed",
+    "bay": "tugger_bay"
+  }
+}

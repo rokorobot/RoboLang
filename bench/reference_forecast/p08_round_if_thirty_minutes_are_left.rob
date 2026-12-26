@@ -1,0 +1,14 @@
+// bench/reference_forecast/p08_round_if_thirty_minutes_are_left.rob: hand-written reference (RoboLang 2.12)
+robolang 2.12;
+task round(robot r, location g, location a) {
+    goal { robot_at r g; }
+    plan {
+        measure r runtime_left as t;
+        if t >= 30 min {
+            move r to a;
+            move r to g;
+        } else {
+            communicate r to "lead" with "less than 30 minutes left";
+        }
+    }
+}

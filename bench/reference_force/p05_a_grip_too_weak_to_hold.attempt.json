@@ -1,0 +1,9 @@
+{
+  "task": "carry_gently",
+  "bindings": {
+    "r": "arm_a",
+    "p": "p4",
+    "src": "station3",
+    "dst": "bin"
+  }
+}

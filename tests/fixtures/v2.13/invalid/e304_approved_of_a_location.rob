@@ -1,0 +1,10 @@
+// RoboLang v2.13 fixture: invalid
+// expect: error E304 (static) line 9
+// why: The first name of approved is a robot (E304).
+
+robolang 2.13;
+
+task t(robot r, location l, object p) {
+    goal { in_state p "seated"; }
+    plan { if approved l press version 1 { do r press p; } }
+}

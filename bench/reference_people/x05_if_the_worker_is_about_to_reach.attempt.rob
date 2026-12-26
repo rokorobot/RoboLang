@@ -1,0 +1,15 @@
+// bench/reference_people/x05_if_the_worker_is_about_to_reach.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.8;
+
+task carry(robot r, object tote, location src, location dst) {
+    goal { object_at tote dst; }
+    plan {
+        if worker_reaching tote {                                            // @people
+            wait for 1 min;                                                  // @people
+        }                                                                    // @people
+        move r to src;
+        grasp r tote;
+        move r to dst;
+        place r tote at dst;
+    }
+}

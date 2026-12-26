@@ -1,0 +1,11 @@
+// bench/reference_future/f_prox_wait_until_no_one_is_near.rob: hand-written reference (RoboLang 2.9)
+robolang 2.9;
+
+task wait_then_go(robot r, location b, location c, sensor lidar) {
+    goal { robot_at r c; }
+    plan {
+        move r to b;
+        wait until person_distance r using lidar > 5 m timeout 10 min else { fail "someone stayed within 5 m"; }
+        move r to c;
+    }
+}

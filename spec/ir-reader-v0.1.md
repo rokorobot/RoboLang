@@ -109,6 +109,12 @@ the whole document; a missing field is reported at the object that lacks it). Th
 | `I234` | Schema 1.13: a `binding` on a `message_received` that is not the whole condition of an `if` or a `wait_until` (E335) |
 | `I235` | Schema 1.13: a `binary` `*` or `/` of two non-literal operands (a product or quotient of readings), or an expression with more than 32 operators (E333) |
 | `I236` | Schema 1.14: a `day` offset that is not a whole number from 0 to 366, a `date` that is not a real calendar date, or a `d` unit or day form in a schema older than 1.14 (E336) |
+| `I237` | Schema 1.15: a branch of a `together` names more than one robot, or two branches name one robot (E337) |
+| `I238` | Schema 1.15: a `together` with fewer than 2 or more than 8 branches, inside a branch of another `together`, with a goal in a branch, or two branches sharing an object that is not a handoff (E338) |
+| `I239` | Schema 1.16: a `min_person_distance` below 0.5 m (E339) |
+| `I240` | Schema 1.18: zero or more than four `interrupts`, or a `resume` that is not the last step of an interrupt (E340) |
+| `I241` | Schema 1.20: a `version` of a `do` or of an `approved` condition outside 1 to 999 (E341) |
+| `I242` | Schema 1.20: an `approved` condition in a goal, an interrupt's condition or a mission's `until` (E342) |
 
 `I211` is not used: a repeated `@verify` key (E311) cannot be written in a JSON object, where it is `I103`.
 
@@ -165,6 +171,9 @@ section 4), in the same order and with the same "one error per item" behaviour (
 - in schema 1.14 (RoboLang 2.7, [robolang-v2.7.md](robolang-v2.7.md) sections 2 to 5): a `day` on a `time` (an unknown field in an older schema,
   `I112`), the reading `date` (`I125`) and the unit `d` (`I117`) are in no older schema; a `day` is a whole number from 0 to 366 or a weekday
   name, and a `date` is a real calendar day (`I236`); a Mission IR 1.7 trigger may have the period unit `d` and a `from_day` (`I236`).
+- in schema 1.15 (RoboLang 2.8, [robolang-v2.8.md](robolang-v2.8.md) sections 2 to 4): the step `together` is in no older schema (`I115`); it has 2 to 8 branches, each a non-empty array of steps (`I120`, `I238`), and an optional `else`; the rules of `E337` and `E338` are `I237` and `I238`; a value bound in a branch is local to it (`I218`).
+- in schema 1.16 (RoboLang 2.9, [robolang-v2.9.md](robolang-v2.9.md) sections 2 to 4 and 7): the step `read_person`, the `person` operand and the safety kind `min_person_distance` are in no older schema (`I115`, `I114`); a `person` is the left side of a comparison in a `wait_until` and a mission's `until` only (`I223`); the robot and the sensor are parameters of the right types (`I203`, `I204`, `I210`); the right side is a quantity in `m`, `cm` or `mm` (`I220`), the operator `<`, `<=`, `>` or `>=` (`I221`); a separation is in `m`, `cm` or `mm` (`I117`), at least 0.5 m (`I239`) and at most one (`I206`).
+- in schema 1.17 (RoboLang 2.10, [robolang-v2.10.md](robolang-v2.10.md) sections 2 to 5 and 9): the `limit` of a `grasp` and a `do` and the safety kind `max_contact_force` are in no older schema (`I115`, `I114`); a `limit` is in `N` or `kN` (`I117`), above zero (`I205`); a task has at most one `max_contact_force` (`I206`); a quantity of a comparison may be in `N` or `kN` only to be refused as another dimension (the rule of `E319`).
 
 Not re-checked, because the IR cannot express a violation: the optional `robolang` marker, `;`, block
 structure, the mixing of `and` and `or` without parentheses, the source depth of parentheses.
@@ -190,3 +199,6 @@ robolang inspect examples/handover.rob --json > handover.json
 robolang validate --ir handover.json
 robolang simulate --ir handover.json --world examples/world.json
 ```
+- in schema 1.18 (RoboLang 2.11, [robolang-v2.11.md](robolang-v2.11.md) sections 2 to 5 and 9): the task key `interrupts` is in no older schema (`I112`) and the step `resume` is in no older schema (`I115`); an interrupt has a `condition` (checked as a `wait_until`'s, with no `binding`: `I234`) and `steps` (checked as a handler's); one to four per task, `resume` only as the last step of an interrupt (`I240`). The steps of each interrupt are read in their own scope of bindings.
+- in schema 1.20 (RoboLang 2.13, [robolang-v2.13.md](robolang-v2.13.md) sections 2, 3 and 9): a `version` on a `do` and the condition kind `approved` are in no older schema (`I112`, `I115`); a version is a whole number (`I110`) from 1 to 999 (`I241`); an `approved` has a `robot` that is a robot parameter (`I203`, `I204`) and an `action` that is a name (`I118`), and stands in no goal, interrupt condition or mission `until` (`I242`).
+- in schema 1.19 (RoboLang 2.12, [robolang-v2.12.md](robolang-v2.12.md) sections 2 and 9): the step `read_forecast` is in no older schema (`I115`); its `reading` is `charge_needed` or `runtime_left` (`I125`), `charge_needed` has a `to` and a `via` array of locations (`I111`) and `runtime_left` has neither (`I112`); the robot is a robot and the binding a new name, of kind charge (`charge_needed`) or elapsed (`runtime_left`).

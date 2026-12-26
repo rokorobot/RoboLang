@@ -1,0 +1,10 @@
+// bench/reference_forecast/i03_the_minutes_left_of_a_robot_with_no_forecast.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.11;
+task tell_minutes(robot r, location a) {
+    goal { robot_at r a; }
+    plan {
+        move r to a;
+        measure r runtime_left as t;                                    // @forecast
+        communicate r to "lead" with t;                                 // @forecast
+    }
+}

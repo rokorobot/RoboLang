@@ -1,0 +1,20 @@
+// RoboLang v2.8 fixture: valid
+// expect: ok
+// why: a block stands wherever a step stands.
+
+robolang 2.8;
+
+task t(robot a, robot b, location l, location m) {
+    goal { robot_at a l; }
+    plan {
+        if robot_ready a {
+            together {
+                move a to l;
+            } and {
+                move b to m;
+            }
+        } else {
+            move a to l;
+        }
+    }
+}

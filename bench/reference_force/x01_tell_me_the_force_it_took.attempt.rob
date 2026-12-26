@@ -1,0 +1,12 @@
+// bench/reference_force/x01_tell_me_the_force_it_took.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.9;
+
+task press_and_report(robot r, object p, location src, sensor fsensor) {
+    goal { in_state p "seated"; }
+    plan {
+        move r to src;
+        do r press p;
+        measure r force of p using fsensor as f;                            // @force
+        communicate r to "lead" with f;                                     // @force
+    }
+}

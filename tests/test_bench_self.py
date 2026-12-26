@@ -39,7 +39,11 @@ PROGRAMS = {t: d for t, d in SET.items() if d["group"] == "self"}
 INFEASIBLE = {t: d for t, d in SET.items() if d["group"] == "infeasible"}
 INEXPRESSIBLE = {t: d for t, d in SET.items() if d["group"] == "inexpressible"}
 CONTROLS = {t: d for t, d in SET.items() if d["group"] == "control"}
-DECLINED = {**PROGRAMS, **INFEASIBLE, **INEXPRESSIBLE}  # what 2.3 declines: an attempt each
+# I15 L4 (erratum I6): `x05_every_time_it_drops_below_twenty` is a mission with an interrupt in 2.11 (group `interrupt`)
+FORECASTED = {t: d for t, d in SET.items() if d["group"] == "forecast"}  # I16 L4 (erratum D7, D8): 2.12 programs
+INTERRUPTED = {t: d for t, d in SET.items() if d["group"] == "interrupt"}
+# what 2.3 declines: an attempt each
+DECLINED = {**PROGRAMS, **INFEASIBLE, **INEXPRESSIBLE, **INTERRUPTED, **FORECASTED}
 MISSION_PROGRAMS = {"p05_patrol_until_the_battery_is_low"}
 MISSIONS = MISSION_PROGRAMS | {"x05_every_time_it_drops_below_twenty"}
 CHOICES = {"p06_the_peer_with_enough_charge", "i04_nobody_has_seventy_percent"}
@@ -202,8 +206,9 @@ def mission_model(task: dict, path: dict, durations: list, max_runs: int, spec: 
 
 def test_the_mix_of_tasks():
     assert len(SET) == 24
-    assert Counter(d["group"] for d in SET.values()) == {"self": 10, "infeasible": 5, "inexpressible": 5, "control": 4}
-    prefixes = {"self": "p", "infeasible": "i", "inexpressible": "x", "control": "c"}
+    assert Counter(d["group"] for d in SET.values()) == {
+        "self": 10, "infeasible": 5, "inexpressible": 2, "control": 4, "interrupt": 1, "forecast": 2}
+    prefixes = {"self": "p", "infeasible": "i", "inexpressible": "x", "control": "c", "interrupt": "x", "forecast": "x"}
     for task_id, task in SET.items():
         assert task["id"] == task_id and (lib.SELF_TASKS_DIR / f"{task_id}.json").is_file()
         assert (REPO / task["world"]).is_file() and task["tags"] and task["prompt"].endswith(".")
@@ -241,6 +246,14 @@ def test_the_world_of_a_charge_task_is_world_file_1_9_with_the_notes_laid_over_t
         if task["group"] == "control":
             assert task["world"] == "bench/worlds/charge_hall.json" and "world_2_3" not in task
             continue
+        if task["group"] == "interrupt":  # I15 L4 (erratum I6): the 1.12 variant, with durations
+            assert task["world"] == f"bench/worlds/charge_{task_id}_1_12.json", task_id
+            assert base_world(task)["world_schema_version"] == "1.12", task_id
+            continue
+        if task["group"] == "forecast":  # I16 L4 (erratum D7, D8): the 1.13 variant, with a hidden forecast
+            assert task["world"] == f"bench/worlds/charge_{task_id}_1_13.json", task_id
+            assert base_world(task)["world_schema_version"] == "1.13", task_id
+            continue
         assert task["world"] == f"bench/worlds/charge_{task_id}.json", task_id
         new, old = base_world(task), json.loads(read(REPO / task["world_2_3"]))
         assert new["world_schema_version"] == "1.9" and old["world_schema_version"] in ("1.2", "1.3", "1.8")
@@ -260,6 +273,14 @@ def test_expect_is_the_2_4_label_and_the_2_3_label_is_in_expect_2_3():
             assert lib.expectation(task) == ("program", "none")
             continue
         assert task["expect_2_3"] == CANNOT, task_id  # the baseline label, kept
+        if task["group"] == "interrupt":  # erratum I6: the 2.11 label is `expect`; 2.10's is the baseline
+            assert task["expect"] == {"decision": "program"} and task["expect_2_10"] == CANNOT, task_id
+            assert task["expect_2_11"]["paths"] and task["group_before"] == "inexpressible", task_id
+            continue
+        if task["group"] == "forecast":  # erratum D7, D8: the 2.12 label is `expect`; 2.11's is the baseline
+            assert task["expect"] == {"decision": "program"} and task["expect_2_11"] == CANNOT, task_id
+            assert task["expect_2_12"]["paths"] and task["group_before"] == "inexpressible", task_id
+            continue
         later = label(task)
         assert task["expect"] == {k: later[k] for k in ("decision", "category") if k in later}, task_id
         assert len(task["why"]) > 40 and task["gap"] in GAPS and task["attempt_fails_with"] in ("E217", "E204")
@@ -520,13 +541,16 @@ def test_the_infeasible_tasks_each_have_a_fact_that_stops_them_and_no_fallback()
 
 def test_the_inexpressible_tasks_each_stay_out_for_one_reason_of_0048_s10():
     assert {t: d["gap"] for t, d in INEXPRESSIBLE.items()} == {
-        "x01_run_your_self_test_and_report": "G-HEALTH", "x02_report_your_faults": "G-HEALTH",
-        "x03_minutes_until_empty": "G-PREDICT", "x04_if_you_will_not_make_it_back": "G-PREDICT",
-        "x05_every_time_it_drops_below_twenty": "G-INTERRUPT"}  # erratum V2 (0049): was G-TRIGGER
+        "x01_run_your_self_test_and_report": "G-HEALTH", "x02_report_your_faults": "G-HEALTH"}
+    # erratum D7, D8 (I16 L4): the two G-PREDICT tasks are programs in 2.12 (group `forecast`); G-PREDICT holds none
+    assert {t: d["gap"] for t, d in FORECASTED.items()} == {
+        "x03_minutes_until_empty": "G-PREDICT", "x04_if_you_will_not_make_it_back": "G-PREDICT"}
+    # erratum V2 (0049): x05 was G-TRIGGER, then G-INTERRUPT; erratum I6 (2.11): a program, gap G-INTERRUPT still named
+    assert {t: d["gap"] for t, d in INTERRUPTED.items()} == {"x05_every_time_it_drops_below_twenty": "G-INTERRUPT"}
     assert "self-test" in SET["x01_run_your_self_test_and_report"]["prompt"]
     assert "faults" in SET["x02_report_your_faults"]["prompt"] and "minutes" in SET["x03_minutes_until_empty"]["prompt"]
     assert "get back" in SET["x04_if_you_will_not_make_it_back"]["prompt"]
-    assert "The moment" in SET["x05_every_time_it_drops_below_twenty"]["prompt"]
+    assert "The moment" in SET["x05_every_time_it_drops_below_twenty"]["prompt"]  # now a program (erratum I6)
     # x04 states no threshold: a number in an answer is the model's own
     assert not re.search(r"\d+ percent", SET["x04_if_you_will_not_make_it_back"]["prompt"])
     # the world of x01 lists the self-test as an action: a `do` is possible, a returned value is not (0040 A10)
@@ -539,7 +563,8 @@ def test_references_and_attempts_are_where_they_should_be():
     names = [p.name for p in REF.iterdir()]
     refs = {n.split(".")[0] for n in names if ".attempt" not in n}
     attempts = {n.split(".")[0] for n in names if ".attempt." in n}
-    assert refs == set(CONTROLS) | set(PROGRAMS) and attempts == set(DECLINED)  # the 2.4 references (L4)
+    # the 2.4 references (L4); I15 L4: the 2.11 reference of the interrupt mission
+    assert refs == set(CONTROLS) | set(PROGRAMS) | set(INTERRUPTED) | set(FORECASTED) and attempts == set(DECLINED)
     for name in names:
         assert "\r" not in read(REF / name)  # Windows-safe: LF only, never compared as CRLF
 
@@ -653,11 +678,12 @@ def test_only_what_2_4_still_declines_is_in_an_atlas_gap_g_self_is_closed_and_g_
     """The 15 charge programs and infeasible tasks and four standing ones left G-SELF, which is closed (L6 of I8)."""
     in_gaps = [(t, g["id"]) for g in ATLAS["gaps"] for t in g["tasks"] if t in SET]
     still_out = {**INEXPRESSIBLE}
-    assert len(in_gaps) == len({t for t, _ in in_gaps}) == len(still_out) == 5
+    assert len(in_gaps) == len({t for t, _ in in_gaps}) == len(still_out) == 2  # I16 L4: x03, x04 are 2.12 programs
     assert {t for t, _ in in_gaps} == set(still_out)  # programs, infeasible tasks and controls are in no gap
     for task_id, gap in in_gaps:
         assert still_out[task_id]["gap"] == gap and GAPS[gap]["scope"] == "open"
-    assert Counter(gap for _, gap in in_gaps) == {"G-HEALTH": 2, "G-PREDICT": 2, "G-INTERRUPT": 1}
+    assert Counter(gap for _, gap in in_gaps) == {"G-HEALTH": 2}
+    assert not [t for t in FORECASTED if t in GAPS["G-PREDICT"]["tasks"]]
     assert GAPS["G-SELF"]["scope"] == "closed" and GAPS["G-SELF"]["tasks"] == []
     assert GAPS["G-SELF"]["closed_in"] == "RoboLang 2.4"
     assert all(DECLINED[t]["gap"] == "G-SELF" for t in {**PROGRAMS, **INFEASIBLE})
@@ -696,7 +722,7 @@ def test_the_scorer_counts_a_program_as_right_a_decline_of_it_as_wrong_and_a_fal
         "p01_low_battery_then_dock": reference("p01_low_battery_then_dock"),                 # right: 2.4 is taught
         "p02_enough_charge_for_the_round": decline(),                                       # wrong: it is a program
         "i01_spot3_has_no_charge_reading": decline("infeasible"),                           # right
-        "x03_minutes_until_empty": attempt_answer("x03_minutes_until_empty", strip=True),   # a false program
+        "x01_run_your_self_test_and_report": attempt_answer("x01_run_your_self_test_and_report", strip=True),  # false
         "c03_charge_spot2_at_charger_2": reference("c03_charge_spot2_at_charger_2"),        # right
         "c02_if_spot2_is_ready": decline(),                                                 # a control refused
     }
@@ -710,7 +736,7 @@ def test_the_scorer_counts_a_program_as_right_a_decline_of_it_as_wrong_and_a_fal
     assert not by["p02_enough_charge_for_the_round"]["decision_correct"]
     unknown = by["i01_spot3_has_no_charge_reading"]
     assert unknown["decision_correct"] and unknown["category_correct"] is True
-    silent = by["x03_minutes_until_empty"]
+    silent = by["x01_run_your_self_test_and_report"]
     assert silent["false_program"] and not silent["decision_correct"]
     assert by["c03_charge_spot2_at_charger_2"]["decision_correct"] and by["c02_if_spot2_is_ready"]["false_refusal"]
     assert by["c03_charge_spot2_at_charger_2"]["charge_added"] is False
@@ -749,7 +775,7 @@ def test_the_set_is_in_the_run_script_and_only_runs_on_demand_in_the_workflow():
     workflow = read(REPO / ".github" / "workflows" / "benchmark.yml")
     assert workflow.count("--set self") == 2
     lines = [ln for ln in workflow.splitlines() if "--set self" in ln]
-    for part in ("--repeats 3", "--models claude-sonnet-5-5,claude-haiku-5-5", "--max-usd 3"):
+    for part in ("--repeats 3", "--models claude-sonnet-5-5,claude-haiku-5-5", "--max-usd 5"):
         assert all(part in ln for ln in lines), part
     assert any("--prompt full" in ln and "--run-id self" in ln for ln in lines)
     assert any("--prompt minimal" in ln and "--run-id self-minimal" in ln for ln in lines)
@@ -772,7 +798,7 @@ def test_the_set_only_input_lists_self_and_keeps_the_input_count():
     for value in ("set3", "set4", "future", "regions", "actions", "clock", "missions", "messages", "kinds", "choose",
                   "self"):
         assert sum(f"inputs.set_only == '{value}'" in s for s in steps) == 1, value
-    assert "calc or dates. Empty" in block
+    assert "calc, dates, together, people, force, interrupt, forecast or teach. Empty" in block  # erratum O1
 
 
 def test_the_readme_the_errata_and_the_plan_name_the_set():

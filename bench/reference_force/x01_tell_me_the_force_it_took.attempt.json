@@ -1,0 +1,9 @@
+{
+  "task": "press_and_report",
+  "bindings": {
+    "r": "arm_a",
+    "p": "p1",
+    "src": "conveyor_in",
+    "fsensor": "scale_a"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "task": "to_hall",
+  "bindings": {
+    "r": "spot1",
+    "hall": "hall",
+    "lidar": "lidar_spot1"
+  }
+}

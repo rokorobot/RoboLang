@@ -1,0 +1,13 @@
+// bench/reference_together/x03_whenever_one_stops_the_other_stops.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.7;
+
+task carry_and_drive(robot d, robot t, object tote, location src, location hand, location feed) {
+    goal { object_at tote hand; robot_at t feed; }
+    plan {
+        together {                                                    // @together
+            move d to src; grasp d tote; move d to hand; place d tote at hand;
+        } and {                                                       // @together
+            move t to feed;
+        }                                                             // @together
+    }
+}

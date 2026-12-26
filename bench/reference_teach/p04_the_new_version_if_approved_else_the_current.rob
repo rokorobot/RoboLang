@@ -1,0 +1,12 @@
+// bench/reference_teach/p04_the_new_version_if_approved_else_the_current.rob: hand-written reference (RoboLang 2.13)
+robolang 2.13;
+task press_best(robot r, object p) {
+    goal { in_state p "seated"; }
+    plan {
+        if approved r press version 2 {
+            do r press p version 2;
+        } else {
+            do r press p;
+        }
+    }
+}

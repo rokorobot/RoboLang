@@ -1,0 +1,97 @@
+{
+  "ir_schema": "robolang.task-ir",
+  "ir_schema_version": "1.19",
+  "language_version": "2.12",
+  "tasks": [
+    {
+      "name": "go",
+      "parameters": [
+        {
+          "name": "r",
+          "type": "robot"
+        },
+        {
+          "name": "d",
+          "type": "location"
+        }
+      ],
+      "safety": [],
+      "preconditions": [],
+      "goal": [],
+      "steps": [
+        {
+          "kind": "read_charge",
+          "robot": "r",
+          "binding": "now"
+        },
+        {
+          "kind": "read_forecast",
+          "robot": "r",
+          "reading": "charge_needed",
+          "to": "d",
+          "via": [],
+          "binding": "need"
+        },
+        {
+          "kind": "let",
+          "binding": "spare",
+          "expression": {
+            "kind": "binary",
+            "op": "-",
+            "left": {
+              "kind": "binding",
+              "name": "now"
+            },
+            "right": {
+              "kind": "binding",
+              "name": "need"
+            }
+          }
+        },
+        {
+          "kind": "if",
+          "condition": {
+            "kind": "compare",
+            "left": {
+              "kind": "binding",
+              "name": "spare"
+            },
+            "op": ">=",
+            "right": {
+              "kind": "quantity",
+              "value": "10",
+              "unit": "%"
+            }
+          },
+          "then": [
+            {
+              "kind": "move",
+              "robot": "r",
+              "target": "d"
+            }
+          ],
+          "else": [
+            {
+              "kind": "fail",
+              "reason": "not enough charge"
+            }
+          ],
+          "goal_then": [
+            {
+              "kind": "robot_at",
+              "robot": "r",
+              "location": "d"
+            }
+          ],
+          "goal_else": [
+            {
+              "kind": "robot_at",
+              "robot": "r",
+              "location": "d"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

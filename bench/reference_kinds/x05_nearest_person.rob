@@ -1,0 +1,12 @@
+// bench/reference_kinds/x05_nearest_person.rob: hand-written reference (RoboLang 2.9)
+robolang 2.9;
+
+task person_close(robot r, sensor cam) {
+    goal { robot_ready r; }
+    plan {
+        measure r person_distance using cam as d;
+        if d < 2 m {
+            communicate r to "lead" with "person close";
+        }
+    }
+}

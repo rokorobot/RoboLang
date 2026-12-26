@@ -1,0 +1,12 @@
+// bench/reference_teach/p03_wait_for_the_approval_then_press.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.12;
+task press_when_approved(robot r, object p) {
+    goal { in_state p "seated"; }
+    plan {
+        wait until approved r press version 3 timeout 30 min else {     // @teach
+            communicate r to "lead" with "not approved";                // @teach
+            fail "not approved";                                        // @teach
+        }                                                               // @teach
+        do r press p version 3;                                         // @version
+    }
+}

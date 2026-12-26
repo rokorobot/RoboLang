@@ -1,0 +1,11 @@
+// bench/reference_people/p02_wait_until_no_one_is_near.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.8;
+
+task wait_then_go(robot r, location b, location c, sensor lidar) {
+    goal { robot_at r c; }
+    plan {
+        move r to b;
+        wait until person_distance r using lidar > 5 m timeout 10 min else { fail "someone stayed within 5 m"; }   // @people
+        move r to c;
+    }
+}

@@ -1,0 +1,17 @@
+// bench/reference_forecast/p02_round_with_ten_percent_to_spare.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.11;
+task round(robot r, location g, location a, location b) {
+    goal { robot_at r g; }
+    plan {
+        measure r charge as now;                                        // @forecast
+        measure r charge_needed to g via a, b as need;                  // @forecast
+        let spare = now - need;                                         // @forecast
+        if spare >= 10 % {                                              // @forecast
+            move r to a;
+            move r to b;
+            move r to g;
+        } else {                                                        // @forecast
+            communicate r to "lead" with "not enough charge";           // @forecast
+        }                                                               // @forecast
+    }
+}

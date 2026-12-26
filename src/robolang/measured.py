@@ -19,7 +19,7 @@ from decimal import Context, Decimal, localcontext
 from fractions import Fraction
 from typing import Callable, Iterable, NamedTuple
 
-from .tokens import CHARGE_KIND, KIND_UNITS, KIND_UNITS_V2_2, KIND_UNITS_V2_4, MAX_DIGITS
+from .tokens import CHARGE_KIND, KIND_UNITS, KIND_UNITS_V2_2, PERSON_KIND, KIND_UNITS_V2_9, MAX_DIGITS
 
 KINDS = tuple(KIND_UNITS)  # the kinds of 1.6
 KINDS_V2_2 = tuple(KIND_UNITS_V2_2)  # RoboLang 2.2 (decision 0044 K1): also fill, confidence, pressure and count
@@ -50,13 +50,19 @@ _UNITS = {
     "Pa": ("pressure", Decimal(1), Decimal(0)),
     "kPa": ("pressure", Decimal(1000), Decimal(0)),
     "bar": ("pressure", Decimal(100000), Decimal(0)),
+    # RoboLang 2.10 (decision 0056 F2): force is a unit dimension that no reading has. It converts exactly: base unit N,
+    # 1 kN = 1000 N. It is never compared with another dimension (E319).
+    "N": ("force", Decimal(1), Decimal(0)),
+    "kN": ("force", Decimal(1000), Decimal(0)),
 }
-assert {u for units in KIND_UNITS_V2_2.values() for u in units} | {"ms", "s", "min", "d"} == set(_UNITS)
+FORCE = "force"
+assert {u for units in KIND_UNITS_V2_2.values() for u in units} | {"ms", "s", "min", "d", "N", "kN"} == set(_UNITS)
 CLOCK_UNITS = {"time": (), "elapsed": ("ms", "s", "min", "d"), "date": ()}  # the clock kinds (1.9, 2.7) and their units
 TIME = "time"
 ELAPSED = "elapsed"
 DATE = "date"  # RoboLang 2.7 (decision 0053 D3): a calendar date; compared with `==` too, `date + 3 d` is a date
 CHARGE = CHARGE_KIND  # RoboLang 2.4 (decision 0048 S1): the robot's own charge, in %; compared like fill
+PERSON = PERSON_KIND  # RoboLang 2.9 (decision 0055 X2): the distance to the nearest detected person, in m, cm or mm
 
 
 TEXT = "text"  # RoboLang 2.6 (0052 C6): the text a message carried; only passed on, never read as a number
@@ -67,7 +73,7 @@ PCT = "%"  # the kind of a `%` literal alone: it takes the kind of the operand i
 
 def kind_units(kind: str) -> tuple[str, ...]:
     """The units a kind compares with: a measured kind's, or a clock kind's. A count has none."""
-    return KIND_UNITS_V2_4[kind] if kind in KIND_UNITS_V2_4 else CLOCK_UNITS[kind]
+    return KIND_UNITS_V2_9[kind] if kind in KIND_UNITS_V2_9 else CLOCK_UNITS[kind]
 _EXACT = Context(prec=200)  # world and source numbers have at most a few dozen digits: arithmetic here is exact
 
 
@@ -78,7 +84,7 @@ def unit_kind(unit: str) -> str | None:
 
 def unit_kinds(unit: str) -> tuple[str, ...]:
     """Every kind a unit belongs to: `%` is a unit of fill, confidence (decision 0044 K2, D3) and charge (0048 S1)."""
-    kinds = tuple(kind for kind, units in KIND_UNITS_V2_4.items() if unit in units)
+    kinds = tuple(kind for kind, units in KIND_UNITS_V2_9.items() if unit in units)
     other = unit_kind(unit)
     return kinds or ((other,) if other else ())
 
@@ -129,6 +135,27 @@ def exact_interval(value: Fraction, spread: Fraction, unit: str | None) -> Inter
     return Interval(centre - width, centre + width)
 
 
+class Beyond(NamedTuple):
+    """
+    RoboLang 2.9 (decision 0055 X3): nobody is in the sensor's range, so the reading is a known value **larger than**
+    `floor` (the range, in the kind's base unit) and nothing more.
+    """
+
+    floor: Decimal
+
+
+def compare_beyond(op: str, a: "Interval | Beyond", b: "Interval | Beyond") -> bool | None:
+    """
+    `a OP b` when a side is `Beyond` (X3): decided only against a value that cannot exceed the range (a limit above the
+    range is unknown, and fails closed); two readings with nobody in range are unknown. `op` is an ordering operator.
+    """
+    if isinstance(a, Beyond) and isinstance(b, Beyond):
+        return None
+    if isinstance(a, Beyond):
+        return None if b.hi > a.floor else op in (">", ">=")
+    return None if a.hi > b.floor else op in ("<", "<=")
+
+
 def compare_intervals(op: str, a: Interval, b: Interval) -> bool | None:
     """
     `a OP b` over every value in the two intervals (V7): True if every pair of values satisfies it, False if none
@@ -156,7 +183,7 @@ class Operand:
     """One side of a comparison, as the rules see it. `at` is whatever locates it in a diagnostic."""
 
     # "binding", "quantity", "text", "live", and (RoboLang 1.9) "time" or "clock" (`clock_time`); (2.4) "charge";
-    # (2.7) "date"
+    # (2.7) "date"; (2.9) "person" (`person_distance r using S`)
     form: str
     at: object
     name: str | None = None  # binding: its name
@@ -178,7 +205,7 @@ class Atom:
 class View(NamedTuple):
     """What the rules read from one step. Every body is a sequence of step handles the adapter understands."""
 
-    shape: str = "step"  # "step", "if" or "fail"
+    shape: str = "step"  # "step", "if", "together" (RoboLang 2.8) or "fail"
     condition: object = None  # the condition an `if` or `wait until` evaluates, as a condition handle
     live_ok: bool = False  # a live reading is allowed in `condition` (a `wait until`)
     goals: tuple = ()  # the goal conditions of an `if`'s branches, as condition handles
@@ -190,6 +217,7 @@ class View(NamedTuple):
     let: tuple | None = None  # RoboLang 2.6: (binding name, expression, where) of a `let`; the expression is E-nodes
     then_bind: tuple | None = None  # 2.6: (name, kind, where) an `if` on `message_received ... as` binds in `then`
     template: tuple = ()  # RoboLang 2.6: (name, where) of each `{name}` in a message template
+    branches: tuple = ()  # RoboLang 2.8: the steps of each branch of a `together`; a binding is local to it (P6)
 
 
 def article(param_type: str) -> str:
@@ -263,6 +291,11 @@ class Scopes:
                     then_scope = {**scope, name: kind}
                 self._block(view.then, then_scope, retry)
                 self._block(view.orelse, scope, retry)
+            elif view.shape == "together":  # RoboLang 2.8 (decision 0054 P6): a branch sees the bindings made before
+                for branch in view.branches:  # the block, and what it binds is not visible in another branch or after
+                    self._block(branch, scope, retry)
+                if view.handler is not None:
+                    self._block(view.handler, scope, retry)
             elif view.measure is not None:
                 self._handled_measure(view, scope, retry)
             elif view.handler is not None:
@@ -395,6 +428,12 @@ class Scopes:
                                      "'wait until' or a mission's 'until'; elsewhere 'measure r charge as c;' it and "
                                      "compare the binding", left.at)
             kind = CHARGE
+        elif left.form == "person":  # RoboLang 2.9 (decision 0055 X4): `person_distance r using S`
+            if not live_ok:
+                self._report("live", "a live person reading ('person_distance r using S') is allowed only in the "
+                                     "condition of a 'wait until' or a mission's 'until'; elsewhere 'measure r "
+                                     "person_distance using S as d;' it and compare the binding", left.at)
+            kind = PERSON
         elif left.form == "live":
             if not live_ok:
                 self._report("live", f"a live reading ('{left.kind} of ... using ...') is allowed only in the "

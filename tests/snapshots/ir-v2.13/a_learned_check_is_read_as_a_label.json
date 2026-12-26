@@ -1,0 +1,78 @@
+{
+  "ir_schema": "robolang.task-ir",
+  "ir_schema_version": "1.20",
+  "language_version": "2.13",
+  "tasks": [
+    {
+      "name": "shelf_3_is_usual",
+      "parameters": [
+        {
+          "name": "r",
+          "type": "robot"
+        },
+        {
+          "name": "aisle",
+          "type": "location"
+        },
+        {
+          "name": "shelf",
+          "type": "object"
+        },
+        {
+          "name": "check",
+          "type": "sensor"
+        }
+      ],
+      "safety": [],
+      "preconditions": [],
+      "goal": [
+        {
+          "kind": "robot_at",
+          "robot": "r",
+          "location": "aisle"
+        }
+      ],
+      "steps": [
+        {
+          "kind": "move",
+          "robot": "r",
+          "target": "aisle"
+        },
+        {
+          "kind": "measure",
+          "robot": "r",
+          "reading": "label",
+          "object": "shelf",
+          "sensor": "check",
+          "binding": "l"
+        },
+        {
+          "kind": "if",
+          "condition": {
+            "kind": "compare",
+            "left": {
+              "kind": "binding",
+              "name": "l"
+            },
+            "op": "==",
+            "right": {
+              "kind": "text",
+              "value": "unusual"
+            }
+          },
+          "then": [
+            {
+              "kind": "communicate",
+              "robot": "r",
+              "channel": "stock",
+              "message": "shelf_3 is not as usual"
+            }
+          ],
+          "else": [],
+          "goal_then": null,
+          "goal_else": null
+        }
+      ]
+    }
+  ]
+}

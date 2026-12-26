@@ -1,0 +1,8 @@
+{
+  "task": "copy_then_press",
+  "bindings": {
+    "r1": "arm1",
+    "r2": "arm3",
+    "p": "part_3"
+  }
+}

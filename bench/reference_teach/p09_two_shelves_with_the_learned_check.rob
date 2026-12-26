@@ -1,0 +1,17 @@
+// bench/reference_teach/p09_two_shelves_with_the_learned_check.rob: hand-written reference (RoboLang 2.13)
+robolang 2.13;
+task check_two(robot r, object s3, object s4, sensor chk, location a3, location a4) {
+    goal { robot_at r a4; }
+    plan {
+        move r to a3;
+        measure r label of s3 using chk as l;
+        if l == "unusual" {
+            communicate r to "stock" with "shelf_3 is not as usual";
+        }
+        move r to a4;
+        measure r label of s4 using chk as m;
+        if m == "unusual" {
+            communicate r to "stock" with "shelf_4 is not as usual";
+        }
+    }
+}

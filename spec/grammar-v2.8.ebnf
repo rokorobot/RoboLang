@@ -1,0 +1,54 @@
+(* RoboLang v2.8 grammar, implemented in src/robolang/parser.py.
+   RoboLang 2.7 plus robots acting at the same time (decision 0054): one block, "together { ... } and { ... }". Differences from
+   grammar-v2.7.ebnf are marked [2.8]. No new reserved word ("and" and "else" are reserved already), no new world field, Core unchanged.
+   Everything not shown here is as in grammar-v2.7.ebnf (and the grammars below it).
+   Normative text, diagnostics and static rules: spec/robolang-v2.8.md *)
+
+version_decl  = "robolang" , NUMBER , ";" ;                (* [2.8] NUMBER written exactly 2.8 *)
+
+statement     = ... | together ;                           (* [2.8] wherever a step stands, in a plan, a branch of an if or a handler *)
+together      = "together" , branch , "and" , branch , { "and" , branch } , [ "else" , handler ] ;
+                                                            (* [2.8] 2 to 8 branches, E338 above 8. "together" is recognised by its
+                                                               position and is NOT reserved. The block ends when every branch has ended.
+                                                               The "else" is the failure handler of the block, as for other steps *)
+branch        = "{" , statement , { statement } , "}" ;    (* [2.8] no "goal" block inside (E338); no "together" inside (E338) *)
+
+(* [2.8] What a branch is. Every step of a branch names the SAME robot, and no two branches name the same robot (E337). A branch that has
+   no robot step, only a wait, is allowed; a "communicate r ..." names its robot, and that robot is no other branch's. A branch starts at
+   the instant the block starts. At one instant the branches take their steps in written order. Only a wait takes time (a move, a grasp
+   and a place take none), so robots differ in time only where they wait.
+   [2.8] Two branches may grasp or place the same object ONLY AS A HANDOFF: in every branch except the first (in written order) that
+   touches the object, the first touch comes after a "wait until object_at OBJECT PLACE ..." of that branch. Any other sharing is E338.
+   A value read or computed in a branch (measure, choose, let) is local to its branch (E317 outside it).
+   [2.8] If a step of a branch fails and has no handler of its own, the other branches stop at their next step boundary (a started step,
+   a wait included, is never cut) and the block fails; its "else" handler, if any, then runs. The task's goal is checked after the block.
+
+   [2.8] Examples, each showing only what its request states:
+       together { move d to src; grasp d tote; move d to handoff; place d tote at handoff; } and { move t to bay; move t to line; }
+                                                            (* "digit1 carries the tote while the tugger drives" *)
+       together { move a to p; wait for 120 s; } and { move b to q; wait for 60 s; } and { move c to r; }
+                                                            (* "all three at once" *)
+       together { ... place d tote at handoff; } and { move e to handoff; wait until object_at tote handoff timeout 300 s
+                  else { fail "the tote did not come"; } grasp e tote; move e to cart; place e tote at cart; }
+                                                            (* "digit2 takes the tote when digit1 has put it down": a handoff *)
+       together { ... } and { ... } else { fail "one of them failed"; }
+                                                            (* "if either fails, the job fails" *)
+
+   [2.8] What 2.8 cannot say (decision 0054 P11; erratum E5 of docs/evidence/bench-errata-1-8.md states why this belongs in the grammar
+   file). Decline each as inexpressible:
+   - two robots holding one object, "lift it together", "both hold the beam" (G-JOINT: force sharing and a common frame): a block gives
+     each robot its own object, and one robot lifting while the other only stands there is a false program;
+   - a start tolerance, "within 50 ms of each other" (G-SYNC): in simulation the branches start together, and a tolerance cannot be said;
+   - "whenever one stops, the other stops too", a stop that is not a failure (G-INTERRUPT): a failure stops the others at their next step
+     boundary, and nothing else does;
+   - a group inside a group, a failure that stops some branches and not others (nested "together", G-INTERRUPT): a failure stops all of
+     them;
+   - a value read in one branch used after the block or in another branch (a value is local to its branch);
+   and everything grammar-v2.7.ebnf says 2.7 cannot say. A request that needs one of these is declined as inexpressible. Do not add a
+   "together" that the request does not ask for: a request that says "first ... then ..." is sequential, and a request with no wait
+   and no time is judged by its goal, with or without "together". Do not add a wait, a bound or an order the request does not give.
+   [2.8] A request that no world can meet is infeasible, not a program: one robot needed in two branches (a branch has one robot), a
+   handoff whose wait the other branch can never meet, a robot that cannot do its step (a grasp by a robot with no gripper, S211), a
+   deadline shorter than the longest wait (S262), and what 2.7 listed. *)
+
+(* Reserved words in a 2.8 file: those of grammar-v2.5.ebnf. "together" is not reserved. *)

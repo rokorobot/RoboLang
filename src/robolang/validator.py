@@ -23,12 +23,15 @@ from pathlib import Path
 from . import nodes as ast
 from .diagnostics import MAX_ERRORS, Diagnostic, RoboLangError
 from .measured import (
-    AREA_KINDS, TEXT, Atom, EBin, EDate, ELit, ERef, ETime, Operand, Scopes, View, parse_template,
+    AREA_KINDS, ELAPSED, TEXT, Atom, EBin, EDate, ELit, ERef, ETime, Operand, Scopes, View, parse_template, to_base,
 )
 from .nodes import ParamType, Span
 from .paths import double_grasps, goalless_path
 from .parser import ParseResult, parse_recovering
-from .tokens import CHARGE_KIND, LIVE_CLOCK, MAX_MISSION_RUNS, MAX_REGION_LIMITS, MAX_RETRIES, since
+from .tokens import (
+    CHARGE_KIND, LIVE_CLOCK, MAX_MISSION_RUNS, MAX_REGION_LIMITS, MAX_RETRIES, MAX_VERSION, MIN_SEPARATION_MM,
+    PERSON_KIND, since,
+)
 
 
 def _parts(statement: ast.Statement):
@@ -58,6 +61,8 @@ def _holding_kinds(statement: ast.Statement):
         orelse = statement.orelse.statements if statement.orelse else ()
         return "if", statement.then.statements, orelse, _holding_test(statement.condition)
     handler = statement.handler.statements if getattr(statement, "handler", None) is not None else None
+    if isinstance(statement, ast.Together):  # RoboLang 2.8: each branch apart (a handoff is two grasps of one object)
+        return "together", [b.statements for b in statement.branches], handler
     if isinstance(statement, (ast.Grasp, ast.Place)):
         kind = "grasp" if isinstance(statement, ast.Grasp) else "place"
         return kind, statement.robot.text, statement.obj.text, handler
@@ -73,6 +78,48 @@ def _holding_test(condition, positive: bool = True):
     if isinstance(condition, ast.ObjectAt):
         return "object_at", condition.obj.text, positive
     return None
+
+
+def _nested(statement: ast.Statement):
+    """The statement lists inside a statement: an `if`'s branches, a `together`'s branches, a failure handler."""
+    if isinstance(statement, ast.If):
+        yield statement.then.statements
+        if statement.orelse is not None:
+            yield statement.orelse.statements
+        return
+    if isinstance(statement, ast.Together):
+        for branch in statement.branches:
+            yield branch.statements
+    handler = getattr(statement, "handler", None)
+    if handler is not None:
+        yield handler.statements
+
+
+def _inside(statements: tuple[ast.Statement, ...]):
+    """Every statement of a branch, nested ones too, in written order; a `together` inside is not entered."""
+    for statement in statements:
+        yield statement
+        if not isinstance(statement, ast.Together):
+            for inner in _nested(statement):
+                yield from _inside(inner)
+
+
+_ACTING = (ast.Move, ast.Grasp, ast.Place, ast.Inspect, ast.Measure, ast.MeasureClock, ast.MeasureCharge,
+           ast.MeasureForecast, ast.MeasurePerson, ast.Do, ast.Communicate)
+
+
+def _waits_for(statement: ast.Statement, obj: str) -> bool:
+    """A `wait until` that holds only once `object_at OBJ PLACE` does: that atom alone, or inside an `and` (P3)."""
+    if not isinstance(statement, ast.WaitUntil):
+        return False
+    stack = [statement.condition]
+    while stack:
+        node = stack.pop()
+        if isinstance(node, ast.And):
+            stack.extend(node.operands)
+        elif isinstance(node, ast.ObjectAt) and node.obj.text == obj:
+            return True
+    return False
 
 
 _VALUE_CODES = {"scope": "E317", "clash": "E318", "kind": "E319", "operator": "E320", "goal": "E321", "live": "E322",
@@ -95,6 +142,8 @@ def _operand(node) -> Operand:
         return Operand("clock", node.span, kind=LIVE_CLOCK[node.word.text])
     if isinstance(node, ast.LiveCharge):  # RoboLang 2.4
         return Operand("charge", node.span, kind=CHARGE_KIND)
+    if isinstance(node, ast.LivePerson):  # RoboLang 2.9
+        return Operand("person", node.span, kind=PERSON_KIND)
     if isinstance(node, ast.TimeLit):
         return Operand("time", node.span)
     if isinstance(node, ast.DateLit):  # RoboLang 2.7
@@ -145,7 +194,12 @@ def _view(statement: ast.Statement, calc: bool = False) -> View:
                     orelse=statement.orelse.statements if statement.orelse else (),
                     then_bind=None if bound is None else (bound.text, TEXT, bound.span))
     handler = statement.handler.statements if getattr(statement, "handler", None) is not None else None
-    if isinstance(statement, (ast.Measure, ast.MeasureClock, ast.MeasureCharge)):
+    if isinstance(statement, ast.Together):  # RoboLang 2.8 (decision 0054 P6)
+        return View("together", handler=handler, branches=tuple(b.statements for b in statement.branches))
+    if isinstance(statement, ast.MeasureForecast):  # RoboLang 2.12 (decision 0058 P2, P3): a charge, or an elapsed time
+        kind = CHARGE_KIND if statement.kind.text == "charge_needed" else ELAPSED
+        return View(handler=handler, measure=(statement.binding.text, kind, statement.binding.span))
+    if isinstance(statement, (ast.Measure, ast.MeasureClock, ast.MeasureCharge, ast.MeasurePerson)):
         return View(handler=handler, measure=(statement.binding.text, statement.kind.text, statement.binding.span))
     if isinstance(statement, ast.WaitUntil):
         bound = _message_binding(statement.condition)
@@ -204,6 +258,8 @@ class _Validator:
         self._as_ok: set[int] = set()  # the `message_received ... as` atoms that stand alone as a condition (E335)
         self._measured: set[str] = set()  # the names a `measure` has bound so far in the plan
         self._owner = "task"  # what the names in scope are parameters of: "task", or "mission" (RoboLang 2.0)
+        self._in_together = False  # RoboLang 2.8: the statements being checked are in a branch of a `together`
+        self._resume_last: ast.Statement | None = None  # RoboLang 2.11: the `resume` ending the interrupt
 
     def _report(self, code: str, message: str, span: Span):
         self.errors.append(Diagnostic(code, message, span, filename=self._filename))
@@ -283,6 +339,7 @@ class _Validator:
                 self._checked(self._trigger, repeat.trigger)
             if repeat.until is not None:
                 self._condition(repeat.until)
+                self._only_where_read(repeat.until, "a mission's 'until'")
                 scopes = Scopes({p: t.value for p, t in self._params.items()},
                                 lambda c: View(condition=c, live_ok=True), _atoms,
                                 lambda rule, message, at: self._report(_VALUE_CODES[rule], message, at))
@@ -370,11 +427,32 @@ class _Validator:
             self._goal(task)
         task_params = dict(self._params)  # the parameters alone: a name a `choose` binds is no parameter of the task
         before = len(self.errors)
+        for interrupt in task.interrupts:  # RoboLang 2.11 (decision 0057): checked as a failure handler is
+            self._params, self._chosen, self._measured = dict(task_params), set(), set()
+            self._interrupt(interrupt)
+        self._params, self._chosen, self._measured = dict(task_params), set(), set()
         self._statements(task.plan.statements, branch=False)
         if self._values:
             self._bindings(task, task_params)
         if len(self.errors) == before:  # names and types are right, so the plan's grasps can be followed
             self._holders(task.plan.statements)
+            for interrupt in task.interrupts:
+                self._holders(interrupt.body.statements)
+
+    def _interrupt(self, interrupt: ast.Interrupt):
+        """
+        RoboLang 2.11 (decision 0057 I1, I2, I7, I8): the condition is one a `wait until` can wait on (names and kinds
+        are checked as a wait's: `as NAME` is not allowed, E335), and the steps are checked as a failure handler's. A
+        `resume` is the last step of the interrupt itself (E340).
+        """
+        self._condition(interrupt.condition)
+        self._only_where_read(interrupt.condition, "an interrupt")
+        body = interrupt.body.statements
+        self._resume_last = body[-1] if body and isinstance(body[-1], ast.Resume) else None
+        try:
+            self._statements(body, branch=True)
+        finally:
+            self._resume_last = None
 
     def _bindings(self, task: ast.Task, params: dict[str, ParamType]):
         """RoboLang 1.6 (decision 0036): bindings, kinds, units and where a comparison may stand."""
@@ -383,6 +461,12 @@ class _Validator:
         scopes.forbid((c for block in (task.pre, task.goal) if block is not None for c in block.conditions),
                       "a 'pre' or 'goal' block")
         scopes.plan(task.plan.statements)
+        for interrupt in task.interrupts:  # RoboLang 2.11 (decision 0057 I2): its own bindings, as a wait's condition
+            own = Scopes({p: t.value for p, t in params.items()}, lambda s: _view(s, self._calc), _atoms,
+                         lambda rule, message, at: self._report(_VALUE_CODES[rule], message, at))
+            watched = ast.WaitUntil(interrupt.condition, ast.Duration(Decimal(1), ast.DurationUnit.S,
+                                                                      interrupt.span), interrupt.span)
+            own.plan((watched, *interrupt.body.statements))
 
     def _holders(self, statements: tuple[ast.Statement, ...]):
         """E315 (decision 0032): a grasp that fails whenever its path is taken, as the object or robot is held."""
@@ -397,6 +481,12 @@ class _Validator:
         """
         outer_params, outer_chosen = dict(self._params), set(self._chosen)
         for i, statement in enumerate(statements):
+            if isinstance(statement, ast.Resume):  # RoboLang 2.11 (0057 I7): last step of an interrupt
+                if statement is not self._resume_last:
+                    self._report("E340", "'resume' is allowed only as the last step of an interrupt, never in the "
+                                         "plan, inside an if, a handler or a together, or before another step "
+                                         "(decision 0057 I7)", statement.span)
+                continue
             if isinstance(statement, ast.Fail) and not (branch and i == len(statements) - 1):
                 where = "the last statement of an if or else branch" if branch else "inside an if or else branch"
                 self._report("E313", f"'fail' is allowed only as {where}; nothing may follow it", statement.span)
@@ -439,9 +529,30 @@ class _Validator:
         if handler is not None:  # a branch without a goal block (decision 0034)
             self._statements(handler.statements, branch=True)
 
+    def _version(self, number: ast.VersionNo):
+        """E341 (RoboLang 2.13, decision 0059 T3, T4): a version is a whole number from 1 to 999."""
+        value = number.value
+        if value != value.to_integral_value() or not 1 <= value <= MAX_VERSION:
+            self._error("E341", f"a version is a whole number from 1 to {MAX_VERSION}, not '{value}' "
+                                "(decision 0059 T3)", number.span)
+
+    def _only_where_read(self, condition: ast.Condition, where: str):
+        """E342 (RoboLang 2.13, decision 0059 T4): `approved` stands in `if`, `wait until`, `pre` and `where` only."""
+        stack = [condition]
+        while stack:
+            node = stack.pop()
+            if isinstance(node, (ast.And, ast.Or)):
+                stack.extend(node.operands)
+            elif isinstance(node, ast.Not):
+                stack.append(node.operand)
+            elif isinstance(node, ast.Approved):
+                self._report("E342", f"'approved' cannot be in {where}: it is read in an 'if', a 'wait until', a 'pre' "
+                                     "or a choice's 'where' (decision 0059 T4)", node.span)
+
     def _goal_condition(self, condition: ast.Condition):
         """A condition of a `goal` block, or of the goal of an `if` branch: never a message (decision 0043 S1)."""
         self._condition(condition)
+        self._only_where_read(condition, "a goal: an approval is not an end state of the world")
         stack = [condition]
         while stack:
             node = stack.pop()
@@ -478,15 +589,45 @@ class _Validator:
 
     # -------- @safety --------
 
-    def _annotations(self, annotations: tuple[ast.SafetyAnnotation | ast.RegionAnnotation, ...]):
+    def _annotations(self, annotations: tuple[ast.SafetyAnnotation | ast.RegionAnnotation | ast.SeparationAnnotation
+                                              | ast.ContactAnnotation, ...]):
         earlier: dict[ast.SpeedUnit | None, ast.SafetyAnnotation] = {}
         regions: dict[str, ast.RegionAnnotation] = {}
+        separation: list[ast.SeparationAnnotation] = []
+        contact: list[ast.ContactAnnotation] = []
         for annotation in annotations:
+            if isinstance(annotation, ast.ContactAnnotation):
+                self._checked(self._contact, annotation, contact)
+                continue
+            if isinstance(annotation, ast.SeparationAnnotation):
+                self._checked(self._separation, annotation, separation)
+                continue
             if isinstance(annotation, ast.RegionAnnotation):
                 self._checked(self._region_limit, annotation, regions)
                 continue
             self._checked(self._annotation, annotation, earlier)
             earlier.setdefault(annotation.value.unit, annotation)  # the first declaration stands
+
+    def _contact(self, annotation: ast.ContactAnnotation, earlier: list[ast.ContactAnnotation]):
+        """RoboLang 2.10 (decision 0056 F3): one request, a force above zero (E305); a second is E306."""
+        if earlier:
+            self._error("E306", f"duplicate {annotation.key.text} limit (first declared on line "
+                                f"{earlier[0].span.line}); a task may declare at most one", annotation.span)
+            return
+        earlier.append(annotation)
+        self._positive(annotation.force.value, f"{annotation.key.text}", annotation.force.span)
+
+    def _separation(self, annotation: ast.SeparationAnnotation, earlier: list[ast.SeparationAnnotation]):
+        """RoboLang 2.9 (decision 0055 X5): one request, a distance of at least 0.5 m (E339); a second is E306."""
+        distance = annotation.distance
+        if earlier:
+            self._error("E306", f"duplicate {annotation.key.text} limit (first declared on line "
+                                f"{earlier[0].span.line}); a task may declare at most one", annotation.span)
+            return
+        earlier.append(annotation)
+        if to_base(distance.value, distance.unit) < MIN_SEPARATION_MM:  # the base unit of a distance is mm
+            self._error("E339", f"{annotation.key.text} is at least 0.5 m: a smaller separation is not a request "
+                                "RoboLang can make (decision 0055 X5)", distance.span)
 
     def _region_limit(self, annotation: ast.RegionAnnotation, earlier: dict[str, ast.RegionAnnotation]):
         """RoboLang 1.7 (decision 0039 P4): a region parameter (E303, E304), named once (E323), at most 8 (E324)."""
@@ -588,6 +729,9 @@ class _Validator:
             if condition.text is not None and condition.text.value.strip(" ") == "":
                 self._error("E307", "empty string: a message text must not be empty, or only spaces, which are "
                                     "trimmed (decision 0043 S3)", condition.text.span)
+        elif isinstance(condition, ast.Approved):  # RoboLang 2.13 (decision 0059 T4): a robot, a version
+            self._use(condition.robot, ParamType.ROBOT, "approved")
+            self._version(condition.version)
         elif isinstance(condition, ast.InState):  # RoboLang 1.8 (decision 0040 A6)
             self._use_any(condition.target, "in_state")
             self._not_empty(condition.label, "state label")
@@ -596,6 +740,9 @@ class _Validator:
                 self._live(condition.left)
             elif isinstance(condition.left, ast.LiveCharge):  # RoboLang 2.4 (decision 0048 S3): a robot parameter
                 self._use(condition.left.robot, ParamType.ROBOT, "robot_charge")
+            elif isinstance(condition.left, ast.LivePerson):  # RoboLang 2.9 (decision 0055 X4): a robot and a sensor
+                self._use(condition.left.robot, ParamType.ROBOT, "person_distance")
+                self._sensor(condition.left.sensor, "person_distance ... using")
         else:
             self._sensor(condition.sensor, "sensor_ok")
 
@@ -606,6 +753,8 @@ class _Validator:
         elif isinstance(statement, ast.Grasp):
             self._use(statement.robot, ParamType.ROBOT, "grasp")
             self._use(statement.obj, ParamType.OBJECT, "grasp")
+            if statement.limit is not None:  # RoboLang 2.10 (decision 0056 F4)
+                self._positive(statement.limit.value, "a grip force limit", statement.limit.span)
         elif isinstance(statement, ast.Place):
             self._use(statement.robot, ParamType.ROBOT, "place")
             self._use(statement.obj, ParamType.OBJECT, "place")
@@ -633,11 +782,28 @@ class _Validator:
             self._binding_is_new(statement.binding)
             self._measured.add(statement.binding.text)
             self._use(statement.robot, ParamType.ROBOT, "measure")
+        elif isinstance(statement, ast.MeasureForecast):  # RoboLang 2.12 (decision 0058): a robot, a place, the stops
+            self._binding_is_new(statement.binding)
+            self._measured.add(statement.binding.text)
+            self._use(statement.robot, ParamType.ROBOT, "measure")
+            if statement.target is not None:
+                self._use(statement.target, ParamType.LOCATION, "measure ... charge_needed to")
+            for stop in statement.via:
+                self._use(stop, ParamType.LOCATION, "measure ... via")
+        elif isinstance(statement, ast.MeasurePerson):  # RoboLang 2.9 (decision 0055 X2): a robot and its sensor
+            self._binding_is_new(statement.binding)
+            self._measured.add(statement.binding.text)
+            self._use(statement.robot, ParamType.ROBOT, "measure")
+            self._sensor(statement.sensor, "measure ... using")
         elif isinstance(statement, ast.Do):  # RoboLang 1.8 (decision 0040 A6): the action is checked against the world
             self._use(statement.robot, ParamType.ROBOT, "do")
             self._use_any(statement.target, f"do ... {statement.action.text}")
             if isinstance(statement.value, ast.StringLit):
                 self._not_empty(statement.value, "value")
+            if statement.limit is not None:  # RoboLang 2.10 (decision 0056 F5)
+                self._positive(statement.limit.value, "a force limit", statement.limit.span)
+            if statement.version is not None:  # RoboLang 2.13 (decision 0059 T3)
+                self._version(statement.version)
         elif isinstance(statement, ast.WaitFor):
             self._positive(statement.duration.value, "duration", statement.duration.span)
         elif isinstance(statement, ast.Let):  # RoboLang 2.6 (decision 0052 C1): the expression is typed by `Scopes`
@@ -647,11 +813,16 @@ class _Validator:
             self._as_alone(statement.condition)
             self._condition(statement.condition)
             self._positive(statement.timeout.value, "timeout", statement.timeout.span)
+        elif isinstance(statement, ast.Together):
+            self._together(statement)
         elif isinstance(statement, ast.If):
             self._as_alone(statement.condition)
             self._condition(statement.condition)
             for branch in (statement.then, statement.orelse):
                 if branch is not None:
+                    if branch.goal is not None and self._in_together:  # decision 0054 P7
+                        self._report("E338", "a 'goal' block cannot stand in a branch of 'together': the task's goal "
+                                             "is checked after the block (decision 0054 P7)", branch.goal.span)
                     if branch.goal is not None:
                         with self._goal_names(branch.statements):
                             for condition in branch.goal.conditions:
@@ -671,6 +842,68 @@ class _Validator:
                     _, problem = parse_template(statement.message.value)
                     if problem:
                         self._error("E334", problem, statement.message.span)
+
+    # -------- together (RoboLang 2.8, decision 0054) --------
+
+    def _together(self, statement: ast.Together):
+        """
+        P1 to P3, P7, P11: a `together` does not stand in another one (E338); every step of a branch names the same
+        robot and no two branches name one robot (E337); a branch has no goal block (E338, in the parser and in an
+        `if`); two branches may grasp or place one object only as a handoff (E338).
+        """
+        if self._in_together:
+            self._report("E338", "a 'together' cannot stand inside a branch of another 'together' (decision 0054 "
+                                 "P11): write the branches flat and let one wait for the other's result",
+                         statement.span)
+        outer = self._in_together
+        self._in_together = True
+        try:
+            for branch in statement.branches:
+                self._statements(branch.statements, branch=True)
+        finally:
+            self._in_together = outer
+        robots: dict[str, int] = {}  # robot name -> the first branch (1-based) that names it
+        for number, branch in enumerate(statement.branches, start=1):
+            named: dict[str, ast.Name] = {}
+            for inner in _inside(branch.statements):
+                if isinstance(inner, _ACTING):
+                    named.setdefault(inner.robot.text, inner.robot)
+            if len(named) > 1:
+                first, second = list(named.values())[:2]
+                self._report("E337", f"branch {number} of 'together' names more than one robot ('{first.text}' and "
+                                     f"'{second.text}'): every step of a branch is for the same robot (decision 0054 "
+                                     "P2); give each robot a branch of its own", second.span)
+            for name, node in named.items():
+                if name in robots and robots[name] != number:
+                    self._report("E337", f"robot '{name}' is in branch {robots[name]} and in branch {number} of "
+                                         "'together': no two branches name one robot (decision 0054 P2)", node.span)
+                robots.setdefault(name, number)
+        self._handoffs(statement)
+
+    def _handoffs(self, statement: ast.Together):
+        """
+        P3 as clarified: an object that two or more branches `grasp` or `place` is a handoff. In every branch but the
+        first (in written order) that touches it, the first touch comes after a `wait until object_at OBJECT PLACE` of
+        that branch, written in the branch's own list of statements. Any other sharing is E338.
+        """
+        first_touch: dict[str, int] = {}  # object name -> the first branch that touches it
+        for number, branch in enumerate(statement.branches, start=1):
+            touched: dict[str, ast.Statement] = {}
+            for inner in _inside(branch.statements):
+                if isinstance(inner, (ast.Grasp, ast.Place)):
+                    touched.setdefault(inner.obj.text, inner)
+            for name, touch in touched.items():
+                if name not in first_touch:
+                    first_touch[name] = number
+                    continue
+                top = next(i for i, top_level in enumerate(branch.statements)
+                           if touch is top_level or any(touch is x for x in _inside((top_level,))))
+                if not any(_waits_for(earlier, name) for earlier in branch.statements[:top]):
+                    self._report("E338", f"object '{name}' is grasped or placed in branch {first_touch[name]} and in "
+                                         f"branch {number} of 'together', and branch {number} does not wait for it "
+                                         f"first: write 'wait until object_at {name} PLACE ...' before its first "
+                                         "grasp or place of it; two branches share an object only as a handoff "
+                                         "(decision 0054 P3)", touch.span)
 
     # -------- choose (RoboLang 2.3, decision 0045) --------
 

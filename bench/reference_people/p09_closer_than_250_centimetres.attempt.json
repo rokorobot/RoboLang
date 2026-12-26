@@ -1,0 +1,9 @@
+{
+  "task": "close_or_on",
+  "bindings": {
+    "r": "spot1",
+    "b": "stop_b",
+    "c": "stop_c",
+    "lidar": "lidar_spot1"
+  }
+}

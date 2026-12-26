@@ -1,0 +1,21 @@
+// RoboLang v2.11 fixture: valid
+// expect: ok
+// why: an interrupt's steps are a handler's: an if with branches, a measure, a fail.
+
+robolang 2.11;
+
+task t(robot r, object p, location a, location b, sensor s, robot q) {
+    goal { robot_at r a; }
+    interrupt when person_distance r using s < 1 m {
+        measure r person_distance using s as d;
+        if d < 0.5 m {
+            fail "too close";
+        } else {
+            communicate r to "rl:agent:lead" with "close";
+        }
+    }
+    plan {
+        move r to b;
+        move r to a;
+    }
+}

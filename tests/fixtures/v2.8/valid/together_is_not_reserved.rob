@@ -1,0 +1,12 @@
+// RoboLang v2.8 fixture: valid
+// expect: ok
+// why: together is recognised by position: it is still a legal name.
+
+robolang 2.8;
+
+task t(robot together, location l) {
+    goal { robot_at together l; }
+    plan {
+        move together to l;
+    }
+}

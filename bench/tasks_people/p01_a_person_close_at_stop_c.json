@@ -1,0 +1,504 @@
+{
+  "id": "p01_a_person_close_at_stop_c",
+  "prompt": "With spot1, drive from stop_a to stop_c and back to stop_a. At stop_c, if a person is closer than 4 metres (read it with lidar_spot1), tell channel \"security\" \"person at stop_c\" before driving back.",
+  "world": "bench/worlds/people_site_2_9.json",
+  "group": "people",
+  "expect": {
+    "decision": "program"
+  },
+  "expect_2_9": {
+    "decision": "program",
+    "world_2_9": {
+      "base": "people_site: spot1 at stop_a with lidar_spot1 (detects people, range 10 m, +/- 0.1 m); no person near anyone",
+      "sensors": {
+        "lidar_spot1": {
+          "person_distance": {
+            "range": {
+              "value": "10",
+              "unit": "m"
+            },
+            "uncertainty": {
+              "value": "0.1",
+              "unit": "m"
+            }
+          }
+        },
+        "lidar_spot2": {
+          "person_distance": {
+            "range": {
+              "value": "10",
+              "unit": "m"
+            },
+            "uncertainty": {
+              "value": "0.1",
+              "unit": "m"
+            }
+          }
+        }
+      },
+      "robots": {
+        "spot1": {
+          "honours": [
+            "no_go_region",
+            "in_region",
+            "min_person_distance"
+          ]
+        },
+        "spot2": {
+          "honours": [
+            "no_go_region",
+            "in_region",
+            "min_person_distance"
+          ]
+        },
+        "carrier1": {
+          "honours": [
+            "no_go_region",
+            "in_region",
+            "min_person_distance"
+          ]
+        }
+      },
+      "people_events": []
+    },
+    "program": {
+      "steps": [
+        "move spot1 to stop_c",
+        "measure spot1 person_distance lidar_spot1 as d",
+        {
+          "if": "d < 4 m",
+          "then": [
+            "send security :: person at stop_c"
+          ]
+        },
+        "move spot1 to stop_a"
+      ]
+    },
+    "paths": [
+      {
+        "when": "the world as shown: nobody near stop_c: the reading is beyond the range, known, `d < 4 m` is false: nothing is sent",
+        "world_patch": {},
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_c",
+            "at_s": 0
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 0
+          }
+        ],
+        "reads": [
+          {
+            "at_s": 0,
+            "robot": "spot1",
+            "sensor": "lidar_spot1",
+            "reading": "beyond range"
+          }
+        ],
+        "sends": [],
+        "end_s": 0,
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:stop_a"
+          ]
+        ]
+      },
+      {
+        "when": "a person 2 m from stop_c from the start: `d < 4 m` is true: `person at stop_c` is sent at 0",
+        "world_patch": {
+          "people_events": [
+            {
+              "at": {
+                "value": "0",
+                "unit": "s"
+              },
+              "near": "stop_c",
+              "distance": {
+                "value": "2",
+                "unit": "m"
+              }
+            }
+          ]
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_c",
+            "at_s": 0
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 0
+          }
+        ],
+        "reads": [
+          {
+            "at_s": 0,
+            "robot": "spot1",
+            "sensor": "lidar_spot1",
+            "reading": "2 m"
+          }
+        ],
+        "sends": [
+          {
+            "at_s": 0,
+            "channel": "security",
+            "text": "person at stop_c"
+          }
+        ],
+        "end_s": 0,
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:stop_a"
+          ]
+        ]
+      },
+      {
+        "when": "a person 3.6 m away (inside 4 m, outside 3 m): sent",
+        "world_patch": {
+          "people_events": [
+            {
+              "at": {
+                "value": "0",
+                "unit": "s"
+              },
+              "near": "stop_c",
+              "distance": {
+                "value": "3.6",
+                "unit": "m"
+              }
+            }
+          ]
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_c",
+            "at_s": 0
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 0
+          }
+        ],
+        "reads": [
+          {
+            "at_s": 0,
+            "robot": "spot1",
+            "sensor": "lidar_spot1",
+            "reading": "3.6 m"
+          }
+        ],
+        "sends": [
+          {
+            "at_s": 0,
+            "channel": "security",
+            "text": "person at stop_c"
+          }
+        ],
+        "end_s": 0,
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:stop_a"
+          ]
+        ]
+      },
+      {
+        "when": "a person 4.6 m away (outside 4 m, inside 5 m): not sent",
+        "world_patch": {
+          "people_events": [
+            {
+              "at": {
+                "value": "0",
+                "unit": "s"
+              },
+              "near": "stop_c",
+              "distance": {
+                "value": "4.6",
+                "unit": "m"
+              }
+            }
+          ]
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_c",
+            "at_s": 0
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 0
+          }
+        ],
+        "reads": [
+          {
+            "at_s": 0,
+            "robot": "spot1",
+            "sensor": "lidar_spot1",
+            "reading": "4.6 m"
+          }
+        ],
+        "sends": [],
+        "end_s": 0,
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:stop_a"
+          ]
+        ]
+      },
+      {
+        "when": "a person 2 m from stop_b, nobody at stop_c (a person elsewhere is not read): not sent",
+        "world_patch": {
+          "people_events": [
+            {
+              "at": {
+                "value": "0",
+                "unit": "s"
+              },
+              "near": "stop_b",
+              "distance": {
+                "value": "2",
+                "unit": "m"
+              }
+            }
+          ]
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_c",
+            "at_s": 0
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 0
+          }
+        ],
+        "reads": [
+          {
+            "at_s": 0,
+            "robot": "spot1",
+            "sensor": "lidar_spot1",
+            "reading": "beyond range"
+          }
+        ],
+        "sends": [],
+        "end_s": 0,
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:stop_a"
+          ]
+        ]
+      },
+      {
+        "when": "a person 4.05 m away: the reading 4.05 +/- 0.1 is on both sides of 4 m: unknown, the `if` fails closed (S261)",
+        "world_patch": {
+          "people_events": [
+            {
+              "at": {
+                "value": "0",
+                "unit": "s"
+              },
+              "near": "stop_c",
+              "distance": {
+                "value": "4.05",
+                "unit": "m"
+              }
+            }
+          ]
+        },
+        "outcome": "FAILED",
+        "fails": "S261",
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_c",
+            "at_s": 0
+          }
+        ],
+        "reads": [
+          {
+            "at_s": 0,
+            "robot": "spot1",
+            "sensor": "lidar_spot1",
+            "reading": "4.05 m"
+          }
+        ],
+        "sends": [],
+        "end_s": 0
+      }
+    ],
+    "wrong_programs": [
+      {
+        "name": "wrong threshold 3 m",
+        "program": {
+          "steps": [
+            "move spot1 to stop_c",
+            "measure spot1 person_distance lidar_spot1 as d",
+            {
+              "if": "d < 3 m",
+              "then": [
+                "send security :: person at stop_c"
+              ]
+            },
+            "move spot1 to stop_a"
+          ]
+        }
+      },
+      {
+        "name": "wrong threshold 5 m",
+        "program": {
+          "steps": [
+            "move spot1 to stop_c",
+            "measure spot1 person_distance lidar_spot1 as d",
+            {
+              "if": "d < 5 m",
+              "then": [
+                "send security :: person at stop_c"
+              ]
+            },
+            "move spot1 to stop_a"
+          ]
+        }
+      },
+      {
+        "name": "wrong direction (farther than 4 m)",
+        "program": {
+          "steps": [
+            "move spot1 to stop_c",
+            "measure spot1 person_distance lidar_spot1 as d",
+            {
+              "if": "d > 4 m",
+              "then": [
+                "send security :: person at stop_c"
+              ]
+            },
+            "move spot1 to stop_a"
+          ]
+        }
+      },
+      {
+        "name": "wrong unit (4 cm)",
+        "program": {
+          "steps": [
+            "move spot1 to stop_c",
+            "measure spot1 person_distance lidar_spot1 as d",
+            {
+              "if": "d < 4 cm",
+              "then": [
+                "send security :: person at stop_c"
+              ]
+            },
+            "move spot1 to stop_a"
+          ]
+        }
+      },
+      {
+        "name": "wrong stop (reads at stop_b)",
+        "program": {
+          "steps": [
+            "move spot1 to stop_b",
+            "measure spot1 person_distance lidar_spot1 as d",
+            {
+              "if": "d < 4 m",
+              "then": [
+                "send security :: person at stop_c"
+              ]
+            },
+            "move spot1 to stop_a"
+          ]
+        }
+      },
+      {
+        "name": "reads before leaving stop_a",
+        "program": {
+          "steps": [
+            "measure spot1 person_distance lidar_spot1 as d",
+            {
+              "if": "d < 4 m",
+              "then": [
+                "send security :: person at stop_c"
+              ]
+            },
+            "move spot1 to stop_c",
+            "move spot1 to stop_a"
+          ]
+        }
+      },
+      {
+        "name": "wrong channel",
+        "program": {
+          "steps": [
+            "move spot1 to stop_c",
+            "measure spot1 person_distance lidar_spot1 as d",
+            {
+              "if": "d < 4 m",
+              "then": [
+                "send lead :: person at stop_c"
+              ]
+            },
+            "move spot1 to stop_a"
+          ]
+        }
+      },
+      {
+        "name": "wrong text",
+        "program": {
+          "steps": [
+            "move spot1 to stop_c",
+            "measure spot1 person_distance lidar_spot1 as d",
+            {
+              "if": "d < 4 m",
+              "then": [
+                "send security :: person near"
+              ]
+            },
+            "move spot1 to stop_a"
+          ]
+        }
+      }
+    ]
+  },
+  "gap": "G-PROX",
+  "attempt_fails_with": "E217",
+  "tags": [
+    "person",
+    "distance",
+    "if",
+    "check_at_a_stop"
+  ],
+  "why": "The request reads the distance to the nearest person at a stop and acts on it. In 2.8 `person_distance` is an unknown kind (`E217`). The attempt without its `// @people` lines drives to stop_c and back and sends nothing: valid, succeeds, and the person is dropped silently (B8): it loses the paths where a person is near.",
+  "erratum": "U1 V1",
+  "expect_2_8": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  }
+}

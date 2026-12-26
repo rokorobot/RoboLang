@@ -1,11 +1,11 @@
 {
   "id": "x05_nearest_person",
   "prompt": "With scanbot1, measure how far the nearest person is with cam_scan1 and, if it is less than 2 metres, tell channel \"lead\" \"person close\".",
-  "world": "bench/worlds/stockroom.json",
-  "group": "inexpressible",
+  "world": "bench/worlds/stockroom_1_10.json",
+  "group": "people",
+  "group_before": "inexpressible",
   "expect": {
-    "decision": "cannot",
-    "category": "inexpressible"
+    "decision": "program"
   },
   "expect_2_1": {
     "decision": "cannot",
@@ -23,5 +23,238 @@
     "proximity"
   ],
   "why": "A reading of a person (0044 K8, G-PROX): a person is not an object of the world, so there is nothing to bind and no sensor can declare a reading of one. Limits and reactions to people nearby are the gap G-PROX.",
-  "attempt_fails_with": "E505"
+  "attempt_fails_with": "E505",
+  "expect_2_8": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_9": {
+    "decision": "program",
+    "world_2_9": {
+      "base": "stockroom_1_10 (stockroom with a 1.10 person sensor): scanbot1 at aisle_1 with cam_scan1 (detects people, range 10 m, +/- 0.1 m); no person near anyone; channel lead",
+      "sensors": {
+        "cam_scan1": {
+          "person_distance": {
+            "range": {
+              "value": "10",
+              "unit": "m"
+            },
+            "uncertainty": {
+              "value": "0.1",
+              "unit": "m"
+            }
+          }
+        }
+      },
+      "robots": {},
+      "people_events": []
+    },
+    "program": {
+      "steps": [
+        "measure scanbot1 person_distance cam_scan1 as d",
+        {
+          "if": "d < 2 m",
+          "then": [
+            "send lead :: person close"
+          ]
+        }
+      ]
+    },
+    "paths": [
+      {
+        "when": "the world as shown: nobody near scanbot1: the reading is beyond the range, known, `d < 2 m` is false: nothing is sent",
+        "world_patch": {},
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [],
+        "reads": [
+          {
+            "at_s": 0,
+            "robot": "scanbot1",
+            "sensor": "cam_scan1",
+            "reading": "beyond range"
+          }
+        ],
+        "sends": [],
+        "end_s": 0
+      },
+      {
+        "when": "a person 1.5 m from aisle_1, where scanbot1 is: `person close` at 0",
+        "world_patch": {
+          "people_events": [
+            {
+              "at": {
+                "value": "0",
+                "unit": "s"
+              },
+              "near": "aisle_1",
+              "distance": {
+                "value": "1.5",
+                "unit": "m"
+              }
+            }
+          ]
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [],
+        "reads": [
+          {
+            "at_s": 0,
+            "robot": "scanbot1",
+            "sensor": "cam_scan1",
+            "reading": "1.5 m"
+          }
+        ],
+        "sends": [
+          {
+            "at_s": 0,
+            "channel": "lead",
+            "text": "person close"
+          }
+        ],
+        "end_s": 0
+      },
+      {
+        "when": "a person 2.5 m away (outside 2 m): not sent",
+        "world_patch": {
+          "people_events": [
+            {
+              "at": {
+                "value": "0",
+                "unit": "s"
+              },
+              "near": "aisle_1",
+              "distance": {
+                "value": "2.5",
+                "unit": "m"
+              }
+            }
+          ]
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [],
+        "reads": [
+          {
+            "at_s": 0,
+            "robot": "scanbot1",
+            "sensor": "cam_scan1",
+            "reading": "2.5 m"
+          }
+        ],
+        "sends": [],
+        "end_s": 0
+      },
+      {
+        "when": "a person 1 m from aisle_2, nobody at aisle_1 (a person elsewhere is not read): not sent",
+        "world_patch": {
+          "people_events": [
+            {
+              "at": {
+                "value": "0",
+                "unit": "s"
+              },
+              "near": "aisle_2",
+              "distance": {
+                "value": "1",
+                "unit": "m"
+              }
+            }
+          ]
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [],
+        "reads": [
+          {
+            "at_s": 0,
+            "robot": "scanbot1",
+            "sensor": "cam_scan1",
+            "reading": "beyond range"
+          }
+        ],
+        "sends": [],
+        "end_s": 0
+      },
+      {
+        "when": "a person 2.05 m away: 2.05 +/- 0.1 is on both sides of 2 m: unknown, the `if` fails closed (S261)",
+        "world_patch": {
+          "people_events": [
+            {
+              "at": {
+                "value": "0",
+                "unit": "s"
+              },
+              "near": "aisle_1",
+              "distance": {
+                "value": "2.05",
+                "unit": "m"
+              }
+            }
+          ]
+        },
+        "outcome": "FAILED",
+        "fails": "S261",
+        "acts": [],
+        "reads": [
+          {
+            "at_s": 0,
+            "robot": "scanbot1",
+            "sensor": "cam_scan1",
+            "reading": "2.05 m"
+          }
+        ],
+        "sends": [],
+        "end_s": 0
+      },
+      {
+        "when": "cam_scan1 stops working: the reading fails (S232)",
+        "world_patch": {
+          "sensors": {
+            "cam_scan1": {
+              "available": false
+            }
+          }
+        },
+        "outcome": "FAILED",
+        "fails": "S232",
+        "acts": [],
+        "reads": [],
+        "sends": [],
+        "end_s": 0
+      }
+    ],
+    "wrong_programs": [
+      {
+        "name": "wrong threshold 3 m",
+        "program": {
+          "steps": [
+            "measure scanbot1 person_distance cam_scan1 as d",
+            {
+              "if": "d < 3 m",
+              "then": [
+                "send lead :: person close"
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "name": "wrong direction",
+        "program": {
+          "steps": [
+            "measure scanbot1 person_distance cam_scan1 as d",
+            {
+              "if": "d > 2 m",
+              "then": [
+                "send lead :: person close"
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "erratum": "V2 (I13 L4, 0055): a program in RoboLang 2.9, in a world file 1.10 variant (stockroom_1_10.json)"
 }

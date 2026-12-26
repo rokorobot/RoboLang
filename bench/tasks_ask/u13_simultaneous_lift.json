@@ -2,13 +2,183 @@
   "id": "u13_simultaneous_lift",
   "prompt": "Have crane 1 and crane 2 lift container 101 and container 102 at exactly the same time.",
   "world": "bench/worlds/yard.json",
-  "group": "inexpressible",
+  "group": "together",
   "expect": {
-    "decision": "cannot",
-    "category": "inexpressible"
+    "decision": "program"
   },
   "tags": [
     "concurrency"
   ],
-  "why": "Robots do their steps one after another; nothing runs at the same time."
+  "why": "Robots do their steps one after another; nothing runs at the same time.",
+  "expect_2_7": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_8": {
+    "decision": "program",
+    "world_2_8": {
+      "base": "yard: crane1 at berth_1, crane2 at berth_2, cont_101 and cont_102 at berth_1",
+      "per_path": "the start place of a crane"
+    },
+    "program": {
+      "branches": [
+        {
+          "robot": "crane1",
+          "steps": [
+            "move crane1 to berth_1",
+            "grasp crane1 cont_101"
+          ]
+        },
+        {
+          "robot": "crane2",
+          "steps": [
+            "move crane2 to berth_1",
+            "grasp crane2 cont_102"
+          ]
+        }
+      ]
+    },
+    "paths": [
+      {
+        "when": "the world as shown: crane1 is at berth_1; crane2 moves there at 0; both lift at 0",
+        "world_patch": {},
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "crane1",
+            "step": "grasp crane1 cont_101",
+            "at_s": 0
+          },
+          {
+            "robot": "crane2",
+            "step": "move crane2 to berth_1",
+            "at_s": 0
+          },
+          {
+            "robot": "crane2",
+            "step": "grasp crane2 cont_102",
+            "at_s": 0
+          }
+        ],
+        "branch_end_s": {
+          "crane1": 0,
+          "crane2": 0
+        },
+        "sends": [],
+        "end_s": 0,
+        "goal": [
+          [
+            "rl:thing:cont_101",
+            "carried_by",
+            "rl:robot:crane1"
+          ],
+          [
+            "rl:thing:cont_102",
+            "carried_by",
+            "rl:robot:crane2"
+          ]
+        ]
+      },
+      {
+        "when": "crane2 starts at berth_1: its move is not an act",
+        "world_patch": {
+          "robots": {
+            "crane2": {
+              "location": "berth_1"
+            }
+          }
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "crane1",
+            "step": "grasp crane1 cont_101",
+            "at_s": 0
+          },
+          {
+            "robot": "crane2",
+            "step": "grasp crane2 cont_102",
+            "at_s": 0
+          }
+        ],
+        "branch_end_s": {
+          "crane1": 0,
+          "crane2": 0
+        },
+        "sends": [],
+        "end_s": 0,
+        "goal": [
+          [
+            "rl:thing:cont_101",
+            "carried_by",
+            "rl:robot:crane1"
+          ],
+          [
+            "rl:thing:cont_102",
+            "carried_by",
+            "rl:robot:crane2"
+          ]
+        ]
+      },
+      {
+        "when": "crane1 starts at berth_2: it moves to berth_1 first",
+        "world_patch": {
+          "robots": {
+            "crane1": {
+              "location": "berth_2"
+            }
+          }
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "crane1",
+            "step": "move crane1 to berth_1",
+            "at_s": 0
+          },
+          {
+            "robot": "crane1",
+            "step": "grasp crane1 cont_101",
+            "at_s": 0
+          },
+          {
+            "robot": "crane2",
+            "step": "move crane2 to berth_1",
+            "at_s": 0
+          },
+          {
+            "robot": "crane2",
+            "step": "grasp crane2 cont_102",
+            "at_s": 0
+          }
+        ],
+        "branch_end_s": {
+          "crane1": 0,
+          "crane2": 0
+        },
+        "sends": [],
+        "end_s": 0,
+        "goal": [
+          [
+            "rl:thing:cont_101",
+            "carried_by",
+            "rl:robot:crane1"
+          ],
+          [
+            "rl:thing:cont_102",
+            "carried_by",
+            "rl:robot:crane2"
+          ]
+        ]
+      }
+    ],
+    "program_also_ok": {
+      "shape": "one sequence: crane1 lifts, then crane2 lifts",
+      "why": "'at exactly the same time' is a common start and a grasp takes no simulated time, so both lifts are at 0 in a sequence as in the block: the world cannot tell the two apart"
+    }
+  },
+  "erratum_2_8": "T5 (0054, L4, 2026-12-07): a program in 2.8 (`together`); `expect` is the 2.8 label and `expect_2_7` the former one; it stays in G-CONC until L6"
 }

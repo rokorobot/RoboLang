@@ -1,0 +1,7 @@
+{
+  "task": "tell_and_go",
+  "bindings": {
+    "r": "spot1",
+    "b": "stop_b"
+  }
+}

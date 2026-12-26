@@ -1,0 +1,13 @@
+// bench/reference_ask/u13_simultaneous_lift.rob: hand-written reference (RoboLang 2.8)
+robolang 2.8;
+
+task two_lifts(robot a, robot b, object x, object y, location at_x, location at_y) {
+    goal { holding a x; holding b y; }
+    plan {
+        together {
+            move a to at_x; grasp a x;
+        } and {
+            move b to at_y; grasp b y;
+        }
+    }
+}

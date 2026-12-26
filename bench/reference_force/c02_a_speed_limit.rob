@@ -1,0 +1,8 @@
+// bench/reference_force/c02_a_speed_limit.rob: hand-written reference (RoboLang 2.10)
+robolang 2.10;
+
+task move_slowly(robot r, location dst) {
+    @safety max_speed 0.5 m/s;
+    goal { robot_at r dst; }
+    plan { move r to dst; }
+}

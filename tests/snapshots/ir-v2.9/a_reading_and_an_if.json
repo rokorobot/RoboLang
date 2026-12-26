@@ -1,0 +1,82 @@
+{
+  "ir_schema": "robolang.task-ir",
+  "ir_schema_version": "1.16",
+  "language_version": "2.9",
+  "tasks": [
+    {
+      "name": "t",
+      "parameters": [
+        {
+          "name": "r",
+          "type": "robot"
+        },
+        {
+          "name": "a",
+          "type": "location"
+        },
+        {
+          "name": "b",
+          "type": "location"
+        },
+        {
+          "name": "lidar",
+          "type": "sensor"
+        }
+      ],
+      "safety": [],
+      "preconditions": [],
+      "goal": [
+        {
+          "kind": "robot_at",
+          "robot": "r",
+          "location": "a"
+        }
+      ],
+      "steps": [
+        {
+          "kind": "move",
+          "robot": "r",
+          "target": "b"
+        },
+        {
+          "kind": "read_person",
+          "robot": "r",
+          "sensor": "lidar",
+          "binding": "d"
+        },
+        {
+          "kind": "if",
+          "condition": {
+            "kind": "compare",
+            "left": {
+              "kind": "binding",
+              "name": "d"
+            },
+            "op": "<",
+            "right": {
+              "kind": "quantity",
+              "value": "3",
+              "unit": "m"
+            }
+          },
+          "then": [
+            {
+              "kind": "communicate",
+              "robot": "r",
+              "channel": "security",
+              "message": "person at stop_b"
+            }
+          ],
+          "else": [],
+          "goal_then": null,
+          "goal_else": null
+        },
+        {
+          "kind": "move",
+          "robot": "r",
+          "target": "a"
+        }
+      ]
+    }
+  ]
+}

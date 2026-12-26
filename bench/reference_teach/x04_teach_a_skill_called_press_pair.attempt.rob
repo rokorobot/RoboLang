@@ -1,0 +1,10 @@
+// bench/reference_teach/x04_teach_a_skill_called_press_pair.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.12;
+task press_pair(robot r, object p1, object p2) {
+    goal { in_state p1 "seated"; in_state p2 "seated"; }
+    plan {
+        define_skill r press_pair;                                      // @teach
+        do r press p1;
+        do r press p2;
+    }
+}

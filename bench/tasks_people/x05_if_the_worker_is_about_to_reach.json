@@ -1,0 +1,29 @@
+{
+  "id": "x05_if_the_worker_is_about_to_reach",
+  "prompt": "With carrier1, carry tote_1 from the store to dock_1, but if the worker at the store is about to reach for it, wait first.",
+  "world": "bench/worlds/people_site_2_9.json",
+  "group": "inexpressible",
+  "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_9": {
+    "decision": "cannot",
+    "category": "inexpressible",
+    "because": "0055 X10 (G-PREDICT: a person's intent, `about to reach`, is a prediction no distance reading gives)"
+  },
+  "gap": "G-INTENT",
+  "attempt_fails_with": "E204",
+  "tags": [
+    "person",
+    "intent",
+    "prediction"
+  ],
+  "why": "A person's intent (G-PREDICT), not a distance. The attempt without its lines carries the tote at once: valid and succeeds.",
+  "erratum": "U1 V1; D1 (0058 P13, I16 L3, 2026-12-15): a person's next move is not a forecast of the robot's own charge or time, so the task leaves G-PREDICT for G-INTENT; the old gap is kept here as history",
+  "expect_2_8": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "gap_before": "G-PREDICT"
+}

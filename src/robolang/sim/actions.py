@@ -18,7 +18,7 @@ from .world import Action, World
 
 @dataclass(frozen=True)
 class ActionProblem:
-    code: str  # S006, S007, S008 or S009
+    code: str  # S006, S007, S008, S009 or S016
     message: str
     robot: str | None  # the robot at fault (an entity ID); None for S009
     step: int | None  # the 1-based index of the `do` step in ir.walk order; None for S009
@@ -52,6 +52,10 @@ def value_problem(action: Action, value: ir.QuantityLit | ir.TextLit | None) -> 
     return f"action '{action.name}' takes {wanted}, and the step gives {_value_text(value)}"
 
 
+NOT_APPROVED = "S278"  # a `do` of a version that is not approved: it fails when it is reached (RoboLang 2.13, 0059 T4)
+UNLISTED_VERSION = "S016"  # a `do` names a version the world does not list for that robot's action (0059 T3)
+
+
 def _step_problem(world: World, bound: dict[str, str], step: ir.Do) -> tuple[str, str] | None:
     robot, target = bound[step.robot], bound[step.target]
     action = world.robots[robot].action(step.action)
@@ -63,7 +67,13 @@ def _step_problem(world: World, bound: dict[str, str], step: ir.Do) -> tuple[str
         return "S007", (f"action '{step.action}' of robot '{robot}' acts on {_a(action.target)}, "
                         f"but '{target}' is {_a(kind)}")
     problem = value_problem(action, step.value)
-    return None if problem is None else ("S008", f"robot '{robot}': {problem}")
+    if problem is not None:
+        return "S008", f"robot '{robot}': {problem}"
+    if step.version is not None and action.version(step.version) is None:  # RoboLang 2.13 (decision 0059 T3)
+        listed = ", ".join(str(v.number) for v in action.versions) or "none"
+        return UNLISTED_VERSION, (f"robot '{robot}' has no version {step.version} of the action '{step.action}' "
+                                  f"(versions listed: {listed})")
+    return None
 
 
 def _a(word: str) -> str:
@@ -105,7 +115,7 @@ def _goal_problems(task: ir.Task, world: World, bound: dict[str, str]) -> list[A
 def action_problems(task: ir.Task, world: World, bound: dict[str, str]) -> list[ActionProblem]:
     """Every problem of the task's `do` steps (in step order) and then of its required goal states."""
     problems = []
-    for index, (label, step) in enumerate(ir.walk(task.steps), start=1):
+    for index, (label, step) in enumerate(ir.walk_task(task), start=1):
         if isinstance(step, ir.Do) and step.robot in bound and step.target in bound:  # else a `choose` binds it (2.3)
             found = _step_problem(world, bound, step)
             if found is not None:

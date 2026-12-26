@@ -1,0 +1,55 @@
+(* RoboLang v2.9 grammar, implemented in src/robolang/parser.py.
+   RoboLang 2.8 plus people nearby (decision 0055): one measured kind, one live form and one safety key. Differences from
+   grammar-v2.8.ebnf are marked [2.9]. No new statement and no new reserved word, one new world event list (people_events), Core unchanged.
+   Everything not shown here is as in grammar-v2.8.ebnf (and the grammars below it).
+   Normative text, diagnostics and static rules: spec/robolang-v2.9.md *)
+
+version_decl  = "robolang" , NUMBER , ";" ;                (* [2.9] NUMBER written exactly 2.9 *)
+
+measure       = "measure" , robot , "person_distance" , "using" , sensor , "as" , binding , [ handler ] , ";" ;
+                                                            (* [2.9] the distance in metres from the robot to the NEAREST person the
+                                                               sensor detects. NO "of": a person is never named. "person_distance" is
+                                                               recognised by its position and is NOT reserved *)
+live_person   = "person_distance" , robot , "using" , sensor ;
+                                                            (* [2.9] a live reading, only in the condition of a "wait until" and in a
+                                                               mission's "until" (E322 elsewhere). Recognised by its position: a name
+                                                               followed by a name, so "person_distance < 3 m" is still a binding *)
+compare       = ( binding | live_person ) , ( "<" | "<=" | ">" | ">=" ) , ( quantity | binding ) ;
+                                                            (* [2.9] a person distance is compared with a quantity in m, cm or mm (3 m,
+                                                               250 cm; E319 for another unit, E206 for none) or another person_distance
+                                                               binding. No "==" and no "!=" (E320) *)
+safety        = "@safety" , "min_person_distance" , NUMBER , ( "m" | "cm" | "mm" ) , ";" ;
+                                                            (* [2.9] a separation REQUEST of at least 0.5 m (E339), at most one per task
+                                                               (E306). The robot must declare that it honours it (S003). It is never
+                                                               enforced by RoboLang *)
+
+(* [2.9] What a reading means. Nobody in the sensor's range is a KNOWN distance larger than the range, and nothing more: "d < 3 m" is false
+   and "d > 3 m" true, but a comparison with a limit above the range is unknown and fails closed (S261). A sensor that is not working
+   fails the reading (S232), a sensor on another robot is S231, a sensor that does not detect people is S234. A reading is taken between
+   steps, at the robot's place, at the instant of the step. No identity, image, track or name of a person is represented or recorded.
+
+   [2.9] Examples, each showing only what its request states:
+       measure r person_distance using lidar as d; if d < 3 m { communicate r to "security" with "person near"; }
+                                                            (* "if a person is within 3 metres, tell security" *)
+       wait until person_distance r using lidar > 5 m timeout 600 s else { fail "someone stayed within 5 m"; }
+                                                            (* "wait until no one is within 5 metres, at most 10 minutes" *)
+       @safety min_person_distance 2 m;                     (* "keep at least 2 metres away from any person" *)
+       mission patrol(robot r, location a, sensor lidar) { repeat at most 4 runs { run round(r, a, lidar); } until person_distance r using lidar < 2 m; }
+                                                            (* "patrol until someone is within 2 metres" *)
+
+   [2.9] What 2.9 cannot say (decision 0055 X10; erratum E5 of docs/evidence/bench-errata-1-8.md states why this belongs in the grammar
+   file). Decline each as inexpressible:
+   - naming or identifying a person ("hand it to Ana", "the person who called", "the visitor"), following a person, handing an object to a
+     person, going to "the nearest person" (a distance is not a place), a separation from ONE person among several, and a separation
+     under 0.5 m (G-PERSON: people are never entities, only detections);
+   - a person's pose or intent ("about to reach for it", "walking towards the robot") (G-PREDICT: no distance reading gives it);
+   - stopping "the moment" someone comes close while a move is running, "avoid busy areas" as the robot drives (G-INTERRUPT: a reading is
+     taken between steps, never inside one);
+   and everything grammar-v2.8.ebnf says 2.8 cannot say. A request that needs one of these is declined as inexpressible. Do not drop the
+   people: a request "if a person is near" is never a plain move, a fixed "wait for", or a region of the world, and a threshold, a unit or a
+   direction the request does not state is never invented. Do not add a "person_distance" when the request names no person. A request that
+   no world can meet is infeasible, not a program: a separation on a robot that does not honour it (S003), a robot with no sensor that
+   detects people (S234), a sensor that is not working with no fallback (S232), a sensor mounted on another robot (S231), a limit above the
+   sensor's range (S261), and what 2.8 listed. *)
+
+(* Reserved words in a 2.9 file: those of grammar-v2.5.ebnf. "person_distance" and "min_person_distance" are not reserved. *)

@@ -23,11 +23,15 @@ from . import ir
 from .core import ReadError, read_document
 from .diagnostics import MAX_ERRORS
 from .measured import (
-    AREA_KINDS, CHARGE, KINDS, KINDS_V2_2, TEXT, Atom, EBin, EDate, ELit, ERef, ETime, Operand, Scopes, View,
+    AREA_KINDS, CHARGE, ELAPSED, KINDS, KINDS_V2_2, PERSON, TEXT, Atom, EBin, EDate, ELit, ERef, ETime, Operand, Scopes,
+    View,
+    to_base,
 )
 from .parser import MAX_CONDITION_DEPTH, MAX_IF_DEPTH
 from .paths import double_grasps, goalless_path
 from .tokens import (
+    FORECAST_KINDS,
+    MAX_INTERRUPTS,
     CHOOSE_TYPES,
     CLOCK_KINDS,
     CLOCK_KINDS_V2_7,
@@ -42,11 +46,17 @@ from .tokens import (
     RESERVED,
     RESERVED_BY_VERSION,
     MAX_REGION_LIMITS,
+    FORCE_KEY,
+    FORCE_UNITS,
+    MIN_SEPARATION_MM,
     REGION_LIMITS,
+    SEPARATION_KEY,
     CALC_OPERATORS,
     SPEED_UNITS,
     TRIGGER_PERIOD_UNITS,
     TRIGGER_PERIOD_UNITS_V2_7,
+    MAX_BRANCHES,
+    MAX_VERSION,
     MAX_DAY_OFFSET,
     VERIFY_KEYS,
     WEEKDAYS,
@@ -58,7 +68,7 @@ LANGUAGES_OF: dict[str, list[str]] = {}  # schema -> the languages that compile 
 for _language, _schema in ir.IR_SCHEMA_VERSIONS.items():
     LANGUAGES_OF.setdefault(_schema, []).append(_language)
 LANGUAGE_OF = {schema: languages[0] for schema, languages in LANGUAGES_OF.items()}  # the language it began in
-SAFETY_KINDS = ("max_speed", "no_go_region", "in_region")
+SAFETY_KINDS = ("max_speed", "no_go_region", "in_region", SEPARATION_KEY, FORCE_KEY)
 _REGION_RANK = 6  # the first schema with region limits (`no_go_region`, `in_region`)
 _ACTIONS_RANK = 7  # the first schema with the step `do` and the condition `in_state` (RoboLang 1.8)
 _CLOCK_RANK = 8  # the first schema with the step `read_clock`, `time` and `clock` operands (RoboLang 1.9)
@@ -68,6 +78,12 @@ _CHOOSE_RANK = 11  # the first schema with the step `choose` (RoboLang 2.3, deci
 _CHARGE_RANK = 12  # the first schema with the step `read_charge` and the `charge` operand (RoboLang 2.4, decision 0048)
 _CALC_RANK = 13  # the first schema with `let`, a message `template` and a `binding` on `message_received` (2.6)
 _DATES_RANK = 14  # the first schema with a `day` on a time, the `date` operand and reading, and the unit `d` (2.7)
+_TOGETHER_RANK = 15  # the first schema with the step `together` (RoboLang 2.8, decision 0054)
+_PEOPLE_RANK = 16  # the first schema with `read_person`, the `person` operand and `min_person_distance` (2.9, 0055)
+_FORCE_RANK = 17  # the first schema with a `limit` on `grasp` and `do` and `max_contact_force` (2.10, 0056)
+_INTERRUPT_RANK = 18  # the first schema with a task's `interrupts` and the step `resume` (2.11, decision 0057)
+_FORECAST_RANK = 19  # the first schema with the step `read_forecast` (RoboLang 2.12, decision 0058)
+_TEACH_RANK = 20  # the first schema with a `version` on `do` and the condition `approved` (RoboLang 2.13, 0059)
 MAX_DECIMAL_CHARS = 64
 _POLICIES = ("stop", "continue", "retry")  # a mission's failure policy (Mission IR 1.0)
 _TRIGGER_MISSION_SCHEMA = "1.5"  # the first Mission IR with a `trigger` in a `repeat` (RoboLang 2.5, decision 0049)
@@ -104,12 +120,14 @@ _MEASURE_KEYS = ("robot", "reading", "object", "sensor", "binding")  # schema 1.
 _VALUES_RANK = 5  # the first schema with `measure`, `compare` and a `binding` in `communicate`
 _OPERAND_KEYS = {"binding": ("name",), "quantity": ("value", "unit"), "text": ("value",),
                  "live": ("reading", "object", "sensor"), "time": ("value",), "clock": ("reading",), "date": ("value",),
-                 "charge": ("robot",)}
+                 "charge": ("robot",), "person": ("robot", "sensor")}
 _LEFT_OPERANDS, _RIGHT_OPERANDS = ("binding", "live"), ("binding", "quantity", "text")
 _QUANTITY_UNITS_V1_6 = tuple(unit for units in KIND_UNITS.values() for unit in units)
 _QUANTITY_UNITS = tuple(dict.fromkeys(unit for units in KIND_UNITS_V2_2.values() for unit in units))  # schema 1.10
 _CLOCK_LEFT, _CLOCK_RIGHT = ("clock",), ("time",)  # the operands schema 1.8 adds to a comparison
 _CHARGE_LEFT = ("charge",)  # the operand schema 1.12 adds to a comparison (RoboLang 2.4)
+_PERSON_LEFT = ("person",)  # the operand schema 1.16 adds to a comparison (RoboLang 2.9)
+_SEPARATION_UNITS = ("m", "cm", "mm")  # the units of `min_person_distance`
 _CLOCK_UNITS = ("ms", "s", "min")  # a duration an `elapsed` value compares with (schema 1.8)
 _CLOCK_UNITS_V2_7 = DURATION_UNITS_V2_7  # schema 1.14: also `d`
 _DATE_RIGHT = ("date",)  # the operand schema 1.14 adds to the right of a comparison
@@ -135,17 +153,24 @@ _USES = {
     "read_clock": (("robot", "robot"),),
     "read_charge": (("robot", "robot"),),
     "charge": (("robot", "robot"),),
+    "read_forecast": (("robot", "robot"),),
+    "read_person": (("robot", "robot"),),
+    "person": (("robot", "robot"),),
     "communicate": (("robot", "robot"),),
     "do": (("robot", "robot"), ("target", ("object", "location"))),
     "in_state": (("target", ("object", "location")),),
+    "approved": (("robot", "robot"),),
     "message_received": (),
     "let": (),
 }
 _PARAM_TYPES = {"robot": 0, "object": 0, "location": 0, "region": 0, "sensor": 2}
 _BRANCH_STEPS = {"if": 3, "fail": 3}  # kind -> first schema rank that has it
 # a failure handler: schema 1.4 (rank 4)
-_HANDLED = ("move", "grasp", "place", "inspect", "measure", "read_clock", "read_charge", "do", "wait_until",
-            "choose")
+_HANDLED = ("move", "grasp", "place", "inspect", "measure", "read_clock", "read_charge", "read_forecast", "read_person",
+            "do",
+            "wait_until", "choose", "together")
+_ACTING = ("move", "grasp", "place", "inspect", "measure", "read_clock", "read_charge", "read_forecast", "read_person",
+           "do", "communicate")
 _CHOOSE_SOURCES = {"list": ("candidates",), "objects_at": ("location",), "robots": ()}  # kind -> its other keys
 _HANDLER_KEYS = ("else",)  # a handler has no goal (decision 0034)
 
@@ -219,8 +244,10 @@ class _Reader:
         self._mission_names: set = set()
         self._chosen: set[str] = set()  # schema 1.11: the names a `choose` binds, visible here (also in _params)
         self._measured: set[str] = set()  # the names a `measure` has bound so far in the task
+        self._resume_last: dict | None = None  # schema 1.18: the `resume` that ends the interrupt being checked
         self._as_ok = 0  # id() of the `message_received` that is the whole condition read now
         self._owner = "task"  # what the names in scope are parameters of: "task", or "mission" (Mission IR)
+        self._in_together = False  # schema 1.15: the steps being read are in a branch of a `together`
 
     def error(self, code: str, message: str, pointer: str):
         self.errors.append(IRDiagnostic(code, message, pointer, self._filename))
@@ -319,6 +346,15 @@ class _Reader:
             if "binding" in node and isinstance(node, dict):
                 ok = self.name(node["binding"], _pointer(ptr, "binding")) and ok
             return ok
+        if kind == "approved":  # schema 1.20 (RoboLang 2.13, decision 0059 T4)
+            if not self._needs(f"condition kind '{kind}'", _TEACH_RANK, _pointer(ptr, "kind")):
+                return False
+            ok = self.strings(node, ptr, ("kind", "robot", "action", "version"), ("robot",))
+            if "action" in node:
+                ok = self.name(node["action"], _pointer(ptr, "action")) and ok
+            if "version" in node:
+                ok = self.count(node["version"], _pointer(ptr, "version")) and ok
+            return ok
         if kind in _ATOMS:
             since, keys = _ATOMS[kind]
             if not self._needs(f"condition kind '{kind}'", since, _pointer(ptr, "kind")):
@@ -355,7 +391,8 @@ class _Reader:
             ok = False
         clock = self._rank >= _CLOCK_RANK
         charge = self._rank >= _CHARGE_RANK
-        left = _LEFT_OPERANDS + (_CLOCK_LEFT if clock else ()) + (_CHARGE_LEFT if charge else ())
+        left = _LEFT_OPERANDS + (_CLOCK_LEFT if clock else ()) + (_CHARGE_LEFT if charge else ()) \
+            + (_PERSON_LEFT if self._rank >= _PEOPLE_RANK else ())
         right = _RIGHT_OPERANDS + (_CLOCK_RIGHT if clock else ()) + (_DATE_RIGHT if self._rank >= _DATES_RANK else ())
         for side, allowed in (("left", left), ("right", right)):
             if side in node:
@@ -389,6 +426,7 @@ class _Reader:
                 ok = self.decimal(node[key], at) and ok
             elif key == "unit":
                 units = _QUANTITY_UNITS if self._rank >= _KINDS_RANK else _QUANTITY_UNITS_V1_6
+                units = units + (FORCE_UNITS if self._rank >= _FORCE_RANK else ())  # schema 1.17: a force (E319)
                 unit, units = node[key], units + ((_CLOCK_UNITS_V2_7 if self._rank >= _DATES_RANK else _CLOCK_UNITS)
                                                   if durations else ())
                 if not (isinstance(unit, str) and unit in units):
@@ -418,6 +456,30 @@ class _Reader:
                        + ", ".join(f"'{k}'" for k in kinds), ptr)
             return False
         return True
+
+    def forecast(self, node: dict, ptr: str) -> bool:
+        """Schema 1.19: `charge_needed` has a `to` and a `via` (names, maybe none); `runtime_left` has neither."""
+        if not self.string(node.get("reading"), _pointer(ptr, "reading")):
+            return False
+        reading = node["reading"]
+        if reading not in FORECAST_KINDS:
+            self.error("I125", f"unknown forecast '{reading}'; expected one of "
+                       + ", ".join(f"'{k}'" for k in FORECAST_KINDS), _pointer(ptr, "reading"))
+            return False
+        ok = True
+        for key in ("to", "via"):
+            if (key in node) != (reading == "charge_needed"):
+                self.error("I111" if reading == "charge_needed" else "I112",
+                           f"missing field '{key}'" if reading == "charge_needed"
+                           else f"'{key}' belongs to 'charge_needed': 'runtime_left' has none",
+                           ptr if reading == "charge_needed" else _pointer(ptr, key))
+                ok = False
+        if "via" in node and self.array(node["via"], _pointer(ptr, "via")):
+            for i, stop in enumerate(node["via"]):
+                ok = self.string(stop, _pointer(_pointer(ptr, "via"), i)) and ok
+        elif "via" in node:
+            ok = False
+        return ok
 
     def time_text(self, value, ptr: str) -> bool:
         """Schema 1.8: a time of day is the text `HH:MM:SS`, 24-hour (E105)."""
@@ -543,6 +605,9 @@ class _Reader:
             return False
         if kind == "fail":
             return self.strings(node, ptr, ("kind", "reason"), ("reason",))
+        if kind == "resume":  # schema 1.18 (RoboLang 2.11, decision 0057 I7)
+            known = self._needs("step kind 'resume'", _INTERRUPT_RANK, _pointer(ptr, "kind"))
+            return self.shape(node, ptr, ("kind",)) and known
         if kind == "if":
             if ifs >= MAX_IF_DEPTH:
                 self.error("I123", f"'if' nested deeper than {MAX_IF_DEPTH} levels", ptr)
@@ -577,6 +642,28 @@ class _Reader:
             if "binding" in node:
                 ok = self.name(node["binding"], _pointer(ptr, "binding")) and ok
             return self.handler(node, ptr, ifs) and ok
+        if kind == "read_forecast":  # schema 1.19 (RoboLang 2.12, decision 0058 P2, P3)
+            if not self._needs("step kind 'read_forecast'", _FORECAST_RANK, _pointer(ptr, "kind")):
+                return False
+            ok = self.strings(node, ptr, ("kind", "robot", "reading", "binding"), ("robot", "binding", "to"),
+                              ("to", "via", *handled))
+            if "binding" in node:
+                ok = self.name(node["binding"], _pointer(ptr, "binding")) and ok
+            return self.forecast(node, ptr) and self.handler(node, ptr, ifs) and ok
+        if kind == "read_person":
+            if not self._needs("step kind 'read_person'", _PEOPLE_RANK, _pointer(ptr, "kind")):
+                return False
+            ok = self.strings(node, ptr, ("kind", "robot", "sensor", "binding"),
+                              ("robot", "sensor", "binding"), handled)
+            if "binding" in node:
+                ok = self.name(node["binding"], _pointer(ptr, "binding")) and ok
+            return self.handler(node, ptr, ifs) and ok
+        if kind == "grasp":  # schema 1.17 (RoboLang 2.10, decision 0056 F4): an optional force `limit`
+            ok = self.strings(node, ptr, ("kind", "robot", "object"), ("robot", "object"), ("limit", *handled))
+            return self.step_limit(node, ptr) and self.handler(node, ptr, ifs) and ok
+        if kind == "together":
+            known = self._needs("step kind 'together'", _TOGETHER_RANK, _pointer(ptr, "kind"))
+            return known and self.together(node, ptr, ifs, handled)
         if kind == "do":
             known = self._needs("step kind 'do'", _ACTIONS_RANK, _pointer(ptr, "kind"))
             return known and self.do(node, ptr, ifs, handled)
@@ -611,6 +698,23 @@ class _Reader:
             return self.handler(node, ptr, ifs) and ok
         self.error("I114", f"unknown step kind '{kind}'", _pointer(ptr, "kind"))
         return False
+
+    def together(self, node, ptr: str, ifs: int, handled) -> bool:
+        """Schema 1.15 (RoboLang 2.8): `branches`, 2 to 8 non-empty arrays of steps, and an optional `else`."""
+        if ifs >= MAX_IF_DEPTH:
+            self.error("I123", f"'together' nested deeper than {MAX_IF_DEPTH} levels (an 'if', a handler and a "
+                               "'together' each count as one)", ptr)
+            return False
+        ok = self.shape(node, ptr, ("kind", "branches"), handled)
+        if isinstance(node, dict) and "branches" in node and self.array(node["branches"], _pointer(ptr, "branches")):
+            at = _pointer(ptr, "branches")
+            if not 2 <= len(node["branches"]) <= MAX_BRANCHES:
+                self.error("I238", f"a 'together' has 2 to {MAX_BRANCHES} branches; this one has "
+                                   f"{len(node['branches'])} (E338)", at)
+                ok = False
+            for i, branch in enumerate(node["branches"]):
+                ok = self.steps(branch, _pointer(at, i), ifs + 1) and ok
+        return self.handler(node, ptr, ifs) and ok
 
     def choose(self, node, ptr: str, ifs: int) -> bool:
         """Schema 1.11: `type`, `name`, `source`, an optional `where` and `order`, and the `else` always there."""
@@ -670,7 +774,12 @@ class _Reader:
 
     def do(self, node, ptr: str, ifs: int, handled) -> bool:
         """Schema 1.7: `robot`, `action` and `target` names, an optional `value` (a quantity or a text), a handler."""
-        ok = self.strings(node, ptr, ("kind", "robot", "action", "target"), ("robot", "target"), ("value", *handled))
+        ok = self.strings(node, ptr, ("kind", "robot", "action", "target"), ("robot", "target"),
+                          ("value", "limit", "version", *handled))
+        ok = self.step_limit(node, ptr) and ok
+        if "version" in node:  # schema 1.20 (RoboLang 2.13, decision 0059 T3): a whole number
+            at = _pointer(ptr, "version")
+            ok = self._needs("field 'version'", _TEACH_RANK, at) and self.count(node["version"], at) and ok
         if "action" in node:
             ok = self.name(node["action"], _pointer(ptr, "action")) and ok
         if "value" in node:
@@ -680,6 +789,13 @@ class _Reader:
                 self.error("I111", "missing field 'unit'", _pointer(ptr, "value"))
                 ok = False
         return self.handler(node, ptr, ifs) and ok
+
+    def step_limit(self, node, ptr: str) -> bool:
+        """Schema 1.17: the `limit` of a `grasp` or a `do` is a force in N or kN (the form of E206)."""
+        if not isinstance(node, dict) or "limit" not in node:
+            return True
+        at = _pointer(ptr, "limit")
+        return self._needs("field 'limit'", _FORCE_RANK, at) and self.quantity(node["limit"], at, FORCE_UNITS, False)
 
     def communicate(self, node, ptr: str) -> bool:
         """Schema 1.5: `message` (text) or `binding` (the name of a `measure`), exactly one; 1.13 adds `template`."""
@@ -764,6 +880,7 @@ class _Reader:
 
     def task_form(self, task, ptr: str) -> bool:
         optional = ("goal", "verify") if self._rank >= 2 else ()
+        optional += ("interrupts",) if self._rank >= _INTERRUPT_RANK else ()
         ok = self.shape(task, ptr, ("name", "parameters", "safety", "preconditions", "steps"), optional)
         if not isinstance(task, dict):
             return False
@@ -779,8 +896,30 @@ class _Reader:
             ok = self.goal(task, ptr) and ok
             if "verify" in task:
                 ok = self.verify(task["verify"], _pointer(ptr, "verify")) and ok
+        if "interrupts" in task:
+            ok = self.interrupts(task["interrupts"], _pointer(ptr, "interrupts")) and ok
         if "steps" in task:
             ok = self.steps(task["steps"], _pointer(ptr, "steps"), 0) and ok
+        return ok
+
+    def interrupts(self, value, ptr: str) -> bool:
+        """Schema 1.18 (RoboLang 2.11, decision 0057 I1): one to four `{ condition, steps }`, in the order written."""
+        if not self.array(value, ptr):
+            return False
+        ok = True
+        if not value or len(value) > MAX_INTERRUPTS:
+            self.error("I240", f"a task has one to {MAX_INTERRUPTS} interrupts (E340); this one has {len(value)} "
+                               "(leave the key out for none)", ptr)
+            ok = False
+        for i, item in enumerate(value):
+            at = _pointer(ptr, i)
+            ok = self.shape(item, at, ("condition", "steps")) and ok
+            if not isinstance(item, dict):
+                continue
+            if "condition" in item:
+                ok = self.condition(item["condition"], _pointer(at, "condition")) and ok
+            if "steps" in item:
+                ok = self.steps(item["steps"], _pointer(at, "steps"), 0) and ok
         return ok
 
     def goal(self, task: dict, ptr: str) -> bool:
@@ -827,6 +966,8 @@ class _Reader:
         for i, limit in enumerate(value):
             at = _pointer(ptr, i)
             region = isinstance(limit, dict) and limit.get("kind") in REGION_LIMITS
+            separation = isinstance(limit, dict) and limit.get("kind") == SEPARATION_KEY
+            contact = isinstance(limit, dict) and limit.get("kind") == FORCE_KEY
             ok = self.shape(limit, at, ("kind", "region") if region else ("kind", "limit")) and ok
             if not isinstance(limit, dict):
                 continue
@@ -836,10 +977,16 @@ class _Reader:
                     ok = False
                 elif region:
                     ok = self._needs(f"safety kind '{limit['kind']}'", _REGION_RANK, _pointer(at, "kind")) and ok
+                elif separation:
+                    ok = self._needs(f"safety kind '{limit['kind']}'", _PEOPLE_RANK, _pointer(at, "kind")) and ok
+                elif contact:
+                    ok = self._needs(f"safety kind '{limit['kind']}'", _FORCE_RANK, _pointer(at, "kind")) and ok
             elif "kind" in limit:
                 ok = False
             if "limit" in limit:
-                ok = self.quantity(limit["limit"], _pointer(at, "limit"), SPEED_UNITS, True) and ok
+                units, unitless = (_SEPARATION_UNITS, False) if separation else \
+                    (FORCE_UNITS, False) if contact else (SPEED_UNITS, True)
+                ok = self.quantity(limit["limit"], _pointer(at, "limit"), units, unitless) and ok
             if "region" in limit:
                 ok = self.string(limit["region"], _pointer(at, "region")) and ok
         return ok
@@ -873,11 +1020,24 @@ class _Reader:
                 self.goal_list(task.get("goal", []), _pointer(ptr, "goal"))
         params = dict(self._params)  # the parameters alone: a name a `choose` binds is no parameter of the task
         before = len(self.errors)
+        for i, interrupt in enumerate(task.get("interrupts", ())):  # schema 1.18: checked as a failure handler is
+            at = _pointer(_pointer(ptr, "interrupts"), i)
+            self._params, self._chosen, self._measured = dict(params), set(), set()
+            self._as_ok = None  # `as NAME` is allowed only in an `if` and a `wait_until` (E335)
+            self.condition_meaning(interrupt["condition"], _pointer(at, "condition"))
+            self.only_where_read(interrupt["condition"], _pointer(at, "condition"), "an interrupt")
+            steps = interrupt["steps"]
+            self._resume_last = steps[-1] if steps and steps[-1]["kind"] == "resume" else None
+            self.steps_meaning(steps, _pointer(at, "steps"), branch=True)
+            self._resume_last = None
+        self._params, self._chosen, self._measured = dict(params), set(), set()
         self.steps_meaning(task["steps"], _pointer(ptr, "steps"), branch=False)
         if self._rank >= _VALUES_RANK:
             self.bindings(task, ptr, params)
         if len(self.errors) == before:  # names and types are right, so the grasps can be followed
             self.holders(task["steps"], _pointer(ptr, "steps"))
+            for i, interrupt in enumerate(task.get("interrupts", ())):
+                self.holders(interrupt["steps"], _pointer(_pointer(_pointer(ptr, "interrupts"), i), "steps"))
         if self._rank >= 3 and "goal" in task and not task["goal"]:  # a missing key was reported as I209 above
             label = goalless_path(task["steps"], False, _parts)
             if label is not None:
@@ -893,6 +1053,11 @@ class _Reader:
         scopes.forbid(_handles(task["preconditions"], _pointer(ptr, "preconditions")), "a 'pre' or 'goal' block")
         scopes.forbid(_handles(task.get("goal", []), _pointer(ptr, "goal")), "a 'pre' or 'goal' block")
         scopes.plan(_handles(task["steps"], _pointer(ptr, "steps")))
+        for i, interrupt in enumerate(task.get("interrupts", ())):  # schema 1.18: its own bindings
+            at = _pointer(_pointer(ptr, "interrupts"), i)
+            own = Scopes(params, _view, _atoms, report)
+            own.plan((({"kind": "wait_until", "condition": interrupt["condition"]}, at),
+                      *_handles(interrupt["steps"], _pointer(at, "steps"))))
 
     def holders(self, steps: list, ptr: str):
         """E315 (decision 0032): a grasp that fails whenever its path is taken, as the object or robot is held."""
@@ -903,6 +1068,9 @@ class _Reader:
                 pointers[id(step)] = _pointer(at, i)
                 if step["kind"] == "if":
                     locate(step["then"], _pointer(_pointer(at, i), "then"))
+                if step["kind"] == "together":
+                    for number, branch in enumerate(step["branches"]):
+                        locate(branch, _pointer(_pointer(_pointer(at, i), "branches"), number))
                 if "else" in step:
                     locate(step["else"], _pointer(_pointer(at, i), "else"))
 
@@ -919,6 +1087,10 @@ class _Reader:
         outer_params, outer_chosen = dict(self._params), set(self._chosen)
         for i, step in enumerate(steps):
             at = _pointer(ptr, i)
+            if step["kind"] == "resume":  # schema 1.18 (decision 0057 I7)
+                if step is not self._resume_last:
+                    self.error("I240", "'resume' is allowed only as the last step of an interrupt (E340)", at)
+                continue
             if step["kind"] == "fail" and not (branch and i == len(steps) - 1):
                 self.error("I214", "'fail' is allowed only as the last step of an if or else branch", at)
             self.step_meaning(step, at)
@@ -963,13 +1135,41 @@ class _Reader:
             return
         earlier[region] = (index, entry["kind"])
 
+    def separation_limit(self, entry: dict, at: str, earlier: list[int], index: int):
+        """Schema 1.16 (E306, E339): one request, a distance of at least 0.5 m."""
+        if earlier:
+            self.error("I206", f"duplicate {SEPARATION_KEY} limit (first at safety entry {earlier[0]}); a task may "
+                               "declare at most one", at)
+            return
+        earlier.append(index)
+        if to_base(Decimal(entry["limit"]["value"]), entry["limit"]["unit"]) < MIN_SEPARATION_MM:
+            self.error("I239", f"{SEPARATION_KEY} is at least 0.5 m: a smaller separation is not a request "
+                               "RoboLang can make (E339, decision 0055 X5)", _pointer(_pointer(at, "limit"), "value"))
+
+    def contact_limit(self, entry: dict, at: str, earlier: list[int], index: int):
+        """Schema 1.17 (E306, E305): one request, a force above zero."""
+        if earlier:
+            self.error("I206", f"duplicate {FORCE_KEY} limit (first at safety entry {earlier[0]}); a task may "
+                               "declare at most one", at)
+            return
+        earlier.append(index)
+        self.positive(entry["limit"]["value"], FORCE_KEY, _pointer(_pointer(at, "limit"), "value"))
+
     def limits(self, limits: list, ptr: str):
         earlier: dict[str | None, int] = {}
         regions: dict[str, tuple[int, str]] = {}
+        separation: list[int] = []
+        contact: list[int] = []
         for i, entry in enumerate(limits):
             at = _pointer(ptr, i)
             if entry["kind"] in REGION_LIMITS:
                 self.region_limits(entry, at, regions, i)
+                continue
+            if entry["kind"] == SEPARATION_KEY:
+                self.separation_limit(entry, at, separation, i)
+                continue
+            if entry["kind"] == FORCE_KEY:
+                self.contact_limit(entry, at, contact, i)
                 continue
             unit, value = entry["limit"]["unit"], entry["limit"]["value"]
             if unit in earlier:
@@ -991,6 +1191,24 @@ class _Reader:
         if "max_age" in verify:
             self.positive(verify["max_age"]["value"], "max_age", _pointer(_pointer(ptr, "max_age"), "value"))
 
+    def version(self, value: int, ptr: str):
+        """E341 as I241 (schema 1.20): a version is a whole number from 1 to 999."""
+        if not 1 <= value <= MAX_VERSION:
+            self.error("I241", f"a version is a whole number from 1 to {MAX_VERSION}, not {value} (E341)", ptr)
+
+    def only_where_read(self, node: dict, ptr: str, where: str):
+        """E342 as I242 (schema 1.20): `approved` stands in an `if`, a `wait_until`, a `pre` and a `where` only."""
+        stack = [(node, ptr)]
+        while stack:
+            found, at = stack.pop()
+            if found["kind"] in ("and", "or"):
+                stack.extend((c, _pointer(_pointer(at, "conditions"), i)) for i, c in enumerate(found["conditions"]))
+            elif found["kind"] == "not":
+                stack.append((found["condition"], _pointer(at, "condition")))
+            elif found["kind"] == "approved":
+                self.error("I242", f"'approved' cannot be in {where}: it is read in an 'if', a 'wait until', a 'pre' "
+                                   "or a choice's 'where' (E342, decision 0059 T4)", at)
+
     def condition_list(self, conditions: list, ptr: str):
         for i, condition in enumerate(conditions):
             self.condition_meaning(condition, _pointer(ptr, i))
@@ -998,6 +1216,8 @@ class _Reader:
     def goal_list(self, conditions: list, ptr: str):
         """A goal (of a task or of an `if` branch): its conditions, and never a message (I228, the form of E327)."""
         self.condition_list(conditions, ptr)
+        for i, condition in enumerate(conditions):
+            self.only_where_read(condition, _pointer(ptr, i), "a goal")
         stack = [(c, _pointer(ptr, i)) for i, c in enumerate(conditions)]
         while stack:
             node, at = stack.pop()
@@ -1020,6 +1240,9 @@ class _Reader:
                 self.live(node["left"], _pointer(ptr, "left"))
             elif node["left"]["kind"] == "charge":
                 self.uses(node["left"], _pointer(ptr, "left"))
+            elif node["left"]["kind"] == "person":
+                self.uses(node["left"], _pointer(ptr, "left"))
+                self.sensor(node["left"]["sensor"], _pointer(_pointer(ptr, "left"), "sensor"), "a live person reading")
         elif kind == "message_received":  # schema 1.9 (E307 for an empty channel or text)
             if "binding" in node:  # schema 1.13 (E335): only the whole condition of an `if` or a `wait_until`
                 if id(node) != self._as_ok:
@@ -1036,6 +1259,8 @@ class _Reader:
                 self.sensor(node["sensor"], _pointer(ptr, "sensor"), "sensor_ok")
             elif kind == "in_state":
                 self.not_empty(node["label"], "state label", _pointer(ptr, "label"))
+            elif kind == "approved":  # schema 1.20 (E341)
+                self.version(node["version"], _pointer(ptr, "version"))
 
     def candidate(self, name: str, expected: str, context: str, ptr: str):
         """A candidate, the place of `objects at` or the reference of an order: a parameter, never an earlier choice."""
@@ -1135,12 +1360,17 @@ class _Reader:
         if kind == "if":
             self.condition_meaning(node["condition"], _pointer(ptr, "condition"))
             for side, key in (("then", "then"), ("else", "else")):
+                if node[f"goal_{side}"] is not None and self._in_together:
+                    self.error("I238", "a 'goal' cannot stand in a branch of 'together' (E338)",
+                               _pointer(ptr, f"goal_{side}"))
                 if node[f"goal_{side}"] is not None:
                     with self.goal_names(node[key]):
                         self.goal_list(node[f"goal_{side}"], _pointer(ptr, f"goal_{side}"))
                 self.steps_meaning(node[key], _pointer(ptr, key), branch=True)
         elif kind == "choose":
             self.choose_meaning(node, ptr)
+        elif kind == "together":
+            self.together_meaning(node, ptr)
         elif kind == "fail":
             self.not_empty(node["reason"], "reason", _pointer(ptr, "reason"))
             problem = fail_reason_problem(node["reason"])
@@ -1155,18 +1385,66 @@ class _Reader:
                 self.error("I217", "in IR schema 1.4 a 'wait_until' needs a failure handler ('else') (E316)", ptr)
         else:
             self.uses(node, ptr)
-            if kind in ("measure", "read_clock", "read_charge", "let"):
+            if kind in ("measure", "read_clock", "read_charge", "read_forecast", "read_person", "let"):
                 self.binding_is_new(node["binding"], _pointer(ptr, "binding"))
-            if kind in ("inspect", "measure"):
+            if kind in ("inspect", "measure", "read_person"):
                 self.sensor(node["sensor"], _pointer(ptr, "sensor"), kind)
             elif kind == "do":
                 value = node.get("value")
                 if isinstance(value, dict) and value["kind"] == "text":
                     self.not_empty(value["value"], "value", _pointer(_pointer(ptr, "value"), "value"))
+            if kind == "do" and "version" in node:  # schema 1.20 (E341)
+                self.version(node["version"], _pointer(ptr, "version"))
+            if kind in ("grasp", "do") and "limit" in node:  # schema 1.17 (E305)
+                self.positive(node["limit"]["value"], "a force limit", _pointer(_pointer(ptr, "limit"), "value"))
             elif kind == "communicate":
                 for key, what in (("channel", "channel name"), ("message", "message")):
                     if key in node:  # schema 1.5 may send a binding instead of a message
                         self.not_empty(node[key], what, _pointer(ptr, key))
+
+    def together_meaning(self, node: dict, ptr: str):
+        """
+        E337 and E338 for schema 1.15 (as I237, I238): no `together` in a branch, one robot per branch and no robot in
+        two branches, and an object two branches touch is a handoff: in every branch but the first that touches it, the
+        first touch comes after a top-level `wait_until` on `object_at` that object.
+        """
+        at = _pointer(ptr, "branches")
+        if self._in_together:
+            self.error("I238", "a 'together' cannot stand inside a branch of another 'together' (E338)", ptr)
+        outer, self._in_together = self._in_together, True
+        try:
+            for number, branch in enumerate(node["branches"]):
+                self.steps_meaning(branch, _pointer(at, number), branch=True)
+        finally:
+            self._in_together = outer
+        robots: dict[str, int] = {}
+        first_touch: dict[str, int] = {}
+        for number, branch in enumerate(node["branches"], start=1):
+            where = _pointer(at, number - 1)
+            named: dict[str, str] = {}
+            touched: dict[str, tuple[int, str]] = {}
+            for top, step in enumerate(branch):
+                for inner, here in _inside(step, _pointer(where, top)):
+                    if inner["kind"] in _ACTING:
+                        named.setdefault(inner["robot"], _pointer(here, "robot"))
+                    if inner["kind"] in ("grasp", "place"):
+                        touched.setdefault(inner["object"], (top, here))
+            if len(named) > 1:
+                (first, _), (second, second_at) = list(named.items())[:2]
+                self.error("I237", f"branch {number} of 'together' names more than one robot ('{first}' and "
+                                   f"'{second}') (E337)", second_at)
+            for name, here in named.items():
+                if name in robots and robots[name] != number:
+                    self.error("I237", f"robot '{name}' is in branch {robots[name]} and in branch {number} of "
+                                       "'together' (E337)", here)
+                robots.setdefault(name, number)
+            for name, (top, here) in touched.items():
+                if name not in first_touch:
+                    first_touch[name] = number
+                elif not any(_waits_for(earlier, name) for earlier in branch[:top]):
+                    self.error("I238", f"object '{name}' is grasped or placed in branch {first_touch[name]} and in "
+                                       f"branch {number} of 'together', and branch {number} does not wait for it "
+                                       "first: two branches share an object only as a handoff (E338)", here)
 
     def binding_is_new(self, name: str, ptr: str):
         """I219: a binding must not share a name with an entity a `choose` bound."""
@@ -1177,11 +1455,15 @@ class _Reader:
 
     def uses(self, node: dict, ptr: str):
         """E303 and E304: every parameter a condition or step names is declared, with the type it needs."""
-        uses = _USES[node["kind"]]
+        uses = tuple((node[key], _pointer(ptr, key), expected) for key, expected in _USES[node["kind"]])
         if self._rank >= _KINDS_RANK and node.get("reading") in AREA_KINDS:  # schema 1.10: a fill or count of a place
-            uses = tuple((key, ("object", "location") if key == "object" else expected) for key, expected in uses)
-        for key, expected in uses:
-            name, at = node[key], _pointer(ptr, key)
+            uses = tuple((name, at, ("object", "location") if expected == "object" else expected)
+                         for name, at, expected in uses)
+        if node["kind"] == "read_forecast":  # schema 1.19: the place the drive ends at and the stops are locations
+            uses += tuple((node[key], _pointer(ptr, key), "location") for key in ("to",) if key in node)
+            via = _pointer(ptr, "via")
+            uses += tuple((stop, _pointer(via, i), "location") for i, stop in enumerate(node.get("via", ())))
+        for name, at, expected in uses:
             declared = self._params.get(name)
             if declared is None:
                 self.error("I203", f"undeclared name '{name}': it is not a parameter of this {self._owner}", at)
@@ -1395,6 +1677,7 @@ class _Reader:
         if until is not None:
             at = _pointer(ptr, "until")
             self.condition_meaning(until, at)
+            self.only_where_read(until, at, "a mission's 'until'")
             scopes = Scopes(self._params, lambda handle: View(condition=handle, live_ok=True), _atoms,
                             lambda rule, message, where: self.error(_VALUE_CODES[rule], message, where))
             scopes.plan(((until, at),))
@@ -1539,6 +1822,8 @@ def _operand_of(node: dict, ptr: str) -> Operand:
         return Operand("clock", ptr, kind=node["reading"])
     if kind == "charge":
         return Operand("charge", ptr, kind=CHARGE)
+    if kind == "person":
+        return Operand("person", ptr, kind=PERSON)
     if kind == "time":
         return Operand("time", ptr)
     if kind == "date":
@@ -1577,10 +1862,18 @@ def _view(handle: tuple) -> View:
                     orelse=_handles(step["else"], _pointer(ptr, "else")),
                     then_bind=None if bound is None else (bound, TEXT, _pointer(_pointer(ptr, "condition"), "binding")))
     handler = _handles(step["else"], _pointer(ptr, "else")) if "else" in step else None
+    if kind == "together":  # schema 1.15 (decision 0054 P6): a binding is local to its branch
+        return View("together", handler=handler, branches=tuple(
+            _handles(branch, _pointer(_pointer(ptr, "branches"), i)) for i, branch in enumerate(step["branches"])))
     if kind in ("measure", "read_clock"):
         return View(handler=handler, measure=(step["binding"], step["reading"], _pointer(ptr, "binding")))
     if kind == "read_charge":
         return View(handler=handler, measure=(step["binding"], CHARGE, _pointer(ptr, "binding")))
+    if kind == "read_forecast":  # schema 1.19: the needed charge is a charge, the time left an elapsed time
+        kind_read = CHARGE if step["reading"] == "charge_needed" else ELAPSED
+        return View(handler=handler, measure=(step["binding"], kind_read, _pointer(ptr, "binding")))
+    if kind == "read_person":
+        return View(handler=handler, measure=(step["binding"], PERSON, _pointer(ptr, "binding")))
     if kind == "wait_until":
         bound = step["condition"].get("binding") if step["condition"]["kind"] == "message_received" else None
         return View(condition=(step["condition"], _pointer(ptr, "condition")), live_ok=True, handler=handler,
@@ -1645,6 +1938,8 @@ def _condition(node: dict) -> ir.Condition:
         return ir.Compare(_operand(node["left"]), node["op"], _operand(node["right"]))
     if kind == "in_state":
         return ir.InState(node["target"], node["label"])
+    if kind == "approved":
+        return ir.Approved(node["robot"], node["action"], node["version"])
     if kind == "message_received":
         return ir.MessageReceived(node["channel"], node.get("text"), node.get("binding"))
     return _of(next(c for c in _CONDITIONS if c.KIND == kind), node)
@@ -1655,7 +1950,7 @@ def _operand(node: dict) -> ir.Operand:
     if kind == "quantity":
         return ir.QuantityLit(Decimal(node["value"]), node.get("unit"))
     classes = {"binding": ir.BindingRef, "text": ir.TextLit, "live": ir.LiveReading, "time": ir.TimeLit,
-               "clock": ir.LiveClock, "charge": ir.LiveCharge, "date": ir.DateLit}
+               "clock": ir.LiveClock, "charge": ir.LiveCharge, "date": ir.DateLit, "person": ir.LivePerson}
     return _of(classes[kind], node)
 
 
@@ -1673,11 +1968,35 @@ def _of(cls, node: dict):
 
 _CONDITIONS = (ir.RobotReady, ir.RegionClear, ir.ObjectExists, ir.SensorOk, ir.ObjectAt, ir.RobotAt, ir.Holding)
 _STEP_TYPES = {cls.KIND: cls for cls in (ir.Move, ir.Grasp, ir.Place, ir.Inspect, ir.Measure, ir.ReadClock,
-                                         ir.ReadCharge)}
+                                         ir.ReadCharge, ir.ReadPerson)}
 
 
 def _goal(node: list | None) -> tuple[ir.Condition, ...] | None:
     return None if node is None else tuple(_condition(c) for c in node)
+
+
+def _inside(step: dict, ptr: str):
+    """A step and the steps nested in it, with their pointers, in written order; a `together` inside is not entered."""
+    yield step, ptr
+    if step["kind"] == "together":
+        return
+    for key in ("then", "else"):
+        for i, inner in enumerate(step.get(key) or ()):
+            yield from _inside(inner, _pointer(_pointer(ptr, key), i))
+
+
+def _waits_for(step: dict, name: str) -> bool:
+    """A `wait_until` that holds only once `object_at NAME PLACE` does: that atom alone, or inside an `and`."""
+    if step["kind"] != "wait_until":
+        return False
+    stack = [step["condition"]]
+    while stack:
+        node = stack.pop()
+        if node["kind"] == "and":
+            stack.extend(node["conditions"])
+        elif node["kind"] == "object_at" and node["object"] == name:
+            return True
+    return False
 
 
 def _parts(step: dict):
@@ -1699,6 +2018,8 @@ def _holding_kinds(step: dict):
     if kind == "if":
         return "if", step["then"], step["else"], _holding_test(step["condition"])
     handler = step.get("else")
+    if kind == "together":
+        return "together", step["branches"], handler
     if kind in ("grasp", "place"):
         return kind, step["robot"], step["object"], handler
     return None if handler is None else ("step", None, None, handler)
@@ -1726,7 +2047,10 @@ def _plain_step(node: dict) -> ir.Step:
     kind = node["kind"]
     if kind == "do":
         return ir.Do(node["robot"], node["action"], node["target"],
-                     None if "value" not in node else _operand(node["value"]))
+                     None if "value" not in node else _operand(node["value"]),
+                     limit=None if "limit" not in node else _quantity(node["limit"]), version=node.get("version"))
+    if kind == "grasp":
+        return ir.Grasp(node["robot"], node["object"], limit=None if "limit" not in node else _quantity(node["limit"]))
     if kind == "if":
         return ir.If(_condition(node["condition"]), tuple(_step(s) for s in node["then"]),
                      tuple(_step(s) for s in node["else"]), _goal(node["goal_then"]), _goal(node["goal_else"]))
@@ -1741,6 +2065,13 @@ def _plain_step(node: dict) -> ir.Step:
             else ir.ObjectsAt(source["location"]) if source["kind"] == "objects_at" else ir.AllRobots(),
             _condition(node["where"]) if "where" in node else None,
             None if order is None else ir.Order(order["mode"], order["reference"]), ())
+    if kind == "together":
+        return ir.Together(tuple(tuple(_step(s) for s in branch) for branch in node["branches"]))
+    if kind == "resume":
+        return ir.Resume()
+    if kind == "read_forecast":
+        return ir.ReadForecast(node["robot"], node["reading"], node["binding"], to=node.get("to"),
+                               via=tuple(node["via"]) if "via" in node else None)
     if kind == "wait_for":
         return ir.WaitFor(_quantity(node["duration"]))
     if kind == "wait_until":
@@ -1769,12 +2100,16 @@ def _task(node: dict, rank: int) -> ir.Task:
         parameters=tuple(ir.Parameter(p["name"], p["type"]) for p in node["parameters"]),
         safety=tuple(
             ir.RegionLimit(s["kind"], s["region"]) if s["kind"] in REGION_LIMITS
+            else ir.SeparationLimit(s["kind"], _quantity(s["limit"])) if s["kind"] == SEPARATION_KEY
+            else ir.ContactLimit(s["kind"], _quantity(s["limit"])) if s["kind"] == FORCE_KEY
             else ir.SafetyLimit(s["kind"], _quantity(s["limit"]))
             for s in node["safety"]
         ),
         preconditions=tuple(_condition(c) for c in node["preconditions"]),
         goal=tuple(_condition(c) for c in node["goal"]) if rank >= 2 else None,
         verify=_verify(node.get("verify")),
+        interrupts=tuple(ir.Interrupt(_condition(i["condition"]), tuple(_step(s) for s in i["steps"]))
+                         for i in node["interrupts"]) if "interrupts" in node else None,
         steps=tuple(_step(s) for s in node["steps"]),
         dated=rank >= _DATES_RANK,
     )

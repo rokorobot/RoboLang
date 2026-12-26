@@ -1,0 +1,8 @@
+{
+  "task": "go",
+  "bindings": {
+    "r": "spot1",
+    "lidar": "lidar_spot1",
+    "h": "hall"
+  }
+}

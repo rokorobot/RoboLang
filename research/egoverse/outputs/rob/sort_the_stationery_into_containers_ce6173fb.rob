@@ -1,0 +1,66 @@
+robolang 2.8;
+// Candidate extracted from EgoVerse episode ce6173fb-1ec3-4098-99e1-bafb072c7353 (apache-2.0).
+// Task: sort the stationery into containers. Evidence: [class #span]. Not a reviewed program.
+
+task sort_the_stationery_into_containers_ce6173fb(robot r, object stationery, object pen, object pen_cap, object pen_2, object stationery_2, object stationery_3, object stationery_4, object stationery_5, location board_center, location in_storage_box) {
+    pre {
+        robot_ready r; // [specified]
+        object_at stationery board_center; // [observed]
+        object_at pen board_center; // [observed]
+        object_at pen_cap board_center; // [observed]
+        object_at pen_2 board_center; // [observed]
+        object_at stationery_2 board_center; // [observed]
+        object_at stationery_3 board_center; // [observed]
+        object_at stationery_4 board_center; // [observed]
+        object_at stationery_5 board_center; // [observed]
+    }
+    goal {
+        object_at stationery in_storage_box; // [observed]
+        object_at pen in_storage_box; // [observed]
+        object_at pen_cap board_center; // [observed]
+        object_at pen_2 in_storage_box; // [observed]
+        object_at stationery_2 in_storage_box; // [observed]
+        object_at stationery_3 in_storage_box; // [observed]
+        object_at stationery_4 in_storage_box; // [observed]
+        object_at stationery_5 in_storage_box; // [observed]
+        in_state pen "pen_cap_closed"; // [inferred]
+        in_state pen_2 "pen_cap_closed"; // [inferred]
+    }
+    plan {
+        move r to board_center; // [observed #0]
+        grasp r stationery; // [observed #0]
+        move r to in_storage_box; // [observed #1]
+        place r stationery at in_storage_box; // [observed #1]
+        move r to board_center; // [observed #2]
+        grasp r pen; // [observed #2]
+        do r close_pen_cap pen; // [inferred #3]
+        place r pen at board_center; // [inferred #6]
+        grasp r pen_cap; // [observed #6]
+        place r pen_cap at board_center; // [observed #7]
+        do r close_pen_cap pen; // [inferred #8]
+        grasp r pen; // [inferred #9]
+        move r to in_storage_box; // [observed #9]
+        place r pen at in_storage_box; // [observed #9]
+        move r to board_center; // [observed #10]
+        grasp r pen_2; // [observed #10]
+        do r close_pen_cap pen_2; // [inferred #12]
+        move r to in_storage_box; // [observed #13]
+        place r pen_2 at in_storage_box; // [observed #13]
+        move r to board_center; // [observed #14]
+        grasp r stationery_2; // [observed #14]
+        move r to in_storage_box; // [observed #15]
+        place r stationery_2 at in_storage_box; // [observed #15]
+        move r to board_center; // [observed #16]
+        grasp r stationery_3; // [observed #16]
+        move r to in_storage_box; // [observed #17]
+        place r stationery_3 at in_storage_box; // [observed #17]
+        move r to board_center; // [observed #18]
+        grasp r stationery_4; // [observed #18]
+        move r to in_storage_box; // [observed #19]
+        place r stationery_4 at in_storage_box; // [observed #19]
+        move r to board_center; // [observed #20]
+        grasp r stationery_5; // [observed #20]
+        move r to in_storage_box; // [observed #21]
+        place r stationery_5 at in_storage_box; // [observed #21]
+    }
+}

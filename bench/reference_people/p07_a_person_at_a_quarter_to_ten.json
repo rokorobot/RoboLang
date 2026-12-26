@@ -1,0 +1,8 @@
+{
+  "task": "quarter_to_ten",
+  "bindings": {
+    "r": "spot1",
+    "b": "stop_b",
+    "lidar": "lidar_spot1"
+  }
+}

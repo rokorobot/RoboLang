@@ -1,0 +1,13 @@
+// bench/reference_together/i01_one_robot_in_two_branches.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.7;
+
+task one_robot_two_branches(robot d, object a, object b, location src, location ha, location hb) {
+    goal { object_at a ha; object_at b hb; }
+    plan {
+        together {                                                    // @together
+            move d to src; grasp d a; move d to ha; place d a at ha;
+        } and {                                                       // @together
+            move d to src; grasp d b; move d to hb; place d b at hb;
+        }                                                             // @together
+    }
+}

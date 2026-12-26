@@ -1,0 +1,31 @@
+robolang 2.8;
+// Candidate extracted from EgoVerse episode d4561eca-5994-402e-8580-13b4f5edf142 (apache-2.0).
+// Task: sort the stationery into containers. Evidence: [class #span]. Not a reviewed program.
+
+task sort_the_stationery_into_containers_d4561eca(robot r, object stationery, location in_container, location stationery_origin) {
+    pre {
+        robot_ready r; // [specified]
+        object_at stationery stationery_origin; // [inferred]
+    }
+    goal {
+        object_at stationery in_container; // [observed]
+    }
+    plan {
+        move r to stationery_origin; // [observed #0]
+        grasp r stationery; // [observed #0]
+        move r to in_container; // [observed #1]
+        place r stationery at in_container; // [observed #1]
+        grasp r stationery; // [observed #2]
+        place r stationery at in_container; // [observed #3]
+        grasp r stationery; // [observed #4]
+        place r stationery at in_container; // [observed #5]
+        grasp r stationery; // [observed #6]
+        place r stationery at in_container; // [observed #7]
+        grasp r stationery; // [observed #8]
+        place r stationery at in_container; // [observed #9]
+        grasp r stationery; // [observed #10]
+        place r stationery at in_container; // [observed #11]
+        grasp r stationery; // [observed #12]
+        place r stationery at in_container; // [observed #13]
+    }
+}

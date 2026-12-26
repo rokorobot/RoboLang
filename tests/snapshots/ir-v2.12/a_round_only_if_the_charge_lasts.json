@@ -1,0 +1,103 @@
+{
+  "ir_schema": "robolang.task-ir",
+  "ir_schema_version": "1.19",
+  "language_version": "2.12",
+  "tasks": [
+    {
+      "name": "round",
+      "parameters": [
+        {
+          "name": "r",
+          "type": "robot"
+        },
+        {
+          "name": "g",
+          "type": "location"
+        },
+        {
+          "name": "a",
+          "type": "location"
+        },
+        {
+          "name": "b",
+          "type": "location"
+        }
+      ],
+      "safety": [],
+      "preconditions": [],
+      "goal": [],
+      "steps": [
+        {
+          "kind": "read_charge",
+          "robot": "r",
+          "binding": "now"
+        },
+        {
+          "kind": "read_forecast",
+          "robot": "r",
+          "reading": "charge_needed",
+          "to": "g",
+          "via": [
+            "a",
+            "b"
+          ],
+          "binding": "need"
+        },
+        {
+          "kind": "if",
+          "condition": {
+            "kind": "compare",
+            "left": {
+              "kind": "binding",
+              "name": "now"
+            },
+            "op": ">=",
+            "right": {
+              "kind": "binding",
+              "name": "need"
+            }
+          },
+          "then": [
+            {
+              "kind": "move",
+              "robot": "r",
+              "target": "a"
+            },
+            {
+              "kind": "move",
+              "robot": "r",
+              "target": "b"
+            },
+            {
+              "kind": "move",
+              "robot": "r",
+              "target": "g"
+            }
+          ],
+          "else": [
+            {
+              "kind": "communicate",
+              "robot": "r",
+              "channel": "lead",
+              "message": "the charge will not last"
+            }
+          ],
+          "goal_then": [
+            {
+              "kind": "robot_at",
+              "robot": "r",
+              "location": "g"
+            }
+          ],
+          "goal_else": [
+            {
+              "kind": "robot_at",
+              "robot": "r",
+              "location": "g"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

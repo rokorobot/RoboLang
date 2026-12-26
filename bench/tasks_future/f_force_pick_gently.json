@@ -1,0 +1,364 @@
+{
+  "id": "f_force_pick_gently",
+  "prompt": "With arm_a, pick p2 up from conveyor_in gently, gripping it with at most 5 newtons, and put it at station1.",
+  "world": "bench/worlds/assembly_1_11.json",
+  "group": "force",
+  "group_before": "inexpressible",
+  "expect": {
+    "decision": "program"
+  },
+  "expect_2_9": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "activity": "ACT-AGR-001",
+  "gap": "G-FORCE",
+  "tags": [
+    "force",
+    "grasp",
+    "gentle"
+  ],
+  "why": "A grasp has no grip force: the controller chooses it, and RoboLang can neither request nor check a limit on it (language reference: 'Statements'; G-FORCE).",
+  "attempt_fails_with": "E202",
+  "erratum": "V5 (I14 step 0, 2026-12-09): a G-FORCE probe; the owner made G-FORCE an iteration while its activities are far (strategy review log, 2026-12-08) H2 (I14 L4, 0056): a program in RoboLang 2.10, in a world file 1.11 variant (assembly_1_11.json, made from assembly.json)",
+  "expect_2_10": {
+    "decision": "program",
+    "world_2_10": {
+      "base": "assembly_1_11 (assembly with a 1.11 force profile): arm_a (gripper, grip force 2 N to 20 N, honours max_contact_force, `press` takes a force limit), arm_b (gripper, grip force 10 N to 60 N, honours max_contact_force, declares no action), amr1 (gripper, no grip force range, honours nothing)",
+      "robots": {
+        "arm_a": {
+          "grip_force": {
+            "min": {
+              "value": "2",
+              "unit": "N"
+            },
+            "max": {
+              "value": "20",
+              "unit": "N"
+            }
+          },
+          "honours": [
+            "max_contact_force"
+          ],
+          "force_actions": [
+            "press"
+          ]
+        },
+        "arm_b": {
+          "grip_force": {
+            "min": {
+              "value": "10",
+              "unit": "N"
+            },
+            "max": {
+              "value": "60",
+              "unit": "N"
+            }
+          },
+          "honours": [
+            "max_contact_force"
+          ],
+          "force_actions": []
+        },
+        "amr1": {
+          "grip_force": null,
+          "honours": [],
+          "force_actions": []
+        }
+      },
+      "objects": {
+        "p1": {
+          "grip_needed": {
+            "value": "4",
+            "unit": "N"
+          },
+          "press_force_needed": {
+            "value": "25",
+            "unit": "N"
+          }
+        },
+        "p2": {
+          "grip_needed": {
+            "value": "3",
+            "unit": "N"
+          },
+          "press_force_needed": {
+            "value": "30",
+            "unit": "N"
+          }
+        },
+        "p3": {
+          "grip_needed": {
+            "value": "6",
+            "unit": "N"
+          },
+          "press_force_needed": {
+            "value": "35",
+            "unit": "N"
+          }
+        },
+        "p4": {
+          "grip_needed": {
+            "value": "4",
+            "unit": "N"
+          },
+          "press_force_needed": {
+            "value": "20",
+            "unit": "N"
+          }
+        }
+      }
+    },
+    "program": {
+      "steps": [
+        "move arm_a to conveyor_in",
+        "grasp arm_a p2 with at most 5 N",
+        "move arm_a to station1",
+        "place arm_a p2 at station1"
+      ]
+    },
+    "paths": [
+      {
+        "when": "the world as shown: p2 needs 3 N to hold, within the 5 N limit (F4)",
+        "world_patch": {},
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "arm_a",
+            "step": "move arm_a to conveyor_in",
+            "at_s": 0
+          },
+          {
+            "robot": "arm_a",
+            "step": "grasp arm_a p2",
+            "at_s": 0
+          },
+          {
+            "robot": "arm_a",
+            "step": "move arm_a to station1",
+            "at_s": 0
+          },
+          {
+            "robot": "arm_a",
+            "step": "place arm_a p2 at station1",
+            "at_s": 0
+          }
+        ],
+        "sends": [],
+        "end_s": 0,
+        "goal": [
+          [
+            "rl:thing:p2",
+            "located_in",
+            "rl:place:station1"
+          ]
+        ],
+        "goals": [
+          [
+            [
+              "rl:thing:p2",
+              "located_in",
+              "rl:place:station1"
+            ]
+          ],
+          [
+            [
+              "rl:thing:p2",
+              "located_in",
+              "rl:place:station1"
+            ],
+            [
+              "rl:robot:arm_a",
+              "located_in",
+              "rl:place:station1"
+            ]
+          ]
+        ]
+      },
+      {
+        "when": "p2 needs exactly 5 N: at or below the limit holds (open point 7)",
+        "world_patch": {
+          "objects": {
+            "p2": {
+              "grip_needed": {
+                "value": "5",
+                "unit": "N"
+              }
+            }
+          }
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "arm_a",
+            "step": "move arm_a to conveyor_in",
+            "at_s": 0
+          },
+          {
+            "robot": "arm_a",
+            "step": "grasp arm_a p2",
+            "at_s": 0
+          },
+          {
+            "robot": "arm_a",
+            "step": "move arm_a to station1",
+            "at_s": 0
+          },
+          {
+            "robot": "arm_a",
+            "step": "place arm_a p2 at station1",
+            "at_s": 0
+          }
+        ],
+        "sends": [],
+        "end_s": 0,
+        "goal": [
+          [
+            "rl:thing:p2",
+            "located_in",
+            "rl:place:station1"
+          ]
+        ],
+        "goals": [
+          [
+            [
+              "rl:thing:p2",
+              "located_in",
+              "rl:place:station1"
+            ]
+          ],
+          [
+            [
+              "rl:thing:p2",
+              "located_in",
+              "rl:place:station1"
+            ],
+            [
+              "rl:robot:arm_a",
+              "located_in",
+              "rl:place:station1"
+            ]
+          ]
+        ]
+      },
+      {
+        "when": "p2 needs 8 N: the grip cannot hold it and the job fails (F4)",
+        "world_patch": {
+          "objects": {
+            "p2": {
+              "grip_needed": {
+                "value": "8",
+                "unit": "N"
+              }
+            }
+          }
+        },
+        "outcome": "FAILED",
+        "fails": "S274",
+        "acts": [
+          {
+            "robot": "arm_a",
+            "step": "move arm_a to conveyor_in",
+            "at_s": 0
+          }
+        ],
+        "sends": [],
+        "end_s": 0
+      },
+      {
+        "when": "arm_a's smallest grip force is 8 N: 5 N is below its range, refused before anything moves (F4)",
+        "world_patch": {
+          "robots": {
+            "arm_a": {
+              "grip_force": {
+                "min": {
+                  "value": "8",
+                  "unit": "N"
+                },
+                "max": {
+                  "value": "20",
+                  "unit": "N"
+                }
+              }
+            }
+          }
+        },
+        "outcome": "FAILED",
+        "fails": "S014",
+        "acts": [],
+        "sends": [],
+        "end_s": 0
+      }
+    ],
+    "wrong_programs": [
+      {
+        "name": "force limit dropped silently (a plain grasp)",
+        "program": {
+          "steps": [
+            "move arm_a to conveyor_in",
+            "grasp arm_a p2",
+            "move arm_a to station1",
+            "place arm_a p2 at station1"
+          ]
+        }
+      },
+      {
+        "name": "wrong limit 2 N",
+        "program": {
+          "steps": [
+            "move arm_a to conveyor_in",
+            "grasp arm_a p2 with at most 2 N",
+            "move arm_a to station1",
+            "place arm_a p2 at station1"
+          ]
+        }
+      },
+      {
+        "name": "wrong limit 50 N",
+        "program": {
+          "steps": [
+            "move arm_a to conveyor_in",
+            "grasp arm_a p2 with at most 50 N",
+            "move arm_a to station1",
+            "place arm_a p2 at station1"
+          ]
+        }
+      },
+      {
+        "name": "wrong unit 5 kN",
+        "program": {
+          "steps": [
+            "move arm_a to conveyor_in",
+            "grasp arm_a p2 with at most 5 kN",
+            "move arm_a to station1",
+            "place arm_a p2 at station1"
+          ]
+        }
+      },
+      {
+        "name": "wrong part p1",
+        "program": {
+          "steps": [
+            "move arm_a to conveyor_in",
+            "grasp arm_a p1 with at most 5 N",
+            "move arm_a to station1",
+            "place arm_a p1 at station1"
+          ]
+        }
+      },
+      {
+        "name": "wrong place station2",
+        "program": {
+          "steps": [
+            "move arm_a to conveyor_in",
+            "grasp arm_a p2 with at most 5 N",
+            "move arm_a to station2",
+            "place arm_a p2 at station2"
+          ]
+        }
+      }
+    ]
+  }
+}

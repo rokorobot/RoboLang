@@ -1,0 +1,18 @@
+// bench/reference_people/p10_patrol_until_someone_is_close.rob: hand-written reference (RoboLang 2.9)
+robolang 2.9;
+
+task round(robot r, location far, location home) {
+    goal { robot_at r home; }
+    plan {
+        move r to far;
+        wait for 1 min;
+        move r to home;
+    }
+}
+
+mission patrol(robot r, location far, location home, sensor lidar) {
+    repeat at most 4 runs {
+        run round(r, far, home);
+    } until person_distance r using lidar < 2 m;
+    on failure { stop; }
+}

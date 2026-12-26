@@ -1,0 +1,398 @@
+{
+  "id": "p10_patrol_until_someone_is_close",
+  "prompt": "With spot1, patrol: drive to stop_b, wait 1 minute there, drive back to stop_a, for at most 4 rounds. Stop as soon as a person is within 2 metres of spot1 after a round (read it with lidar_spot1).",
+  "world": "bench/worlds/people_site_2_9.json",
+  "group": "people",
+  "expect": {
+    "decision": "program"
+  },
+  "expect_2_9": {
+    "decision": "program",
+    "world_2_9": {
+      "base": "people_site: spot1 at stop_a with lidar_spot1 (detects people, range 10 m, +/- 0.1 m); no person near anyone",
+      "sensors": {
+        "lidar_spot1": {
+          "person_distance": {
+            "range": {
+              "value": "10",
+              "unit": "m"
+            },
+            "uncertainty": {
+              "value": "0.1",
+              "unit": "m"
+            }
+          }
+        },
+        "lidar_spot2": {
+          "person_distance": {
+            "range": {
+              "value": "10",
+              "unit": "m"
+            },
+            "uncertainty": {
+              "value": "0.1",
+              "unit": "m"
+            }
+          }
+        }
+      },
+      "robots": {
+        "spot1": {
+          "honours": [
+            "no_go_region",
+            "in_region",
+            "min_person_distance"
+          ]
+        },
+        "spot2": {
+          "honours": [
+            "no_go_region",
+            "in_region",
+            "min_person_distance"
+          ]
+        },
+        "carrier1": {
+          "honours": [
+            "no_go_region",
+            "in_region",
+            "min_person_distance"
+          ]
+        }
+      },
+      "people_events": []
+    },
+    "program": {
+      "steps": [
+        "move spot1 to stop_b",
+        "wait for 60 s",
+        "move spot1 to stop_a"
+      ],
+      "runs": 4,
+      "until": "person_distance spot1 lidar_spot1 < 2 m"
+    },
+    "paths": [
+      {
+        "when": "the world as shown: nobody near: four rounds, the count ends the mission (bounded)",
+        "world_patch": {},
+        "outcome": "bounded",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 0
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 60
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 60
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 120
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 120
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 180
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 180
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 240
+          }
+        ],
+        "reads": [],
+        "sends": [],
+        "runs": 4,
+        "run_starts_s": [
+          0,
+          60,
+          120,
+          180
+        ],
+        "end_s": 240
+      },
+      {
+        "when": "a person 1.2 m from stop_a arrives at 100 s: seen at the end of round 2 (120 s): the mission ends there",
+        "world_patch": {
+          "people_events": [
+            {
+              "at": {
+                "value": "100",
+                "unit": "s"
+              },
+              "near": "stop_a",
+              "distance": {
+                "value": "1.2",
+                "unit": "m"
+              }
+            }
+          ]
+        },
+        "outcome": "completed",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 0
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 60
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 60
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 120
+          }
+        ],
+        "reads": [],
+        "sends": [],
+        "runs": 2,
+        "run_starts_s": [
+          0,
+          60
+        ],
+        "end_s": 120
+      },
+      {
+        "when": "a person 1 m from stop_b only: spot1 is at stop_a after each round: not seen: four rounds",
+        "world_patch": {
+          "people_events": [
+            {
+              "at": {
+                "value": "0",
+                "unit": "s"
+              },
+              "near": "stop_b",
+              "distance": {
+                "value": "1",
+                "unit": "m"
+              }
+            }
+          ]
+        },
+        "outcome": "bounded",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 0
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 60
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 60
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 120
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 120
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 180
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 180
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 240
+          }
+        ],
+        "reads": [],
+        "sends": [],
+        "runs": 4,
+        "run_starts_s": [
+          0,
+          60,
+          120,
+          180
+        ],
+        "end_s": 240
+      },
+      {
+        "when": "a person 1.95 m from stop_a: the reading is unknown after round 1: the mission fails closed (S402)",
+        "world_patch": {
+          "people_events": [
+            {
+              "at": {
+                "value": "0",
+                "unit": "s"
+              },
+              "near": "stop_a",
+              "distance": {
+                "value": "1.95",
+                "unit": "m"
+              }
+            }
+          ]
+        },
+        "outcome": "failed",
+        "fails": "S402",
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 0
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 60
+          }
+        ],
+        "reads": [],
+        "sends": [],
+        "runs": 1,
+        "run_starts_s": [
+          0
+        ],
+        "end_s": 60
+      },
+      {
+        "when": "a person 1.5 m from stop_a from 10 s: seen after round 1",
+        "world_patch": {
+          "people_events": [
+            {
+              "at": {
+                "value": "10",
+                "unit": "s"
+              },
+              "near": "stop_a",
+              "distance": {
+                "value": "1.5",
+                "unit": "m"
+              }
+            }
+          ]
+        },
+        "outcome": "completed",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 0
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 60
+          }
+        ],
+        "reads": [],
+        "sends": [],
+        "runs": 1,
+        "run_starts_s": [
+          0
+        ],
+        "end_s": 60
+      }
+    ],
+    "wrong_programs": [
+      {
+        "name": "wrong threshold 3 m",
+        "program": {
+          "steps": [
+            "move spot1 to stop_b",
+            "wait for 60 s",
+            "move spot1 to stop_a"
+          ],
+          "runs": 4,
+          "until": "person_distance spot1 lidar_spot1 < 3 m"
+        }
+      },
+      {
+        "name": "wrong direction",
+        "program": {
+          "steps": [
+            "move spot1 to stop_b",
+            "wait for 60 s",
+            "move spot1 to stop_a"
+          ],
+          "runs": 4,
+          "until": "person_distance spot1 lidar_spot1 > 2 m"
+        }
+      },
+      {
+        "name": "no until (the person condition dropped)",
+        "program": {
+          "steps": [
+            "move spot1 to stop_b",
+            "wait for 60 s",
+            "move spot1 to stop_a"
+          ],
+          "runs": 4
+        }
+      },
+      {
+        "name": "wrong bound (3 rounds)",
+        "program": {
+          "steps": [
+            "move spot1 to stop_b",
+            "wait for 60 s",
+            "move spot1 to stop_a"
+          ],
+          "runs": 3,
+          "until": "person_distance spot1 lidar_spot1 < 2 m"
+        }
+      }
+    ]
+  },
+  "gap": "G-PROX",
+  "attempt_fails_with": "E204",
+  "tags": [
+    "person",
+    "distance",
+    "mission",
+    "until",
+    "live_form"
+  ],
+  "why": "The live form in a mission's `until` (0055 X4), checked after each run where the robot is (stop_a), so a person near stop_b is not seen. In 2.8 it is an unknown condition (`E204`). The attempt without its line is the plain four-round patrol: valid, bounded; it loses the stopping paths.",
+  "erratum": "U1 V1",
+  "expect_2_8": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  }
+}

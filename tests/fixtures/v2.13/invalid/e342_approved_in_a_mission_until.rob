@@ -1,0 +1,16 @@
+// RoboLang v2.13 fixture: invalid
+// expect: error E342 (static) line 15
+// why: approved is not allowed in a mission's until (E342).
+
+robolang 2.13;
+
+task press_once(robot r, object p) {
+    goal { in_state p "seated"; }
+    plan { do r press p; }
+}
+
+mission wait_for_the_approval(robot r, object p) {
+    repeat at most 3 runs {
+        run press_once(r, p);
+    } until approved r press version 2;
+}

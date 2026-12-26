@@ -1,0 +1,17 @@
+// bench/reference_together/p04_the_handoff_waits_for_the_tote.rob: hand-written reference (RoboLang 2.8)
+robolang 2.8;
+
+task handoff(robot a, robot b, object tote, location src, location hand, location dst, region lane, region door) {
+    goal { object_at tote dst; }
+    plan {
+        together {
+            wait until region_clear lane timeout 4 min else { fail "the worker lane did not clear"; }
+            move a to src; grasp a tote; move a to hand; wait for 2 min; place a tote at hand;
+        } and {
+            wait until region_clear door timeout 4 min else { fail "the dock door did not clear"; }
+            move b to hand;
+            wait until object_at tote hand timeout 5 min else { fail "the tote did not arrive"; }
+            grasp b tote; move b to dst; place b tote at dst;
+        }
+    }
+}

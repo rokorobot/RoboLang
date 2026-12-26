@@ -1,0 +1,11 @@
+{
+  "task": "",
+  "mission": "patrol",
+  "bindings": {
+    "r": "spot1",
+    "b": "stop_b",
+    "c": "stop_c",
+    "a": "stop_a",
+    "lidar": "lidar_spot1"
+  }
+}

@@ -1,7 +1,7 @@
 """
-Developer commands for RoboLang 1.1 to 2.7.
+Developer commands for RoboLang 1.1 to 2.13.
 
-    reference              print the shipped RoboLang 2.7 language reference
+    reference              print the language reference shipped with this installation
     example [DIR]          write a sample task (fetch.rob) and world (world.json) to start from
     validate FILE          check a .rob file against the language contract
     inspect  FILE          show what a validated file describes (text or JSON IR)
@@ -13,7 +13,7 @@ Developer commands for RoboLang 1.1 to 2.7.
                            send the task's goal to a robot that runs its own plan; print the delegate record
 
 validate, inspect, simulate, export-goal and delegate take `--ir IR` instead of FILE: a Task IR JSON
-document (schema 1.0 to 1.14) or a Mission IR document (1.0 to 1.7), read strictly and re-validated in full
+document (schema 1.0 to 1.20) or a Mission IR document (1.0 to 1.13), read strictly and re-validated in full
 (spec/ir-reader-v0.1.md). export-goal and delegate never take a mission: a robot is sent tasks only (X607).
     arch02 --scenario SCENARIO --cases CASES --case ID
                            run one case of the RFC-001 reference scenario in simulation
@@ -83,10 +83,11 @@ NOT_A_SAFETY_CHECK_IR = (
 )
 NOTHING_EXECUTED = "This is a description only. Nothing was executed."
 
+_LATEST = next(reversed(task_ir.IR_SCHEMA_VERSIONS))  # the newest language this installation reads
 _DESCRIPTION = f"""\
-Tools for RoboLang 1.1 to 2.7 task and mission files.
+Tools for RoboLang 1.1 to {_LATEST} task and mission files.
 
-reference prints the shipped 2.7 language reference. validate and inspect check and describe .rob
+reference prints the shipped {_LATEST} language reference. validate and inspect check and describe .rob
 files; they never execute anything.
 simulate runs a validated task in a symbolic, deterministic simulation only: it never loads a
 robot adapter or connects to ROS 2 or hardware, and its result is not evidence that a task is
@@ -276,6 +277,8 @@ def _world_diagnostic(args, inputs: _RunInputs, finding: Finding):
     """A world-check finding at its source position, or at its JSON Pointer in a Task IR file."""
     part, index = finding.where
     parts = finding.label.split(".") if finding.label else []  # "3.else.2" -> 3, else, 2
+    if part == "interrupts":  # RoboLang 2.11: "i1" is the condition of the first interrupt, "i1.2.then.1" a step of it
+        return _interrupt_diagnostic(args, inputs, finding, index, parts[1:])
     if inputs.loaded.program is None:
         task_index = inputs.document.tasks.index(inputs.task)
         pointer = f"/tasks/{task_index}/{part}/{index}"
@@ -294,6 +297,27 @@ def _world_diagnostic(args, inputs: _RunInputs, finding: Finding):
         statement = branch.statements[int(position) - 1]
     span = statement.span
     return Diagnostic(finding.code, finding.message, span, filename=args.file)
+
+
+def _interrupt_diagnostic(args, inputs: _RunInputs, finding: Finding, index: int, parts: list[str]):
+    """A finding in an interrupt (RoboLang 2.11): its condition (`parts` empty) or a step of it, at its position."""
+    if inputs.loaded.program is None:
+        task_index = inputs.document.tasks.index(inputs.task)
+        pointer = f"/tasks/{task_index}/interrupts/{index}"
+        pointer += f"/steps/{int(parts[0]) - 1}" if parts else "/condition"
+        for side, position in zip(parts[1::2], parts[2::2]):
+            pointer += f"/{side}/{int(position) - 1}"
+        return IRDiagnostic(finding.code, finding.message, pointer, args.file)
+    node = next(t for t in inputs.loaded.program.tasks if t.name.text == inputs.task.name)
+    interrupt = node.interrupts[index]
+    if not parts:
+        return Diagnostic(finding.code, finding.message, interrupt.condition.span, filename=args.file)
+    statement = interrupt.body.statements[int(parts[0]) - 1]
+    for side, position in zip(parts[1::2], parts[2::2]):
+        branch = statement.then if side == "then" else statement.orelse if hasattr(statement, "then") \
+            else statement.handler
+        statement = branch.statements[int(position) - 1]
+    return Diagnostic(finding.code, finding.message, statement.span, filename=args.file)
 
 
 def _validate(args, out, err) -> int:
@@ -364,6 +388,8 @@ def _value(operand: task_ir.Operand, typed: bool) -> str:
         return f"clock_{operand.reading}"
     if isinstance(operand, task_ir.LiveCharge):
         return f"robot_charge {operand.robot}"
+    if isinstance(operand, task_ir.LivePerson):  # RoboLang 2.9 (decision 0055 X4)
+        return f"person_distance {operand.robot} using {_sensor(operand.sensor, typed)}"
     return f"{operand.reading} of {operand.obj} using {_sensor(operand.sensor, typed)}"
 
 
@@ -389,6 +415,8 @@ def _condition(condition: task_ir.Condition, typed: bool = False) -> str:
         return f"robot_at {condition.robot} {condition.location}"
     if isinstance(condition, task_ir.Holding):
         return f"holding {condition.robot} {condition.obj}"
+    if isinstance(condition, task_ir.Approved):  # RoboLang 2.13 (decision 0059 T4)
+        return f"approved {condition.robot} {condition.action} version {condition.version}"
     if isinstance(condition, task_ir.InState):
         return f"in_state {condition.target} {_quoted(condition.label)}"
     if isinstance(condition, task_ir.MessageReceived):
@@ -418,7 +446,7 @@ def _step(step: task_ir.Step, typed: bool = False) -> str:
     if isinstance(step, task_ir.Move):
         return f"move {step.robot} to {step.target}"
     if isinstance(step, task_ir.Grasp):
-        return f"grasp {step.robot} {step.obj}"
+        return f"grasp {step.robot} {step.obj}{_force_limit(step)}"
     if isinstance(step, task_ir.Place):
         return f"place {step.robot} {step.obj} at {step.target}"
     if isinstance(step, task_ir.Inspect):
@@ -430,9 +458,17 @@ def _step(step: task_ir.Step, typed: bool = False) -> str:
         return f"measure {step.robot} {step.reading} as {step.binding}"
     if isinstance(step, task_ir.ReadCharge):  # RoboLang 2.4 (decision 0048 S1)
         return f"measure {step.robot} charge as {step.binding}"
+    if isinstance(step, task_ir.ReadForecast):  # RoboLang 2.12 (decision 0058 P2, P3)
+        if step.to is None:
+            return f"measure {step.robot} {step.reading} as {step.binding}"
+        route = f" via {', '.join(step.via)}" if step.via else ""
+        return f"measure {step.robot} {step.reading} to {step.to}{route} as {step.binding}"
+    if isinstance(step, task_ir.ReadPerson):  # RoboLang 2.9 (decision 0055 X2)
+        return f"measure {step.robot} person_distance using {_sensor(step.sensor, typed)} as {step.binding}"
     if isinstance(step, task_ir.Do):
         value = "" if step.value is None else f" to {_value(step.value, typed)}"
-        return f"do {step.robot} {step.action} {step.target}{value}"
+        taught = "" if step.version is None else f" version {step.version}"  # RoboLang 2.13 (decision 0059 T3)
+        return f"do {step.robot} {step.action} {step.target}{value}{taught}{_force_limit(step)}"
     if isinstance(step, task_ir.WaitFor):
         return f"wait for {_quantity(step.duration)}"
     if isinstance(step, task_ir.WaitUntil):
@@ -441,8 +477,12 @@ def _step(step: task_ir.Step, typed: bool = False) -> str:
         return f"if {_condition(step.condition, typed)}"
     if isinstance(step, task_ir.Fail):
         return f"fail {_quoted(step.reason)}"
+    if isinstance(step, task_ir.Resume):  # RoboLang 2.11 (decision 0057 I6)
+        return "resume (the cut step again)"
     if isinstance(step, task_ir.Choose):  # RoboLang 2.3 (decision 0045 C1)
         return _choose(step, typed)
+    if isinstance(step, task_ir.Together):  # RoboLang 2.8 (decision 0054 P1)
+        return f"together ({len(step.branches)} branches, at the same time)"
     if isinstance(step, task_ir.Let):  # RoboLang 2.6 (decision 0052 C1)
         return f"let {step.binding} = {expression_text(task_ir.neutral_expression(step.expression))}"
     if step.template is not None:  # RoboLang 2.6 (decision 0052 C5)
@@ -463,6 +503,10 @@ def _plan_lines(steps, typed: bool, number: str = "") -> list[str]:
         if handler is not None:  # RoboLang 1.5: run when the step fails (decision 0033)
             lines.append("  if no candidate is left:" if isinstance(step, task_ir.Choose) else "  if it fails:")
             lines += [f"    {line}" for line in _plan_lines(handler, typed, f"{label[:-1]}.")]
+        if isinstance(step, task_ir.Together):  # RoboLang 2.8: each branch, indented, numbered 1.1.1., 1.2.1., ...
+            for number, branch in enumerate(step.branches, 1):
+                lines.append(f"  branch {number}:")
+                lines += [f"    {line}" for line in _plan_lines(branch, typed, f"{label}{number}.")]
         if isinstance(step, task_ir.If):
             for word, goal, body in (("then", step.goal_then, step.then), ("else", step.goal_else, step.orelse)):
                 if not body:
@@ -474,6 +518,11 @@ def _plan_lines(steps, typed: bool, number: str = "") -> list[str]:
             if not step.orelse:
                 lines.append("  else: (nothing; the task goal alone applies)")
     return lines
+
+
+def _force_limit(step: task_ir.Grasp | task_ir.Do) -> str:
+    """RoboLang 2.10 (decision 0056 F4, F5): the clause of a `grasp` or a `do`, as written."""
+    return "" if step.limit is None else f" with at most {_quantity(step.limit)}"
 
 
 def _safety(limit: task_ir.SafetyLimit | task_ir.RegionLimit) -> str:
@@ -510,6 +559,9 @@ def _describe(task: task_ir.Task) -> list[str]:
     lines += _section("preconditions", [_condition(c, typed) for c in task.preconditions])
     if task.goal is not None:
         lines += _section("goal", [_condition(c, typed) for c in task.goal])
+    for number, interrupt in enumerate(task.interrupts or (), start=1):  # RoboLang 2.11 (decision 0057 I1)
+        lines += _section(f"interrupt {number} when {_condition(interrupt.condition, typed)}",
+                          _plan_lines(interrupt.steps, typed, f"i{number}."))
     lines += _section("plan", _plan_lines(task.steps, typed))
     return lines
 
@@ -592,16 +644,26 @@ def _inspect(args, out, err) -> int:
 _FAILURE_MEANING = {
     "S001": "a max_speed limit is above a bound robot's declared maximum",
     "S002": "a bound robot declares no maximum speed in the unit of a max_speed limit",
-    "S003": "a robot that moves in the task does not declare that it honours a region limit",
+    "S003": "a robot that moves in the task does not declare that it honours a region limit (or, in 2.10, a contact "
+            "limit)",
     "S004": "a target of the task is inside a no_go_region, or outside an in_region",
     "S005": "a robot that moves in the task starts inside a no_go_region, or outside an in_region",
+    "S014": "a grasp's force limit is below the smallest grip force the robot declares, or the robot declares none "
+            "(RoboLang 2.10)",
+    "S015": "a do step has a force limit, and the action does not take one (RoboLang 2.10)",
     "S006": "a bound robot does not declare an action a do step asks for",
+    "S016": "a do step names a version of an action that the world does not list for that robot (RoboLang 2.13)",
+    "S278": "do: the version asked for is not approved, so nothing was done (RoboLang 2.13)",
     "S007": "the target of a do step is not of the kind (object or location) the robot's action acts on",
     "S008": "the value of a do step is missing, unexpected or not of the kind the robot's action takes",
     "S009": "a goal in_state that no declared action of the task's robots produces and the world does not hold",
-    "S012": "a robot's charge is read and the world gives it none (no charge, no event), and the step has no fallback",
+    "S012": "a robot's charge is read and the world gives it none (no charge, no event), or (RoboLang 2.12) a forecast "
+            "is read that the robot has none for, or (RoboLang 2.13) a learned sensor is read of an object it did not "
+            "learn, and the step has no fallback",
     "S013": "a wait until robot_charge can never be met: no charge the world gives the robot reaches it",
-    "S239": "a charge reading needs the robot's charge, and the world file gives it none (an unknown charge)",
+    "S239": "a charge reading needs the robot's charge, and the world file gives it none (an unknown charge); "
+            "RoboLang 2.12: a forecast the robot does not have, or for a route its forecast does not cover; "
+            "RoboLang 2.13: a learned sensor has no reading for an object it did not learn",
     "S011": "a message_received names a channel that the world does not declare (the world has channels)",
     "S010": "a wait until clock_time names a time that has already passed at the start (the wait would not wait)",
     "S101": "a pre condition is false",
@@ -625,7 +687,14 @@ _FAILURE_MEANING = {
     "S238": "the clock has reached the end of the day the task started on (RoboLang 1.9 to 2.6 know one day)",
     "S240": "a local time does not exist that day (the clocks go forward) or its zone is unknown: it fails closed "
             "(RoboLang 2.7)",
+    "S263": "together: a branch takes an object another branch is holding, or two branches act with one robot "
+            "(RoboLang 2.8)",
     "S271": "do: the robot is not at the target (or at the object's location)",
+    "S276": "an interrupt reached its end, and a goal condition is false (RoboLang 2.11)",
+    "S274": "grasp: the object needs more grip force than the limit, so the grasp failed and nothing is held "
+            "(RoboLang 2.10)",
+    "S275": "do: the action needs more force than the limit, so it stopped at its limit and the state was not "
+            "reached (RoboLang 2.10)",
     "S241": "wait until: the timeout expired before the condition was true",
     "S251": "a scripted fault from the world file",
     "S261": "the condition of an if is unknown; no branch was taken",
@@ -1004,7 +1073,7 @@ def _input_arguments(command: argparse.ArgumentParser, what: str, note: str = ""
         "--ir",
         metavar="IR",
         help=(
-            "path to a Task IR JSON file (schema 1.0 to 1.14) instead of FILE. It is read strictly and "
+            "path to a Task IR JSON file (schema 1.0 to 1.20) instead of FILE. It is read strictly and "
             f"re-validated in full, whatever versions it claims (spec/ir-reader-v0.1.md){note}"
         ),
     )
@@ -1027,8 +1096,9 @@ def _parser(prog: str) -> argparse.ArgumentParser:
 
     reference = commands.add_parser(
         "reference",
-        help="print the shipped RoboLang 2.7 language reference",
-        description="Print the exact RoboLang 2.7 reference shipped with this installation. Nothing is executed.",
+        help=f"print the shipped RoboLang {_LATEST} language reference",
+        description=f"Print the exact RoboLang {_LATEST} reference shipped with this installation. "
+                    "Nothing is executed.",
     )
     reference.set_defaults(run=_reference)
 

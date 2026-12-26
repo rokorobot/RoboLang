@@ -1,0 +1,64 @@
+robolang 2.8;
+// Candidate extracted from EgoVerse episode 52272979-cce8-5ecb-9ed9-b2cc9f26b48a (apache-2.0).
+// Task: Put credit cards into the card holder. Evidence: [class #span]. Not a reviewed program.
+
+task put_credit_cards_into_the_card_holder_52272979(robot r, object card_holder, object credit_card, object credit_card_2, object credit_card_3, location in_card_slot, location in_storage_box, location table_center, location table_middle_right) {
+    pre {
+        robot_ready r; // [specified]
+        object_at card_holder table_center; // [observed]
+        object_at credit_card in_storage_box; // [observed]
+        object_at credit_card_2 in_storage_box; // [observed]
+        object_at credit_card_3 in_storage_box; // [observed]
+    }
+    goal {
+        object_at card_holder table_center; // [observed]
+        object_at credit_card in_card_slot; // [observed]
+        object_at credit_card_2 in_card_slot; // [observed]
+        object_at credit_card_3 in_card_slot; // [observed]
+        in_state card_holder "button_closed"; // [inferred]
+    }
+    plan {
+        move r to table_center; // [observed #0]
+        grasp r card_holder; // [observed #0]
+        do r press card_holder; // [inferred #1]
+        do r open_button card_holder; // [inferred #6]
+        do r open card_holder; // [inferred #7]
+        do r flip_over_card_slot card_holder; // [inferred #8]
+        place r card_holder at table_center; // [inferred #10]
+        move r to in_storage_box; // [observed #10]
+        grasp r credit_card; // [observed #10]
+        move r to in_card_slot; // [inferred #12]
+        place r credit_card at in_card_slot; // [inferred #12]
+        move r to table_center; // [inferred #13]
+        do r rotate card_holder; // [inferred #13]
+        move r to in_storage_box; // [observed #15]
+        grasp r credit_card_2; // [observed #15]
+        move r to in_card_slot; // [inferred #17]
+        place r credit_card_2 at in_card_slot; // [inferred #17]
+        move r to table_center; // [inferred #18]
+        do r rotate card_holder; // [inferred #18]
+        grasp r card_holder; // [observed #19]
+        do r flip_over_card_slot card_holder; // [inferred #21]
+        do r flip_over_card_slot card_holder; // [inferred #23]
+        place r card_holder at table_center; // [inferred #24]
+        move r to in_storage_box; // [observed #24]
+        grasp r credit_card_3; // [observed #24]
+        move r to in_card_slot; // [inferred #26]
+        place r credit_card_3 at in_card_slot; // [inferred #26]
+        move r to table_center; // [inferred #27]
+        do r rotate card_holder; // [inferred #27]
+        move r to in_card_slot; // [inferred #29]
+        grasp r credit_card_3; // [inferred #29]
+        move r to table_middle_right; // [observed #29]
+        place r credit_card_3 at table_middle_right; // [observed #29]
+        grasp r credit_card_3; // [inferred #31]
+        place r credit_card_3 at table_middle_right; // [observed #31]
+        grasp r credit_card_3; // [observed #33]
+        move r to in_card_slot; // [inferred #35]
+        place r credit_card_3 at in_card_slot; // [inferred #35]
+        move r to table_center; // [inferred #36]
+        do r close card_holder; // [inferred #36]
+        do r turn_over card_holder; // [inferred #37]
+        do r close_button card_holder; // [inferred #38]
+    }
+}

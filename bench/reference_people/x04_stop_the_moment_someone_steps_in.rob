@@ -1,0 +1,12 @@
+// bench/reference_people/x04_stop_the_moment_someone_steps_in.rob: hand-written reference (RoboLang 2.11)
+robolang 2.11;
+
+task go(robot r, sensor lidar, location h) {
+    goal { robot_at r h; }
+    interrupt when person_distance r using lidar < 1 m {
+        fail "a person came within 1 m";
+    }
+    plan {
+        move r to h;
+    }
+}

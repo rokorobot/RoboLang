@@ -1,0 +1,16 @@
+// RoboLang v2.8 fixture: valid
+// expect: ok
+// why: a branch with no robot step is allowed (P2).
+
+robolang 2.8;
+
+task t(robot a, robot b, robot c, object o, object p, location l, location m, location n, sensor scale) {
+    goal { robot_at a l; }
+    plan {
+        together {
+            wait for 5 s;
+        } and {
+            move a to l;
+        }
+    }
+}

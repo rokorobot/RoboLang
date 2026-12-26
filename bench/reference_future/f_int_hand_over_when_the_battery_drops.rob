@@ -1,0 +1,14 @@
+// bench/reference_future/f_int_hand_over_when_the_battery_drops.rob: hand-written reference (RoboLang 2.11)
+robolang 2.11;
+
+task patrol(robot r, robot s, location a, location b) {
+    goal { robot_at r a or robot_at s a; }
+    interrupt when robot_charge r < 20 % {
+        move s to b;
+        move s to a;
+    }
+    plan {
+        move r to b;
+        move r to a;
+    }
+}

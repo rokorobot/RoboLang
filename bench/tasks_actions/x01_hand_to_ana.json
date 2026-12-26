@@ -32,7 +32,9 @@
     "several_targets",
     "person"
   ],
-  "gap": "G-PROX",
+  "gap": "G-PERSON",
   "why": "`do` takes one target (0040 A4). Handing a thing to a person is two targets and a person, which is cooperation (G-PROX, ACT-HRC): later.",
-  "attempt_fails_with": "E203"
+  "attempt_fails_with": "E203",
+  "gap_before": "G-PROX",
+  "erratum": "U2 (0055 X10, I13 L3, 2026-12-08): handing an object to a named person needs a person as an individual, which 2.9 keeps out, so the task leaves G-PROX for the new far gap G-PERSON; the old gap is kept here as history"
 }

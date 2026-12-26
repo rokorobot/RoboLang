@@ -1,0 +1,17 @@
+// bench/reference_people/p07_a_person_at_a_quarter_to_ten.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.8;
+
+task quarter_to_ten(robot r, location b, sensor lidar) {
+    goal { robot_at r b; }
+    plan {
+        move r to b;
+        wait until clock_time >= 21:45 timeout 20 min else { fail "21:45 did not come in time"; }
+        measure r person_distance using lidar as d;                          // @people
+        measure r time as now;                                               // @people
+        if d < 3 m {                                                         // @people
+            communicate r to "security" with now;                            // @people
+        } else {                                                             // @people
+            communicate r to "lead" with "all quiet";
+        }                                                                    // @people
+    }
+}

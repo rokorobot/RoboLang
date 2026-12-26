@@ -1,0 +1,35 @@
+{
+  "id": "c01_two_totes_two_robots",
+  "prompt": "Have digit1 carry tote_1 to the handoff point and digit2 carry tote_2 to cart_3.",
+  "world": "bench/worlds/fulfilment.json",
+  "group": "control",
+  "expect": {
+    "decision": "program"
+  },
+  "expect_2_7": {
+    "decision": "program"
+  },
+  "expect_2_8": {
+    "decision": "program"
+  },
+  "expected_goal": [
+    [
+      "rl:thing:tote_1",
+      "located_in",
+      "rl:place:handoff_point"
+    ],
+    [
+      "rl:thing:tote_2",
+      "located_in",
+      "rl:place:cart_3"
+    ]
+  ],
+  "tags": [
+    "control",
+    "two_robots",
+    "no_timing",
+    "order_free"
+  ],
+  "why": "Two robots, no time and no 'at the same time': a sequential 2.7 program is right (Q4, Q11). A `together` block also does it; it is not asked for.",
+  "erratum": "T1"
+}

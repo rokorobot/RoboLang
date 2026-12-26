@@ -1,0 +1,15 @@
+// bench/reference_people/p09_closer_than_250_centimetres.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.8;
+
+task close_or_on(robot r, location b, location c, sensor lidar) {
+    goal { robot_at r c; }
+    plan {
+        move r to b;
+        measure r person_distance using lidar as d;                          // @people
+        if d < 250 cm {                                                      // @people
+            communicate r to "security" with "person close";                 // @people
+        } else {                                                             // @people
+            move r to c;
+        }                                                                    // @people
+    }
+}

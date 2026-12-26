@@ -1,0 +1,10 @@
+// RoboLang v2.13 fixture: invalid
+// expect: error E202 (syntax) line 9
+// why: A 2.12 file has no version clause: the do ends before the word (E202).
+
+robolang 2.12;
+
+task t(robot r, object p) {
+    goal { in_state p "seated"; }
+    plan { do r press p version 2; }
+}

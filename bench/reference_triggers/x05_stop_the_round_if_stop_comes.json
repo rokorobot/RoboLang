@@ -1,0 +1,9 @@
+{
+  "task": "",
+  "mission": "rounds",
+  "bindings": {
+    "r": "spot1",
+    "a": "stop_a",
+    "b": "stop_b"
+  }
+}

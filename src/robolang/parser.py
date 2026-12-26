@@ -29,11 +29,21 @@ from .lexer import Lexer
 from .nodes import Span
 from .tokens import (
     CHARGE_KIND,
+    INTERRUPT_WORD,
+    MAX_INTERRUPTS,
+    RESUME_WORD,
+    FORCE_KEY,
+    FORCE_UNITS,
+    FORECAST_KINDS,
+    VIA_WORD,
+    PERSON_KIND,
+    SEPARATION_KEY,
     CHOOSE_TYPES,
     CONDITIONS,
     CONDITIONS_V1_3,
     CONDITIONS_V1_8,
     CONDITIONS_V2_1,
+    CONDITIONS_V2_13,
     CLOCK_KINDS,
     CLOCK_KINDS_V2_7,
     DAY_TOMORROW,
@@ -44,7 +54,9 @@ from .tokens import (
     KIND_UNITS_V2_2,
     LET_WORD,
     LIVE_CHARGE,
+    LIVE_PERSON,
     LIVE_CLOCK,
+    MAX_BRANCHES,
     MAX_DAY_OFFSET,
     MAX_EXPRESSION_DEPTH,
     MAX_EXPRESSION_OPERATORS,
@@ -56,6 +68,7 @@ from .tokens import (
     STATEMENTS,
     STATEMENTS_V1_6,
     STATEMENTS_V1_8,
+    TOGETHER_WORD,
     TRIGGER_EVERY,
     TRIGGER_ON,
     TRIGGER_PERIOD_UNITS,
@@ -201,6 +214,36 @@ class _Parser:
         return self._language in since("2.7")
 
     @property
+    def _concurrent(self) -> bool:
+        """True in 2.8 files: the block `together { ... } and { ... }` (decision 0054), recognised by position."""
+        return self._language in since("2.8")
+
+    @property
+    def _people(self) -> bool:
+        """True in 2.9 files: `person_distance` and `@safety min_person_distance` (decision 0055), by position."""
+        return self._language in since("2.9")
+
+    @property
+    def _forces(self) -> bool:
+        """True in 2.10 files: `@safety max_contact_force` and `with at most F` (decision 0056), by position."""
+        return self._language in since("2.10")
+
+    @property
+    def _interrupting(self) -> bool:
+        """True in 2.11 files: the task clause `interrupt when` and the step `resume` (decision 0057), by position."""
+        return self._language in since("2.11")
+
+    @property
+    def _forecasting(self) -> bool:
+        """True in 2.12 files: `measure r charge_needed to L [via ...] as c;` and `runtime_left` (decision 0058)."""
+        return self._language in since("2.12")
+
+    @property
+    def _teaching(self) -> bool:
+        """True in 2.13 files: `do ... version N` and the condition `approved r ACTION version N` (decision 0059)."""
+        return self._language in since("2.13")
+
+    @property
     def _kind_units(self) -> dict[str, tuple[str, ...]]:
         return KIND_UNITS_V2_2 if self._kinds else KIND_UNITS
 
@@ -241,7 +284,8 @@ class _Parser:
         self._record(error.diagnostic)
         starts = self._at(TokenKind.RBRACE) or self._at(TokenKind.LPAREN)
         starts = starts or self._at(TokenKind.AT_SAFETY) or self._at(TokenKind.AT_VERIFY)
-        starts = starts or self._at_keyword(*self._statements, *CONDITIONS, "in_state", "not", "pre", "plan")
+        starts = starts or self._at_keyword(*self._statements, *CONDITIONS, "in_state", "approved", "not", "pre",
+                                            "plan")
         starts = starts or (self._branching and self._at_keyword("if", "fail"))
         starts = starts or (self._calc and self._at_word(LET_WORD))
         skip = not (error.code == "E202" and starts)
@@ -577,10 +621,13 @@ class _Parser:
                 self._resync(error)
         pre = self._pre() if self._at_keyword("pre") else None
         goal = self._goal() if self._typed and self._at_keyword("goal") else None
+        interrupts = self._interrupt_clauses() if self._interrupting else ()
 
         if not self._at_keyword("plan"):
             if self._at(TokenKind.AT_SAFETY) or self._at(TokenKind.AT_VERIFY):
                 self._error("E208", f"{self._tok.text} annotations must come before the pre block")
+            if self._interrupting and self._at_word(INTERRUPT_WORD):
+                self._error("E208", "the interrupt clauses must come right after the goal block and before the plan")
             if self._at_keyword("pre"):
                 if goal is not None:
                     self._error("E208", "the pre block must come before the goal block")
@@ -593,6 +640,8 @@ class _Parser:
         plan = self._plan()
 
         blocks = ("pre", "goal", "plan") if self._typed else ("pre", "plan")
+        if self._interrupting and self._at_word(INTERRUPT_WORD):
+            self._error("E208", "the interrupt clauses must come before the plan block")
         if self._at(TokenKind.AT_SAFETY) or self._at(TokenKind.AT_VERIFY) or self._at_keyword(*blocks):
             order = "pre, goal, then one plan" if self._typed else "pre, then one plan"
             annotations_text = "@safety and @verify annotations" if self._typed else "@safety annotations"
@@ -602,7 +651,22 @@ class _Parser:
             )
         end = self._expect(TokenKind.RBRACE, "'}' to close the task")
         span = start.span.to(end.span)
-        return ast.Task(name, tuple(params), tuple(annotations), pre, plan, span, goal, tuple(verify))
+        return ast.Task(name, tuple(params), tuple(annotations), pre, plan, span, goal, tuple(verify), interrupts)
+
+    def _interrupt_clauses(self) -> tuple[ast.Interrupt, ...]:
+        """`interrupt when CONDITION { STEPS }`, up to four (RoboLang 2.11, decision 0057 I1), after the goal."""
+        found: list[ast.Interrupt] = []
+        while self._at_word(INTERRUPT_WORD):
+            start = self._advance()
+            self._expect_word("when", "after 'interrupt'")
+            condition = self._condition("a condition after 'interrupt when'")
+            body = self._branch("interrupt", handler=True)
+            found.append(ast.Interrupt(condition, body, start.span.to(body.span)))
+            if len(found) == MAX_INTERRUPTS + 1:  # recorded, not raised: the clause is read
+                self._record(Diagnostic(
+                    "E340", f"a task has at most {MAX_INTERRUPTS} interrupts (decision 0057 I1); this one has a "
+                    "fifth", start.span, filename=self._filename))
+        return tuple(found)
 
     def _param(self) -> ast.Param:
         token = self._tok
@@ -617,10 +681,53 @@ class _Parser:
         name = self._name("a parameter name")
         return ast.Param(ast.ParamType(token.text), name, token.span.to(name.span))
 
-    def _annotation(self) -> ast.SafetyAnnotation | ast.RegionAnnotation:
+    def _force(self, after: str) -> ast.QuantityLit:
+        """`NUMBER N` or `NUMBER kN` (RoboLang 2.10, decision 0056 F2): a force, the only unit dimension that is not a
+        reading."""
+        number = self._expect(TokenKind.NUMBER, f"a force such as '5 N' {after}")
+        if not (self._at(TokenKind.IDENT) and self._tok.text in FORCE_UNITS):
+            self._error("E206", f"a force limit takes a force in 'N' or 'kN', found {self._found()}")
+        unit = self._advance()
+        return ast.QuantityLit(Decimal(number.text), unit.text, number.span.to(unit.span))
+
+    def _skill_version(self, after: str) -> ast.VersionNo:
+        """`version N` (RoboLang 2.13, decision 0059 T3, T4): the word and a number; the validator checks it (E341)."""
+        if not self._at_keyword("version"):
+            self._error("E201", f"expected 'version' {after}, found {self._found()}")
+        word = self._advance()
+        number = self._expect(TokenKind.NUMBER, "a version number such as '2' after 'version'")
+        return ast.VersionNo(Decimal(number.text), word.span.to(number.span))
+
+    def _limit_clause(self) -> ast.QuantityLit | None:
+        """`with at most F` after a `grasp` or a declared `do` (RoboLang 2.10, decision 0056 F4, F5), before `else`."""
+        if not (self._forces and self._at_keyword("with")):
+            return None
+        self._advance()
+        self._expect_keyword("at", "after 'with': the clause is 'with at most F'")
+        self._expect_word("most", "after 'with at'")
+        return self._force("after 'with at most'")
+
+    def _annotation(self) -> ast.SafetyAnnotation | ast.RegionAnnotation | ast.SeparationAnnotation \
+            | ast.ContactAnnotation:
         start = self._advance()
         key = self._tok
         keys = (*SAFETY_KEYS, *REGION_LIMITS) if self._regions else SAFETY_KEYS
+        keys = (*keys, SEPARATION_KEY) if self._people else keys
+        keys = (*keys, FORCE_KEY) if self._forces else keys
+        if self._forces and self._at(TokenKind.IDENT) and key.text == FORCE_KEY:  # decision 0056 F3
+            self._advance()
+            force = self._force(f"after '{key.text}'")
+            end = self._semicolon("the @safety annotation")
+            return ast.ContactAnnotation(ast.Name(key.text, key.span), force, start.span.to(end.span))
+        if self._people and self._at(TokenKind.IDENT) and key.text == SEPARATION_KEY:  # decision 0055 X5
+            self._advance()
+            number = self._expect(TokenKind.NUMBER, f"a distance such as '2 m' after '{key.text}'")
+            if not (self._at(TokenKind.IDENT) and self._tok.text in KIND_UNITS["distance"]):
+                self._error("E206", f"'{key.text}' takes a distance in 'm', 'cm' or 'mm', found {self._found()}")
+            unit = self._advance()
+            distance = ast.QuantityLit(Decimal(number.text), unit.text, number.span.to(unit.span))
+            end = self._semicolon("the @safety annotation")
+            return ast.SeparationAnnotation(ast.Name(key.text, key.span), distance, start.span.to(end.span))
         if self._regions and self._at_keyword(*REGION_LIMITS):
             self._advance()
             region = self._name(f"a region name after '{key.text}'")
@@ -768,8 +875,8 @@ class _Parser:
 
     def _atom(self, expected: str) -> ast.Condition:
         token = self._tok
-        atoms = CONDITIONS_V2_1 if self._messages else CONDITIONS_V1_8 if self._actions \
-            else CONDITIONS_V1_3 if self._typed else CONDITIONS
+        atoms = CONDITIONS_V2_13 if self._teaching else CONDITIONS_V2_1 if self._messages \
+            else CONDITIONS_V1_8 if self._actions else CONDITIONS_V1_3 if self._typed else CONDITIONS
         if self._at_keyword("message_received") and not self._messages:
             self._error("E211", f"'message_received' {_NOT_IN_V1_1}")
         if self._values and (self._at(TokenKind.IDENT) or (self._clock and self._at_keyword(*LIVE_CLOCK))):
@@ -793,6 +900,11 @@ class _Parser:
                 binding = self._name("a binding name after 'as'")
                 last = binding.span
             return ast.MessageReceived(channel, text, token.span.to(last), binding)
+        if token.text == "approved":  # RoboLang 2.13 (decision 0059 T4): `approved r ACTION version N`
+            robot = self._name("a robot name after 'approved'")
+            action = self._name("an action name after the robot")
+            number = self._skill_version("after the action name")
+            return ast.Approved(robot, action, number, token.span.to(number.span))
         if token.text == "in_state":  # RoboLang 1.8 (decision 0040 A2)
             target = self._name("an object or location name after 'in_state'")
             label = self._string("a state label in quotes after the name")
@@ -824,6 +936,12 @@ class _Parser:
             self._advance()  # RoboLang 2.4 (decision 0048 S3): by position; `robot_charge < 5 %` is still a binding
             robot = self._name("a robot name after 'robot_charge'")
             left = ast.LiveCharge(ast.Name(token.text, token.span), robot, token.span.to(robot.span))
+        elif self._people and token.text == LIVE_PERSON and after is not None and after.kind is TokenKind.IDENT:
+            self._advance()  # RoboLang 2.9 (decision 0055 X4): by position; `person_distance < 3 m` is a binding
+            robot = self._name("a robot name after 'person_distance'")
+            self._expect_keyword("using", "after the robot name")
+            sensor = self._sensor("using")
+            left = ast.LivePerson(ast.Name(token.text, token.span), robot, sensor, token.span.to(sensor.span))
         elif live:
             left = self._live()
         elif after is not None and after.kind is TokenKind.OPERATOR:
@@ -906,6 +1024,31 @@ class _Parser:
         sensor = self._sensor("using")
         return ast.LiveReading(kind, obj, sensor, kind.span.to(sensor.span))
 
+    def _measure_forecast(self, start: Token, robot: ast.Name) -> ast.MeasureForecast:
+        """
+        `measure r charge_needed to L [via A, B, ...] as NAME;` or `measure r runtime_left as NAME;` (RoboLang 2.12,
+        decision 0058 P2, P3). A forecast has no object and no sensor; `via` is recognised by position.
+        """
+        kind = self._advance()
+        target, via = None, []
+        if kind.text == "charge_needed":
+            self._expect_keyword("to", "after 'charge_needed': the place the drive ends at")
+            target = self._name("a location name after 'to'")
+            if self._at(TokenKind.IDENT) and self._tok.text == VIA_WORD:
+                self._advance()
+                via.append(self._name("a location name after 'via'"))
+                while self._at(TokenKind.COMMA):
+                    self._advance()
+                    via.append(self._name("a location name after ','"))
+            self._expect_keyword("as", "after the route: the forecast is bound to a name")
+        else:
+            self._expect_keyword("as", "after the kind: the forecast is bound to a name (it has no 'to', no 'of' and "
+                                       "no 'using')")
+        binding = self._name("a binding name after 'as'")
+        handler, end = self._end("the measure statement")
+        return ast.MeasureForecast(robot, ast.Name(kind.text, kind.span), target, tuple(via), binding,
+                                   start.span.to(end.span), handler)
+
     def _kind(self) -> ast.Name:
         """A measured kind: `temperature`, `mass`, `distance` or `label` (2.2: also `fill`, `confidence`, `pressure` and
         `count`). Kinds are names, recognised here only."""
@@ -914,6 +1057,8 @@ class _Parser:
             kinds = (*self._kind_units, *(CLOCK_KINDS_V2_7 if self._dates else CLOCK_KINDS)) if self._clock \
                 else self._kind_units
             kinds = (*kinds, CHARGE_KIND) if self._charging else kinds
+            kinds = (*kinds, PERSON_KIND) if self._people else kinds
+            kinds = (*kinds, *FORECAST_KINDS) if self._forecasting else kinds
             self._error("E217", f"unknown measured kind '{token.text}'; expected one of {_listed(kinds)}")
         if not self._at(TokenKind.IDENT):
             self._error("E201", f"expected a measured kind ({_listed(self._kind_units)}), found {self._found()}")
@@ -934,6 +1079,8 @@ class _Parser:
         """
         number = self._advance()
         units = list(dict.fromkeys(unit for each in self._kind_units.values() for unit in each))
+        if self._forces:  # RoboLang 2.10 (decision 0056 F2): a force is never compared with another dimension (E319)
+            units += FORCE_UNITS
         if self._clock:  # RoboLang 1.9 (decision 0042 T2): an elapsed time compares with a duration
             units += DURATION_UNITS_V2_7 if self._dates else DURATION_UNITS  # 2.7: also `d` (decision 0053 D4)
         if self._at(TokenKind.IDENT) and self._tok.text in units:
@@ -967,6 +1114,13 @@ class _Parser:
         if self._choosing and self._at(TokenKind.IDENT) and token.text == "choose":  # RoboLang 2.3 (decision 0045 C1)
             self._advance()
             return self._choose(token)
+        if self._interrupting and self._at(TokenKind.IDENT) and token.text == RESUME_WORD:  # RoboLang 2.11 (0057 I7)
+            self._advance()
+            end = self._semicolon("the resume statement")
+            return ast.Resume(token.span.to(end.span))
+        if self._concurrent and self._at(TokenKind.IDENT) and token.text == TOGETHER_WORD:  # RoboLang 2.8 (0054 P1)
+            self._advance()
+            return self._together(token)
         if self._calc and self._at(TokenKind.IDENT) and token.text == LET_WORD:  # RoboLang 2.6 (decision 0052 C1)
             self._advance()
             return self._let(token)
@@ -1076,28 +1230,69 @@ class _Parser:
             self._ifs -= 1
         return ast.If(condition, then, orelse, start.span.to((orelse or then).span))
 
-    def _stray_goal(self, handler: bool = False) -> bool:
+    def _together(self, start: Token) -> ast.Together:
+        """
+        `together { STEPS } and { STEPS } [and { STEPS }] [else { ... }]` (RoboLang 2.8, decision 0054 P1, P5): 2 to 8
+        branches, each a sequence of statements with no goal block; the optional `else` is a failure handler as for
+        any other step. The block counts as one nesting level, as an `if` does (E216).
+        """
+        if self._ifs == MAX_IF_DEPTH:  # recorded, not raised, as for `if`
+            self._record(Diagnostic(
+                "E216", f"'together' is nested deeper than {MAX_IF_DEPTH} levels; an 'if', a step's 'else' and a "
+                "'together' each count as one", start.span, filename=self._filename))
+        self._ifs += 1
+        try:
+            branches = [self._branch("together", together=True)]
+            while self._at_keyword("and"):
+                self._advance()
+                branches.append(self._branch("together", together=True))
+            if len(branches) < 2:  # recorded, not raised: the block is read, so its braces stay balanced
+                self._record(Diagnostic(
+                    "E201", "a 'together' needs at least two branches: write 'together { ... } and { ... }' "
+                    "(decision 0054 P1)", start.span, filename=self._filename))
+            if len(branches) > MAX_BRANCHES:
+                self._record(Diagnostic(
+                    "E338", f"a 'together' has at most {MAX_BRANCHES} branches; this one has {len(branches)} "
+                    "(decision 0054 P1)", start.span, filename=self._filename))
+            handler = None
+            if self._handlers and self._at_keyword("else"):
+                self._advance()
+                handler = self._branch("else", handler=True)
+        finally:
+            self._ifs -= 1
+        return ast.Together(tuple(branches), start.span.to((handler or branches[-1]).span), handler)
+
+    def _stray_goal(self, handler: bool = False, together: bool = False) -> bool:
         """In a 1.4 or 1.5 plan or branch, a `goal` block that is not first in a branch: read it and report E208."""
         if not (self._branching and self._at_keyword("goal")):
             return False
         span = self._tok.span
         self._goal()
         message = "a goal block may appear only as the first item inside an if or else branch"
+        if together:
+            self._record(Diagnostic("E338", "a 'goal' block cannot stand in a branch of 'together': the task's goal is "
+                                            "checked after the block (decision 0054 P7)", span,
+                                    filename=self._filename))
+            return True
         if handler:
             message = ("a failure handler has no goal block: it recovers and reaches the task's goal, or cleans up "
                        "and ends in 'fail' (decision 0034)")
         self._record(Diagnostic("E208", message, span, filename=self._filename))
         return True
 
-    def _branch(self, word: str, handler: bool = False) -> ast.Branch:
-        """`{ [goal { ... }] statement... }`: an if or else body; a failure handler has no goal (decision 0034)."""
+    def _branch(self, word: str, handler: bool = False, together: bool = False) -> ast.Branch:
+        """
+        `{ [goal { ... }] statement... }`: an if or else body; a failure handler has no goal (decision 0034), and nor
+        has a branch of `together` (RoboLang 2.8, decision 0054 P7).
+        """
         start = self._expect(TokenKind.LBRACE, f"'{{' to open the {word} branch")
+        handler = handler or together
         goal = self._goal() if self._at_keyword("goal") and not handler else None
         statements = []
         before = len(self._errors)
         while not self._at(TokenKind.RBRACE):
             try:
-                if not self._stray_goal(handler):
+                if not self._stray_goal(handler, together):
                     statements.append(self._statement())
             except RoboLangError as error:
                 self._resync(error)
@@ -1151,8 +1346,9 @@ class _Parser:
     def _grasp(self, start: Token) -> ast.Grasp:
         robot = self._name("a robot name after 'grasp'")
         obj = self._name("an object name")
+        limit = self._limit_clause()  # RoboLang 2.10: before the handler
         handler, end = self._end("the grasp statement")
-        return ast.Grasp(robot, obj, start.span.to(end.span), handler)
+        return ast.Grasp(robot, obj, start.span.to(end.span), handler, limit)
 
     def _place(self, start: Token) -> ast.Place:
         robot = self._name("a robot name after 'place'")
@@ -1251,6 +1447,21 @@ class _Parser:
             binding = self._name("a binding name after 'as'")
             handler, end = self._end("the measure statement")
             return ast.MeasureCharge(robot, ast.Name(kind.text, kind.span), binding, start.span.to(end.span), handler)
+        if self._forecasting and self._at(TokenKind.IDENT) and self._tok.text in FORECAST_KINDS:  # decision 0058
+            return self._measure_forecast(start, robot)
+        if self._people and self._at(TokenKind.IDENT) and self._tok.text == PERSON_KIND:  # decision 0055 X2
+            kind = self._advance()
+            if self._at(TokenKind.IDENT) and self._tok.text == "of":
+                self._error("E201", "a person is never named: 'person_distance' has no 'of' (decision 0055 X1); write "
+                                    "'measure r person_distance using SENSOR as d;'")
+            self._expect_keyword("using", "after the kind: the sensor that detects people")
+            sensor = self._sensor("using")
+            self._expect_keyword("as", "after the sensor: the distance is bound to a name")
+            binding = self._name("a binding name after 'as'")
+            self._bound_kinds.setdefault(binding.text, kind.text)
+            handler, end = self._end("the measure statement")
+            return ast.MeasurePerson(robot, ast.Name(kind.text, kind.span), sensor, binding,
+                                     start.span.to(end.span), handler)
         kind = self._kind()
         self._expect_word("of", "after the kind")
         obj = self._name("an object name after 'of'")
@@ -1279,8 +1490,10 @@ class _Parser:
             else:
                 self._error("E201", "expected a quantity such as '175 degC' or a string after 'to', "
                                     f"found {self._found()}")
+        number = self._skill_version("after 'version'") if self._teaching and self._at_keyword("version") else None
+        limit = self._limit_clause()  # RoboLang 2.10: after the value (2.13: and the version), before the handler
         handler, end = self._end("the do statement")
-        return ast.Do(robot, action, target, value, start.span.to(end.span), handler)
+        return ast.Do(robot, action, target, value, start.span.to(end.span), handler, limit, number)
 
     def _wait(self, start: Token) -> ast.WaitFor | ast.WaitUntil:
         if self._at_keyword("for"):

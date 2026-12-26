@@ -1,0 +1,11 @@
+{
+  "task": "two_grasp_one",
+  "bindings": {
+    "a": "digit1",
+    "b": "digit2",
+    "tote": "tote_1",
+    "src": "inbound_conveyor",
+    "ha": "handoff_point",
+    "hb": "cart_3"
+  }
+}

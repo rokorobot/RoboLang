@@ -136,9 +136,50 @@ DAY_UNIT = "d"  # one day of 24 h of elapsed time (D4)
 DURATION_UNITS_V2_7 = ("ms", "s", "min", DAY_UNIT)
 TRIGGER_PERIOD_UNITS_V2_7 = TRIGGER_PERIOD_UNITS + (DAY_UNIT,)
 MAX_DAY_OFFSET = 366  # `+Nd`: N from 0 to 366 (D1, D9)
+# RoboLang 2.8 adds robots acting at the same time (decision 0054): the block `together { STEPS } and { STEPS } [and
+# { ... }] [else { ... }]`, 2 to 8 branches, wherever a step stands. `together` is recognised by position and is not
+# reserved (P1): a 2.7 program that uses it as a name still parses, and in a file below 2.8 it is an unknown statement
+# (E203). `and` and `else` are reserved already, so there is no new reserved word.
+TOGETHER_WORD = "together"
+MAX_BRANCHES = 8  # branches of one `together` (P1)
+# RoboLang 2.9 adds people nearby (decision 0055): the kind `person_distance` (X2), read with `measure r person_distance
+# using S as N;` (no `of`) and live as `person_distance r using S` in a `wait until` and a mission's `until` (X4), and
+# the safety key `min_person_distance` (X5). All three words are recognised by position and are not reserved: a 2.8
+# program that uses them as names still parses, and in a file below 2.9 they keep their errors (E217, E204, E207).
+PERSON_KIND = "person_distance"
+LIVE_PERSON = "person_distance"
+SEPARATION_KEY = "min_person_distance"
+MIN_SEPARATION_MM = 500  # `min_person_distance` is at least 0.5 m (X5, E339)
+# RoboLang 2.10 adds force limits (decision 0056): the unit dimension force (`N`, `kN`, F2), the safety key
+# `max_contact_force` (F3) and the step clause `with at most F` on a `grasp` (F4) and on a declared action `do` (F5).
+# `most` is recognised by position as in a mission's `repeat at most`, and `max_contact_force` is a key, so there is no
+# new reserved word: in a file below 2.10 each keeps its error (E202, E207, E206).
+FORCE_KEY = "max_contact_force"
+FORCE_UNITS = ("N", "kN")
+# RoboLang 2.11 adds interrupts (decision 0057): the task clause `interrupt when CONDITION { STEPS }`, after `goal` and
+# before `plan`, at most four (I1), and the step `resume;`, only as the last step of an interrupt (I7). `interrupt`,
+# `when` and `resume` are recognised by position and are not reserved: a 2.10 program that uses them as names still
+# parses, and in a file below 2.11 the clause keeps its error (E201) and `resume` is an unknown statement (E203).
+INTERRUPT_WORD = "interrupt"
+RESUME_WORD = "resume"
+MAX_INTERRUPTS = 4
+# RoboLang 2.12 adds charge forecasts (decision 0058): two measured kinds after `measure r`, `charge_needed to L [via A,
+# B, ...]` (P2) and `runtime_left` (P3). Both are recognised by position and are not reserved: a 2.11 program may use
+# either word as a name, and `via` is a word only after the location of `charge_needed`. There is no live form (P4).
+FORECAST_KINDS = ("charge_needed", "runtime_left")
+VIA_WORD = "via"
+# RoboLang 2.13 adds taught skills and learned checks (decision 0059): the clause `version N` on a `do` (T3) and the
+# condition `approved r ACTION version N` (T4). `version` and `approved` are RESERVED from 2.13 (T3, T4): a 2.12
+# program that uses either as a name still parses, and in a 2.12 file the clause and the condition keep their errors
+# (E202 and E204). A learned check is a sensor with labels: no syntax (T5).
+APPROVED_WORD = "approved"
+VERSION_WORD = "version"
+MAX_VERSION = 999  # a version is a whole number from 1 to 999 (E341)
+RESERVED_V2_13 = RESERVED_V2_0 | frozenset((APPROVED_WORD, VERSION_WORD))
+CONDITIONS_V2_13 = CONDITIONS_V2_1 + (APPROVED_WORD,)
 # Every language version, oldest first. `since("1.6")` is the versions from 1.6 on.
 VERSIONS = ("1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "2.0", "2.1", "2.2", "2.3", "2.4", "2.5",
-            "2.6", "2.7")
+            "2.6", "2.7", "2.8", "2.9", "2.10", "2.11", "2.12", "2.13")
 
 
 def since(first: str) -> tuple[str, ...]:
@@ -151,7 +192,9 @@ RESERVED_BY_VERSION = {
     "1.2": RESERVED_V1_2, "1.3": RESERVED_V1_3, "1.4": RESERVED_V1_4, "1.5": RESERVED_V1_4, "1.6": RESERVED_V1_6,
     "1.7": RESERVED_V1_6, "1.8": RESERVED_V1_8, "1.9": RESERVED_V1_9, "2.0": RESERVED_V2_0,
     "2.1": RESERVED_V2_0, "2.2": RESERVED_V2_0, "2.3": RESERVED_V2_0, "2.4": RESERVED_V2_0,
-    "2.5": RESERVED_V2_0, "2.6": RESERVED_V2_0, "2.7": RESERVED_V2_0,
+    "2.5": RESERVED_V2_0, "2.6": RESERVED_V2_0, "2.7": RESERVED_V2_0, "2.8": RESERVED_V2_0,
+    "2.9": RESERVED_V2_0, "2.10": RESERVED_V2_0, "2.11": RESERVED_V2_0, "2.12": RESERVED_V2_0,
+    "2.13": RESERVED_V2_13,
 }
 
 # Recognized only in their grammatical position; not reserved.
@@ -169,6 +212,8 @@ KIND_UNITS = {"temperature": ("degC", "K"), "mass": ("g", "kg"), "distance": ("m
 KIND_UNITS_V2_2 = {**KIND_UNITS, "fill": ("%",), "confidence": ("%",), "pressure": ("Pa", "kPa", "bar"), "count": ()}
 # RoboLang 2.4 (decision 0048 S1): the robot's own charge, in `%` (0 to 100) like fill and confidence.
 KIND_UNITS_V2_4 = {**KIND_UNITS_V2_2, CHARGE_KIND: ("%",)}
+# RoboLang 2.9 (decision 0055 X2): the distance to the nearest person, in m, cm or mm like a distance.
+KIND_UNITS_V2_9 = {**KIND_UNITS_V2_4, PERSON_KIND: ("mm", "cm", "m")}
 COMPARISON_OPERATORS = ("<", "<=", ">", ">=", "==", "!=")
 
 ESCAPES = {'"': '"', "\\": "\\", "n": "\n", "t": "\t"}

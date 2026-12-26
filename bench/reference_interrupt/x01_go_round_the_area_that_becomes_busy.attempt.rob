@@ -1,0 +1,11 @@
+// bench/reference_interrupt/x01_go_round_the_area_that_becomes_busy.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.10;
+task drive(robot r, location home, location far, region z) {
+    goal { robot_at r far; }
+    interrupt when not region_clear z {                                 // @interrupt
+        move r to home;                                                 // @interrupt
+    }                                                                   // @interrupt
+    plan {
+        move r to far;
+    }
+}

@@ -1,0 +1,10 @@
+// RoboLang v2.13 fixture: invalid
+// expect: error E201 (syntax) line 9
+// why: The word version needs a whole number after it (E201).
+
+robolang 2.13;
+
+task t(robot r, object p) {
+    goal { in_state p "seated"; }
+    plan { do r press p version; }
+}

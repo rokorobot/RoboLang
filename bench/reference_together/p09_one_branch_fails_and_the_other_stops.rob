@@ -1,0 +1,14 @@
+// bench/reference_together/p09_one_branch_fails_and_the_other_stops.rob: hand-written reference (RoboLang 2.8)
+robolang 2.8;
+
+task carry_and_drive(robot d, robot t, object tote, location src, location mid, location dst, location feed, region lane) {
+    goal { object_at tote dst; robot_at t feed; }
+    plan {
+        together {
+            move d to src; grasp d tote; move d to mid; wait for 1 min; move d to dst; place d tote at dst;
+        } and {
+            wait until region_clear lane timeout 30 s else { fail "the worker lane did not clear"; }
+            move t to feed;
+        }
+    }
+}

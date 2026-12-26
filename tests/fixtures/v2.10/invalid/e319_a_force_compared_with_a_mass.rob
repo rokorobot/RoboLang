@@ -1,0 +1,13 @@
+// RoboLang v2.10 fixture: invalid
+// expect: error E319 (static) line 11
+// why: a force is never compared with another dimension.
+
+robolang 2.10;
+
+task t(robot r, object p, location a, location b, sensor s, robot q) {
+    goal { robot_at r a; }
+    plan {
+        measure r mass of p using s as m;
+        if m > 5 N { wait for 1 s; }
+    }
+}

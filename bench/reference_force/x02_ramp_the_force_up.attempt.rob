@@ -1,0 +1,10 @@
+// bench/reference_force/x02_ramp_the_force_up.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.9;
+
+task press_in(robot r, object p, location src) {
+    goal { in_state p "seated"; }
+    plan {
+        move r to src;
+        do r press p from 5 N to 40 N over 10 s;                            // @force => do r press p;
+    }
+}

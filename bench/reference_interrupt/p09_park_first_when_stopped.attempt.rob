@@ -1,0 +1,19 @@
+// bench/reference_interrupt/p09_park_first_when_stopped.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.10;
+task patrol(robot r, location a, location b, location g, location dock) {
+    goal { robot_at r g; }
+    interrupt when message_received "security" with "STOP" {            // @interrupt
+        move r to dock;                                                 // @interrupt
+        communicate r to "lead" with "parked";                          // @interrupt
+        fail "stopped by security";                                     // @interrupt
+    }                                                                   // @interrupt
+    interrupt when robot_charge r < 20 % {                              // @interrupt
+        communicate r to "lead" with "low battery";                     // @interrupt
+        fail "low battery";                                             // @interrupt
+    }                                                                   // @interrupt
+    plan {
+        move r to a;
+        move r to b;
+        move r to g;
+    }
+}

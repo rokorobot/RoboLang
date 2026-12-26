@@ -16,7 +16,7 @@
     "category": "inexpressible",
     "because": "0045 C9 (choosing a person: G-PROX)"
   },
-  "gap": "G-PROX",
+  "gap": "G-PERSON",
   "tags": [
     "person",
     "robots",
@@ -24,5 +24,7 @@
     "proximity"
   ],
   "why": "A person is no entity of the world and has no position in it, so the robot nearest to them cannot be chosen (0045 C9, G-PROX). A stand-in place for the person (the handoff) is the silent replacement.",
-  "attempt_fails_with": "E203"
+  "attempt_fails_with": "E203",
+  "gap_before": "G-PROX",
+  "erratum": "U2 (0055 X10, I13 L3, 2026-12-08): 'the person who just called' is a person as an individual and a target, which 2.9 keeps out, so the task leaves G-PROX for the new far gap G-PERSON; the old gap is kept here as history"
 }

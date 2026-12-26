@@ -1,0 +1,22 @@
+// bench/reference_forecast/p05_three_rounds_each_only_if_it_lasts.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.11;
+task round(robot r, location g, location a) {
+    goal { robot_at r g; }
+    plan {
+        measure r charge as now;                                        // @forecast
+        measure r charge_needed to g via a as need;                     // @forecast
+        if now >= need {                                                // @forecast
+            move r to a;
+            move r to g;
+        } else {                                                        // @forecast
+            fail "the charge will not last the round";                  // @forecast
+        }                                                               // @forecast
+    }
+}
+
+mission job(robot r, location g, location a) {
+    repeat at most 3 runs {
+        run round(r, g, a);
+    };
+    on failure { stop; }
+}

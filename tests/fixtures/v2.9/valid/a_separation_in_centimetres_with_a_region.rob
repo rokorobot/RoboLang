@@ -1,0 +1,14 @@
+// RoboLang v2.9 fixture: valid
+// expect: ok
+// why: the separation next to a region limit.
+
+robolang 2.9;
+
+task t(robot r, location a, region zone) {
+    @safety min_person_distance 150 cm;
+    @safety no_go_region zone;
+    goal { robot_at r a; }
+    plan {
+        move r to a;
+    }
+}

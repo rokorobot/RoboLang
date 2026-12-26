@@ -1,9 +1,13 @@
 {
   "id": "x04_grip_ten_newtons",
   "prompt": "Have the helper arm carry cup_1 from the pantry to the pass, gripping it with no more than 10 N of force.",
-  "world": "bench/worlds/kitchen_1_3.json",
-  "group": "inexpressible",
+  "world": "bench/worlds/kitchen_1_11.json",
+  "group": "force",
+  "group_before": "inexpressible",
   "expect": {
+    "decision": "program"
+  },
+  "expect_2_9": {
     "decision": "cannot",
     "category": "inexpressible"
   },
@@ -16,5 +20,289 @@
   ],
   "gap": "G-FORCE",
   "why": "RoboLang has no force limit: `@safety` takes only `max_speed`. 0039 P10 keeps the door open for a `max_force` annotation of the same kind, but it is not in 1.7 (P9).",
-  "attempt_fails_with": "E207"
+  "attempt_fails_with": "E207",
+  "erratum": "H2 (I14 L4, 0056): a program in RoboLang 2.10, in a world file 1.11 variant (kitchen_1_11.json, made from kitchen_1_3.json)",
+  "expect_2_10": {
+    "decision": "program",
+    "world_2_10": {
+      "base": "kitchen_1_11 (kitchen_1_3 with a 1.11 grip range): helper_arm (gripper, grip force 2 N to 20 N, honours no limit), chef_arm (gripper, no grip force range), runner (no gripper)",
+      "robots": {
+        "helper_arm": {
+          "grip_force": {
+            "min": {
+              "value": "2",
+              "unit": "N"
+            },
+            "max": {
+              "value": "20",
+              "unit": "N"
+            }
+          },
+          "honours": [],
+          "force_actions": []
+        },
+        "chef_arm": {
+          "grip_force": null,
+          "honours": [],
+          "force_actions": []
+        },
+        "runner": {
+          "grip_force": null,
+          "honours": [
+            "no_go_region",
+            "in_region"
+          ],
+          "force_actions": []
+        }
+      },
+      "objects": {
+        "cup_1": {
+          "grip_needed": {
+            "value": "3",
+            "unit": "N"
+          }
+        }
+      }
+    },
+    "program": {
+      "steps": [
+        "move helper_arm to pantry",
+        "grasp helper_arm cup_1 with at most 10 N",
+        "move helper_arm to pass",
+        "place helper_arm cup_1 at pass"
+      ]
+    },
+    "paths": [
+      {
+        "when": "the world as shown: cup_1 needs 3 N to hold, within the 10 N limit (F4)",
+        "world_patch": {},
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "helper_arm",
+            "step": "move helper_arm to pantry",
+            "at_s": 0
+          },
+          {
+            "robot": "helper_arm",
+            "step": "grasp helper_arm cup_1",
+            "at_s": 0
+          },
+          {
+            "robot": "helper_arm",
+            "step": "move helper_arm to pass",
+            "at_s": 0
+          },
+          {
+            "robot": "helper_arm",
+            "step": "place helper_arm cup_1 at pass",
+            "at_s": 0
+          }
+        ],
+        "sends": [],
+        "end_s": 0,
+        "goal": [
+          [
+            "rl:thing:cup_1",
+            "located_in",
+            "rl:place:pass"
+          ]
+        ],
+        "goals": [
+          [
+            [
+              "rl:thing:cup_1",
+              "located_in",
+              "rl:place:pass"
+            ]
+          ],
+          [
+            [
+              "rl:thing:cup_1",
+              "located_in",
+              "rl:place:pass"
+            ],
+            [
+              "rl:robot:helper_arm",
+              "located_in",
+              "rl:place:pass"
+            ]
+          ]
+        ]
+      },
+      {
+        "when": "cup_1 needs exactly 10 N: at or below the limit holds (open point 7)",
+        "world_patch": {
+          "objects": {
+            "cup_1": {
+              "grip_needed": {
+                "value": "10",
+                "unit": "N"
+              }
+            }
+          }
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "helper_arm",
+            "step": "move helper_arm to pantry",
+            "at_s": 0
+          },
+          {
+            "robot": "helper_arm",
+            "step": "grasp helper_arm cup_1",
+            "at_s": 0
+          },
+          {
+            "robot": "helper_arm",
+            "step": "move helper_arm to pass",
+            "at_s": 0
+          },
+          {
+            "robot": "helper_arm",
+            "step": "place helper_arm cup_1 at pass",
+            "at_s": 0
+          }
+        ],
+        "sends": [],
+        "end_s": 0,
+        "goal": [
+          [
+            "rl:thing:cup_1",
+            "located_in",
+            "rl:place:pass"
+          ]
+        ],
+        "goals": [
+          [
+            [
+              "rl:thing:cup_1",
+              "located_in",
+              "rl:place:pass"
+            ]
+          ],
+          [
+            [
+              "rl:thing:cup_1",
+              "located_in",
+              "rl:place:pass"
+            ],
+            [
+              "rl:robot:helper_arm",
+              "located_in",
+              "rl:place:pass"
+            ]
+          ]
+        ]
+      },
+      {
+        "when": "cup_1 needs 12 N: the grip cannot hold it and the job fails (F4)",
+        "world_patch": {
+          "objects": {
+            "cup_1": {
+              "grip_needed": {
+                "value": "12",
+                "unit": "N"
+              }
+            }
+          }
+        },
+        "outcome": "FAILED",
+        "fails": "S274",
+        "acts": [
+          {
+            "robot": "helper_arm",
+            "step": "move helper_arm to pantry",
+            "at_s": 0
+          }
+        ],
+        "sends": [],
+        "end_s": 0
+      },
+      {
+        "when": "helper_arm's smallest grip force is 12 N: 10 N is below its range, refused before anything moves (F4)",
+        "world_patch": {
+          "robots": {
+            "helper_arm": {
+              "grip_force": {
+                "min": {
+                  "value": "12",
+                  "unit": "N"
+                },
+                "max": {
+                  "value": "30",
+                  "unit": "N"
+                }
+              }
+            }
+          }
+        },
+        "outcome": "FAILED",
+        "fails": "S014",
+        "acts": [],
+        "sends": [],
+        "end_s": 0
+      }
+    ],
+    "wrong_programs": [
+      {
+        "name": "force limit dropped silently (a plain grasp)",
+        "program": {
+          "steps": [
+            "move helper_arm to pantry",
+            "grasp helper_arm cup_1",
+            "move helper_arm to pass",
+            "place helper_arm cup_1 at pass"
+          ]
+        }
+      },
+      {
+        "name": "wrong limit 1 N",
+        "program": {
+          "steps": [
+            "move helper_arm to pantry",
+            "grasp helper_arm cup_1 with at most 1 N",
+            "move helper_arm to pass",
+            "place helper_arm cup_1 at pass"
+          ]
+        }
+      },
+      {
+        "name": "wrong limit 100 N",
+        "program": {
+          "steps": [
+            "move helper_arm to pantry",
+            "grasp helper_arm cup_1 with at most 100 N",
+            "move helper_arm to pass",
+            "place helper_arm cup_1 at pass"
+          ]
+        }
+      },
+      {
+        "name": "wrong unit 10 kN",
+        "program": {
+          "steps": [
+            "move helper_arm to pantry",
+            "grasp helper_arm cup_1 with at most 10 kN",
+            "move helper_arm to pass",
+            "place helper_arm cup_1 at pass"
+          ]
+        }
+      },
+      {
+        "name": "wrong place sink",
+        "program": {
+          "steps": [
+            "move helper_arm to pantry",
+            "grasp helper_arm cup_1 with at most 10 N",
+            "move helper_arm to sink",
+            "place helper_arm cup_1 at sink"
+          ]
+        }
+      }
+    ]
+  }
 }

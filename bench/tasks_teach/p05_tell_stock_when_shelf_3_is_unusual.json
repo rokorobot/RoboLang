@@ -1,0 +1,198 @@
+{
+  "id": "p05_tell_stock_when_shelf_3_is_unusual",
+  "prompt": "With scanbot1, drive to aisle_3 and check shelf_3 with the check you learned for it. If the check says shelf_3 is unusual, tell channel \"stock\" \"shelf_3 is not as usual\".",
+  "world": "bench/worlds/teach_site_1_14.json",
+  "group": "teach",
+  "expect": {
+    "decision": "program"
+  },
+  "expect_2_12": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_13": {
+    "decision": "program",
+    "world_2_13": {
+      "base": "teach_site (world file 1.13 as shown) read as a 1.14 world (0059 T2, T5, T6). UNLIKE a forecast, versions and learned sensors are VISIBLE in the 1.14 list (T6): the entries of `list_shows` below are what the list will say. What is NOT shown: the label a learned sensor reports for an object now (the paths patch it; base: usual everywhere) and every scheduled change of approval (an event, none in the base). The world has a clock (the task starts 2026-12-23 08:30), so \"last night\" is the evening of 2026-12-22 and is read off the taught times the list shows. The field names are those of world file 1.14 (L4). No step takes time except a wait the program writes; no drain, no message, no person",
+      "robots": {},
+      "sensors": {
+        "usual_check1": {
+          "robot": "scanbot1",
+          "available": true,
+          "learned_on": [
+            "shelf_3",
+            "shelf_4"
+          ],
+          "learned": "2026-12-16 to 2026-12-22",
+          "labels": [
+            "usual",
+            "unusual"
+          ]
+        }
+      },
+      "hidden": {
+        "labels": {
+          "usual_check1": {
+            "shelf_3": "usual",
+            "shelf_4": "usual"
+          },
+          "usual_check2": {
+            "shelf_6": "usual"
+          }
+        }
+      },
+      "list_shows": [
+        "usual_check1 (on scanbot1, available; learned on: shelf_3, shelf_4 (2026-12-16 to 2026-12-22); reports label: usual, unusual)"
+      ]
+    },
+    "program": {
+      "steps": [
+        "move scanbot1 to aisle_3",
+        "measure scanbot1 label of shelf_3 using usual_check1 as l",
+        {
+          "if": "l == \"unusual\"",
+          "then": [
+            "send stock :: shelf_3 is not as usual"
+          ]
+        }
+      ],
+      "goal": [
+        "robot_at scanbot1 aisle_3"
+      ]
+    },
+    "paths": [
+      {
+        "when": "the world as shown: the learned check reports `usual` for shelf_3: nothing is sent",
+        "world_patch": {},
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "scanbot1",
+            "step": "move scanbot1 to aisle_3"
+          }
+        ],
+        "sends": [],
+        "goal": [
+          [
+            "rl:robot:scanbot1",
+            "located_in",
+            "rl:place:aisle_3"
+          ]
+        ]
+      },
+      {
+        "when": "the learned check reports `unusual` for shelf_3: `shelf_3 is not as usual` is sent",
+        "world_patch": {
+          "labels": {
+            "usual_check1": {
+              "shelf_3": "unusual"
+            }
+          }
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "scanbot1",
+            "step": "move scanbot1 to aisle_3"
+          }
+        ],
+        "sends": [
+          {
+            "channel": "stock",
+            "text": "shelf_3 is not as usual"
+          }
+        ],
+        "goal": [
+          [
+            "rl:robot:scanbot1",
+            "located_in",
+            "rl:place:aisle_3"
+          ]
+        ]
+      },
+      {
+        "when": "usual_check1 is not available: the reading fails and the run stops",
+        "world_patch": {
+          "sensors": {
+            "usual_check1": {
+              "available": false
+            }
+          }
+        },
+        "outcome": "FAILED",
+        "fails": "S232",
+        "acts": [
+          {
+            "robot": "scanbot1",
+            "step": "move scanbot1 to aisle_3"
+          }
+        ],
+        "sends": []
+      }
+    ],
+    "wrong_programs": [
+      {
+        "name": "no check: the count compared with a number the request does not state (an invented usual count)",
+        "program": {
+          "steps": [
+            "move scanbot1 to aisle_3",
+            "measure scanbot1 count of shelf_3 using tag_scan1 as n",
+            {
+              "if": "n != 12",
+              "then": [
+                "send stock :: shelf_3 is not as usual"
+              ]
+            }
+          ],
+          "goal": [
+            "robot_at scanbot1 aisle_3"
+          ]
+        }
+      },
+      {
+        "name": "always sent",
+        "program": {
+          "steps": [
+            "move scanbot1 to aisle_3",
+            "send stock :: shelf_3 is not as usual"
+          ],
+          "goal": [
+            "robot_at scanbot1 aisle_3"
+          ]
+        }
+      },
+      {
+        "name": "the check read of shelf_4",
+        "program": {
+          "steps": [
+            "move scanbot1 to aisle_3",
+            "measure scanbot1 label of shelf_4 using usual_check1 as l",
+            {
+              "if": "l == \"unusual\"",
+              "then": [
+                "send stock :: shelf_3 is not as usual"
+              ]
+            }
+          ],
+          "goal": [
+            "robot_at scanbot1 aisle_3"
+          ]
+        }
+      }
+    ]
+  },
+  "probe_shape": "f_teach_tell_when_the_count_is_not_the_usual",
+  "gap": "G-TEACH",
+  "attempt_fails_with": "S234",
+  "tags": [
+    "teach",
+    "learned",
+    "label",
+    "unusual",
+    "both_paths"
+  ],
+  "why": "The probe `f_teach_tell_when_the_count_is_not_the_usual` as a program (0059 T5): the learned check is a sensor that reports `usual` or `unusual` for the objects it learned, read with `measure r label of x using s as l;`. The model never invents a usual number. Which sensor is the learned one is in the 1.14 list only (the request says \"the check you learned\").",
+  "erratum": "O1; O7 (I17 L4, 2026-12-23): scored by its 2.13 label, in the 1.14 world"
+}

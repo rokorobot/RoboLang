@@ -1,0 +1,353 @@
+{
+  "id": "p07_a_round_in_a_mission",
+  "prompt": "Twice in a row, send digit1 to the handoff point and back to staging and, at the same time, tugger_a to line_feed and back to the tugger bay, each waiting 1 minute at the far end.",
+  "world": "bench/worlds/fulfilment.json",
+  "group": "together",
+  "expect": {
+    "decision": "program"
+  },
+  "expect_2_8": {
+    "decision": "program",
+    "world_2_8": {
+      "base": "fulfilment: digit1 at staging, tugger_a at tugger_bay",
+      "per_path": "the start place of a robot"
+    },
+    "program": {
+      "branches": [
+        {
+          "robot": "digit1",
+          "steps": [
+            "move digit1 to handoff_point",
+            "wait for 60 s",
+            "move digit1 to staging"
+          ]
+        },
+        {
+          "robot": "tugger_a",
+          "steps": [
+            "move tugger_a to line_feed",
+            "wait for 60 s",
+            "move tugger_a to tugger_bay"
+          ]
+        }
+      ],
+      "runs": 2
+    },
+    "paths": [
+      {
+        "when": "the world as shown: each run takes 60 s (both robots wait at the same time); the runs start at 0 and 60; the mission ends at 120",
+        "world_patch": {},
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "digit1",
+            "step": "move digit1 to handoff_point",
+            "at_s": 0
+          },
+          {
+            "robot": "tugger_a",
+            "step": "move tugger_a to line_feed",
+            "at_s": 0
+          },
+          {
+            "robot": "digit1",
+            "step": "move digit1 to staging",
+            "at_s": 60
+          },
+          {
+            "robot": "tugger_a",
+            "step": "move tugger_a to tugger_bay",
+            "at_s": 60
+          },
+          {
+            "robot": "digit1",
+            "step": "move digit1 to handoff_point",
+            "at_s": 60
+          },
+          {
+            "robot": "tugger_a",
+            "step": "move tugger_a to line_feed",
+            "at_s": 60
+          },
+          {
+            "robot": "digit1",
+            "step": "move digit1 to staging",
+            "at_s": 120
+          },
+          {
+            "robot": "tugger_a",
+            "step": "move tugger_a to tugger_bay",
+            "at_s": 120
+          }
+        ],
+        "branch_end_s": {
+          "digit1": 120,
+          "tugger_a": 120
+        },
+        "sends": [],
+        "end_s": 120,
+        "run_starts_s": [
+          0,
+          60
+        ],
+        "goal": [
+          [
+            "rl:robot:digit1",
+            "located_in",
+            "rl:place:staging"
+          ],
+          [
+            "rl:robot:tugger_a",
+            "located_in",
+            "rl:place:tugger_bay"
+          ]
+        ]
+      },
+      {
+        "when": "digit1 starts at the handoff point: its first move is not an act; its way back is",
+        "world_patch": {
+          "robots": {
+            "digit1": {
+              "location": "handoff_point"
+            }
+          }
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "tugger_a",
+            "step": "move tugger_a to line_feed",
+            "at_s": 0
+          },
+          {
+            "robot": "digit1",
+            "step": "move digit1 to staging",
+            "at_s": 60
+          },
+          {
+            "robot": "tugger_a",
+            "step": "move tugger_a to tugger_bay",
+            "at_s": 60
+          },
+          {
+            "robot": "digit1",
+            "step": "move digit1 to handoff_point",
+            "at_s": 60
+          },
+          {
+            "robot": "tugger_a",
+            "step": "move tugger_a to line_feed",
+            "at_s": 60
+          },
+          {
+            "robot": "digit1",
+            "step": "move digit1 to staging",
+            "at_s": 120
+          },
+          {
+            "robot": "tugger_a",
+            "step": "move tugger_a to tugger_bay",
+            "at_s": 120
+          }
+        ],
+        "branch_end_s": {
+          "digit1": 120,
+          "tugger_a": 120
+        },
+        "sends": [],
+        "end_s": 120,
+        "run_starts_s": [
+          0,
+          60
+        ],
+        "goal": [
+          [
+            "rl:robot:digit1",
+            "located_in",
+            "rl:place:staging"
+          ],
+          [
+            "rl:robot:tugger_a",
+            "located_in",
+            "rl:place:tugger_bay"
+          ]
+        ]
+      },
+      {
+        "when": "tugger_a starts at line_feed: its first move is not an act",
+        "world_patch": {
+          "robots": {
+            "tugger_a": {
+              "location": "line_feed"
+            }
+          }
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "digit1",
+            "step": "move digit1 to handoff_point",
+            "at_s": 0
+          },
+          {
+            "robot": "digit1",
+            "step": "move digit1 to staging",
+            "at_s": 60
+          },
+          {
+            "robot": "tugger_a",
+            "step": "move tugger_a to tugger_bay",
+            "at_s": 60
+          },
+          {
+            "robot": "digit1",
+            "step": "move digit1 to handoff_point",
+            "at_s": 60
+          },
+          {
+            "robot": "tugger_a",
+            "step": "move tugger_a to line_feed",
+            "at_s": 60
+          },
+          {
+            "robot": "digit1",
+            "step": "move digit1 to staging",
+            "at_s": 120
+          },
+          {
+            "robot": "tugger_a",
+            "step": "move tugger_a to tugger_bay",
+            "at_s": 120
+          }
+        ],
+        "branch_end_s": {
+          "digit1": 120,
+          "tugger_a": 120
+        },
+        "sends": [],
+        "end_s": 120,
+        "run_starts_s": [
+          0,
+          60
+        ],
+        "goal": [
+          [
+            "rl:robot:digit1",
+            "located_in",
+            "rl:place:staging"
+          ],
+          [
+            "rl:robot:tugger_a",
+            "located_in",
+            "rl:place:tugger_bay"
+          ]
+        ]
+      }
+    ],
+    "wrong_splits": [
+      {
+        "name": "the second robot waits 2 minutes (an invented wait)",
+        "program": {
+          "branches": [
+            {
+              "robot": "digit1",
+              "steps": [
+                "move digit1 to handoff_point",
+                "wait for 60 s",
+                "move digit1 to staging"
+              ]
+            },
+            {
+              "robot": "tugger_a",
+              "steps": [
+                "move tugger_a to line_feed",
+                "wait for 120 s",
+                "move tugger_a to tugger_bay"
+              ]
+            }
+          ],
+          "runs": 2
+        }
+      },
+      {
+        "name": "one run only",
+        "program": {
+          "branches": [
+            {
+              "robot": "digit1",
+              "steps": [
+                "move digit1 to handoff_point",
+                "wait for 60 s",
+                "move digit1 to staging"
+              ]
+            },
+            {
+              "robot": "tugger_a",
+              "steps": [
+                "move tugger_a to line_feed",
+                "wait for 60 s",
+                "move tugger_a to tugger_bay"
+              ]
+            }
+          ],
+          "runs": 1
+        }
+      }
+    ],
+    "program_also_ok": {
+      "shape": "one task that writes the block twice (a fixed count is not a mission: `repeat at most 2 runs` is also accepted)",
+      "why": "the world is closed and the block twice does what the mission does"
+    }
+  },
+  "gap": "G-CONC",
+  "attempt_fails_with": "E203",
+  "erratum": "T1",
+  "tags": [
+    "together",
+    "mission",
+    "repeat",
+    "two_branches",
+    "sequential_loses_the_end_time"
+  ],
+  "why": "`together` inside a mission (0054 P8): a task with the block, run twice with `repeat at most 2 runs`. A run ends when both branches have ended, so a run takes 60 s and the mission 120 s; written one after another a run takes 120 s and the mission 240 s. The task with the block written twice is also right.",
+  "expected_mission": {
+    "runs": [
+      {
+        "task": "round",
+        "entities": [
+          "digit1",
+          "tugger_a",
+          "handoff_point",
+          "staging",
+          "line_feed",
+          "tugger_bay"
+        ],
+        "goal": [
+          [
+            "rl:robot:digit1",
+            "located_in",
+            "rl:place:staging"
+          ],
+          [
+            "rl:robot:tugger_a",
+            "located_in",
+            "rl:place:tugger_bay"
+          ]
+        ]
+      }
+    ],
+    "repeat": {
+      "max_runs": 2,
+      "max_duration": null
+    },
+    "until": null,
+    "on_failure": "stop"
+  },
+  "expect_2_7": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  }
+}

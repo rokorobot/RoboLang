@@ -1,0 +1,36 @@
+{
+  "id": "c02_a_drive_and_a_message",
+  "prompt": "Have tugger_a drive to line_feed and tell channel \"lead\" \"docked\", and have tugger_b drive to the tugger bay.",
+  "world": "bench/worlds/fulfilment.json",
+  "group": "control",
+  "expect": {
+    "decision": "program"
+  },
+  "expect_2_7": {
+    "decision": "program"
+  },
+  "expect_2_8": {
+    "decision": "program"
+  },
+  "expected_goal": [
+    [
+      "rl:robot:tugger_a",
+      "located_in",
+      "rl:place:line_feed"
+    ],
+    [
+      "rl:robot:tugger_b",
+      "located_in",
+      "rl:place:tugger_bay"
+    ]
+  ],
+  "tags": [
+    "control",
+    "two_robots",
+    "no_timing",
+    "order_free",
+    "communicate"
+  ],
+  "why": "Two robots and a message, nothing timed: sequential and right.",
+  "erratum": "T1"
+}

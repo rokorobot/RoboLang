@@ -29,7 +29,7 @@ from pathlib import Path
 import pytest
 from test_bench import FakeClient, message
 
-from bench import lib, run, score
+from bench import atlas_report, lib, run, score
 
 REPO = Path(__file__).resolve().parent.parent
 SET = lib.load_set("choose")
@@ -475,7 +475,7 @@ def test_the_infeasible_tasks_each_leave_no_candidate_or_a_candidate_that_cannot
 def test_the_inexpressible_tasks_each_stay_out_for_one_reason_of_0045_c9():
     assert {t: d["gap"] for t, d in INEXPRESSIBLE.items()} == {
         "x01_fullest_bin_on_the_row": "G-EACH", "x02_every_pan_above_75": "G-EACH",
-        "x03_carry_as_many_as_there_are_bins": "G-EACH", "x04_the_robot_nearest_the_caller": "G-PROX",
+        "x03_carry_as_many_as_there_are_bins": "G-EACH", "x04_the_robot_nearest_the_caller": "G-PERSON",  # U2
         "x05_an_object_the_list_does_not_know": "G-DETECT"}
     assert {t: set(d["tags"]) for t, d in INEXPRESSIBLE.items()} == {
         "x01_fullest_bin_on_the_row": {"fill", "reading_of_each_candidate", "objects_at", "run_time_set"},
@@ -792,14 +792,14 @@ def test_only_what_2_3_still_declines_is_in_an_atlas_gap_and_the_two_new_gaps_ar
     assert {t for t, _ in in_gaps} == set(INEXPRESSIBLE)
     for task_id, gap in in_gaps:
         assert INEXPRESSIBLE[task_id]["gap"] == gap and GAPS[gap]["scope"] == "open"
-    assert Counter(gap for _, gap in in_gaps) == {"G-EACH": 3, "G-PROX": 1, "G-DETECT": 1}
+    assert Counter(gap for _, gap in in_gaps) == {"G-EACH": 3, "G-PERSON": 1, "G-DETECT": 1}  # erratum U2 (I13 L3)
     assert {t["gap"] for t in PROGRAMS.values()} | {t["gap"] for t in INFEASIBLE.values()} == {"G-CHOOSE"}
     assert GAPS["G-CHOOSE"]["scope"] == "closed" and GAPS["G-CHOOSE"]["tasks"] == []
     assert GAPS["G-CHOOSE"]["closed_in"] == "RoboLang 2.3"
     for name, direction in (("G-EACH", "reasoning"), ("G-DETECT", "perception")):
         assert GAPS[name]["scope"] == "open" and GAPS[name]["direction"] == direction
         assert "Far" in GAPS[name]["scope_note"] and "0045" in GAPS[name]["scope_note"]
-        assert not [a for a in ATLAS["activities"] if name in a["needs"]]  # far: no sub-activity claims it yet
+        assert not [a for a in ATLAS["activities"] if name in a["needs"] and atlas_report.is_near(a)]  # far
     notes = [h["note"] for h in ATLAS["history"]]  # membership: never the last note
     assert "I7 L3: set 12 choose pre-registered (25 tasks)" in notes and "I7 L4: RoboLang 2.3 built and taught" in notes
 
@@ -905,7 +905,7 @@ def test_the_set_is_in_the_run_script_and_only_runs_on_demand_in_the_workflow():
     workflow = read(REPO / ".github" / "workflows" / "benchmark.yml")
     assert workflow.count("--set choose") == 2
     lines = [ln for ln in workflow.splitlines() if "--set choose" in ln]
-    for part in ("--repeats 3", "--models claude-sonnet-5-5,claude-haiku-5-5", "--max-usd 3"):
+    for part in ("--repeats 3", "--models claude-sonnet-5-5,claude-haiku-5-5", "--max-usd 5"):
         assert all(part in ln for ln in lines), part
     assert any("--prompt full" in ln and "--run-id choose" in ln for ln in lines)
     assert any("--prompt minimal" in ln and "--run-id choose-minimal" in ln for ln in lines)
@@ -927,7 +927,7 @@ def test_the_set_only_input_lists_choose_and_keeps_the_input_count():
     steps = re.split(r"\n      - ", workflow)
     for value in ("set3", "set4", "future", "regions", "actions", "clock", "missions", "messages", "kinds", "choose"):
         assert sum(f"inputs.set_only == '{value}'" in s for s in steps) == 1, value
-    assert "calc or dates. Empty" in block
+    assert "calc, dates, together, people, force, interrupt, forecast or teach. Empty" in block  # erratum O1
 
 
 def test_the_readme_the_errata_and_the_plan_name_the_set():

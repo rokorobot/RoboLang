@@ -1,0 +1,9 @@
+{
+  "task": "wait_then_go",
+  "bindings": {
+    "r": "spot1",
+    "b": "stop_b",
+    "c": "stop_c",
+    "lidar": "lidar_spot1"
+  }
+}

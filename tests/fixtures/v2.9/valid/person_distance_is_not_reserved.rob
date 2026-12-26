@@ -1,0 +1,12 @@
+// RoboLang v2.9 fixture: valid
+// expect: ok
+// why: person_distance is recognised by position: still a legal name.
+
+robolang 2.9;
+
+task t(robot person_distance, location l) {
+    goal { robot_at person_distance l; }
+    plan {
+        move person_distance to l;
+    }
+}

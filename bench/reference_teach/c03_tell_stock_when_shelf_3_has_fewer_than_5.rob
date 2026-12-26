@@ -1,0 +1,12 @@
+// bench/reference_teach/c03_tell_stock_when_shelf_3_has_fewer_than_5.rob: hand-written reference (RoboLang 2.12)
+robolang 2.12;
+task count_shelf(robot r, object shelf, sensor tag, location aisle) {
+    goal { robot_at r aisle; }
+    plan {
+        move r to aisle;
+        measure r count of shelf using tag as n;
+        if n < 5 {
+            communicate r to "stock" with "shelf_3 is low";
+        }
+    }
+}

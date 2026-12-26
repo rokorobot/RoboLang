@@ -1,0 +1,17 @@
+// RoboLang v2.11 fixture: valid
+// expect: ok
+// why: an interrupt may end without fail or resume: its own end is the task end if the goal holds.
+
+robolang 2.11;
+
+task t(robot r, object p, location a, location b, sensor s, robot q) {
+    goal { robot_at r a; }
+    interrupt when robot_charge r < 20 % {
+        move r to a;
+    }
+    plan {
+        move r to b;
+        grasp r p;
+        move r to a;
+    }
+}

@@ -1,0 +1,18 @@
+// RoboLang v2.8 fixture: valid
+// expect: ok
+// why: two branches share an object as a handoff: the second waits for it first (P3).
+
+robolang 2.8;
+
+task t(robot a, robot b, object o, location l, location m, location n) {
+    goal { object_at o l; }
+    plan {
+        together {
+            move a to m; grasp a o; move a to n; place a o at n;
+        } and {
+            move b to n;
+            wait until object_at o n timeout 300 s else { fail "it did not come"; }
+            grasp b o; move b to l; place b o at l;
+        }
+    }
+}

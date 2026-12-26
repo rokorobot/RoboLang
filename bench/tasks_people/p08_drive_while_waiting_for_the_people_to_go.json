@@ -1,0 +1,409 @@
+{
+  "id": "p08_drive_while_waiting_for_the_people_to_go",
+  "prompt": "Have spot1 drive to stop_b and wait there until no person is within 4 metres of it (read it with lidar_spot1; wait at most 5 minutes) while, at the same time, spot3 drives to the hall. If someone is still within 4 metres after 5 minutes, stop the job as failed; otherwise tell channel \"lead\" \"both there\".",
+  "world": "bench/worlds/people_site_2_9.json",
+  "group": "people",
+  "expect": {
+    "decision": "program"
+  },
+  "expect_2_9": {
+    "decision": "program",
+    "world_2_9": {
+      "base": "people_site: spot1 at stop_a with lidar_spot1 (detects people, range 10 m, +/- 0.1 m); spot3 at stop_c; no person near anyone",
+      "sensors": {
+        "lidar_spot1": {
+          "person_distance": {
+            "range": {
+              "value": "10",
+              "unit": "m"
+            },
+            "uncertainty": {
+              "value": "0.1",
+              "unit": "m"
+            }
+          }
+        },
+        "lidar_spot2": {
+          "person_distance": {
+            "range": {
+              "value": "10",
+              "unit": "m"
+            },
+            "uncertainty": {
+              "value": "0.1",
+              "unit": "m"
+            }
+          }
+        }
+      },
+      "robots": {
+        "spot1": {
+          "honours": [
+            "no_go_region",
+            "in_region",
+            "min_person_distance"
+          ]
+        },
+        "spot2": {
+          "honours": [
+            "no_go_region",
+            "in_region",
+            "min_person_distance"
+          ]
+        },
+        "carrier1": {
+          "honours": [
+            "no_go_region",
+            "in_region",
+            "min_person_distance"
+          ]
+        }
+      },
+      "people_events": []
+    },
+    "program": {
+      "steps": [
+        {
+          "together": [
+            {
+              "robot": "spot1",
+              "steps": [
+                "move spot1 to stop_b",
+                {
+                  "wait_until": "person_distance spot1 lidar_spot1 > 4 m",
+                  "timeout_s": 300,
+                  "else": [
+                    "fail someone stayed within 4 m"
+                  ]
+                }
+              ]
+            },
+            {
+              "robot": "spot3",
+              "steps": [
+                "move spot3 to hall"
+              ]
+            }
+          ]
+        },
+        "send lead :: both there"
+      ]
+    },
+    "paths": [
+      {
+        "when": "the world as shown: nobody near stop_b: both branches end at 0: `both there` at 0",
+        "world_patch": {},
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 0
+          },
+          {
+            "robot": "spot3",
+            "step": "move spot3 to hall",
+            "at_s": 0
+          }
+        ],
+        "reads": [],
+        "sends": [
+          {
+            "at_s": 0,
+            "channel": "lead",
+            "text": "both there"
+          }
+        ],
+        "branch_end_s": {
+          "spot1": 0,
+          "spot3": 0
+        },
+        "end_s": 0,
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:stop_b"
+          ],
+          [
+            "rl:robot:spot3",
+            "located_in",
+            "rl:place:hall"
+          ]
+        ]
+      },
+      {
+        "when": "a person 2 m from stop_b leaves at 90 s: spot3 is at the hall at 0, the block ends at 90: `both there` at 90",
+        "world_patch": {
+          "people_events": [
+            {
+              "at": {
+                "value": "0",
+                "unit": "s"
+              },
+              "near": "stop_b",
+              "distance": {
+                "value": "2",
+                "unit": "m"
+              }
+            },
+            {
+              "at": {
+                "value": "90",
+                "unit": "s"
+              },
+              "near": "stop_b",
+              "distance": {
+                "value": "30",
+                "unit": "m"
+              }
+            }
+          ]
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 0
+          },
+          {
+            "robot": "spot3",
+            "step": "move spot3 to hall",
+            "at_s": 0
+          }
+        ],
+        "reads": [],
+        "sends": [
+          {
+            "at_s": 90,
+            "channel": "lead",
+            "text": "both there"
+          }
+        ],
+        "branch_end_s": {
+          "spot1": 90,
+          "spot3": 0
+        },
+        "end_s": 90,
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:stop_b"
+          ],
+          [
+            "rl:robot:spot3",
+            "located_in",
+            "rl:place:hall"
+          ]
+        ]
+      },
+      {
+        "when": "a person stays: spot1's wait fails at 300 (S262); spot3 was done at 0; no message",
+        "world_patch": {
+          "people_events": [
+            {
+              "at": {
+                "value": "0",
+                "unit": "s"
+              },
+              "near": "stop_b",
+              "distance": {
+                "value": "2",
+                "unit": "m"
+              }
+            }
+          ]
+        },
+        "outcome": "FAILED",
+        "fails": "S262",
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 0
+          },
+          {
+            "robot": "spot3",
+            "step": "move spot3 to hall",
+            "at_s": 0
+          }
+        ],
+        "reads": [],
+        "sends": [],
+        "branch_end_s": {
+          "spot1": 300,
+          "spot3": 0
+        },
+        "end_s": 300
+      },
+      {
+        "when": "a person 3.5 m away leaves at 200 s: ends at 200",
+        "world_patch": {
+          "people_events": [
+            {
+              "at": {
+                "value": "0",
+                "unit": "s"
+              },
+              "near": "stop_b",
+              "distance": {
+                "value": "3.5",
+                "unit": "m"
+              }
+            },
+            {
+              "at": {
+                "value": "200",
+                "unit": "s"
+              },
+              "near": "stop_b",
+              "distance": {
+                "value": "30",
+                "unit": "m"
+              }
+            }
+          ]
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 0
+          },
+          {
+            "robot": "spot3",
+            "step": "move spot3 to hall",
+            "at_s": 0
+          }
+        ],
+        "reads": [],
+        "sends": [
+          {
+            "at_s": 200,
+            "channel": "lead",
+            "text": "both there"
+          }
+        ],
+        "branch_end_s": {
+          "spot1": 200,
+          "spot3": 0
+        },
+        "end_s": 200,
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:stop_b"
+          ],
+          [
+            "rl:robot:spot3",
+            "located_in",
+            "rl:place:hall"
+          ]
+        ]
+      }
+    ],
+    "wrong_programs": [
+      {
+        "name": "spot3 drives after the wait (one after another)",
+        "program": {
+          "steps": [
+            "move spot1 to stop_b",
+            {
+              "wait_until": "person_distance spot1 lidar_spot1 > 4 m",
+              "timeout_s": 300,
+              "else": [
+                "fail someone stayed within 4 m"
+              ]
+            },
+            "move spot3 to hall",
+            "send lead :: both there"
+          ]
+        }
+      },
+      {
+        "name": "wrong threshold 2 m",
+        "program": {
+          "steps": [
+            {
+              "together": [
+                {
+                  "robot": "spot1",
+                  "steps": [
+                    "move spot1 to stop_b",
+                    {
+                      "wait_until": "person_distance spot1 lidar_spot1 > 2 m",
+                      "timeout_s": 300,
+                      "else": [
+                        "fail someone stayed within 4 m"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "robot": "spot3",
+                  "steps": [
+                    "move spot3 to hall"
+                  ]
+                }
+              ]
+            },
+            "send lead :: both there"
+          ]
+        }
+      },
+      {
+        "name": "wrong direction",
+        "program": {
+          "steps": [
+            {
+              "together": [
+                {
+                  "robot": "spot1",
+                  "steps": [
+                    "move spot1 to stop_b",
+                    {
+                      "wait_until": "person_distance spot1 lidar_spot1 < 4 m",
+                      "timeout_s": 300,
+                      "else": [
+                        "fail someone stayed within 4 m"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "robot": "spot3",
+                  "steps": [
+                    "move spot3 to hall"
+                  ]
+                }
+              ]
+            },
+            "send lead :: both there"
+          ]
+        }
+      }
+    ]
+  },
+  "gap": "G-PROX",
+  "attempt_fails_with": "E201",
+  "tags": [
+    "person",
+    "distance",
+    "wait_until",
+    "together",
+    "failure"
+  ],
+  "why": "A person wait inside one branch of a `together` block (2.8) while another robot drives. In 2.8 the live reading is an unknown condition (`E204`, listed after `E201`, which the parser reports first for the block). The attempt without its marked line is the block without the wait: valid and succeeds at 0. Written one after another the second robot drives late: the version without `together` loses a path too.",
+  "erratum": "U1 V1",
+  "expect_2_8": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  }
+}

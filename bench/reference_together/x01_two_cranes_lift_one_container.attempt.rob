@@ -1,0 +1,13 @@
+// bench/reference_together/x01_two_cranes_lift_one_container.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.7;
+
+task lift_with_two(robot a, robot b, object c, location berth, location dst) {
+    goal { object_at c dst; }
+    plan {
+        together {                                                    // @together
+            move a to berth; grasp a c; move a to dst; place a c at dst;
+        } and {                                                       // @together
+            move b to berth; move b to dst;
+        }                                                             // @together
+    }
+}

@@ -1,0 +1,7 @@
+{
+  "task": "press_after_word",
+  "bindings": {
+    "r": "arm2",
+    "p": "part_1"
+  }
+}

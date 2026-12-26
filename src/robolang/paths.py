@@ -43,6 +43,7 @@ def goalless_path(steps, task_has_goal: bool, parts: Parts) -> str | None:
 
 
 # kinds(step) -> None (no effect on holding, no handler), "fail", ("if", then_steps, else_steps, test),
+# or ("together", [the steps of each branch], handler steps or None) (RoboLang 2.8)
 # or (kind, robot parameter, object parameter, handler steps or None) where kind is "grasp", "place" or "step"
 # (any other step with a 1.5 failure handler; robot and object are then None). `test` describes an `if` condition
 # that the holder facts can contradict: ("holding", robot, object, positive), ("object_at", object, positive), or None.
@@ -83,6 +84,14 @@ def double_grasps(steps, kinds: Kinds) -> list[tuple[object, object, str, str]]:
                 test = part[3] if len(part) > 3 else None
                 then = run(part[1], {f for f in states if _possible(f, test, True)})
                 states = then | run(part[2], {f for f in states if _possible(f, test, False)})
+                continue
+            if part[0] == "together":  # RoboLang 2.8: the branches run apart; what they leave held is not followed
+                before = states
+                for branch in part[1]:
+                    run(branch, states)
+                states = {frozenset()} if states else set()
+                if part[2] is not None:
+                    states = states | run(part[2], before)
                 continue
             kind, robot, obj, handler = part
             before = states

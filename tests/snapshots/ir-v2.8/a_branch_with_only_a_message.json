@@ -1,0 +1,93 @@
+{
+  "ir_schema": "robolang.task-ir",
+  "ir_schema_version": "1.15",
+  "language_version": "2.8",
+  "tasks": [
+    {
+      "name": "t",
+      "parameters": [
+        {
+          "name": "a",
+          "type": "robot"
+        },
+        {
+          "name": "b",
+          "type": "robot"
+        },
+        {
+          "name": "c",
+          "type": "robot"
+        },
+        {
+          "name": "o",
+          "type": "object"
+        },
+        {
+          "name": "p",
+          "type": "object"
+        },
+        {
+          "name": "l",
+          "type": "location"
+        },
+        {
+          "name": "m",
+          "type": "location"
+        },
+        {
+          "name": "n",
+          "type": "location"
+        },
+        {
+          "name": "scale",
+          "type": "sensor"
+        }
+      ],
+      "safety": [],
+      "preconditions": [],
+      "goal": [
+        {
+          "kind": "robot_at",
+          "robot": "a",
+          "location": "l"
+        }
+      ],
+      "steps": [
+        {
+          "kind": "together",
+          "branches": [
+            [
+              {
+                "kind": "move",
+                "robot": "a",
+                "target": "l"
+              },
+              {
+                "kind": "wait_for",
+                "duration": {
+                  "value": "120",
+                  "unit": "s"
+                }
+              }
+            ],
+            [
+              {
+                "kind": "wait_for",
+                "duration": {
+                  "value": "60",
+                  "unit": "s"
+                }
+              },
+              {
+                "kind": "communicate",
+                "robot": "b",
+                "channel": "lead",
+                "message": "halfway"
+              }
+            ]
+          ]
+        }
+      ]
+    }
+  ]
+}

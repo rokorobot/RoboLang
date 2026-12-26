@@ -1,0 +1,12 @@
+// RoboLang v2.10 fixture: valid
+// expect: ok
+// why: most and max_contact_force are not reserved.
+
+robolang 2.10;
+
+task t(robot most, location a) {
+    goal { robot_at most a; }
+    plan {
+        move most to a;
+    }
+}

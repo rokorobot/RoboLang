@@ -1,0 +1,16 @@
+// bench/reference_forecast/i01_a_robot_with_no_forecast.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.11;
+task round(robot r, location a, location b, location home) {
+    goal { robot_at r home; }
+    plan {
+        measure r charge as now;                                        // @forecast
+        measure r charge_needed to home via a, b as need;               // @forecast
+        if now >= need {                                                // @forecast
+            move r to a;
+            move r to b;
+            move r to home;
+        } else {                                                        // @forecast
+            fail "the charge will not last the round";                  // @forecast
+        }                                                               // @forecast
+    }
+}

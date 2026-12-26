@@ -1,0 +1,63 @@
+(* RoboLang v2.11 grammar, implemented in src/robolang/parser.py.
+   RoboLang 2.10 plus interrupts (decision 0057): one task clause and one statement. Differences from grammar-v2.10.ebnf are marked [2.11].
+   No new reserved word, a new world field (durations), Core unchanged. Everything not shown here is as in grammar-v2.10.ebnf (and the grammars below it).
+   Normative text, diagnostics and static rules: spec/robolang-v2.11.md *)
+
+version_decl  = "robolang" , NUMBER , ";" ;                (* [2.11] NUMBER written exactly 2.11 *)
+
+task          = "task" , IDENT , "(" , [ param , { "," , param } ] , ")" ,
+                "{" , { annotation } , [ pre ] , [ goal ] , { interrupt } , plan , "}" ;
+                                                            (* [2.11] up to four interrupt clauses, after the goal and before the plan (E340 for a
+                                                               fifth, E208 for one in any other place) *)
+
+interrupt     = "interrupt" , "when" , condition , "{" , statement , { statement } , "}" ;
+                                                            (* [2.11] "interrupt" and "when" are recognised by their position and are NOT reserved.
+                                                               The condition is anything a "wait until" can wait on: a condition atom, message_received,
+                                                               robot_charge, person_distance, clock_time, combined with not, and, or. A value read once
+                                                               with "measure" never changes and cannot be watched. "as NAME" is not allowed (E335).
+                                                               The statements are those of a failure handler (else): they may use handlers, every
+                                                               "wait until" in them needs its timeout and handler (E316), and no step of them is
+                                                               interrupted *)
+
+statement     = ... | resume ;                              (* [2.11] *)
+resume        = "resume" , ";" ;                           (* [2.11] only as the LAST step of an interrupt (E340 anywhere else: in the plan, in an if, a
+                                                               handler or a together, or before another step). "resume" is recognised by its position and
+                                                               is NOT reserved *)
+
+(* [2.11] What an interrupt means. While the plan runs, the first instant its condition becomes true (the edge), the steps that are running
+   are CUT: a cut step is not done and changes nothing, except that a cut move leaves its robot between places. If the condition is already
+   true when the plan starts, the interrupt fires at once. The interrupt's steps then run, and the interrupt ends in one of three ways:
+     fail "...";   the run fails (S262)
+     resume;       the whole cut step runs again from its beginning, then the plan carries on (with nothing cut, it carries on with the next step)
+     its own end   the run ends and the task goal decides: SUCCEEDED if it holds, otherwise FAILED with S276
+   An interrupt never carries on with the next step of the plan by itself. While one interrupt runs every interrupt of the task is masked, and
+   an edge that comes then is lost; two edges at one instant: the first one written runs. Without a world that gives steps a duration, a step
+   takes no time, and an interrupt can only fire between steps or at the start. In a "together" an interrupt cuts the running step of every
+   branch. A mission's runs each start armed.
+
+   [2.11] An interrupt is a request handled by the task, NEVER an emergency stop or a protective stop: those stay the robot's and the
+   integrator's (ISO 10218, ISO 13850). It cannot be run on a robot: delegate, export-goal and every backend refuse it.
+
+   [2.11] Examples, each showing only what its request states:
+       interrupt when message_received "security" with "STOP" { fail "stopped"; }
+                                                            (* "stop the moment a STOP message comes" *)
+       interrupt when robot_charge r < 20 % { move r to dock; }
+                                                            (* "if the battery drops below 20 percent, go to the dock": the goal decides how it ends *)
+       interrupt when person_distance r using lidar < 1 m { wait for 5 s; resume; }
+                                                            (* "pause while a person is close, then carry on": the cut step runs again *)
+   A check the request asks for BETWEEN steps ("check the battery before each aisle") is an "if" or a "wait until", not an interrupt. "Stop
+   at once", "at any moment", "even in the middle of a step" are interrupts.
+
+   [2.11] What 2.11 cannot say (decision 0057 I12). Decline each as inexpressible:
+   - REPLANNING around what changed: "keep out of any area that becomes busy" (G-REPLAN: a new route is not a cut);
+   - one robot stopping because ANOTHER stops: "whenever one stops, the other stops" (G-GROUPSTOP: a condition on another robot's run);
+   - FORCE or SLIP read inside a step: "squeeze until it gives", "grip harder if it slips" (G-FORCEREAD: there is no force reading);
+   - a JOINT FAULT or a robot's own health: "if a joint reports a fault" (G-HEALTH);
+   - a CONFIDENCE that drops: "if your chance of success drops below 80 percent" (G-PREDICT);
+   - a person's WORDS: "stop if she says it hurts" (G-PERSON);
+   and everything grammar-v2.10.ebnf says 2.10 cannot say. A request that needs one of these is declined as inexpressible. Do not replace a
+   cut with a check between steps when the request says the robot must react in the middle of a step, and never add an interrupt the
+   request does not ask for. An interrupt on a fact that can never be known (a sensor that is never available, a robot with no charge reading,
+   a channel the world does not list) is refused before the run: S232/S233/S231 (sensor), S012 (charge), S011 (channel), S237 (clock). *)
+
+(* Reserved words in a 2.11 file: those of grammar-v2.5.ebnf. "interrupt" and "resume" are not reserved. *)

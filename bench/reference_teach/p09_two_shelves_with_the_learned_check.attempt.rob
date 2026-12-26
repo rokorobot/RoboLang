@@ -1,0 +1,17 @@
+// bench/reference_teach/p09_two_shelves_with_the_learned_check.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.12;
+task check_two(robot r, object s3, object s4, sensor chk, location a3, location a4) {
+    goal { robot_at r a4; }
+    plan {
+        move r to a3;
+        measure r label of s3 using chk as l;                           // @teach
+        if l == "unusual" {                                             // @teach
+            communicate r to "stock" with "shelf_3 is not as usual";    // @teach
+        }                                                               // @teach
+        move r to a4;
+        measure r label of s4 using chk as m;                           // @teach
+        if m == "unusual" {                                             // @teach
+            communicate r to "stock" with "shelf_4 is not as usual";    // @teach
+        }                                                               // @teach
+    }
+}

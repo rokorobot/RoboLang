@@ -1,10 +1,12 @@
 """The refusals are the G1 backend's (since K5 `grasp` and `place` run, phase 4); the record names the controller."""
 from pathlib import Path
 
+import pytest
 from conftest import G1_SITES
 
 from robolang import ir
 from robolang_g1 import site as S
+from robolang_g1.executor import BackendFailure
 from robolang_isaac.executor import BACKEND_KIND, execute, mark, refuse
 from robolang_isaac.robot import IsaacRobot
 
@@ -66,6 +68,17 @@ def test_a_g1_refusal_still_applies():
     assert record["backend"]["kind"] == BACKEND_KIND and record["backend"]["controller"]["kind"] == "external"
 
 
+def test_people_are_refused_with_s519_before_any_other_refusal():
+    """RoboLang 2.9 (decision 0055 X7): a person reading is refused first (phase 4 runs the `place`)."""
+    source = ("robolang 2.9;\ntask t(robot r, object box, location dst, sensor lidar) {\n"
+              "  goal { object_at box dst; }\n"
+              "  plan { measure r person_distance using lidar as d; place r box at dst; }\n}\n")
+    t = ir.compile_source(source, "t.rob").ir.task("t")
+    with pytest.raises(BackendFailure, match="people") as caught:
+        refuse(t, {"r": "robot_1", "box": "box_1", "dst": "loc_b", "lidar": "l1"}, PICK_PLACE_SITE)
+    assert caught.value.code == "S519"
+
+
 def test_a_walking_task_passes_the_refusals():
     source = ("robolang 1.3;\ntask t(robot r, location a) {\n  goal { robot_at r a; }\n"
               "  plan { move r to a; wait for 2 s; }\n}\n")
@@ -78,3 +91,50 @@ def test_the_record_keeps_the_launchers_readiness_as_readiness():
     c = record["backend"]["controller"]
     assert record["backend"]["kind"] == BACKEND_KIND and c["name"] == "wbc_g1_ros2"
     assert c["readiness"]["graph_compiled"] is True and "not evidence" in c["readiness"]["note"]
+
+
+def test_force_limits_are_refused_with_s520_before_any_other_refusal():
+    """RoboLang 2.10 (decision 0056 F8): a force limit is refused first (phase 4 runs the `place`)."""
+    source = ("robolang 2.10;\ntask t(robot r, object box, location dst) {\n  @safety max_contact_force 20 N;\n"
+              "  goal { object_at box dst; }\n"
+              "  plan { place r box at dst; }\n}\n")
+    t = ir.compile_source(source, "t.rob").ir.task("t")
+    with pytest.raises(BackendFailure, match="force") as caught:
+        refuse(t, {"r": "robot_1", "box": "box_1", "dst": "loc_b"}, PICK_PLACE_SITE)
+    assert caught.value.code == "S520"
+
+
+def test_interrupts_are_refused_with_s521_before_any_other_refusal():
+    """RoboLang 2.11 (decision 0057 I10): an interrupt is refused first, ahead of S520 (force)."""
+    source = ("robolang 2.11;\ntask t(robot r, object box, location dst) {\n  @safety max_contact_force 20 N;\n"
+              "  goal { object_at box dst; }\n"
+              '  interrupt when message_received "ops" with "STOP" { fail "stopped"; }\n'
+              "  plan { place r box at dst; }\n}\n")
+    t = ir.compile_source(source, "t.rob").ir.task("t")
+    with pytest.raises(BackendFailure, match="interrupt") as caught:
+        refuse(t, {"r": "robot_1", "box": "box_1", "dst": "loc_b"}, PICK_PLACE_SITE)
+    assert caught.value.code == "S521"
+
+
+def test_charge_forecasts_are_refused_with_s522_before_any_other_refusal():
+    """RoboLang 2.12 (decision 0058 P9): a forecast is refused first, ahead of S521 (an interrupt) and S520."""
+    source = ("robolang 2.12;\ntask t(robot r, object box, location dst) {\n  @safety max_contact_force 20 N;\n"
+              "  goal { object_at box dst; }\n"
+              '  interrupt when message_received "ops" with "STOP" { fail "stopped"; }\n'
+              "  plan { measure r charge_needed to dst as need; place r box at dst; }\n}\n")
+    t = ir.compile_source(source, "t.rob").ir.task("t")
+    with pytest.raises(BackendFailure, match="forecast") as caught:
+        refuse(t, {"r": "robot_1", "box": "box_1", "dst": "loc_b"}, PICK_PLACE_SITE)
+    assert caught.value.code == "S522"
+
+
+def test_taught_skills_are_refused_with_s523_before_any_other_refusal():
+    """RoboLang 2.13 (decision 0059 T12): a named version or an approval is refused first, ahead of S522 and S521."""
+    source = ("robolang 2.13;\ntask t(robot r, object box, location dst) {\n  @safety max_contact_force 20 N;\n"
+              "  goal { object_at box dst; }\n"
+              '  interrupt when message_received "ops" with "STOP" { fail "stopped"; }\n'
+              "  plan { measure r charge_needed to dst as need; do r press box version 2; }\n}\n")
+    t = ir.compile_source(source, "t.rob").ir.task("t")
+    with pytest.raises(BackendFailure, match="taught") as caught:
+        refuse(t, {"r": "robot_1", "box": "box_1", "dst": "loc_b"}, PICK_PLACE_SITE)
+    assert caught.value.code == "S523"

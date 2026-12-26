@@ -1,0 +1,13 @@
+// bench/reference_together/p06_a_message_beside_the_carry.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.7;
+
+task carry_and_note(robot d, robot n, object tote, location src, location hand) {
+    goal { object_at tote hand; }
+    plan {
+        together {                                                    // @together
+            move d to src; grasp d tote; move d to hand; place d tote at hand; wait for 2 min;
+        } and {                                                       // @together
+            wait for 1 min; communicate n to "lead" with "halfway";
+        }                                                             // @together
+    }
+}

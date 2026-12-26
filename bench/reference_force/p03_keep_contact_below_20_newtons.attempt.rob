@@ -1,0 +1,8 @@
+// bench/reference_force/p03_keep_contact_below_20_newtons.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.9;
+
+task move_gently(robot r, location dst) {
+    @safety max_contact_force 20 N;                                         // @force
+    goal { robot_at r dst; }
+    plan { move r to dst; }
+}

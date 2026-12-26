@@ -1,0 +1,17 @@
+// RoboLang v2.11 fixture: valid
+// expect: ok
+// why: a STOP message cuts the running step and fails the task.
+
+robolang 2.11;
+
+task t(robot r, object p, location a, location b, sensor s, robot q) {
+    goal { robot_at r a; }
+    interrupt when message_received "rl:agent:lead" with "STOP" {
+        communicate r to "rl:agent:lead" with "stopped";
+        fail "stopped";
+    }
+    plan {
+        move r to b;
+        move r to a;
+    }
+}

@@ -1,0 +1,13 @@
+// RoboLang v2.11 fixture: invalid
+// expect: error E201 (syntax) line 9
+// why: interrupt is a clause only from 2.11: older files keep their error.
+
+robolang 2.10;
+
+task t(robot r, object p, location a, location b, sensor s, robot q) {
+    goal { robot_at r a; }
+    interrupt when message_received "rl:agent:lead" with "STOP" { fail "stopped"; }
+    plan {
+        move r to a;
+    }
+}

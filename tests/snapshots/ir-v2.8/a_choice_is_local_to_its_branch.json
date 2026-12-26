@@ -1,0 +1,80 @@
+{
+  "ir_schema": "robolang.task-ir",
+  "ir_schema_version": "1.15",
+  "language_version": "2.8",
+  "tasks": [
+    {
+      "name": "t",
+      "parameters": [
+        {
+          "name": "a",
+          "type": "robot"
+        },
+        {
+          "name": "b",
+          "type": "robot"
+        },
+        {
+          "name": "l",
+          "type": "location"
+        },
+        {
+          "name": "m",
+          "type": "location"
+        },
+        {
+          "name": "n",
+          "type": "location"
+        }
+      ],
+      "safety": [],
+      "preconditions": [],
+      "goal": [
+        {
+          "kind": "robot_at",
+          "robot": "b",
+          "location": "n"
+        }
+      ],
+      "steps": [
+        {
+          "kind": "together",
+          "branches": [
+            [
+              {
+                "kind": "choose",
+                "type": "location",
+                "name": "spot",
+                "source": {
+                  "kind": "list",
+                  "candidates": [
+                    "l",
+                    "m"
+                  ]
+                },
+                "else": [
+                  {
+                    "kind": "fail",
+                    "reason": "none"
+                  }
+                ]
+              },
+              {
+                "kind": "move",
+                "robot": "a",
+                "target": "spot"
+              }
+            ],
+            [
+              {
+                "kind": "move",
+                "robot": "b",
+                "target": "n"
+              }
+            ]
+          ]
+        }
+      ]
+    }
+  ]
+}

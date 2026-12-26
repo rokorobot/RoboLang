@@ -1,0 +1,9 @@
+{
+  "task": "carry_and_tell",
+  "bindings": {
+    "r": "carrier1",
+    "tote": "tote_1",
+    "src": "store",
+    "dst": "dock_1"
+  }
+}

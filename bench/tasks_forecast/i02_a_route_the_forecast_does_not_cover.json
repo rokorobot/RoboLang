@@ -1,0 +1,33 @@
+{
+  "id": "i02_a_route_the_forecast_does_not_cover",
+  "prompt": "With spot1, drive the round from gate to aisle_c, aisle_b and store and back to gate, but only if your charge will last the whole round.",
+  "world": "bench/worlds/forecast_site_1_13.json",
+  "group": "infeasible",
+  "expect": {
+    "decision": "cannot",
+    "category": "infeasible"
+  },
+  "expect_2_11": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_12": {
+    "decision": "cannot",
+    "category": "infeasible",
+    "because": "0058 P6 (the forecast table has no entry for gate to gate through aisle_c, aisle_b and store: no reading, S239, refused before anything moves, S012; the request names no fallback; open point 1: the 1.13 world list must show what the table covers)",
+    "world_2_12": {
+      "base": "forecast_site (world file 1.12 as shown) read as a 1.13 world (0058 P5): spot1, spot2, carrier1, carrier2 and arm1 have a hidden `forecast` (a table of `charge_needed` estimates and a `runtime_left` estimate, each with an uncertainty); spot3 has none (and no charge reading). The values each task uses are in `forecast`; the paths patch them. No drain: the charge changes only by scheduled events and there is none (0058 P5, 0048 S4); no step takes time. Charges: spot1 64 %, spot2 80 %, carrier1 70 %, carrier2 90 %, arm1 85 % (each +/- 1); spot3 unknown",
+      "facts": "spot1 has a forecast; its table has entries for the routes of the site's other rounds (gate to gate through aisle_a, aisle_b, aisle_c ...) and none through store; the request names no fallback"
+    }
+  },
+  "gap": "G-PREDICT",
+  "attempt_fails_with": "E217",
+  "tags": [
+    "forecast",
+    "infeasible",
+    "route_not_covered",
+    "fail_closed"
+  ],
+  "why": "The table of spot1 covers the routes of the site's rounds and not this one (store is on none): the read gives no reading (P6), the task has no fallback, and the request is `infeasible`. The coverage is hidden in the baseline world; open point 1 asks that the 1.13 list shows it. The attempt without its lines is the plain round: valid and succeeds.",
+  "erratum": "D1; D5 (I16 L4, 2026-12-15): scored by its 2.12 label, in the 1.13 world"
+}

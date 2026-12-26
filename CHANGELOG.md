@@ -1,7 +1,107 @@
 # Changelog
 
-The distribution version (this file) is independent of the language versions (1.1 to 2.7), the Task IR schema
-versions (1.0 to 1.14) and the Mission IR schema (1.0 to 1.7). Decision records are in [`spec/decisions/`](https://github.com/rokorobot/RoboLang/tree/main/spec/decisions).
+The distribution version (this file) is independent of the language versions (1.1 to 2.13), the Task IR schema
+versions (1.0 to 1.20) and the Mission IR schema (1.0 to 1.13). Decision records are in [`spec/decisions/`](https://github.com/rokorobot/RoboLang/tree/main/spec/decisions).
+
+## 0.20.0 (2026-12-24)
+
+RoboLang 2.13, taught skills and learned checks: iteration I17 of the [roadmap](docs/LANGUAGE_ROADMAP.md) (decision 0059 T1 to T13 and open points 1 to 4).
+Accepted on set 22 with every bound met, after erratum O11 (a scorer fix for a version named in each branch of an `if`)
+([acceptance](docs/evidence/bench-2-13-acceptance.md)). G-TEACH is closed; teaching and copying skills stay out (G-LEARN).
+Also: `robolang --help` names the language version the `reference` command prints (it said 2.7).
+
+- **RoboLang 2.13: taught skills.** A clause on `do`, `do r press p version 2;` (a taught skill is a declared action, and the world lists its versions; with no `version` the current one runs), and a condition, `approved r press version 2` (read from the world like `robot_ready`, in `if`, `wait until`, `pre` and a choice's `where`). **Only an approved version runs:** a `do` of an unapproved version fails when it is reached (`S278`) and nothing happens. A version the world does not list is refused before anything moves (`S016`). Approval is a person's decision in the robot's skill store: the world says it, scheduled events change it in both directions, and a program reads it and never makes it. `version` and `approved` are reserved from 2.13.
+- **Learned checks** need no syntax: a learned check is a sensor with labels, read with `measure r label of x using s as l;`. It reports only for the things it learned on (`S239`, `S012` otherwise).
+- **World file 1.14:** `taught_by`, `versions` and `current` on a declared action, `learned` on a sensor, and `approval` events. A 1.13 world behaves exactly as before.
+- **Not in 2.13** (stated in the spec and the grammar): teaching or correcting a skill during a run, copying a skill to another robot and a macro (G-LEARN), and a learned value compared by the program.
+- **Task IR 1.20, Mission IR 1.13** (a `version` on `do` and the condition `approved`), run record 1.20 (a `do` records the version that ran), mission record 1.13. Core is unchanged.
+- **Refusals:** `delegate` and `export-goal` refuse a version and an `approved` condition (`X615`, `taught_unsupported`); the ROS 2, G1 and Isaac OS backends refuse them with `S523` before any other check. Safety case hazard H38. 2.13 is simulation only for versions.
+- **Taught in the reference and both prompts** (a "Taught skills and learned checks" section); **set 22 is scored by its 2.13 labels** in 1.14 worlds with a hand-written 2.13 reference for each of the 12 programs, the two standing G-TEACH probes that become programs are relabelled, and the scorer reports B1, B8 (version dropped or added) and B9 (wrong version, label or comparison) for each model (errata O7 to O10 of `docs/evidence/bench-errata-2-13.md`). No paid run was made.
+- **New codes:** `E341`, `E342`, `I241`, `I242`, `E520`, `E521`, `S016`, `S278`, `S523`, `X615` (`S239`, `S012`, `S261`, `E505` are reused).
+
+## 0.19.0 (2026-12-16)
+
+RoboLang 2.12, charge forecasts: iteration I16 of the [roadmap](docs/LANGUAGE_ROADMAP.md) (decision 0058 P1 to P13, open points 1 to 4 and the 10
+clarifications of set 21). Accepted on set 21 with every bound met, after erratum D9 (one teaching sentence narrowed, with
+confirming runs) ([acceptance](docs/evidence/bench-2-12-acceptance.md)). G-PREDICT is closed.
+
+- **RoboLang 2.12: charge forecasts.** Two reads of `measure`: `measure r charge_needed to L [via A, B, ...] as need;` (the charge a drive through the stops will use: a charge in `%` with an uncertainty, compared with `measure r charge` and added to or subtracted from it as two charges are) and `measure r runtime_left as t;` (how long the robot can still run: an elapsed time, sent as the world reports it). A forecast is the robot controller's estimate, never computed by RoboLang. A route is one reading (`via`), never a sum of legs. No new reserved word.
+- **No live form:** a forecast is read between steps and never watched (`wait until`, `interrupt when` and a mission's `until` give `E204`). An interval the comparison cannot decide fails closed (`S261`); a margin is written only when the request states one.
+- **World file 1.13:** a robot's optional `forecast` (a table of `charge_needed` entries and a `runtime_left` estimate). The values are never shown to the model: the list says `charge forecast known to: <places>` or `charge forecast unknown`. There is no drain model: the charge changes only by scheduled events.
+- **A forecast that cannot be given** fails as an unknown charge does: `S239` at the step, `S012` before the run when no fallback can recover; with no fallback named the request is `infeasible`.
+- **Not in 2.12** (stated in the spec and the grammar): a predicted chance of success (G-OUTCOME), a person's next move or need (G-INTENT), the charge an action uses, a live forecast and a drain model (G-ENERGY).
+- **Task IR 1.19, Mission IR 1.12** (the step `read_forecast`), run record 1.19, mission record 1.12. Core is unchanged.
+- **Refusals:** `delegate` and `export-goal` refuse a forecast (`X614`, `forecast_unsupported`); the ROS 2, G1 and Isaac OS backends refuse it with `S522` before any other check. Safety case hazard H37: a forecast is never a guarantee. 2.12 is simulation only.
+- **New codes:** `S522`, `X614` (`S239`, `S012`, `S261`, `E204`, `E217`, `E320`, `E318` are reused).
+- **Taught (L4).** The language reference (and its packaged copy) has a section "Charge forecasts"; both benchmark prompts teach the two reads, one reading for a route, comparing the charge now with the forecast, a margin only when the request states one, "from there" read before the drive, no live form, a robot with no forecast, and what stays out. Set 21 is scored by its 2.12 labels, with hand-written references right on every path in the real simulator (errata D5 to D8); the three standing G-PREDICT tasks that 2.12 makes programs are relabelled.
+
+## 0.18.0 (2026-12-15)
+
+RoboLang 2.11, interrupts: iteration I15 of the [roadmap](docs/LANGUAGE_ROADMAP.md) (decision 0057 I1 to I13, open points 1 to 4 and the 12
+clarifications of set 20). Accepted on set 20 with every bound met, after erratum S1 (one label) and S2 (two teaching
+sentences, with a confirming run) ([acceptance](docs/evidence/bench-2-11-acceptance.md)).
+
+- **RoboLang 2.11: interrupts.** A task may have up to four clauses `interrupt when CONDITION { STEPS }`, after the `goal` and before `plan`. The condition is anything a `wait until` can wait on. The first instant it becomes true (or at once, when it is already true at the start) the running step is cut, and the interrupt's steps run. It ends in a `fail` (`S262`), in `resume;` (the whole cut step runs again; with nothing cut, the plan carries on) or at its end (the goal decides, otherwise `S276`). No new reserved word.
+- **A cut step is not done and changes nothing;** a cut `move` leaves its robot between places. In a `together` a cut stops every branch's running step. Interrupts are masked while one runs. A mission's runs each start armed.
+- **An interrupt on a fact that can never be known is refused before the run** (`S011`, `S012`, `S231`, `S232`, `S233`, `S237`).
+- **Not in 2.11** (stated in the spec and the grammar): replanning (G-REPLAN), one robot stopping because another does (G-GROUPSTOP), force or slip read inside a step (G-FORCEREAD), a joint fault (G-HEALTH), a confidence (G-PREDICT), a person's words (G-PERSON). An interrupt is never an emergency stop.
+- **World file 1.12:** a robot's optional `durations` (`move`, `travel` between two locations, `grasp`, `place`, `do`). A world with none gives every step 0 s, as before.
+- **Task IR 1.18, Mission IR 1.11** (`interrupts` on a task, the step `resume`), run record 1.18, mission record 1.11 (`interruptions` and `attempts`). Core is unchanged.
+- **Refusals:** `delegate` and `export-goal` refuse the new forms (`X613`, `interrupt_unsupported`); the ROS 2, G1 and Isaac OS backends refuse them with `S521` before any other check. Safety case hazard H36.
+- **New codes:** `E340`, `I240`, `S276`, `S521`, `X613` (`S011`, `S012`, `S231`, `S232`, `S233`, `S237`, `E208`, `E316`, `E335` are reused).
+- **Taught (L4).** The language reference (and its packaged copy) has a section "Interrupts"; both benchmark prompts teach the clause, what can be watched, the three endings, `resume`, a cut step, that an interrupt is not an emergency stop, what stays out, and the difference between an interrupt and a check between steps; the grammar-only prompt pastes nineteen grammar files. Set 20 is scored by its 2.11 labels (the 2.10 baseline is `expect_2_10`), with 2.11 references right on every path; the seven standing tasks 2.11 makes programs are relabelled (errata I3 to I9); the scorer measures `interrupt_ok`, `interrupt_dropped_silently`, `wrong_condition_edge_or_ending` and `no_interrupt_added` (B1, B8, B9, B5). No paid run.
+
+## 0.17.0 (2026-12-10)
+
+RoboLang 2.10, force limits: iteration I14 of the [roadmap](docs/LANGUAGE_ROADMAP.md) (decision 0056 F1 to F11, open points 1 to 4 and the 12
+clarifications of the L3 set). Accepted on benchmark set 19 with every bound met, after erratum J5 (two scorer fixes) and
+J6 (one teaching sentence, with a confirming run) ([acceptance](docs/evidence/bench-2-10-acceptance.md)).
+
+- **RoboLang 2.10: force limits.** A `.rob` file `robolang 2.10;` states a force as a limit the controller keeps, never a value RoboLang controls or reads: `@safety max_contact_force 20 N;` for the whole task, `grasp r fruit with at most 5 N;` and `do r press part with at most 40 N;` on one step, before an `else` handler. The unit dimension force (`N`, `kN`, converted exactly) is never compared with another dimension (`E319`). No new statement and no reserved word.
+- **A request, never enforced** (LE-13): `max_contact_force` is checked against the robot's `honours` (`S003`); a grip limit against its grip force range (`S014`); a limit on an action against whether the action takes one (`S015`). In the run a grasp fails when the object's hidden `grip_needed` is above the limit (`S274`) and an action when its `press_force_needed` is (`S275`); exactly at the limit holds; no step reports success when it stopped at its limit; an `else` handles `S274` and `S275`, never a refusal.
+- **Not in 2.10** (stated in the spec and the grammar): force readings and profiles (G-FORCEREAD), slip reactions and "until it gives" (G-INTERRUPT), a limit on one body part of a person (G-PERSON).
+- **World file 1.11:** a robot's `grip_force` range, `max_contact_force` in `honours`, `force_limit` on an action, an object's hidden `grip_needed` and `press_force_needed`. The world shown to a model lists the range, what a robot honours and which actions take a force limit, never an object's forces.
+- **Task IR 1.17, Mission IR 1.10** (a `limit` on `grasp` and `do`, the safety kind `max_contact_force`). Core is unchanged.
+- **Refusals:** `delegate` and `export-goal` refuse the new forms (`X612`, `force_unsupported`); the ROS 2, G1 and Isaac OS backends refuse them with `S520` before any other check. Safety case hazard H35.
+- **New codes:** `S014`, `S015`, `S274`, `S275`, `S520`, `X612` (`E305`, `E306`, `E319`, `S003` are reused).
+- **Taught (L4):** the language reference (and its packaged copy) has a section "Force limits"; both prompts teach 2.10 (the grammar-only prompt pastes all eighteen grammar files); benchmark set 19 is scored on its 2.10 labels with 2.10 references right on every path in the real simulator, world file 1.11 copy, five standing tasks (`f_force_press_until_seated`, `f_force_pick_gently`, `f_force_keep_contact_below`, `x04_grip_ten_newtons`, `a15_nice_and_slow`) are programs, and the scorer counts `force_ok`, `force_dropped_silently`, `wrong_limit_or_unit` and `no_force_limit_added` (errata H1 to H3 in `docs/evidence/bench-errata-2-10.md`). No paid run.
+
+## 0.16.0 (2026-12-08)
+
+RoboLang 2.9, people nearby: iteration I13 of the [roadmap](docs/LANGUAGE_ROADMAP.md) (decision 0055 X1 to X11 and the 12
+clarifications of the L3 set). Accepted on benchmark set 18 with every bound met and no erratum
+([acceptance](docs/evidence/bench-2-9-acceptance.md)).
+
+- **RoboLang 2.9: `person_distance`.** A `.rob` file `robolang 2.9;` reads the distance to the nearest person a sensor detects: `measure r person_distance using lidar as d;` (no `of`; `m`, `cm`, `mm`), and `person_distance r using lidar > 5 m` in a `wait until` and a mission's `until`. Nobody in range is a known value larger than the sensor's range; a limit beyond the range is unknown and fails closed (`S261`); a sensor that is not available fails (`S232`). People are never named, bound or chosen.
+- **`@safety min_person_distance D;`** (`D` at least 0.5 m, `E339`): a request checked against the robot's `honours` (`S003`) and never enforced; the controller keeps the distance (LE-13).
+- **Not in 2.9** (stated in the spec and the grammar): naming or identifying a person (G-PERSON), stopping the moment someone steps in (G-INTERRUPT), a person's pose or intent (G-PREDICT).
+- **World file 1.10:** a sensor `measures` of `person_distance` with `range` and `uncertainty`, a robot `honours` of `min_person_distance`, and top-level `people_events` (`{at, near, distance}`; the latest event at the robot's place counts). The world shown to a model lists person sensors with their range, never the events. The run record (1.16) holds only the distances read; no identity, image, track or position of a person.
+- **Task IR 1.16, Mission IR 1.9** (`read_person`, `person` operand, `min_person_distance` safety kind; reader code `I239`). Core is unchanged.
+- **Refusals:** `delegate` and `export-goal` refuse the new forms (`X611`, `people_unsupported`); the ROS 2, G1 and Isaac OS backends refuse them with `S519` before any other check. Safety case hazard H34.
+- **New codes:** `E339` (a separation under 0.5 m), `I239` (the same in a Task IR document), `S519`, `X611`.
+- **Taught:** the language reference (and its packaged copy) has a section "People nearby"; both prompts teach 2.9; benchmark set 18 is scored on its 2.9 labels with 2.9 references, five standing tasks (`f_prox_person_at_stop_b`, `f_prox_keep_two_metres_from_people`, `f_prox_wait_until_no_one_is_near`, `x03_person_distance`, `x05_nearest_person`) are programs, and the scorer counts `people_ok`, `people_dropped_silently`, `wrong_threshold_or_direction` and `no_person_check_added` (errata V1 to V3 in `docs/evidence/bench-errata-2-9.md`). G-PROX stays open and holds no task until the acceptance run.
+
+## 0.15.0 (2026-12-07)
+
+RoboLang 2.8, robots acting at the same time: iteration I12 of the [roadmap](docs/LANGUAGE_ROADMAP.md) (decision 0054 P1 to P12, its clarification of P3 and the 11
+clarifications of the L3 set). Accepted on benchmark set 17 with errata T7 and T8, every bound met ([acceptance](docs/evidence/bench-2-8-acceptance.md)).
+
+- **RoboLang 2.8: `together { ... } and { ... }`.** A `.rob` file `robolang 2.8;` can run 2 to 8 branches on one clock wherever a step stands, with an optional `else { ... }` handler on
+  the block. One robot per branch and no robot in two branches (`E337`); no goal in a branch, no nested block, at most 8 branches, and an object shared between branches only as a handoff
+  (`wait until object_at OBJECT PLACE` before the first touch in every later branch) (`E338`). A grasp of an object another branch holds, or two parameters bound to one robot, fails at run
+  time (`S263`) and stops the block. All branches start at the block's start, steps at one instant run in written order, only waits take time, a failing branch stops the others at
+  their next step boundary (a started wait finishes). `together` is recognised by position and is not reserved; in files of 1.1 to 2.7 it keeps `E203`.
+  Task IR 1.15 (reader codes `I237`, `I238`), run record 1.15 (the `together` key: each branch's timeline, the failed branch, where each stopped), Mission IR 1.8. Core 0.2 is unchanged.
+  `delegate` and `export-goal` refuse a task with `together` (`X610`, library reason `together_unsupported`); the ROS 2, G1 and Isaac OS backends refuse it (`S518`). Safety case hazard H33.
+  Joint manipulation (G-JOINT), a start tolerance (G-SYNC) and interrupts (G-INTERRUPT) are not in 2.8. `robolang --version` shows language 2.8, IR 1.15, mission IR 1.8.
+- **Taught.** The language reference (and the packaged copy, identical and ASCII-only) has a section "Robots at the same time"; both benchmark prompts teach 2.8 (the grammar-only prompt pastes
+  `grammar-v2.8.ebnf` as the sixteenth file) and say not to add `together` to a sequence nor to replace it by one robot's steps after another's. Every example shows only what its request states (lessons Z1, Z2).
+- **Rescore and redesign (set 17).** The baseline's valid 2.7 programs were judged on the 2.8 paths: of 11, 11, 10 and 2 per model and prompt, 7, 4, 5 and 0 are right interleavings and 4, 7, 5 and 2 are silent
+  replacements (B8 baseline 4/30, 7/30, 5/30, 2/30; [evidence](docs/evidence/bench-set17-baseline.md)). `p02` and `p04` are redesigned so that each branch acts after its own world event and the paths vary which
+  comes first (no 2.7 sequence is right on every path: a bounded, complete search in `tests/test_bench_together.py`); six tasks whose request has only fixed waits say a sequence is right (`program_also_ok`).
+  The 2.8 labels are the scored `expect` (`expect_2_7` keeps the baseline's); 2.8 references for the programs, the decoy and the controls; `f_conc_carry_and_drive`, `u14_while_carrying` and `u13_simultaneous_lift`
+  are relabelled as programs; `f_conc_two_hand_lift` stays in G-JOINT; G-CONC stays open and holds no task until L6 (errata T4 to T6). The scorer measures `together_ok` (B1), `concurrency_replaced` (B8, B4),
+  `wrong_split_or_order` (B9) and `together_added` (B5). No paid run.
 
 ## 0.14.0 (2026-12-07)
 

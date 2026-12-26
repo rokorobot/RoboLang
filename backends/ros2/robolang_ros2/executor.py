@@ -159,8 +159,31 @@ def execute(task: ir.Task, bindings: dict[str, str], site: Site, ops: Operations
         ops.guard(site.model)
         if stop is not None:
             stop.start(raw_ops.now_ms())
+        if ir.uses_taught(task):  # first of all (RoboLang 2.13, decision 0059 T9)
+            raise BackendFailure("S523", "a taught skill's version or its approval (RoboLang 2.13: 'version', "
+                                         "'approved') is "
+                                     "refused: no backend keeps versions of a skill, and approval is a person's "
+                                     "decision that RoboLang reads and never makes (decision 0059 T9, T10)")
+        if ir.uses_forecast(task):  # before everything (RoboLang 2.12, decision 0058 P9)
+            raise BackendFailure("S522", "a charge forecast (RoboLang 2.12: 'charge_needed', 'runtime_left') is "
+                                         "refused: no backend reports one, and a forecast is the controller's "
+                                         "estimate, never a guarantee (decision 0058 P9, P10)")
+        if ir.uses_interrupt(task):  # before everything (RoboLang 2.11, decision 0057 I10)
+            raise BackendFailure("S521", "interrupt when (RoboLang 2.11) is refused: a stop that cuts a running step "
+                                         "is the robot controller's, and no backend keeps one (decision 0057 I10)")
+        if ir.uses_force(task):  # first of all, before every refusal that reads the bindings (RoboLang 2.10, 0056 F8)
+            raise BackendFailure("S520", "max_contact_force and 'with at most' (RoboLang 2.10) are refused: no backend "
+                                         "keeps a force, and a force limit is the robot controller's (decision 0056 "
+                                         "F8)")
+        if ir.reads_people(task):  # before every refusal that reads the bindings (RoboLang 2.9, decision 0055 X7)
+            raise BackendFailure("S519", "person_distance and min_person_distance (RoboLang 2.9) are refused: no "
+                                         "backend reports people yet, and a separation is the robot controller's "
+                                         "(decision 0055 X7)")
         if {p.name for p in task.parameters} != bindings.keys():
             raise BackendFailure("S507", "bindings must name every task parameter exactly once")
+        if any(isinstance(step, ir.Together) for _, step in ir.walk(task.steps)):
+            raise BackendFailure("S518", "together (RoboLang 2.8) is refused: two robots acting at the same time are "
+                                         "simulation only until Core has a start barrier (decision 0054 P9)")
         robot_params = [p.name for p in task.parameters if p.type == "robot"]
         if len(robot_params) != 1 or bindings[robot_params[0]] != site.robot:
             raise BackendFailure("S507", "this site supports exactly its declared robot")

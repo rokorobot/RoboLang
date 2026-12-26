@@ -1,0 +1,17 @@
+// bench/reference_interrupt/x02_stop_the_other_robot_when_one_stops.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.10;
+task two_robots(robot x, robot y, location a, location g, location c, location b) {
+    goal { robot_at x g; robot_at y b; }
+    interrupt when not robot_ready x or not robot_ready y {             // @interrupt
+        fail "one robot stopped";                                       // @interrupt
+    }                                                                   // @interrupt
+    plan {
+        together {
+            move x to a;
+            move x to g;
+        } and {
+            move y to c;
+            move y to b;
+        }
+    }
+}

@@ -1,0 +1,90 @@
+{
+  "ir_schema": "robolang.task-ir",
+  "ir_schema_version": "1.17",
+  "language_version": "2.10",
+  "tasks": [
+    {
+      "name": "t",
+      "parameters": [
+        {
+          "name": "r",
+          "type": "robot"
+        },
+        {
+          "name": "p",
+          "type": "object"
+        },
+        {
+          "name": "a",
+          "type": "location"
+        },
+        {
+          "name": "b",
+          "type": "location"
+        },
+        {
+          "name": "s",
+          "type": "sensor"
+        },
+        {
+          "name": "q",
+          "type": "robot"
+        }
+      ],
+      "safety": [
+        {
+          "kind": "max_contact_force",
+          "limit": {
+            "value": "50",
+            "unit": "N"
+          }
+        }
+      ],
+      "preconditions": [],
+      "goal": [
+        {
+          "kind": "object_at",
+          "object": "p",
+          "location": "b"
+        }
+      ],
+      "steps": [
+        {
+          "kind": "move",
+          "robot": "r",
+          "target": "a"
+        },
+        {
+          "kind": "grasp",
+          "robot": "r",
+          "object": "p",
+          "limit": {
+            "value": "15",
+            "unit": "N"
+          }
+        },
+        {
+          "kind": "move",
+          "robot": "r",
+          "target": "b"
+        },
+        {
+          "kind": "place",
+          "robot": "r",
+          "object": "p",
+          "target": "b"
+        },
+        {
+          "kind": "do",
+          "robot": "r",
+          "action": "press",
+          "target": "p",
+          "limit": {
+            "value": "40",
+            "unit": "N"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+// RoboLang v2.9 fixture: invalid
+// expect: error E204 (syntax) line 10
+// why: in a file below 2.9 person_distance is an unknown condition.
+
+robolang 2.8;
+
+task t(robot r, location a, sensor lidar) {
+    goal { robot_at r a; }
+    plan {
+        wait until person_distance r using lidar > 1 m timeout 5 s;
+    }
+}

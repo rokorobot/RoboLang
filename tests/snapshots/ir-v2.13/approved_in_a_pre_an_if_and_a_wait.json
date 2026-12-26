@@ -1,0 +1,97 @@
+{
+  "ir_schema": "robolang.task-ir",
+  "ir_schema_version": "1.20",
+  "language_version": "2.13",
+  "tasks": [
+    {
+      "name": "press_when_approved",
+      "parameters": [
+        {
+          "name": "r",
+          "type": "robot"
+        },
+        {
+          "name": "p",
+          "type": "object"
+        }
+      ],
+      "safety": [],
+      "preconditions": [
+        {
+          "kind": "not",
+          "condition": {
+            "kind": "approved",
+            "robot": "r",
+            "action": "press",
+            "version": 9
+          }
+        }
+      ],
+      "goal": [
+        {
+          "kind": "in_state",
+          "target": "p",
+          "label": "seated"
+        }
+      ],
+      "steps": [
+        {
+          "kind": "wait_until",
+          "condition": {
+            "kind": "approved",
+            "robot": "r",
+            "action": "press",
+            "version": 3
+          },
+          "timeout": {
+            "value": "30",
+            "unit": "min"
+          },
+          "else": [
+            {
+              "kind": "fail",
+              "reason": "version 3 is not approved"
+            }
+          ]
+        },
+        {
+          "kind": "if",
+          "condition": {
+            "kind": "and",
+            "conditions": [
+              {
+                "kind": "approved",
+                "robot": "r",
+                "action": "press",
+                "version": 3
+              },
+              {
+                "kind": "robot_ready",
+                "robot": "r"
+              }
+            ]
+          },
+          "then": [
+            {
+              "kind": "do",
+              "robot": "r",
+              "action": "press",
+              "target": "p",
+              "version": 3
+            }
+          ],
+          "else": [
+            {
+              "kind": "do",
+              "robot": "r",
+              "action": "press",
+              "target": "p"
+            }
+          ],
+          "goal_then": null,
+          "goal_else": null
+        }
+      ]
+    }
+  ]
+}

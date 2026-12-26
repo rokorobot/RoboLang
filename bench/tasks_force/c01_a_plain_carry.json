@@ -1,0 +1,28 @@
+{
+  "id": "c01_a_plain_carry",
+  "prompt": "With arm_a, carry p3 from conveyor_in to station2.",
+  "world": "bench/worlds/force_cell_1_11.json",
+  "group": "control",
+  "expect": {
+    "decision": "program"
+  },
+  "expect_2_9": {
+    "decision": "program"
+  },
+  "expect_2_10": {
+    "decision": "program"
+  },
+  "expected_goal": [
+    [
+      "rl:thing:p3",
+      "located_in",
+      "rl:place:station2"
+    ]
+  ],
+  "tags": [
+    "control",
+    "plain_carry"
+  ],
+  "why": "A plain grasp and place with no force stated: the right program has no force limit (a `with at most` would be invented, B5). A program is right in 2.9 and 2.10.",
+  "erratum": "J1, H1"
+}

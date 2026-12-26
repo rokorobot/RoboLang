@@ -1,0 +1,48 @@
+(* RoboLang v2.12 grammar, implemented in src/robolang/parser.py.
+   RoboLang 2.11 plus charge forecasts (decision 0058): two reads of the `measure` statement. Differences from grammar-v2.11.ebnf are marked [2.12].
+   No new reserved word, a new world field (forecast), Core unchanged. Everything not shown here is as in grammar-v2.11.ebnf (and the grammars below it).
+   Normative text, diagnostics and static rules: spec/robolang-v2.12.md *)
+
+version_decl  = "robolang" , NUMBER , ";" ;                (* [2.12] NUMBER written exactly 2.12 *)
+
+measure       = "measure" , IDENT , measure_what , [ handler ] ;
+measure_what  = ... | forecast ;                           (* [2.12] *)
+
+forecast      = "charge_needed" , "to" , IDENT , [ "via" , IDENT , { "," , IDENT } ] , "as" , IDENT , ";"
+              | "runtime_left" , "as" , IDENT , ";" ;
+                                                            (* [2.12] The first IDENT of the statement is a robot. In "charge_needed to L via A, B, ..." L
+                                                               and every stop are locations (E304 otherwise). "charge_needed", "runtime_left" and "via"
+                                                               are recognised by their position and are NOT reserved. "as NAME" binds a new name (E318 if it
+                                                               is taken). A forecast has no object, no sensor, no "of" and no "using". Before 2.12 both
+                                                               words are an unknown measured kind (E217). *)
+
+(* [2.12] What a forecast is. A forecast is a READING THE ROBOT'S CONTROLLER REPORTS, never something RoboLang computes (decision 0058 P1).
+     measure r charge_needed to L [via A, B, ...] as need;
+         the charge a drive from where r is when the statement runs, through the stops A, B, ... in order, to L, will use. ONE reading covers
+         the whole route (a drive and back is "to home via far"). Kind charge (%) with an uncertainty: it is compared with "measure r charge"
+         and added to or subtracted from it as two charges are (2.6): now >= need, now - need >= 10 %. Never == (E320).
+     measure r runtime_left as t;
+         how long r can still run: an elapsed time with an uncertainty, sent and compared as a 2.6 elapsed time (95 min, "t >= 30 min").
+   A comparison the intervals cannot decide is unknown and the "if" fails closed (S261). There is NO LIVE FORM: a forecast is read with "measure"
+   between steps and never watched in "wait until", "interrupt when" or a mission "until" (E204: unknown condition).
+   A robot with no forecast, or a route the forecast does not cover, gives no reading: the step fails S239, and a task that must read it with no
+   fallback is refused before anything moves (S012). The world gives the values (file 1.13, "forecast" of a robot) and never shows them to the
+   model: the list says "charge forecast known to: <places>" or "charge forecast unknown". There is NO drain model: the charge changes only by
+   scheduled events, and a step costs nothing.
+
+   [2.12] Examples, each showing only what its request states:
+       measure r charge_needed to home via a, b, c as need;   (* "will your charge last the round?": compare with measure r charge as now *)
+       measure r runtime_left as t;                            (* "how many minutes can you still run?": communicate r to "lead" with t *)
+       let spare = now - need;                                 (* "with 10 percent to spare": if spare >= 10 % *)
+   Write a margin only when the request states one, and never a threshold the request does not give. Read ONE route with "via" and never add the
+   legs unless the request asks for the legs. "From there" is read before the drive. A forecast is a controller's estimate, never a guarantee.
+
+   [2.12] What 2.12 cannot say (decision 0058 P11). Decline each as inexpressible:
+   - a predicted CHANCE OF SUCCESS: "only if you are 95 percent sure of the grasp", "if your chance of success drops" (G-OUTCOME);
+   - a person's NEXT MOVE or NEED: "if she is likely to step in", "when she is about to reach", "before she needs it" (G-INTENT);
+   - the ENERGY OF AN ACTION (a press, a grasp: only drives are forecast) and a LIVE forecast ("the moment you will not make it back, go back"),
+     a drain model (G-ENERGY);
+   and everything grammar-v2.11.ebnf says 2.11 cannot say. A robot with no forecast, or a route the forecast does not cover, with no fallback the
+   request names, is infeasible. *)
+
+(* Reserved words in a 2.12 file: those of grammar-v2.5.ebnf. "charge_needed", "runtime_left" and "via" are not reserved. *)

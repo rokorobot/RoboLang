@@ -1,0 +1,15 @@
+// bench/reference_together/p01_carry_while_the_tugger_drives.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.7;
+
+task carry_while_driving(robot d, robot t, object tote, location src, location hand, location feed) {
+    goal { object_at tote hand; robot_at t feed; }
+    plan {
+        together {                                                    // @together
+            move d to src; grasp d tote; move d to hand; place d tote at hand; wait for 3 min;
+        } and {                                                       // @together
+            move t to feed; wait for 4 min;
+        }                                                             // @together
+        measure d elapsed as took;
+        communicate d to "lead" with took;
+    }
+}

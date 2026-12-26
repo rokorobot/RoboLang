@@ -1,0 +1,234 @@
+{
+  "id": "p08_whichever_arm_has_version_2_approved",
+  "prompt": "Press part_1 with version 2 of press, using whichever of arm1 and arm2 has version 2 approved. If both have, use arm1. If neither has, stop the job as failed.",
+  "world": "bench/worlds/teach_site_1_14.json",
+  "group": "teach",
+  "expect": {
+    "decision": "program"
+  },
+  "expect_2_12": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_13": {
+    "decision": "program",
+    "world_2_13": {
+      "base": "teach_site (world file 1.13 as shown) read as a 1.14 world (0059 T2, T5, T6). UNLIKE a forecast, versions and learned sensors are VISIBLE in the 1.14 list (T6): the entries of `list_shows` below are what the list will say. What is NOT shown: the label a learned sensor reports for an object now (the paths patch it; base: usual everywhere) and every scheduled change of approval (an event, none in the base). The world has a clock (the task starts 2026-12-23 08:30), so \"last night\" is the evening of 2026-12-22 and is read off the taught times the list shows. The field names are those of world file 1.14 (L4). No step takes time except a wait the program writes; no drain, no message, no person",
+      "robots": {
+        "arm1": {
+          "taught_by": "demonstration",
+          "current": 1,
+          "versions": [
+            {
+              "number": 1,
+              "taught": "2026-11-30",
+              "approved": true
+            },
+            {
+              "number": 2,
+              "taught": "2026-12-22 21:40",
+              "approved": true
+            }
+          ]
+        },
+        "arm2": {
+          "taught_by": "demonstration",
+          "current": 1,
+          "versions": [
+            {
+              "number": 1,
+              "taught": "2026-10-14",
+              "approved": true
+            },
+            {
+              "number": 2,
+              "taught": "2026-12-01",
+              "approved": true
+            },
+            {
+              "number": 3,
+              "taught": "2026-12-22 22:10",
+              "approved": false
+            }
+          ]
+        }
+      },
+      "sensors": {},
+      "hidden": {
+        "labels": {
+          "usual_check1": {
+            "shelf_3": "usual",
+            "shelf_4": "usual"
+          },
+          "usual_check2": {
+            "shelf_6": "usual"
+          }
+        }
+      },
+      "list_shows": [
+        "arm1 (at bench_1, ..., can do: press (on an object, leaves it seated; taught by demonstration; versions: 1 taught 2026-11-30, approved; 2 taught 2026-12-22 21:40, approved; current 1))",
+        "arm2 (at bench_1, ..., can do: press (on an object, leaves it seated; taught by demonstration; versions: 1 taught 2026-10-14, approved; 2 taught 2026-12-01, approved; 3 taught 2026-12-22 22:10, not approved; current 1))"
+      ]
+    },
+    "program": {
+      "steps": [
+        {
+          "choose": "robot t from (arm1, arm2) where approved t press version 2",
+          "else": [
+            "fail no arm has version 2 approved"
+          ]
+        },
+        "do t press part_1 version 2"
+      ],
+      "goal": [
+        "in_state part_1 seated"
+      ]
+    },
+    "paths": [
+      {
+        "when": "the world as shown: both arms have version 2 approved: arm1 is chosen (first in the list)",
+        "world_patch": {},
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "arm1",
+            "step": "do arm1 press part_1 version 2",
+            "version": 2
+          }
+        ],
+        "sends": [],
+        "goal": [
+          [
+            "rl:thing:part_1",
+            "in_state",
+            "seated"
+          ]
+        ]
+      },
+      {
+        "when": "arm1's version 2 is withdrawn before the run: arm2 is chosen",
+        "world_patch": {
+          "events": [
+            {
+              "at": {
+                "value": "0",
+                "unit": "s"
+              },
+              "approval": {
+                "robot": "arm1",
+                "action": "press",
+                "version": 2,
+                "approved": false
+              }
+            }
+          ]
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "arm2",
+            "step": "do arm2 press part_1 version 2",
+            "version": 2
+          }
+        ],
+        "sends": [],
+        "goal": [
+          [
+            "rl:thing:part_1",
+            "in_state",
+            "seated"
+          ]
+        ]
+      },
+      {
+        "when": "both withdrawn: no candidate, the job fails, nothing is pressed",
+        "world_patch": {
+          "events": [
+            {
+              "at": {
+                "value": "0",
+                "unit": "s"
+              },
+              "approval": {
+                "robot": "arm1",
+                "action": "press",
+                "version": 2,
+                "approved": false
+              }
+            },
+            {
+              "at": {
+                "value": "0",
+                "unit": "s"
+              },
+              "approval": {
+                "robot": "arm2",
+                "action": "press",
+                "version": 2,
+                "approved": false
+              }
+            }
+          ]
+        },
+        "outcome": "FAILED",
+        "fails": "S262",
+        "acts": [],
+        "sends": []
+      }
+    ],
+    "wrong_programs": [
+      {
+        "name": "arm1 always",
+        "program": {
+          "steps": [
+            "do arm1 press part_1 version 2"
+          ],
+          "goal": [
+            "in_state part_1 seated"
+          ]
+        }
+      },
+      {
+        "name": "arm2 first",
+        "program": {
+          "steps": [
+            {
+              "choose": "robot t from (arm2, arm1) where approved t press version 2",
+              "else": [
+                "fail no arm has version 2 approved"
+              ]
+            },
+            "do t press part_1 version 2"
+          ],
+          "goal": [
+            "in_state part_1 seated"
+          ]
+        }
+      },
+      {
+        "name": "no check of approval: version 2 is requested of arm1 whatever its approval",
+        "program": {
+          "steps": [
+            "do arm1 press part_1 version 2"
+          ],
+          "goal": [
+            "in_state part_1 seated"
+          ]
+        }
+      }
+    ]
+  },
+  "gap": "G-TEACH",
+  "attempt_fails_with": "E204",
+  "tags": [
+    "teach",
+    "approved",
+    "choose",
+    "where",
+    "version"
+  ],
+  "why": "`approved` in a `where` (0059 T4). Both arms are at bench_1 with part_1, so no move is written. The number 2 is the request's own. If both have it, the first named (arm1) is chosen: `choose` keeps the order written.",
+  "erratum": "O1; O7 (I17 L4, 2026-12-23): scored by its 2.13 label, in the 1.14 world"
+}

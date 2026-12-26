@@ -38,7 +38,13 @@ class ExportError(Exception):
     """
     The goal cannot be exported. `code` is X601 (no Core form), X602 (a thing lacks class or mass), X605 (the task
     has a region limit, which Core carries no form for: RoboLang 1.7, decision 0039 P8) or X606 (the goal has an
-    `in_state`: Core 0.2 has no state triples, RoboLang 1.8, decision 0040 A8). `delegate` also raises X608 (the task
+    `in_state`: Core 0.2 has no state triples, RoboLang 1.8, decision 0040 A8), X610 (the task has a `together`:
+    Core has no start barrier, RoboLang 2.8, decision 0054 P9) X611 (the task reads or asks about people:
+    RoboLang 2.9, decision 0055 X7), X612 (the task has a force limit: RoboLang 2.10, decision 0056 F8) or X613 (the
+    task has an interrupt: RoboLang 2.11, decision 0057 I10), X614 (the task reads a charge forecast: RoboLang 2.12,
+    decision 0058 P9) or X615 (the task names a version of a skill or asks if one is approved: RoboLang 2.13,
+    decision 0059 T9).
+    `delegate` also raises X608 (the task
     waits for a message: RoboLang 2.1, decision 0043 S8); `export-goal` never does, as a goal holds no message.
     """
 
@@ -139,6 +145,30 @@ def _goal_01(task: ir.Task, bindings: dict[str, str]) -> tuple[bridge.Triple, ..
         raise error if count < 2 else bridge.NeedsCore02(error, count) from None
 
 
+def refuse_taught(task: ir.Task) -> None:
+    """X615: the task names a version or asks if one is approved (RoboLang 2.13). `delegate` calls it first."""
+    if ir.uses_taught(task):
+        raise ExportError("X615", "the task names a version of a skill or asks if one is approved (RoboLang 2.13: "
+                                  "'version' or 'approved'): a goal holds no version and no backend keeps one, so "
+                                  "the task is refused rather than sent without it")
+
+
+def refuse_forecast(task: ir.Task) -> None:
+    """X614: the task reads a charge forecast (RoboLang 2.12). `delegate` calls it first, as `export_goal` does."""
+    if ir.uses_forecast(task):
+        raise ExportError("X614", "the task reads a charge forecast (RoboLang 2.12: 'charge_needed' or "
+                                  "'runtime_left'): a goal holds no forecast and no backend reports one, so "
+                                  "the task is refused rather than sent without it")
+
+
+def refuse_interrupt(task: ir.Task) -> None:
+    """X613: the task has an interrupt (RoboLang 2.11). `delegate` calls it first, as `export_goal` does."""
+    if ir.uses_interrupt(task):
+        raise ExportError("X613", "the task has an interrupt (RoboLang 2.11: 'interrupt when'): a goal holds no "
+                                  "stop that cuts a step and no backend keeps one, so the task is refused rather "
+                                  "than sent without it")
+
+
 def export_goal(task: ir.Task, world: World, *, sender: str, recipient: str | None = None,
                 sent_at: str | None = None, core: str = "0.1") -> Exported:
     """
@@ -149,6 +179,22 @@ def export_goal(task: ir.Task, world: World, *, sender: str, recipient: str | No
     """
     if core not in CORE_VERSIONS:
         raise ValueError(f"unknown Core version '{core}': use one of {', '.join(CORE_VERSIONS)}")
+    refuse_taught(task)  # RoboLang 2.13 (decision 0059 T9): before everything, as the forecast check below
+    refuse_forecast(task)  # RoboLang 2.12 (decision 0058 P9): before everything, as the interrupt check below
+    refuse_interrupt(task)  # RoboLang 2.11 (decision 0057 I10): before everything; Core has no form for a stop
+    if ir.uses_force(task):  # RoboLang 2.10 (decision 0056 F8): first of all; Core has no form for a force limit
+        raise ExportError("X612", "the task has a force limit (RoboLang 2.10: 'max_contact_force' or 'with at most'): "
+                                  "a goal holds no force and no backend keeps one, so the task is refused rather "
+                                  "than sent without it")
+    if ir.reads_people(task):  # RoboLang 2.9 (decision 0055 X7): no backend reports people, and Core has no form
+        raise ExportError("X611", "the task reads or asks about people (RoboLang 2.9: 'person_distance' or "
+                                  "'min_person_distance'): a goal holds no reading of a person and no separation "
+                                  "request, and no backend reports people yet, so the task is refused rather than "
+                                  "sent without them")
+    if any(isinstance(step, ir.Together) for _, step in ir.walk(task.steps)):  # RoboLang 2.8 (decision 0054 P9)
+        raise ExportError("X610", "the task has a 'together' (RoboLang 2.8): two robots that must start together need "
+                                  "a start barrier, which Core 0.2 does not have, so the task is refused rather than "
+                                  "sent as two goals that would not start at the same time")
     try:  # RoboLang 2.3 (decision 0045 C8): the planner makes the choices and sends the goal with them filled in
         grounded = ground(task, world)
     except GroundError as error:

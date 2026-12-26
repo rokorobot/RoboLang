@@ -1,0 +1,8 @@
+{
+  "task": "press_with_whoever_can",
+  "bindings": {
+    "a": "arm1",
+    "b": "arm2",
+    "p": "part_1"
+  }
+}

@@ -1,0 +1,11 @@
+// RoboLang v2.9 fixture: invalid
+// expect: error E207 (syntax) line 8
+// why: in a file below 2.9 min_person_distance is an unknown @safety key.
+
+robolang 2.8;
+
+task t(robot r, location a) {
+    @safety min_person_distance 2 m;
+    goal { robot_at r a; }
+    plan { move r to a; }
+}

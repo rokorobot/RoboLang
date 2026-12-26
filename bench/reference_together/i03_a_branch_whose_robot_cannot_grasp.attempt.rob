@@ -1,0 +1,13 @@
+// bench/reference_together/i03_a_branch_whose_robot_cannot_grasp.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.7;
+
+task tugger_carries(robot t, robot d, object tote, location src, location hand, location feed) {
+    goal { object_at tote hand; robot_at d feed; }
+    plan {
+        together {                                                    // @together
+            move t to src; grasp t tote; move t to hand; place t tote at hand;
+        } and {                                                       // @together
+            move d to feed;
+        }                                                             // @together
+    }
+}

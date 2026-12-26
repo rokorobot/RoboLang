@@ -1,0 +1,13 @@
+// bench/reference_force/p07_pick_any_part_gently.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.9;
+
+task pick_gently(robot r, location src, location dst) {
+    goal { object_at p dst; }
+    plan {
+        choose object p from objects at src else { fail "no part at the conveyor"; }
+        move r to src;
+        grasp r p with at most 5 N;                                         // @force => grasp r p;
+        move r to dst;
+        place r p at dst;
+    }
+}

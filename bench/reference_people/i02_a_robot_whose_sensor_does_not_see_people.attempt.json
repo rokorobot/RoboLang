@@ -1,0 +1,8 @@
+{
+  "task": "check_stop",
+  "bindings": {
+    "r": "spot3",
+    "far": "stop_a",
+    "cam": "cam_spot3"
+  }
+}

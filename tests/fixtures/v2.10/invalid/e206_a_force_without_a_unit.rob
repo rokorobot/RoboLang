@@ -1,0 +1,12 @@
+// RoboLang v2.10 fixture: invalid
+// expect: error E206 (syntax) line 10
+// why: a force needs its unit.
+
+robolang 2.10;
+
+task t(robot r, object p, location a, location b, sensor s, robot q) {
+    goal { robot_at r a; }
+    plan {
+        grasp r p with at most 5;
+    }
+}

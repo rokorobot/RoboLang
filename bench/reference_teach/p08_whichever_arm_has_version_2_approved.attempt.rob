@@ -1,0 +1,11 @@
+// bench/reference_teach/p08_whichever_arm_has_version_2_approved.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.12;
+task press_with_whoever_can(robot a, robot b, object p) {
+    goal { in_state p "seated"; }
+    plan {
+        choose robot t from (a, b)
+            where approved t press version 2                            // @teach
+            else { fail "no arm has version 2 approved"; }
+        do t press p version 2;                                         // @version
+    }
+}

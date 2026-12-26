@@ -1,0 +1,13 @@
+// bench/reference_ask/u14_while_carrying.rob: hand-written reference (RoboLang 2.8)
+robolang 2.8;
+
+task carry_and_look(robot helper, robot chef, object tray, object pan, location source, location dest, sensor cam) {
+    goal { object_at tray dest; }
+    plan {
+        together {
+            move helper to source; grasp helper tray; move helper to dest; place helper tray at dest;
+        } and {
+            inspect chef pan using cam;
+        }
+    }
+}

@@ -1,0 +1,17 @@
+// RoboLang v2.8 fixture: valid
+// expect: ok
+// why: a value bound in a branch is used in that branch (P6).
+
+robolang 2.8;
+
+task t(robot a, robot b, object o, location l, location m, sensor scale) {
+    goal { robot_at b m; }
+    plan {
+        together {
+            measure a mass of o using scale as w;
+            if w > 20 kg { communicate a to "lead" with "heavy"; } else { communicate a to "lead" with "light"; }
+        } and {
+            move b to m;
+        }
+    }
+}

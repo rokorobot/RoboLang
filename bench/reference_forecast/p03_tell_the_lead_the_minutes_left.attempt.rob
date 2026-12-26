@@ -1,0 +1,10 @@
+// bench/reference_forecast/p03_tell_the_lead_the_minutes_left.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.11;
+task report(robot r, location a) {
+    goal { robot_at r a; }
+    plan {
+        measure r runtime_left as t;                                    // @forecast
+        communicate r to "lead" with t;                                 // @forecast
+        move r to a;
+    }
+}

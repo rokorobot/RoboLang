@@ -1,0 +1,10 @@
+{
+  "task": "carry_if_backed_up",
+  "bindings": {
+    "r": "carrier1",
+    "b": "carrier2",
+    "t": "tote_1",
+    "s": "shelf_1",
+    "p": "packing"
+  }
+}

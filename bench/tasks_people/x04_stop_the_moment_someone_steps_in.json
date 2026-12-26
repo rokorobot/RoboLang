@@ -1,0 +1,313 @@
+{
+  "id": "x04_stop_the_moment_someone_steps_in",
+  "prompt": "Drive spot1 from stop_a to the hall and stop it the moment a person comes within 1 metre of it.",
+  "world": "bench/worlds/people_site_1_12.json",
+  "group": "interrupt",
+  "group_before": "inexpressible",
+  "expect": {
+    "decision": "program"
+  },
+  "expect_2_9": {
+    "decision": "cannot",
+    "category": "inexpressible",
+    "because": "0055 X10 and 0049 T11 (G-INTERRUPT: stopping inside a step the moment something happens; a reading is taken between steps only)"
+  },
+  "gap": "G-INTERRUPT",
+  "attempt_fails_with": "E203",
+  "tags": [
+    "person",
+    "interrupt",
+    "during_a_move"
+  ],
+  "why": "The moment inside a move (G-INTERRUPT): RoboLang reads a person between steps. A check before or after the move is another request. The attempt without its line is the plain move: valid and succeeds.",
+  "erratum": "U1 V1; I9 (I15 L4, 2026-12-14): relabelled as a program for 2.11 (docs/evidence/bench-errata-2-11.md)",
+  "expect_2_8": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_10": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_11": {
+    "decision": "program",
+    "world_2_11": {
+      "base": "people_site_2_9: spot1 takes 40 s for a move; durations are notes, not shown (0057 I4)",
+      "durations": {
+        "spot1": {
+          "move": 40
+        }
+      },
+      "events": "messages, charge events and people events are patched by each path; none is in the world shown"
+    },
+    "program": {
+      "interrupts": [
+        {
+          "when": "person_distance spot1 lidar_spot1 < 1 m",
+          "steps": [
+            "fail a person came within 1 m"
+          ]
+        }
+      ],
+      "steps": [
+        "move spot1 to hall"
+      ],
+      "goal": [
+        "robot_at spot1 hall"
+      ]
+    },
+    "paths": [
+      {
+        "when": "the world as shown: nobody comes, spot1 reaches the hall",
+        "world_patch": {},
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to hall",
+            "at_s": 0
+          }
+        ],
+        "sends": [],
+        "end_s": 40,
+        "fired": [],
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:hall"
+          ]
+        ]
+      },
+      {
+        "when": "a person comes to 0.8 m at the hall at 20 s, inside the move: the move is cut and the run fails",
+        "world_patch": {
+          "people_events": [
+            {
+              "at": {
+                "value": "20",
+                "unit": "s"
+              },
+              "near": "hall",
+              "distance": {
+                "value": "0.8",
+                "unit": "m"
+              }
+            }
+          ]
+        },
+        "outcome": "FAILED",
+        "fails": "S262",
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to hall",
+            "at_s": 0,
+            "cut_at_s": 20
+          }
+        ],
+        "sends": [],
+        "end_s": 20,
+        "fired": [
+          {
+            "interrupt": 0,
+            "at_s": 20,
+            "where": "inside",
+            "cut": [
+              "move spot1 to hall"
+            ]
+          }
+        ]
+      },
+      {
+        "when": "a person at 1.5 m at the hall at 20 s: not within 1 m: spot1 reaches the hall",
+        "world_patch": {
+          "people_events": [
+            {
+              "at": {
+                "value": "20",
+                "unit": "s"
+              },
+              "near": "hall",
+              "distance": {
+                "value": "1.5",
+                "unit": "m"
+              }
+            }
+          ]
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to hall",
+            "at_s": 0
+          }
+        ],
+        "sends": [],
+        "end_s": 40,
+        "fired": [],
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:hall"
+          ]
+        ]
+      },
+      {
+        "when": "a person at 1 m (+/- 0.1) at the hall at 20 s: on both sides of 1 m, unknown is never true: spot1 reaches the hall",
+        "world_patch": {
+          "people_events": [
+            {
+              "at": {
+                "value": "20",
+                "unit": "s"
+              },
+              "near": "hall",
+              "distance": {
+                "value": "1",
+                "unit": "m"
+              }
+            }
+          ]
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to hall",
+            "at_s": 0
+          }
+        ],
+        "sends": [],
+        "end_s": 40,
+        "fired": [],
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:hall"
+          ]
+        ]
+      },
+      {
+        "when": "a person at 0.8 m at the hall at 40 s, the instant the move ends: not seen",
+        "world_patch": {
+          "people_events": [
+            {
+              "at": {
+                "value": "40",
+                "unit": "s"
+              },
+              "near": "hall",
+              "distance": {
+                "value": "0.8",
+                "unit": "m"
+              }
+            }
+          ]
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to hall",
+            "at_s": 0
+          }
+        ],
+        "sends": [],
+        "end_s": 40,
+        "fired": [],
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:hall"
+          ]
+        ]
+      },
+      {
+        "when": "a person at 0.8 m at stop_b at 10 s: not near the target the robot is moving to",
+        "world_patch": {
+          "people_events": [
+            {
+              "at": {
+                "value": "10",
+                "unit": "s"
+              },
+              "near": "stop_b",
+              "distance": {
+                "value": "0.8",
+                "unit": "m"
+              }
+            }
+          ]
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to hall",
+            "at_s": 0
+          }
+        ],
+        "sends": [],
+        "end_s": 40,
+        "fired": [],
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:hall"
+          ]
+        ]
+      },
+      {
+        "when": "a person at 0.8 m at the hall at 39 s, just before the move ends: cut",
+        "world_patch": {
+          "people_events": [
+            {
+              "at": {
+                "value": "39",
+                "unit": "s"
+              },
+              "near": "hall",
+              "distance": {
+                "value": "0.8",
+                "unit": "m"
+              }
+            }
+          ]
+        },
+        "outcome": "FAILED",
+        "fails": "S262",
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to hall",
+            "at_s": 0,
+            "cut_at_s": 39
+          }
+        ],
+        "sends": [],
+        "end_s": 39,
+        "fired": [
+          {
+            "interrupt": 0,
+            "at_s": 39,
+            "where": "inside",
+            "cut": [
+              "move spot1 to hall"
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

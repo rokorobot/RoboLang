@@ -1,0 +1,17 @@
+// RoboLang v2.10 fixture: valid
+// expect: ok
+// why: a grip limit, a press limit and a contact limit in one task.
+
+robolang 2.10;
+
+task t(robot r, object p, location a, location b, sensor s, robot q) {
+    @safety max_contact_force 50 N;
+    goal { object_at p b; }
+    plan {
+        move r to a;
+        grasp r p with at most 15 N;
+        move r to b;
+        place r p at b;
+        do r press p with at most 40 N;
+    }
+}

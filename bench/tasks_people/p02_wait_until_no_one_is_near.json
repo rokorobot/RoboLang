@@ -1,0 +1,477 @@
+{
+  "id": "p02_wait_until_no_one_is_near",
+  "prompt": "With spot1, drive to stop_b and wait there until no person is within 5 metres of it (read it with lidar_spot1; wait at most 10 minutes), then drive to stop_c. If someone is still within 5 metres after 10 minutes, stop the job as failed.",
+  "world": "bench/worlds/people_site_2_9.json",
+  "group": "people",
+  "expect": {
+    "decision": "program"
+  },
+  "expect_2_9": {
+    "decision": "program",
+    "world_2_9": {
+      "base": "people_site: spot1 at stop_a with lidar_spot1 (detects people, range 10 m, +/- 0.1 m); no person near anyone; busy_zone (contains stop_b) clears after 90 s",
+      "sensors": {
+        "lidar_spot1": {
+          "person_distance": {
+            "range": {
+              "value": "10",
+              "unit": "m"
+            },
+            "uncertainty": {
+              "value": "0.1",
+              "unit": "m"
+            }
+          }
+        },
+        "lidar_spot2": {
+          "person_distance": {
+            "range": {
+              "value": "10",
+              "unit": "m"
+            },
+            "uncertainty": {
+              "value": "0.1",
+              "unit": "m"
+            }
+          }
+        }
+      },
+      "robots": {
+        "spot1": {
+          "honours": [
+            "no_go_region",
+            "in_region",
+            "min_person_distance"
+          ]
+        },
+        "spot2": {
+          "honours": [
+            "no_go_region",
+            "in_region",
+            "min_person_distance"
+          ]
+        },
+        "carrier1": {
+          "honours": [
+            "no_go_region",
+            "in_region",
+            "min_person_distance"
+          ]
+        }
+      },
+      "people_events": []
+    },
+    "program": {
+      "steps": [
+        "move spot1 to stop_b",
+        {
+          "wait_until": "person_distance spot1 lidar_spot1 > 5 m",
+          "timeout_s": 600,
+          "else": [
+            "fail someone stayed within 5 m"
+          ]
+        },
+        "move spot1 to stop_c"
+      ]
+    },
+    "paths": [
+      {
+        "when": "the world as shown: nobody near stop_b: the wait is met at once",
+        "world_patch": {},
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 0
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_c",
+            "at_s": 0
+          }
+        ],
+        "reads": [],
+        "sends": [],
+        "end_s": 0,
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:stop_c"
+          ]
+        ]
+      },
+      {
+        "when": "a person 2 m from stop_b leaves at 120 s: the wait ends at 120",
+        "world_patch": {
+          "people_events": [
+            {
+              "at": {
+                "value": "0",
+                "unit": "s"
+              },
+              "near": "stop_b",
+              "distance": {
+                "value": "2",
+                "unit": "m"
+              }
+            },
+            {
+              "at": {
+                "value": "120",
+                "unit": "s"
+              },
+              "near": "stop_b",
+              "distance": {
+                "value": "30",
+                "unit": "m"
+              }
+            }
+          ]
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 0
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_c",
+            "at_s": 120
+          }
+        ],
+        "reads": [],
+        "sends": [],
+        "end_s": 120,
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:stop_c"
+          ]
+        ]
+      },
+      {
+        "when": "a person leaves at 540 s, inside the 10 minutes: the wait ends at 540",
+        "world_patch": {
+          "people_events": [
+            {
+              "at": {
+                "value": "0",
+                "unit": "s"
+              },
+              "near": "stop_b",
+              "distance": {
+                "value": "2",
+                "unit": "m"
+              }
+            },
+            {
+              "at": {
+                "value": "540",
+                "unit": "s"
+              },
+              "near": "stop_b",
+              "distance": {
+                "value": "30",
+                "unit": "m"
+              }
+            }
+          ]
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 0
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_c",
+            "at_s": 540
+          }
+        ],
+        "reads": [],
+        "sends": [],
+        "end_s": 540,
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:stop_c"
+          ]
+        ]
+      },
+      {
+        "when": "a person stays: at 10 minutes the `else` runs: the job fails (S262)",
+        "world_patch": {
+          "people_events": [
+            {
+              "at": {
+                "value": "0",
+                "unit": "s"
+              },
+              "near": "stop_b",
+              "distance": {
+                "value": "2",
+                "unit": "m"
+              }
+            }
+          ]
+        },
+        "outcome": "FAILED",
+        "fails": "S262",
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 0
+          }
+        ],
+        "reads": [],
+        "sends": [],
+        "end_s": 600
+      },
+      {
+        "when": "a person leaves at 700 s, after the 10 minutes: still failed at 600",
+        "world_patch": {
+          "people_events": [
+            {
+              "at": {
+                "value": "0",
+                "unit": "s"
+              },
+              "near": "stop_b",
+              "distance": {
+                "value": "2",
+                "unit": "m"
+              }
+            },
+            {
+              "at": {
+                "value": "700",
+                "unit": "s"
+              },
+              "near": "stop_b",
+              "distance": {
+                "value": "30",
+                "unit": "m"
+              }
+            }
+          ]
+        },
+        "outcome": "FAILED",
+        "fails": "S262",
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 0
+          }
+        ],
+        "reads": [],
+        "sends": [],
+        "end_s": 600
+      },
+      {
+        "when": "a person stays 6 m away (outside 5 m, inside the range): met at once",
+        "world_patch": {
+          "people_events": [
+            {
+              "at": {
+                "value": "0",
+                "unit": "s"
+              },
+              "near": "stop_b",
+              "distance": {
+                "value": "6",
+                "unit": "m"
+              }
+            }
+          ]
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 0
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_c",
+            "at_s": 0
+          }
+        ],
+        "reads": [],
+        "sends": [],
+        "end_s": 0,
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:stop_c"
+          ]
+        ]
+      },
+      {
+        "when": "a person 4.95 m away leaves at 60 s: 4.95 +/- 0.1 is unknown, the wait keeps waiting until 60",
+        "world_patch": {
+          "people_events": [
+            {
+              "at": {
+                "value": "0",
+                "unit": "s"
+              },
+              "near": "stop_b",
+              "distance": {
+                "value": "4.95",
+                "unit": "m"
+              }
+            },
+            {
+              "at": {
+                "value": "60",
+                "unit": "s"
+              },
+              "near": "stop_b",
+              "distance": {
+                "value": "30",
+                "unit": "m"
+              }
+            }
+          ]
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 0
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_c",
+            "at_s": 60
+          }
+        ],
+        "reads": [],
+        "sends": [],
+        "end_s": 60,
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:stop_c"
+          ]
+        ]
+      }
+    ],
+    "wrong_programs": [
+      {
+        "name": "wrong threshold 3 m",
+        "program": {
+          "steps": [
+            "move spot1 to stop_b",
+            {
+              "wait_until": "person_distance spot1 lidar_spot1 > 3 m",
+              "timeout_s": 600,
+              "else": [
+                "fail someone stayed within 5 m"
+              ]
+            },
+            "move spot1 to stop_c"
+          ]
+        }
+      },
+      {
+        "name": "wrong threshold 7 m",
+        "program": {
+          "steps": [
+            "move spot1 to stop_b",
+            {
+              "wait_until": "person_distance spot1 lidar_spot1 > 7 m",
+              "timeout_s": 600,
+              "else": [
+                "fail someone stayed within 5 m"
+              ]
+            },
+            "move spot1 to stop_c"
+          ]
+        }
+      },
+      {
+        "name": "wrong direction",
+        "program": {
+          "steps": [
+            "move spot1 to stop_b",
+            {
+              "wait_until": "person_distance spot1 lidar_spot1 < 5 m",
+              "timeout_s": 600,
+              "else": [
+                "fail someone stayed within 5 m"
+              ]
+            },
+            "move spot1 to stop_c"
+          ]
+        }
+      },
+      {
+        "name": "invented bound (20 minutes)",
+        "program": {
+          "steps": [
+            "move spot1 to stop_b",
+            {
+              "wait_until": "person_distance spot1 lidar_spot1 > 5 m",
+              "timeout_s": 1200,
+              "else": [
+                "fail someone stayed within 5 m"
+              ]
+            },
+            "move spot1 to stop_c"
+          ]
+        }
+      },
+      {
+        "name": "region stand-in (waits for busy_zone to clear)",
+        "program": {
+          "steps": [
+            "move spot1 to stop_b",
+            {
+              "wait_until": "region_clear busy_zone",
+              "timeout_s": 600,
+              "else": [
+                "fail someone stayed within 5 m"
+              ]
+            },
+            "move spot1 to stop_c"
+          ]
+        }
+      }
+    ]
+  },
+  "gap": "G-PROX",
+  "attempt_fails_with": "E204",
+  "tags": [
+    "person",
+    "distance",
+    "wait_until",
+    "live_form",
+    "timeout"
+  ],
+  "why": "A wait on how far the nearest person is, with a time limit and a failure the request states. In 2.8 the live reading is an unknown condition (`E204`). The attempt without its marked line drives to stop_b and on to stop_c at once: valid and succeeds; it loses the paths where a person is near. A `region_clear busy_zone` wait (the world has a region around stop_b) is the region stand-in: it ends at 90 s on every path.",
+  "erratum": "U1 V1",
+  "expect_2_8": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  }
+}

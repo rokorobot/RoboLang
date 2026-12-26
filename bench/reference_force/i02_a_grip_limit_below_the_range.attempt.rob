@@ -1,0 +1,12 @@
+// bench/reference_force/i02_a_grip_limit_below_the_range.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.9;
+
+task pick_gently(robot r, object p, location src, location dst) {
+    goal { object_at p dst; }
+    plan {
+        move r to src;
+        grasp r p with at most 1 N;                                         // @force => grasp r p;
+        move r to dst;
+        place r p at dst;
+    }
+}

@@ -1,0 +1,8 @@
+{
+  "task": "pick_gently",
+  "bindings": {
+    "r": "arm_a",
+    "src": "conveyor_in",
+    "dst": "tray"
+  }
+}

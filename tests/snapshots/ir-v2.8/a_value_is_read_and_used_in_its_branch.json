@@ -1,0 +1,103 @@
+{
+  "ir_schema": "robolang.task-ir",
+  "ir_schema_version": "1.15",
+  "language_version": "2.8",
+  "tasks": [
+    {
+      "name": "t",
+      "parameters": [
+        {
+          "name": "a",
+          "type": "robot"
+        },
+        {
+          "name": "b",
+          "type": "robot"
+        },
+        {
+          "name": "o",
+          "type": "object"
+        },
+        {
+          "name": "l",
+          "type": "location"
+        },
+        {
+          "name": "m",
+          "type": "location"
+        },
+        {
+          "name": "scale",
+          "type": "sensor"
+        }
+      ],
+      "safety": [],
+      "preconditions": [],
+      "goal": [
+        {
+          "kind": "robot_at",
+          "robot": "b",
+          "location": "m"
+        }
+      ],
+      "steps": [
+        {
+          "kind": "together",
+          "branches": [
+            [
+              {
+                "kind": "measure",
+                "robot": "a",
+                "reading": "mass",
+                "object": "o",
+                "sensor": "scale",
+                "binding": "w"
+              },
+              {
+                "kind": "if",
+                "condition": {
+                  "kind": "compare",
+                  "left": {
+                    "kind": "binding",
+                    "name": "w"
+                  },
+                  "op": ">",
+                  "right": {
+                    "kind": "quantity",
+                    "value": "20",
+                    "unit": "kg"
+                  }
+                },
+                "then": [
+                  {
+                    "kind": "communicate",
+                    "robot": "a",
+                    "channel": "lead",
+                    "message": "heavy"
+                  }
+                ],
+                "else": [
+                  {
+                    "kind": "communicate",
+                    "robot": "a",
+                    "channel": "lead",
+                    "message": "light"
+                  }
+                ],
+                "goal_then": null,
+                "goal_else": null
+              }
+            ],
+            [
+              {
+                "kind": "move",
+                "robot": "b",
+                "target": "m"
+              }
+            ]
+          ]
+        }
+      ]
+    }
+  ]
+}

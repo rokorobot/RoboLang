@@ -1,0 +1,13 @@
+// bench/reference_people/i04_the_sensor_is_on_another_robot.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.8;
+
+task check_then_go(robot r, location lobby, sensor lidar) {
+    goal { robot_at r lobby; }
+    plan {
+        measure r person_distance using lidar as d;                          // @people
+        if d < 3 m {                                                         // @people
+            communicate r to "security" with "person near stop_c";           // @people
+        }                                                                    // @people
+        move r to lobby;
+    }
+}

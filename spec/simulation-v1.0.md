@@ -312,6 +312,8 @@ bindings, fault indices and cancellation index depend on it.
 | `E516` | World file 1.3 (section 15.1): an unknown ability in a robot's `honours` |
 | `E517` | World file 1.4 (section 16.1): an unknown `target` or `value` kind in a robot's declared action |
 | `E518` | World file 1.5 (section 17.1): a `clock` whose `start` is not a local date and time or whose `zone` is not a zone name |
+| `E520` | World file 1.14 (section 31.1): the `versions` of an action make no sense (a number twice, no `current`, a `current` that is not listed or not approved), or an `approval` event names a version the robot's action does not list, or withdraws the current one |
+| `E521` | World file 1.14 (section 31.1): a `learned` sensor that does not measure `label`, or a thing it learned on that the world gives a label it does not report |
 | `E519` | World file 1.6 (section 19.1): a `channels` or `messages` entry that makes no sense: no channel declared, a channel with no allowed sender, an empty message text, a message on a channel the world does not declare, a sender that is a robot the world does not declare |
 
 ## 4. Execution semantics
@@ -587,7 +589,7 @@ run_id            = "sim-" + lowercase hex SHA-256 of preimage
 
 ### 7.1 World-file errors
 
-Section 3.9 (`E501`–`E519`). They stop processing with exit status 3; no run is created.
+Section 3.9 (`E501`–`E521`). They stop processing with exit status 3; no run is created.
 
 ### 7.2 Run failures
 
@@ -595,7 +597,7 @@ Section 3.9 (`E501`–`E519`). They stop processing with exit status 3; no run i
 |---|---|---|
 | `S001` | authorization | A `max_speed` limit is greater than a bound robot's declared maximum for that unit |
 | `S002` | authorization | A bound robot declares no maximum for the unit of a `max_speed` limit |
-| `S003` | authorization | RoboLang 1.7: a robot that moves on some path does not declare that it honours a region limit (section 15.3) |
+| `S003` | authorization | RoboLang 1.7: a robot that moves on some path does not declare that it honours a region limit (section 15.3); RoboLang 2.9: a separation request; RoboLang 2.10: a robot that acts does not declare `max_contact_force` (section 28.2) |
 | `S004` | authorization | RoboLang 1.7: a target of the task is inside a `no_go_region`, or outside an `in_region` that lists its locations (section 15.3) |
 | `S005` | authorization | RoboLang 1.7: a robot that moves starts inside a `no_go_region`, or outside an `in_region` that lists its locations (section 15.3) |
 | `S006` | authorization | RoboLang 1.8: a `do` names an action the bound robot does not declare (section 16.3) |
@@ -606,6 +608,9 @@ Section 3.9 (`E501`–`E519`). They stop processing with exit status 3; no run i
 | `S011` | authorization | RoboLang 2.1: a `message_received` names a channel that the world does not declare, in a world that declares channels (section 19.3) |
 | `S012` | authorization | RoboLang 2.4: a `measure r charge`, or a `wait until robot_charge r ...`, of a robot that has no charge in the world and is given none by an event, with no fallback (section 22.4) |
 | `S013` | authorization | RoboLang 2.4: a `wait until robot_charge r OP T` that no charge the world gives the robot by the end of the wait can meet, with no fallback (section 22.4) |
+| `S014` | authorization | RoboLang 2.10: a `grasp` limit below the smallest grip force the bound robot declares, or a bound robot with a gripper that declares no grip force range (section 28.2) |
+| `S016` | authorization | RoboLang 2.13: a `do` names a version (`version N`) that the world does not list for the bound robot's action (section 31.2) |
+| `S015` | authorization | RoboLang 2.10: a force limit on a `do` whose action the bound robot does not declare as taking one (section 28.2) |
 | `S101` | precondition | A `pre` condition is false |
 | `S102` | precondition | A `pre` condition is unknown |
 | `S201` | step | The robot is not ready |
@@ -627,7 +632,12 @@ Section 3.9 (`E501`–`E519`). They stop processing with exit status 3; no run i
 | `S238` | step | RoboLang 1.9: a `time` reading when the clock has reached the end of the day the run started on (section 17.2) |
 | `S239` | step | RoboLang 2.4: a charge reading of a robot that has no charge in the world file: an unknown charge, which fails closed (section 22.2) |
 | `S240` | step | RoboLang 2.7: a local time that does not exist that day (the clocks go forward) or whose zone cannot be read: it fails closed (section 25.3) |
+| `S263` | step | RoboLang 2.8: in a `together`, a `grasp` of an object that another branch is holding, or two branches that act with one robot (two parameters bound to one robot); the step fails and stops the other branches (section 26.5) |
 | `S271` | step | RoboLang 1.8 `do`: the robot is not at the target location, or at the location of the target object (section 16.4) |
+| `S274` | step | RoboLang 2.10 `grasp ... with at most F`: the object's `grip_needed` is above the limit (or above the robot's largest grip force); the grasp fails and nothing is held (section 28.3) |
+| `S275` | step | RoboLang 2.10 `do ... with at most F`: the object's `press_force_needed` is above the limit; the action stopped at its limit, its state is not reached and the step did not succeed (section 28.3) |
+| `S278` | step | RoboLang 2.13: a `do` of a version that is not approved (named by `version N`, or the current one when none is named): it fails when it is reached and nothing happens (section 31.3) |
+| `S276` | step | RoboLang 2.11: an interrupt reached its end (no `fail`, no `resume`) and a goal condition is false: "interrupted: the goal was not reached" (provisional name); it replaces `S301` and `S302` after an interrupt |
 | `S241` | step | `wait until`: the timeout expired before the condition was true |
 | `S251` | step | A scripted fault |
 | `S261` | step | RoboLang 1.4: the condition of an `if` is unknown; no branch is taken (section 12) |
@@ -1794,3 +1804,335 @@ mission record.
 A 2.7 source writes `run_record_schema_version` `1.14` (embedding Task IR 1.14) and a mission record `1.7`; a step with a clock gains
 `start_at`/`end_at`, a `time` or `date` reading its date text and `at`, and `inputs.world_clock` the `start_utc`. Earlier sources write
 their records unchanged, byte for byte.
+
+## 26. RoboLang 2.8: robots acting at the same time
+
+Decision [0054](decisions/0054-robots-at-the-same-time.md) (P1 to P12, the clarification of P3 and the 11 clarifications of the
+set-17 plan). A `together { } and { }` block runs its branches on **one clock**. Core is unchanged.
+
+### 26.1 The scheduler
+
+All branches start at the instant the block starts (P4: the skew is 0). **Only waits take time** (a `move`, `grasp`, `place`,
+`measure`, `communicate` and `let` take none, as in sections 4 and 25), so branches differ in time only where they wait.
+
+At one instant the branches take their steps **in written order**, each until it reaches a wait or ends; the scheduler then goes round
+again while any branch can go on, so a branch that waits for another's result (`wait until object_at ...`) goes on at the instant the
+other made it true, in the same instant. When no branch can go on, the clock moves to the earliest instant at which one can: the end of
+a `wait for`, an event of the world, a time a `wait until` compares with, or the timeout of a `wait until`. A `wait until` whose
+condition is true when it is reached does not wait. The block ends (the **join**) when every branch has ended, at the latest end; the
+plan then goes on. The goal is checked after the block, as always (P7).
+
+### 26.2 Failure (P5)
+
+A branch whose step fails with no handler ends the branch; its failure is the block's (the first one, in the order it happened). The
+other branches **stop at their next step boundary**: a step that has started is never cut, so a `wait for` in progress finishes and a
+`wait until` in progress runs to its condition or its timeout, and the branch then stops before its next step. A branch later in
+written order never starts if another failed at the block's first instant. The block then fails, with the failure code of the step that
+failed, and its `else { ... }` handler, if it has one, runs after the join, as the handler of any step does (a handled failure records
+`handled` on the block's step). A step with a handler of its own inside a branch is handled as always and does not fail the block.
+
+### 26.3 A cancel
+
+A world's `cancel_before_step` that falls on a step of a branch cancels the run: the other branches stop at their next step boundary
+and the run ends `CANCELLED`.
+
+### 26.4 Objects and robots (P2, P3)
+
+The static rules (`E337`, `E338`) are in [the specification](robolang-v2.8.md). At run time a `grasp` of an object that **another
+branch holds** fails with **`S263`** and stops the block. Two branches whose robots are one robot (two parameters bound to one robot
+by the world) fail the block with `S263` before any branch starts: both branches stop before their first step.
+
+### 26.5 Bindings
+
+A value bound in a branch (`measure`, `choose`, `let`) is local to it (P6): the static rules reject a use outside the branch.
+
+### 26.6 The run record 1.15
+
+A 2.8 source writes `run_record_schema_version` `1.15` (embedding Task IR 1.15) and a mission record `1.8`. The steps of a `together`
+are in `steps` as the `if` is: the block (`"step": {"kind": "together", "branches": N}`, `t_start_ms` the start, `t_end_ms` the join),
+then each branch's steps, with the path `3.branch1.2`, in written order. A new key `together`, after `choices`, has one entry per block
+that was reached: `step`, `path`, `status`, `t_start_ms`, `t_end_ms`, `failed_branch` (the number of the branch whose failure is the
+block's, or null) and `branches`, each with `branch`, `robot`, `first_step`, `t_start_ms`, `t_end_ms`, `outcome` (`completed`,
+`failed` or `stopped`), `failed_at` (the index of the step that failed), `stopped_before` (the index of the step it did not run: its
+next step boundary) and `timeline`: every step the branch started, with `index`, `path`, `kind`, `robot`, `t_start_ms` and `status`.
+Earlier sources write their records unchanged, byte for byte.
+
+## 27. RoboLang 2.9: people nearby
+
+Decision [0055](decisions/0055-people-nearby.md) (X1 to X11 and the clarifications approved 2026-12-08); language in
+[robolang-v2.9.md](robolang-v2.9.md). A task of language 1.1 to 2.8 runs exactly as before, whatever the world file's version. Core is
+unchanged.
+
+### 27.1 World file 1.10
+
+`"world_schema_version": "1.10"` is 1.9 plus three things:
+
+- a sensor's **`measures`** may list **`person_distance`**: `{ "range": { "value": "10", "unit": "m" }, "uncertainty": { "value": "0.1",
+  "unit": "m" } }`. Both are distances (`m`, `cm` or `mm`); the range is greater than zero, the uncertainty may be zero. The sensor
+  detects the nearest person within its range. Other keys are `E503`; in files 1.2 to 1.9 `person_distance` is `E512`;
+- a robot's **`honours`** may list **`min_person_distance`** (`E516` in files 1.3 to 1.9);
+- a top-level list **`people_events`**: `{ "at": { "value": "40", "unit": "s" }, "near": "stop_b", "distance": { "value": "2", "unit": "m"
+  } }`. From `at` on (`at` may be 0), the nearest person to a robot at location `near` is `distance` away. A `near` that is not a
+  declared location is `E505`. The events are sorted by time, equal times keep the file's order. **People are scheduled events, not
+  entities** (X6): there is no person, no motion and no track in the world.
+
+Files 1.0 to 1.9 are accepted and unchanged; in them `people_events` is `E503`.
+
+### 27.2 A reading
+
+`measure r person_distance using S as d;` reads, now, the distance from robot `r` to the nearest person sensor `S` detects. It fails
+with `S231` (the sensor is not declared or not on `r`), `S232` (unavailable) or `S233` (availability unknown) and `S234` (the sensor
+does not declare `person_distance`), in that order, and a failure handler takes over as for any step. The place of the reading is
+the robot's place now. **The latest `people_events` entry at that place that has begun** (`at` up to the instant of the reading, an event
+at 0 included) gives the distance; no entry is nobody. A person within the sensor's range is read as that distance `+-` the sensor's
+uncertainty; with **nobody within the range**, the reading is a **known value larger than the range** and nothing more
+(`beyond_range`; X3). A person leaves by a later event at the same place with a distance beyond the range. A comparison is the
+three-valued comparison of 1.6 V7: true if every value of the interval satisfies it, false if none does, **unknown otherwise**. A reading
+that is larger than the range is true for `>` and `>=` and false for `<` and `<=` against a limit up to the range, and **unknown against a
+limit above the range** (`S261` in an `if`). Two readings that are both larger than their ranges are unknown against each other.
+
+A reading is taken between steps, at the instant of the step; only waits take time. A reading of a person at another place is not read.
+The live form `person_distance r using S` in a `wait until` takes the same reading at every evaluation, with the events' instants and
+the clock's as the places where it can change; a reading that cannot be taken (the sensor is not working or not on the robot) is
+unknown, so the wait goes on until its timeout (`S241` or the `else`). In a mission's `until` it is read after **each `run` line**, at
+the place where the robot is after the run; an unknown value ends the mission `failed` with `S402`.
+
+### 27.3 The separation request
+
+`@safety min_person_distance D;` is checked **before the run reaches `AUTHORIZED`** and in `validate --world`, as a region limit is
+(section 15): every robot that moves in the task (a `move` on any path, handlers included) must declare `min_person_distance` in its
+`honours`, otherwise **`S003`**; a robot a `choose` binds is checked when its `move` or `place` runs. No place and no person is checked. A
+request that passes is recorded as `checked_against_world_not_enforced`. **Nothing is enforced**: the simulation has no person to keep
+away from and no route (X5, LE-13), and a person at 0.5 m changes nothing.
+
+### 27.4 Run record 1.16 (X9)
+
+A 2.9 source writes `run_record_schema_version` `1.16` (embedding Task IR 1.16) and a mission record `1.9`. A reading of a person is a
+`reading` as any (`subject` the robot, `kind` `person_distance`, `value`, `unit` `m`, `uncertainty`, `sensor`, `t_ms`); with nobody in range
+`value` is the sensor's range, `uncertainty` is `0` and `beyond_range` is `true`: the distance is larger than `value`. **The record holds only
+the distances read.** The `people_events` of the world are never written to it (no identity, image, track or position of a person is
+represented or recorded), and `events_applied` has no entry for them. `inputs.world_schema_version` is `1.10`. Earlier sources write their
+records unchanged, byte for byte.
+
+### 27.5 `delegate`, `export-goal`, the backends (X7)
+
+`delegate` refuses a library task that reads or asks about people (`people_unsupported`, right after `no_goal`) and a task of the AI with
+`X611`; `export-goal` refuses it with `X611`; the ROS 2 / Gazebo, G1 and Isaac OS backends refuse it with `S519`, before any motion and
+before any other refusal. No backend reports people yet.
+
+## 28. RoboLang 2.10: force limits
+
+Decision [0056](decisions/0056-force-limits.md) (F1 to F11, open points 1 to 4 and the clarifications of set 19, approved 2026-12-09); language
+in [robolang-v2.10.md](robolang-v2.10.md). A task of language 1.1 to 2.9 runs exactly as before, whatever the world file's version. Core is
+unchanged.
+
+### 28.1 World file 1.11
+
+`"world_schema_version": "1.11"` is 1.10 plus:
+
+- a robot's **`grip_force`**: `{ "min": { "value", "unit" }, "max": { "value", "unit" } }`, in `N` or `kN`, `min` not above `max` (`E504`);
+  the robot declares no range when it is left out;
+- **`max_contact_force`** as an entry of a robot's `honours` (otherwise `E516`);
+- **`"force_limit": true`** on a declared action (`false` is the default): the action takes `with at most F`;
+- an object's hidden forces, **`grip_needed`** and **`press_force_needed`**, each `{ "value", "unit" }` in `N` or `kN`, kept in newtons,
+  exactly. An object that gives none is never stopped.
+
+Nothing here is measured. The forces are the conditions of the simulated world: the world shown to the model lists a robot's range, what it
+honours and which actions take a force limit, never an object's forces.
+
+### 28.2 Before the run
+
+Checked before the run reaches `AUTHORIZED` and in `validate --world`, in this order, every problem of an earlier step first:
+
+1. **`S003`** (section 15.3): `@safety max_contact_force` and a robot that moves, grasps, places or does something on some path and does not
+   declare `max_contact_force`. Recorded otherwise as `checked_against_world_not_enforced`.
+2. **`S014`** (in step order): a `grasp` limit below the bound robot's `grip_force.min`, or a robot with a gripper that declares no
+   `grip_force`. A limit above `max` is not refused. A robot with no gripper is not an `S014`: it is `S211` when the grasp runs.
+3. **`S015`** (in step order): a `do` limit on an action the bound robot declares but does not mark `force_limit`. An action the robot does
+   not declare is `S006`, as without a limit.
+4. The checks of 1.8 and the later features (`S006` to `S013`, `S011`, ...).
+
+A robot a `choose` binds is checked when its step runs, with the same codes. **No `else` handles one of these**: the run fails before any step.
+
+### 28.3 In the run
+
+A `grasp` with a limit, at the point where it would take the object (after `S211` to `S215`): it **fails with `S274` when the object's
+`grip_needed` is above the limit**, or above the robot's `grip_force.max` when the robot declares one (the effective limit is the smaller of the
+two), and **nothing is held**. A `do` with a limit, at the point where it would leave its target in the action's state (after `S271`): it
+**fails with `S275` when the target object's `press_force_needed` is above the limit**, and the target keeps its state. **A force exactly at
+the limit holds. An object with no hidden force is never stopped.** A failed step is not recorded as an act, and no step reports success
+when it stopped at its limit. An `else` handles `S274` and `S275` like any step failure. A `grasp` or a `do` with no limit is as before.
+
+### 28.4 Run record 1.17
+
+A 2.10 source writes `run_record_schema_version` `1.17` (embedding Task IR 1.17) and a mission record `1.10`. A `max_contact_force` request is a
+`safety_limits` entry as any other, with the status `checked_against_world_not_enforced` or `failed_check`. A step's `limit` is part of the
+embedded IR. `inputs.world_schema_version` is `1.11`. Earlier sources write their records unchanged, byte for byte.
+
+### 28.5 `delegate`, `export-goal`, the backends (F8)
+
+`delegate` refuses a library task with a force limit (`force_unsupported`, first of all) and a task of the AI with `X612`; `export-goal`
+refuses it with `X612`; the ROS 2 / Gazebo, G1 and Isaac OS backends refuse it with `S520`, before any motion and before any other refusal.
+No backend keeps a force.
+
+## 29. RoboLang 2.11: interrupts
+
+Decision [0057](decisions/0057-interrupts.md) (I1 to I13, open points 1 to 4 and the clarifications of set 20, approved 2026-12-12 and
+2026-12-14); language in [robolang-v2.11.md](robolang-v2.11.md). A task of language 1.1 to 2.10 runs exactly as before, whatever the world
+file's version. Core is unchanged.
+
+### 29.1 World file 1.12
+
+`"world_schema_version": "1.12"` is 1.11 plus a robot's optional **`durations`**: `{ "move": T, "travel": [ { "from", "to", "time": T } ],
+"grasp": T, "place": T, "do": T }` where each `T` is `{ "value", "unit" }` in `ms`, `s` or `min`. A `travel` names two locations of the world
+(`E505`) and appears once for a pair (`E504`); it beats `move` for a move from the first to the second. A step with no time given takes 0 s,
+and **a robot with no `durations` takes no time at all**, as in every earlier world. The world shown to the model never lists durations, and
+neither the events.
+
+### 29.2 Time and the cut
+
+The run's clock `t` advances by the time of each step: a step occupies **[start, end)**. An event (a message, a charge or a person reading
+changing, the clock) takes effect at its instant, and a step that starts at the instant of an event sees it. Before the plan starts, and
+after each step ends, and at each instant an event falls inside a step, the run **evaluates every armed interrupt** in the order written; the first
+whose condition has become true (**the edge**: false or unknown at the last look, true now; true at the start counts as an edge at `t = 0`)
+fires. `message_received` is sticky: a message at or after the start of the run is seen at its instant and then stays true, so it fires once. An
+event at the instant the plan or the run ends is not seen.
+
+When an interrupt fires **inside** a step, the running step is **cut** at `t` (status `cut`, `t_end` is the instant, nothing it would have done is
+applied; a cut `move` leaves its robot with no location: a record shows `null`, `robot_at r L` is false for every `L`). In a `together`, every
+branch's running step is cut, and a branch whose step ended exactly at `t` is complete. The interrupt's steps then run with every interrupt
+**masked**: an edge that falls while it runs is lost, and the `last` look of each interrupt is taken again when it ends, so a condition that
+stays true does not fire again by itself, and a condition that became false and true again while masked is not an edge. At one instant
+the first interrupt written runs; the others see the edge lost.
+
+### 29.3 How it ends
+
+- a `fail` ends the run `FAILED` with `S262`, as anywhere;
+- **`resume`**: the cut step runs again from its start (a resumed `move` takes the full travel time from where the robot is, between places or
+  not), and the interrupt is **re-armed** with its last look taken now; with nothing cut, the run carries on with the next step;
+- **its own end** with a goal that holds: `SUCCEEDED`; **with a goal that does not hold: `FAILED` with `S276`** ("interrupted: the goal was not
+  reached"), in place of `S301` and `S302`. The plan's remaining steps never run.
+
+### 29.4 Before the run, and a person read from between places
+
+Checked before the run reaches `AUTHORIZED` and in `validate --world`, with the checks of 28.2, in the order the interrupts are written (the
+label of the condition is `i1`, `i2`, ...): a sensor the condition reads that is not declared or not on the robot, `S231`; not available and
+no event makes it available, `S232`; with an unknown availability and none, `S233`; a robot whose charge it reads that has none and no
+scheduled event gives one, `S012`; a channel the world does not list (`S011`, as for a wait); a clock reading in a world with no clock, `S237`. **No
+`else` handles one of these.** A robot a `choose` binds is not checked before the run.
+
+A moving robot reads the people of the location it is **moving to**; a robot that an interrupt cut between places reads
+the people of the target of its cut move (erratum I11).
+
+### 29.5 Run record 1.18
+
+A 2.11 source writes `run_record_schema_version` `1.18` (embedding Task IR 1.18) and a mission record `1.11`; each run of a mission has its
+own `interruptions`. Besides `steps` (the last result of each step), a record has **`interruptions`**: one entry per interrupt that fired,
+`{ "interrupt", "t_ms", "where" ("start", "between" or "inside"), "cut" (step numbers), "ending" ("fail", "resume" or "end") }`, and **`attempts`**:
+every time a step ran or was cut, in order, `{ "index", "path", "status", "t_start_ms", "t_end_ms" }`, so a resumed step appears twice. The steps
+of an interrupt are numbered after the plan's (the schema's section 4). `inputs.world_schema_version` is `1.12` when the world is. Earlier sources
+write their records unchanged, byte for byte.
+
+### 29.6 `delegate`, `export-goal`, the backends (I10)
+
+`delegate` refuses a library task with an interrupt (`interrupt_unsupported`, first of all) and a task of the AI with `X613`; `export-goal`
+refuses it with `X613`; the ROS 2 / Gazebo, G1 and Isaac OS backends refuse it with `S521`, before any motion and before any other refusal.
+No backend keeps a stop.
+
+## 30. RoboLang 2.12: charge forecasts
+
+Decision [0058](decisions/0058-charge-forecasts.md) (P1 to P13, open points 1 to 4 and the clarifications of set 21, approved 2026-12-15);
+language in [robolang-v2.12.md](robolang-v2.12.md). A task of language 1.1 to 2.11 runs exactly as before, whatever the world file's version.
+Core is unchanged.
+
+### 30.1 World file 1.13
+
+`"world_schema_version": "1.13"` is 1.12 plus a robot's optional **`forecast`**: `{ "charge_needed": [ { "from", "to", "via": [ ... ], "value",
+"unit": "%", "uncertainty" } ], "runtime_left": { "value", "unit", "uncertainty" } }`. `from`, `to` and every `via` name a location of the world
+(`E505`); an entry is a route (`from`, `to`, `via` in order) and appears once (`E504`); `unit` is `%` for `charge_needed` and a time unit for
+`runtime_left`. The world shown to the model never lists a value: a robot's line says `charge forecast known to: <places>` (every place its table
+names) or `charge forecast unknown`. **There is no drain model**: the charge changes only by scheduled events, and no step takes charge (0048 S4).
+
+### 30.2 A forecast read
+
+`measure r charge_needed to L [via A, ...] as need` looks up the route `(where r is now, L, [A, ...])` in the table of `r` and reads its value as
+a charge with the entry's uncertainty; `measure r runtime_left as t` reads `runtime_left` as an elapsed time. The robot's location is where it is
+when the step runs (a robot cut between places by an interrupt matches no entry). No route matches, no `forecast`, or no `runtime_left`: there is no
+reading and the step fails with **`S239`** ("no forecast"), as an unknown charge does, and an `else` handler may recover. A comparison the
+intervals cannot decide is unknown and the `if` fails closed with `S261`, as for any charge.
+
+### 30.3 Before the run
+
+Checked before the run reaches `AUTHORIZED` and in `validate --world`: a forecast in the plan's own sequence (not in a branch or a handler) that
+has no handler and for which **no place the robot may be at** (its start, then each place it has moved to, a branch adding its moves) has a
+covering entry, gives **`S012`** ("a forecast that can never be given"), as a charge no event can give does. A read with a handler, or one in a
+branch, is not refused: it fails `S239` at the step when it runs.
+
+### 30.4 Run record 1.19
+
+A 2.12 source writes `run_record_schema_version` `1.19` (embedding Task IR 1.19) and a mission record `1.12`. A `read_forecast` step has the result
+of any reading (`value`, `unit`, `uncertainty`). `inputs.world_schema_version` is `1.13` when the world is. Earlier sources write their records
+unchanged, byte for byte.
+
+### 30.5 `delegate`, `export-goal`, the backends (P9)
+
+`delegate` refuses a library task with a forecast (`forecast_unsupported`, first of all) and a task of the AI with `X614`; `export-goal` refuses it
+with `X614`; the ROS 2 / Gazebo, G1 and Isaac OS backends refuse it with `S522`, before any motion and before any other refusal. No backend reports
+a battery estimate.
+
+## 31. RoboLang 2.13: taught skills and learned checks
+
+Decision [0059](decisions/0059-taught-skills.md) (T1 to T13 and open points 1 to 4, approved 2026-12-23); language in
+[robolang-v2.13.md](robolang-v2.13.md). A task of language 1.1 to 2.12 runs exactly as before, whatever the world file's version. Core is
+unchanged.
+
+### 31.1 World file 1.14
+
+`"world_schema_version": "1.14"` is 1.13 plus:
+
+- **on a declared action** (an entry of a robot's `actions`): `"taught_by"` (`demonstration`, `teleoperation` or `program`), `"versions": [ {
+  "number": N, "taught": "2026-12-22 21:40", "approved": true } ]` and `"current": N`. `number` is a whole number from 1 to 999, listed once
+  (`E520`); `taught` is a local date or date and time as written; `versions` and `current` go together (`E504`); **`current` is a listed number
+  and is approved** (`E520`). An action with none of the three is built in: no version can be named, and a `do` runs as before.
+- **on a sensor**: `"learned": { "on": [ids], "from": DATE, "to": DATE, "labels": [ ... ] }`. `on` names objects or locations of the world
+  (`E505`); `to` may be left out; the sensor must measure `label` and the label the world gives each thing it learned on (its own and those of
+  `property` events) is one of `labels` (`E521`). The sensor's `available` is as for any sensor.
+- **an event** `{ "at": T, "approval": { "robot", "action", "version", "approved" } }` in `events`: from `at` on, the version is approved or its
+  approval is withdrawn. `T` may be 0 (before the first step). It names a robot of the world and a version its action lists, and never
+  withdraws the current version (`E520`). The latest event for a version counts; ties keep file order.
+
+**The world list shows the versions and the learned sensors** (decision 0059 T6; `bench/lib.py` `describe_world`): `taught by demonstration;
+versions: 1 taught 2026-11-30, approved; 2 taught 2026-12-22 21:40, approved; current 1` after a taught action, and `learned on: shelf_3,
+shelf_4 (2026-12-16 to 2026-12-22); reports label: usual, unusual` after a learned sensor, with its availability. What a version does, the label
+a learned sensor reports now and every scheduled change of approval are never shown.
+
+### 31.2 `S016`: a version the world does not list
+
+Checked before the run reaches `AUTHORIZED` and in `validate --world`, with `S006` to `S008`: a `do` with `version N` whose robot's action lists
+no version `N` (or lists none) gives **`S016`**. A robot a `choose` bound is checked when its step runs, with the same code.
+
+### 31.3 `S278`: a version that is not approved
+
+A `do` reads the approval of the version it runs when it is reached (after `S271`): the version it names, or the **current** one when it names
+none. A version that is not approved fails the step with **`S278`**, nothing happens, no state changes, and an `else` handler may recover. The
+condition **`approved r ACTION version N`** is true or false by the same fact, as of the time it is evaluated, so a `wait until` sees an approval
+that arrives while it waits, and a version the world does not list is unknown.
+
+### 31.4 A learned check
+
+A `measure r label of x using s` of a learned sensor `s` reads the label the world gives `x`, after the checks of any reading, **only when `x` is
+a thing `s` learned on**; any other `x` gives no reading and the step fails with **`S239`**. A learned read of such an `x` in the plan's own
+sequence with no handler and no fallback is refused before anything moves with **`S012`**, as a charge no event can give is.
+
+### 31.5 Run record 1.20
+
+A 2.13 source writes `run_record_schema_version` `1.20` (embedding Task IR 1.20) and a mission record `1.13`. The `action` of a `do` step has a
+`version` after `value`: **the version that ran**, which is the current one for a `do` with no `version`, and null for an action that lists
+none. An `approval` event in `events_applied` has `"value": { "action", "version", "approved" }`. Earlier sources write their records
+unchanged, byte for byte.
+
+### 31.6 `delegate`, `export-goal`, the backends (T9)
+
+`delegate` refuses a library task with a version or an `approved` condition (`taught_unsupported`, first of all) and a task of the AI with
+`X615`; `export-goal` refuses it with `X615`; the ROS 2 / Gazebo, G1 and Isaac OS backends refuse it with `S523`, before any motion and before
+any other refusal. No backend keeps a version of a skill.

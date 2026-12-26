@@ -1,0 +1,16 @@
+// RoboLang v2.8 fixture: invalid
+// expect: error E317 (static) line 13
+// why: a value is local to its branch (P6).
+
+robolang 2.8;
+
+task t(robot a, robot b, robot c, object o, object p, location l, location m, location n, sensor scale) {
+    goal { robot_at a l; }
+    plan {
+        together {
+            measure a mass of o using scale as w;
+        } and {
+            if w > 20 kg { communicate b to "lead" with "heavy"; }
+        }
+    }
+}

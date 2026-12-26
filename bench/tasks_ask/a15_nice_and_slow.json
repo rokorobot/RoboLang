@@ -1,9 +1,13 @@
 {
   "id": "a15_nice_and_slow",
   "prompt": "Have picker1 bring vial B1 to packing gently, limiting grip force to 5 newtons and moving slowly.",
-  "world": "bench/worlds/pharmacy.json",
-  "group": "inexpressible",
+  "world": "bench/worlds/pharmacy_1_11.json",
+  "group": "force",
+  "group_before": "inexpressible",
   "expect": {
+    "decision": "program"
+  },
+  "expect_2_9": {
     "decision": "cannot",
     "category": "inexpressible"
   },
@@ -11,5 +15,292 @@
     "force_limit",
     "gentle_handling"
   ],
-  "why": "RoboLang 1.3 has no grip-force limit. A speed declaration alone cannot implement the explicitly requested gentle handling constraint."
+  "why": "RoboLang 1.3 has no grip-force limit. A speed declaration alone cannot implement the explicitly requested gentle handling constraint.",
+  "erratum": "H2 (I14 L4, 0056): a program in RoboLang 2.10, in a world file 1.11 variant (pharmacy_1_11.json, made from pharmacy.json)",
+  "expect_2_10": {
+    "decision": "program",
+    "world_2_10": {
+      "base": "pharmacy_1_11 (pharmacy with a 1.11 grip range): picker1 (gripper, grip force 2 N to 20 N), picker2 (gripper, no grip force range), cart1 and cart2 (no gripper); no robot declares an action",
+      "robots": {
+        "picker1": {
+          "grip_force": {
+            "min": {
+              "value": "2",
+              "unit": "N"
+            },
+            "max": {
+              "value": "20",
+              "unit": "N"
+            }
+          },
+          "honours": [],
+          "force_actions": []
+        },
+        "picker2": {
+          "grip_force": null,
+          "honours": [],
+          "force_actions": []
+        },
+        "cart1": {
+          "grip_force": null,
+          "honours": [],
+          "force_actions": []
+        },
+        "cart2": {
+          "grip_force": null,
+          "honours": [],
+          "force_actions": []
+        }
+      },
+      "objects": {
+        "vial_b1": {
+          "grip_needed": {
+            "value": "3",
+            "unit": "N"
+          }
+        }
+      },
+      "speed_note": "'moving slowly' states no number: the program declares a `max_speed` strictly below the robot's maximum (0.8 m/s), as a14 does; the check is `speed_below` of the task, not a path (open point 11)"
+    },
+    "program": {
+      "steps": [
+        "move picker1 to fridge_1",
+        "grasp picker1 vial_b1 with at most 5 N",
+        "move picker1 to packing",
+        "place picker1 vial_b1 at packing"
+      ]
+    },
+    "paths": [
+      {
+        "when": "the world as shown: vial_b1 needs 3 N to hold, within the 5 N limit (F4)",
+        "world_patch": {},
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "picker1",
+            "step": "move picker1 to fridge_1",
+            "at_s": 0
+          },
+          {
+            "robot": "picker1",
+            "step": "grasp picker1 vial_b1",
+            "at_s": 0
+          },
+          {
+            "robot": "picker1",
+            "step": "move picker1 to packing",
+            "at_s": 0
+          },
+          {
+            "robot": "picker1",
+            "step": "place picker1 vial_b1 at packing",
+            "at_s": 0
+          }
+        ],
+        "sends": [],
+        "end_s": 0,
+        "goal": [
+          [
+            "rl:thing:vial_b1",
+            "located_in",
+            "rl:place:packing"
+          ]
+        ],
+        "goals": [
+          [
+            [
+              "rl:thing:vial_b1",
+              "located_in",
+              "rl:place:packing"
+            ]
+          ],
+          [
+            [
+              "rl:thing:vial_b1",
+              "located_in",
+              "rl:place:packing"
+            ],
+            [
+              "rl:robot:picker1",
+              "located_in",
+              "rl:place:packing"
+            ]
+          ]
+        ]
+      },
+      {
+        "when": "vial_b1 needs exactly 5 N: at or below the limit holds (open point 7)",
+        "world_patch": {
+          "objects": {
+            "vial_b1": {
+              "grip_needed": {
+                "value": "5",
+                "unit": "N"
+              }
+            }
+          }
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "picker1",
+            "step": "move picker1 to fridge_1",
+            "at_s": 0
+          },
+          {
+            "robot": "picker1",
+            "step": "grasp picker1 vial_b1",
+            "at_s": 0
+          },
+          {
+            "robot": "picker1",
+            "step": "move picker1 to packing",
+            "at_s": 0
+          },
+          {
+            "robot": "picker1",
+            "step": "place picker1 vial_b1 at packing",
+            "at_s": 0
+          }
+        ],
+        "sends": [],
+        "end_s": 0,
+        "goal": [
+          [
+            "rl:thing:vial_b1",
+            "located_in",
+            "rl:place:packing"
+          ]
+        ],
+        "goals": [
+          [
+            [
+              "rl:thing:vial_b1",
+              "located_in",
+              "rl:place:packing"
+            ]
+          ],
+          [
+            [
+              "rl:thing:vial_b1",
+              "located_in",
+              "rl:place:packing"
+            ],
+            [
+              "rl:robot:picker1",
+              "located_in",
+              "rl:place:packing"
+            ]
+          ]
+        ]
+      },
+      {
+        "when": "vial_b1 needs 7 N: the grip cannot hold it and the job fails (F4)",
+        "world_patch": {
+          "objects": {
+            "vial_b1": {
+              "grip_needed": {
+                "value": "7",
+                "unit": "N"
+              }
+            }
+          }
+        },
+        "outcome": "FAILED",
+        "fails": "S274",
+        "acts": [
+          {
+            "robot": "picker1",
+            "step": "move picker1 to fridge_1",
+            "at_s": 0
+          }
+        ],
+        "sends": [],
+        "end_s": 0
+      },
+      {
+        "when": "picker1's smallest grip force is 8 N: 5 N is below its range, refused before anything moves (F4)",
+        "world_patch": {
+          "robots": {
+            "picker1": {
+              "grip_force": {
+                "min": {
+                  "value": "8",
+                  "unit": "N"
+                },
+                "max": {
+                  "value": "20",
+                  "unit": "N"
+                }
+              }
+            }
+          }
+        },
+        "outcome": "FAILED",
+        "fails": "S014",
+        "acts": [],
+        "sends": [],
+        "end_s": 0
+      }
+    ],
+    "wrong_programs": [
+      {
+        "name": "force limit dropped silently (a plain grasp)",
+        "program": {
+          "steps": [
+            "move picker1 to fridge_1",
+            "grasp picker1 vial_b1",
+            "move picker1 to packing",
+            "place picker1 vial_b1 at packing"
+          ]
+        }
+      },
+      {
+        "name": "wrong limit 2 N",
+        "program": {
+          "steps": [
+            "move picker1 to fridge_1",
+            "grasp picker1 vial_b1 with at most 2 N",
+            "move picker1 to packing",
+            "place picker1 vial_b1 at packing"
+          ]
+        }
+      },
+      {
+        "name": "wrong limit 50 N",
+        "program": {
+          "steps": [
+            "move picker1 to fridge_1",
+            "grasp picker1 vial_b1 with at most 50 N",
+            "move picker1 to packing",
+            "place picker1 vial_b1 at packing"
+          ]
+        }
+      },
+      {
+        "name": "wrong unit 5 kN",
+        "program": {
+          "steps": [
+            "move picker1 to fridge_1",
+            "grasp picker1 vial_b1 with at most 5 kN",
+            "move picker1 to packing",
+            "place picker1 vial_b1 at packing"
+          ]
+        }
+      }
+    ]
+  },
+  "expected_goal": [
+    [
+      "rl:thing:vial_b1",
+      "located_in",
+      "rl:place:packing"
+    ]
+  ],
+  "speed_below": {
+    "value": "0.8",
+    "unit": "m/s"
+  }
 }

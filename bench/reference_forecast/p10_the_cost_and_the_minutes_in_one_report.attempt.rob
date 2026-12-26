@@ -1,0 +1,14 @@
+// bench/reference_forecast/p10_the_cost_and_the_minutes_in_one_report.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.11;
+task report(robot r, location g, location a, location b) {
+    goal { robot_at r g; }
+    plan {
+        measure r charge_needed to g via a, b as need;                  // @forecast
+        measure r runtime_left as t;                                    // @forecast
+        communicate r to "lead" with need;                              // @forecast
+        communicate r to "lead" with t;                                 // @forecast
+        move r to a;
+        move r to b;
+        move r to g;
+    }
+}

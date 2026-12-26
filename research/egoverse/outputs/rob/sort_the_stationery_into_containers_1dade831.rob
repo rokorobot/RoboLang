@@ -1,0 +1,43 @@
+robolang 2.8;
+// Candidate extracted from EgoVerse episode 1dade831-c1f4-4325-b3d9-fa6c1a4eb512 (apache-2.0).
+// Task: sort the stationery into containers. Evidence: [class #span]. Not a reviewed program.
+
+task sort_the_stationery_into_containers_1dade831(robot r, object drawer, object stationery, location drawer_origin, location in_container, location stationery_origin) {
+    pre {
+        robot_ready r; // [specified]
+        object_at drawer drawer_origin; // [inferred]
+        object_at stationery stationery_origin; // [inferred]
+    }
+    goal {
+        object_at stationery in_container; // [observed]
+        in_state drawer "closed"; // [inferred]
+    }
+    plan {
+        move r to drawer_origin; // [inferred #0]
+        do r open drawer; // [inferred #0]
+        move r to stationery_origin; // [observed #1]
+        grasp r stationery; // [observed #1]
+        move r to in_container; // [observed #2]
+        place r stationery at in_container; // [observed #2]
+        grasp r stationery; // [observed #3]
+        place r stationery at in_container; // [observed #4]
+        move r to drawer_origin; // [inferred #5]
+        do r close drawer; // [inferred #5]
+        do r open drawer; // [inferred #6]
+        move r to in_container; // [observed #7]
+        grasp r stationery; // [observed #7]
+        place r stationery at in_container; // [observed #8]
+        move r to drawer_origin; // [inferred #9]
+        do r close drawer; // [inferred #9]
+        do r open drawer; // [inferred #10]
+        move r to in_container; // [observed #11]
+        grasp r stationery; // [observed #11]
+        place r stationery at in_container; // [observed #12]
+        grasp r stationery; // [observed #14]
+        place r stationery at in_container; // [observed #15]
+        grasp r stationery; // [observed #16]
+        place r stationery at in_container; // [observed #17]
+        move r to drawer_origin; // [inferred #18]
+        do r close drawer; // [inferred #18]
+    }
+}

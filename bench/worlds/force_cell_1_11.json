@@ -1,0 +1,230 @@
+{
+  "world_schema": "robolang.sim.world",
+  "world_schema_version": "1.11",
+  "locations": [
+    "conveyor_in",
+    "station1",
+    "station2",
+    "station3",
+    "tray",
+    "bin"
+  ],
+  "regions": {
+    "fence_a": {
+      "clear": true
+    },
+    "fence_b": {
+      "clear": false
+    }
+  },
+  "robots": {
+    "arm_a": {
+      "ready": true,
+      "location": "station1",
+      "gripper": true,
+      "max_speed": [
+        {
+          "value": "1",
+          "unit": "m/s"
+        }
+      ],
+      "honours": [
+        "no_go_region",
+        "in_region",
+        "max_contact_force"
+      ],
+      "actions": {
+        "press": {
+          "target": "object",
+          "result": "seated",
+          "force_limit": true
+        },
+        "open": {
+          "target": "object",
+          "result": "open"
+        }
+      },
+      "grip_force": {
+        "min": {
+          "value": "2",
+          "unit": "N"
+        },
+        "max": {
+          "value": "20",
+          "unit": "N"
+        }
+      }
+    },
+    "arm_b": {
+      "ready": true,
+      "location": "station3",
+      "gripper": true,
+      "max_speed": [
+        {
+          "value": "1",
+          "unit": "m/s"
+        }
+      ],
+      "honours": [],
+      "actions": {
+        "press": {
+          "target": "object",
+          "result": "seated"
+        }
+      },
+      "grip_force": {
+        "min": {
+          "value": "10",
+          "unit": "N"
+        },
+        "max": {
+          "value": "60",
+          "unit": "N"
+        }
+      }
+    },
+    "arm_c": {
+      "ready": true,
+      "location": "station2",
+      "gripper": true,
+      "max_speed": [
+        {
+          "value": "1",
+          "unit": "m/s"
+        }
+      ],
+      "honours": [
+        "no_go_region",
+        "in_region",
+        "max_contact_force"
+      ]
+    },
+    "amr1": {
+      "ready": true,
+      "location": "station2",
+      "gripper": false,
+      "max_speed": [
+        {
+          "value": "1.5",
+          "unit": "m/s"
+        }
+      ],
+      "honours": [
+        "no_go_region",
+        "in_region",
+        "max_contact_force"
+      ]
+    }
+  },
+  "objects": {
+    "p1": {
+      "present": true,
+      "location": "conveyor_in",
+      "class": "part",
+      "grip_needed": {
+        "value": "4",
+        "unit": "N"
+      },
+      "press_force_needed": {
+        "value": "25",
+        "unit": "N"
+      }
+    },
+    "p2": {
+      "present": true,
+      "location": "conveyor_in",
+      "class": "part",
+      "grip_needed": {
+        "value": "3",
+        "unit": "N"
+      },
+      "press_force_needed": {
+        "value": "30",
+        "unit": "N"
+      }
+    },
+    "p3": {
+      "present": true,
+      "location": "conveyor_in",
+      "class": "part",
+      "grip_needed": {
+        "value": "6",
+        "unit": "N"
+      },
+      "press_force_needed": {
+        "value": "35",
+        "unit": "N"
+      }
+    },
+    "p4": {
+      "present": true,
+      "location": "station3",
+      "class": "part",
+      "grip_needed": {
+        "value": "4",
+        "unit": "N"
+      },
+      "press_force_needed": {
+        "value": "20",
+        "unit": "N"
+      }
+    },
+    "box_1": {
+      "present": true,
+      "location": "station1",
+      "class": "box",
+      "mass": {
+        "value": "5",
+        "unit": "kg",
+        "uncertainty": "0.1"
+      },
+      "properties": {
+        "mass": {
+          "value": "5",
+          "unit": "kg"
+        }
+      },
+      "grip_needed": {
+        "value": "15",
+        "unit": "N"
+      }
+    },
+    "door_1": {
+      "present": true,
+      "location": "station2",
+      "class": "door",
+      "state": "closed"
+    }
+  },
+  "sensors": {
+    "cam_a": {
+      "robot": "arm_a",
+      "available": true
+    },
+    "scale_a": {
+      "robot": "arm_a",
+      "available": true,
+      "measures": {
+        "mass": {
+          "unit": "kg",
+          "uncertainty": "0.01",
+          "contact": true
+        }
+      }
+    }
+  },
+  "events": [],
+  "tasks": {},
+  "channels": {
+    "lead": {
+      "from": [
+        "rl:agent:lead"
+      ]
+    },
+    "ops": {
+      "from": [
+        "rl:agent:ops-ctl"
+      ]
+    }
+  }
+}

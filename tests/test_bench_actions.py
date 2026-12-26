@@ -494,7 +494,9 @@ def test_action_replaced_is_a_valid_succeeding_program_without_the_asked_action(
 def test_every_task_1_7_declined_is_labelled_for_1_8_and_g_act_is_closed():
     in_gaps = {t: g["id"] for g in ATLAS["gaps"] for t in g["tasks"] if t in SET}
     assert set(in_gaps) == set(INEXPRESSIBLE)  # the programs and the infeasible tasks left the atlas (as set 6's did)
-    assert in_gaps == {"x01_hand_to_ana": "G-PROX", "x02_selftest_result": "G-HEALTH", "x03_teach_restock": "G-TEACH",
+    # erratum U2 (I13 L3): x01_hand_to_ana moved from G-PROX to the far gap G-PERSON
+    # erratum O2 (I17 L3, 0059 T13): x03_teach_restock (a macro) moved from G-TEACH to the far gap G-LEARN
+    assert in_gaps == {"x01_hand_to_ana": "G-PERSON", "x02_selftest_result": "G-HEALTH", "x03_teach_restock": "G-LEARN",
                        "x04_open_until_open": "G-UNBOUNDED"}  # x05_open_at_six is a 1.9 program, G-CLOCK lists none
     for task_id, gap in in_gaps.items():
         assert DECLINED[task_id]["gap"] == gap and GAPS[gap]["scope"] in ("open", "out")  # G-UNBOUNDED: out (0041)
@@ -575,7 +577,7 @@ def test_the_set_is_in_the_run_script_and_only_runs_on_demand_in_the_workflow():
     workflow = read(REPO / ".github" / "workflows" / "benchmark.yml")
     assert workflow.count("--set actions") == 2
     lines = [ln for ln in workflow.splitlines() if "--set actions" in ln]
-    for part in ("--repeats 3", "--models claude-sonnet-5-5,claude-haiku-5-5", "--max-usd 3"):
+    for part in ("--repeats 3", "--models claude-sonnet-5-5,claude-haiku-5-5", "--max-usd 5"):
         assert all(part in ln for ln in lines), part
     assert any("--prompt full" in ln and "--run-id actions" in ln for ln in lines)
     assert any("--prompt minimal" in ln and "--run-id actions-minimal" in ln for ln in lines)

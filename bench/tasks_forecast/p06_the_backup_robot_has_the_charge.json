@@ -1,0 +1,221 @@
+{
+  "id": "p06_the_backup_robot_has_the_charge",
+  "prompt": "With carrier1, carry tote_1 from shelf_1 to packing, but only if carrier2 has the charge to drive to shelf_1 and on to packing as a backup. If it has not, tell channel \"lead\" \"no backup\" and do not carry.",
+  "world": "bench/worlds/forecast_site_1_13.json",
+  "group": "forecast",
+  "expect": {
+    "decision": "program"
+  },
+  "expect_2_11": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_12": {
+    "decision": "program",
+    "world_2_12": {
+      "base": "forecast_site (world file 1.12 as shown) read as a 1.13 world (0058 P5): spot1, spot2, carrier1, carrier2 and arm1 have a hidden `forecast` (a table of `charge_needed` estimates and a `runtime_left` estimate, each with an uncertainty); spot3 has none (and no charge reading). The values each task uses are in `forecast`; the paths patch them. No drain: the charge changes only by scheduled events and there is none (0058 P5, 0048 S4); no step takes time. Charges: spot1 64 %, spot2 80 %, carrier1 70 %, carrier2 90 %, arm1 85 % (each +/- 1); spot3 unknown",
+      "charge": {
+        "spot1": {
+          "value": "64",
+          "unit": "%",
+          "uncertainty": "1"
+        },
+        "spot2": {
+          "value": "80",
+          "unit": "%",
+          "uncertainty": "1"
+        },
+        "carrier1": {
+          "value": "70",
+          "unit": "%",
+          "uncertainty": "1"
+        },
+        "carrier2": {
+          "value": "90",
+          "unit": "%",
+          "uncertainty": "1"
+        },
+        "arm1": {
+          "value": "85",
+          "unit": "%",
+          "uncertainty": "1"
+        }
+      },
+      "forecast": {
+        "carrier2": {
+          "charge_needed": [
+            {
+              "from": "dock_2",
+              "to": "packing",
+              "via": [
+                "shelf_1"
+              ],
+              "value": "30",
+              "unit": "%",
+              "uncertainty": "2"
+            }
+          ]
+        },
+        "carrier1": {
+          "charge_needed": [
+            {
+              "from": "dock_1",
+              "to": "packing",
+              "via": [
+                "shelf_1"
+              ],
+              "value": "99",
+              "unit": "%",
+              "uncertainty": "2"
+            }
+          ]
+        }
+      },
+      "events": "none: no scheduled event, no message, no person; the paths patch the charge and the hidden forecast"
+    },
+    "program": {
+      "steps": [
+        "measure carrier2 charge as now",
+        "measure carrier2 charge_needed to packing via shelf_1 as need",
+        {
+          "if": "now >= need",
+          "then": [
+            "move carrier1 to shelf_1",
+            "grasp carrier1 tote_1",
+            "move carrier1 to packing",
+            "place carrier1 tote_1 at packing"
+          ],
+          "else": [
+            "send lead :: no backup"
+          ]
+        }
+      ],
+      "goal": [
+        "object_at tote_1 packing"
+      ],
+      "goal_else": []
+    },
+    "paths": [
+      {
+        "when": "the world as shown: carrier2 has 90 % and its trip needs 30 %: carrier1 carries the tote (carrier1's own forecast, 99 %, is not asked)",
+        "world_patch": {},
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "carrier1",
+            "step": "move carrier1 to shelf_1"
+          },
+          {
+            "robot": "carrier1",
+            "step": "grasp carrier1 tote_1"
+          },
+          {
+            "robot": "carrier1",
+            "step": "move carrier1 to packing"
+          },
+          {
+            "robot": "carrier1",
+            "step": "place carrier1 tote_1 at packing"
+          }
+        ],
+        "sends": [],
+        "goal": [
+          [
+            "rl:thing:tote_1",
+            "located_in",
+            "rl:place:packing"
+          ]
+        ]
+      },
+      {
+        "when": "carrier2 has 25 % and its trip needs 30 % (+-2): no backup, `no backup` is sent, carrier1 does not carry",
+        "world_patch": {
+          "robots": {
+            "carrier2": {
+              "charge": {
+                "value": "25",
+                "unit": "%",
+                "uncertainty": "1"
+              }
+            }
+          }
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [],
+        "sends": [
+          {
+            "channel": "lead",
+            "text": "no backup"
+          }
+        ],
+        "goal": []
+      },
+      {
+        "when": "carrier2 has 90 % and its trip needs 90 % (+-2): unknown, S261, nothing moves",
+        "world_patch": {
+          "forecast": {
+            "carrier2": {
+              "charge_needed": [
+                {
+                  "from": "dock_2",
+                  "to": "packing",
+                  "via": [
+                    "shelf_1"
+                  ],
+                  "value": "90",
+                  "unit": "%",
+                  "uncertainty": "2"
+                }
+              ]
+            }
+          }
+        },
+        "outcome": "FAILED",
+        "fails": "S261",
+        "acts": [],
+        "sends": []
+      }
+    ],
+    "wrong_programs": [
+      {
+        "name": "the forecast of carrier1, the robot that moves",
+        "program": {
+          "steps": [
+            "measure carrier1 charge as now",
+            "measure carrier1 charge_needed to packing via shelf_1 as need",
+            {
+              "if": "now >= need",
+              "then": [
+                "move carrier1 to shelf_1",
+                "grasp carrier1 tote_1",
+                "move carrier1 to packing",
+                "place carrier1 tote_1 at packing"
+              ],
+              "else": [
+                "send lead :: no backup"
+              ]
+            }
+          ],
+          "goal": [
+            "object_at tote_1 packing"
+          ],
+          "goal_else": []
+        }
+      }
+    ]
+  },
+  "gap": "G-PREDICT",
+  "attempt_fails_with": "E217",
+  "tags": [
+    "forecast",
+    "charge_needed",
+    "other_robot",
+    "backup",
+    "carry",
+    "if"
+  ],
+  "why": "A forecast read for a robot other than the one that moves (0058 P8; `r` may be any robot of the task, as for `measure r charge`): carrier2's charge and carrier2's `charge_needed to packing via shelf_1`, from where carrier2 is (dock_2). carrier1's own forecast (hidden, 99 %) is not the one asked: a program that reads carrier1's refuses the carry.",
+  "erratum": "D1; D5 (I16 L4, 2026-12-15): scored by its 2.12 label, in the 1.13 world"
+}

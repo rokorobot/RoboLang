@@ -1,0 +1,8 @@
+{
+  "task": "to_lobby",
+  "bindings": {
+    "r": "spot1",
+    "lobby": "lobby",
+    "wet": "wet_floor"
+  }
+}

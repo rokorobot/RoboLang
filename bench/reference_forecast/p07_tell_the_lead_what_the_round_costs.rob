@@ -1,0 +1,12 @@
+// bench/reference_forecast/p07_tell_the_lead_what_the_round_costs.rob: hand-written reference (RoboLang 2.12)
+robolang 2.12;
+task report(robot r, location g, location a, location b) {
+    goal { robot_at r g; }
+    plan {
+        measure r charge_needed to g via a, b as need;
+        communicate r to "lead" with need;
+        move r to a;
+        move r to b;
+        move r to g;
+    }
+}

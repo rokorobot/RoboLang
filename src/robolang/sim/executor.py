@@ -14,20 +14,23 @@ from fractions import Fraction
 
 from .. import ir
 from ..measured import (
-    COUNT, LABEL, TEXT, Interval, TimeOutOfDay, Val, compare_intervals,
+    COUNT, LABEL, PERSON, TEXT, Beyond, Interval, TimeOutOfDay, Val, compare_beyond, compare_intervals,
     convert, evaluate, exact_interval, expression_names, expression_text, reading_interval, shown, to_base, to_val,
 )
-from .actions import _step_problem as _action_problem, action_problems
+from .actions import NOT_APPROVED, _step_problem as _action_problem, action_problems
 from .charge import NO_CHARGE, charge_problems
 from .choice import NO_CANDIDATE, Choice, choice_problems, choose
 from .clock import (
     DAY_S, S240, NoSuchTime, clock_problems, date_ordinal, literal_s,
 )
-from .regions import CHECKED, limit_problems
+from .force import contact_problems, grip_problem, grip_stops, press_problem, press_stops, step_problems
+from .interrupt import BETWEEN, INTERRUPTED, interrupt_problems
+from .taught import learned_problems
+from .regions import CHECKED, limit_problems, separation_problems
 from .messages import ReceivedMessage, message_events, message_problems, received, same_text
 from .render import render_template
 from .values import Truth, duration_ms_of
-from .world import Charge, Property, World
+from .world import Approval, Charge, Property, World
 
 
 @dataclass(frozen=True)
@@ -43,7 +46,7 @@ class Failure:
 
 @dataclass(frozen=True)
 class LimitResult:
-    limit: ir.SafetyLimit | ir.RegionLimit
+    limit: ir.SafetyLimit | ir.RegionLimit | ir.SeparationLimit | ir.ContactLimit
     # unit_unspecified_not_enforced, checked_against_profile_not_enforced (max_speed),
     # checked_against_world_not_enforced (a region limit, RoboLang 1.7), failed_check, not_checked
     status: str
@@ -83,6 +86,9 @@ class Reading:
     # RoboLang 2.6 (decision 0052 clarification 10): the exact (value, uncertainty) of a computed value whose shown
     # `value` and `uncertainty` were cut to 28 significant digits; None when what is shown is exact
     exact: tuple[Fraction, Fraction] | None = None
+    # RoboLang 2.9 (decision 0055 X3): nobody is in the sensor's range. Then `value` is the range (m) and the reading is
+    # a known value larger than it, and nothing more
+    beyond: bool = False
 
 
 @dataclass(frozen=True)
@@ -116,13 +122,14 @@ class ActionRequest:
     value: ir.QuantityLit | ir.TextLit | None
     result: str
     status: str = "requested"
+    version: int | None = None  # RoboLang 2.13 (decision 0059 T3): the version that ran; None: the action has none
 
 
 @dataclass(frozen=True)
 class StepResult:
     index: int
     step: ir.Step
-    status: str  # succeeded, failed, not_run
+    status: str  # succeeded, failed, not_run; RoboLang 2.11: cut (an interrupt stopped it, it changed nothing)
     t_start_ms: Decimal | None
     t_end_ms: Decimal | None
     observation: Observation | None
@@ -151,13 +158,29 @@ class AppliedEvent:
     t_ms: Decimal
     fact: str
     target: str
-    value: bool | Property | Charge
+    value: bool | Property | Charge | Approval
+
+
+@dataclass(frozen=True)
+class Interruption:
+    """
+    RoboLang 2.11 (decision 0057 I3 to I8): one interrupt that fired. `interrupt` is its number (1-based, in the order
+    written), `where` is "start" (before any step of the run began), "between" (between two steps: nothing was cut) or
+    "inside" (it cut the running steps `cut`, as step numbers). `ending` is "fail" (it ended in a
+    `fail`, or a step of it failed), "resume" or "end" (it reached its end: the goal decides).
+    """
+
+    interrupt: int
+    t_ms: Decimal
+    where: str
+    cut: tuple[int, ...]
+    ending: str
 
 
 @dataclass(frozen=True)
 class RobotState:
     ready: bool | None
-    location: str
+    location: str | None  # None: an interrupt cut its move and it is between places (RoboLang 2.11, decision 0057 I5)
     holding: str | None
 
 
@@ -192,6 +215,39 @@ class FinalWorld:
 
 
 @dataclass(frozen=True)
+class BranchResult:
+    """
+    RoboLang 2.8 (decision 0054 P4, P5): one branch of a `together`. `robot` is the robot its steps name (None when
+    none does); `first` and `count` are the index of its first step and the number of steps written in it (its
+    nested steps included); `outcome` is "completed", "failed" (its own unhandled failure, at step `failed_at`) or
+    "stopped" (another branch failed: it stopped before step `stopped_before`, its next step boundary).
+    """
+
+    number: int
+    robot: str | None
+    first: int
+    count: int
+    outcome: str
+    t_start_ms: Decimal
+    t_end_ms: Decimal
+    failed_at: int | None = None
+    stopped_before: int | None = None
+
+
+@dataclass(frozen=True)
+class BlockResult:
+    """RoboLang 2.8: one `together` that was reached: its step, its start and its join, and each branch."""
+
+    index: int
+    path: str
+    status: str  # succeeded, failed
+    t_start_ms: Decimal
+    t_end_ms: Decimal
+    failed_branch: int | None
+    branches: tuple[BranchResult, ...]
+
+
+@dataclass(frozen=True)
 class RunResult:
     task_name: str
     bindings: tuple[tuple[str, str], ...]
@@ -209,10 +265,16 @@ class RunResult:
     decisions: tuple[Decision, ...] = ()
     messages: tuple[ReceivedMessage, ...] = ()  # RoboLang 2.1: what arrived from the start of the run to its end
     choices: tuple[Choice, ...] = ()  # RoboLang 2.3 (decision 0045 C7): every choice that was reached, in order
+    blocks: tuple[BlockResult, ...] = ()  # RoboLang 2.8 (decision 0054): every `together` that was reached, in order
+    interruptions: tuple[Interruption, ...] = ()  # RoboLang 2.11 (decision 0057): every interrupt that fired, in order
+    attempts: tuple[StepResult, ...] = ()  # RoboLang 2.11: every step that ran or was cut, each time, in order
 
 
 class SimulationInputError(ValueError):
     """`run` was given a task and a world that do not belong together. Nothing was run."""
+
+
+SHARED_OBJECT = "S263"  # RoboLang 2.8 (decision 0054 P3): a branch takes an object another branch holds
 
 
 class _StepFailed(Exception):
@@ -221,6 +283,66 @@ class _StepFailed(Exception):
         self.code = code
         self.reason = reason
         self.condition_result = condition_result  # a `wait until` that timed out records its last value
+
+
+class _Cut(Exception):
+    """
+    RoboLang 2.11 (decision 0057 I5): an interrupt fires at `t`, inside a running step. Raised inside a step that waits
+    or takes time; for a branch of a `together` it is thrown into the branch (`resume`: the cut step starts again).
+    """
+
+    def __init__(self, index: int = 0, t: Decimal = Decimal(0), resume: bool = False):
+        super().__init__(index)
+        self.index, self.t, self.resume = index, t, resume
+
+
+class _RunOver(Exception):
+    """An interrupt ended the run: with a `fail` (the failure is set), or by reaching its end (the goal decides)."""
+
+
+class _Hooks:
+    """What a step that takes time needs from the run when the task has interrupts (RoboLang 2.11, decision 0057)."""
+
+    def __init__(self, sleep, watch, marks):
+        self.sleep, self.watch, self.marks = sleep, watch, marks
+
+
+class _Wait:
+    """
+    What a branch of a `together` waits for (RoboLang 2.8): a time (`wake`), or a condition up to `deadline`.
+    RoboLang 2.11: `boundary` is a branch that has just finished a step and waits for the interrupts to be looked at,
+    at that instant, before its next step starts.
+    """
+
+    def __init__(self, wake: Decimal | None = None, condition: ir.Condition | None = None,
+                 deadline: Decimal | None = None, last: Truth | None = None, boundary: bool = False):
+        self.wake, self.condition, self.deadline, self.last = wake, condition, deadline, last
+        self.boundary = boundary
+
+
+class _Block:
+    """One `together` being run: a failure or a cancel of any branch stops the others at their next step."""
+
+    def __init__(self) -> None:
+        self.stopping = False
+        self.failure: Failure | None = None  # the first branch failure, in the order it happened (P5)
+        self.failed_branch: int | None = None
+        self.cancelled: int | None = None
+        self.results: list[BranchResult] = []
+        self.interrupted = False  # RoboLang 2.11: an interrupt ended the run while the block ran
+
+
+class _Branch:
+    def __init__(self, number: int, block: _Block, robot: str | None, first: int, count: int, start: Decimal):
+        self.number, self.block, self.robot = number, block, robot
+        self.first, self.count, self.start = first, count, start
+        self.gen = None
+        self.wait: _Wait | None = None
+        self.done = False
+        self.end = start
+        self.failure: Failure | None = None
+        self.stopped_before: int | None = None
+        self.current: tuple[int, ir.Step, str, Decimal] | None = None  # (index, step, label, start) while it runs one
 
 
 class _State:
@@ -244,6 +366,12 @@ class _State:
         # world file 1.7 (decision 0044 D1): the fill and count of a location, read as an object's are
         self.props.update({k: {p.kind: p for p in world.location_properties.get(k, ())} for k in world.locations})
         self.charge = {k: v.charge for k, v in world.robots.items()}  # world file 1.9: None is an unknown charge
+        # world file 1.14 (decision 0059 T4): (robot, action, version) -> approved; changed only by scheduled events
+        self.approved = {(r.id, a.name, v.number): v.approved
+                         for r in world.robots.values() for a in r.actions for v in a.versions}
+        self.near: dict[str, Decimal] = {}  # world file 1.10: location -> metres to the nearest person (none: nobody)
+        self.moving: dict[str, str] = {}  # RoboLang 2.11: a robot on its way -> its target
+        self.cut_to: dict[str, str] = {}  # RoboLang 2.11: a robot cut between places -> the target of its cut move
         self.state = {k: v.state for k, v in world.objects.items()}  # world file 1.4
         self.location_state = dict(world.location_states)
         self.request: ActionRequest | None = None  # what the step just run requested (RoboLang 1.8)
@@ -258,6 +386,7 @@ class _State:
         self.message_origin = Decimal(0)  # a message counts from here: the start of the run (a mission until: its own)
         self.next_event = 0
         self.applied: list[AppliedEvent] = []
+        self.advance(Decimal(0))  # RoboLang 2.9 (decision 0055 X6): a people event at 0 is there at the first reading
 
     def advance(self, t: Decimal) -> None:
         """Set the clock to `t` and apply every event with at <= t not yet applied (4.2)."""
@@ -276,14 +405,20 @@ class _State:
                 self.props[event.target][event.value.kind] = event.value
             elif event.fact == "charge":  # world file 1.9 (decision 0048 S4): the only thing that changes a charge
                 self.charge[event.target] = event.value
+            elif event.fact == "person":  # world file 1.10 (decision 0055 X6): the latest event at a place counts
+                self.near[event.target] = event.value
+            elif event.fact == "approval":  # world file 1.14 (decision 0059 T4): a person (de)approves a version
+                self.approved[(event.target, event.value.action, event.value.version)] = event.value.approved
             else:
                 self.available[event.target] = event.value
-            self.applied.append(AppliedEvent(event.at_ms, event.fact, event.target, event.value))
+            if event.fact != "person":  # X9: the record holds only the distances read, not where people are
+                self.applied.append(AppliedEvent(event.at_ms, event.fact, event.target, event.value))
 
     def freeze(self) -> FinalWorld:
         w = self.world
         return FinalWorld(
-            tuple((k, RobotState(self.ready[k], self.location[k], self.holding[k])) for k in sorted(w.robots)),
+            tuple((k, RobotState(self.ready[k], None if self.location[k] == BETWEEN else self.location[k],
+                                 self.holding[k])) for k in sorted(w.robots)),
             tuple((k, ObjectState(self.present[k], self.at[k], self.held_by[k], self.state[k]))
                   for k in sorted(w.objects)),
             tuple((k, RegionState(self.clear[k])) for k in sorted(w.regions)),
@@ -335,6 +470,8 @@ def _take(state: _State, sensor_id: str, kind: str, obj: str, robot: str | None)
     measure = sensor.measure(kind)
     if measure is None:
         raise _StepFailed("S234")
+    if sensor.learned is not None and obj not in sensor.learned.on:  # RoboLang 2.13 (decision 0059 T5)
+        raise _StepFailed(NO_CHARGE)  # S239: a learned sensor reports for the things it learned only
     place = obj in state.world.locations  # a location is not an object: it has no presence, and it is where it is
     present = True if place else state.present[obj]
     if present is not True:
@@ -354,6 +491,31 @@ def _take(state: _State, sensor_id: str, kind: str, obj: str, robot: str | None)
         return Reading(obj, kind, prop.value, None, Decimal(0), sensor_id, state.clock)
     return Reading(obj, kind, convert(prop.value, prop.unit, measure.unit), measure.unit, measure.uncertainty,
                    sensor_id, state.clock)
+
+
+def _person_reading(state: _State, sensor_id: str, robot: str) -> Reading:
+    """
+    One reading of the distance from `robot` to the nearest person `sensor_id` detects, now (RoboLang 2.9, decision
+    0055 X2, X3). The sensor is declared and on `robot` (S231), available (S232, S233) and declares `person_distance`
+    (S234). A person who is within the sensor's range at the robot's place is read as that distance, with the sensor's
+    uncertainty; with nobody within range the reading is **beyond** it: known, larger than the range and nothing more.
+    """
+    sensor = state.world.sensors.get(sensor_id)
+    if sensor is None or sensor.robot != robot:
+        raise _StepFailed("S231")
+    available = state.available[sensor_id]
+    if available is not True:
+        raise _StepFailed("S233" if available is None else "S232")
+    measure = sensor.measure(PERSON)
+    if measure is None:
+        raise _StepFailed("S234")
+    where = state.moving.get(robot, state.location[robot])  # RoboLang 2.11: a moving robot reads its target's people
+    if where == BETWEEN:  # a robot cut between places reads the people of its cut move's target (0057 erratum I11)
+        where = state.cut_to[robot]
+    near = state.near.get(where)
+    if near is None or near > measure.range:
+        return Reading(robot, PERSON, measure.range, "m", Decimal(0), sensor_id, state.clock, beyond=True)
+    return Reading(robot, PERSON, near, "m", measure.uncertainty, sensor_id, state.clock)
 
 
 def _clock_reading(state: _State, kind: str, robot: str | None, dated: bool = False) -> Reading:
@@ -392,6 +554,29 @@ def _charge_reading(state: _State, robot: str) -> Reading:
     if charge is None:
         raise _StepFailed(NO_CHARGE)
     return Reading(robot, "charge", charge.value, "%", charge.uncertainty, "robot", state.clock)
+
+
+def _forecast_reading(state: _State, bound: dict[str, str], step: ir.ReadForecast) -> Reading:
+    """
+    One reading of the controller's forecast for the robot now (RoboLang 2.12, decision 0058 P1, P2, P3, P6): the charge
+    in % a drive from where the robot is now, through the stops in order, to the target uses, or how long it can still
+    run, each with the uncertainty of the world's estimate (exact when it gives none). A robot with no forecast, or a
+    forecast that does not cover the route (or a robot between places, which no route starts from), gives no reading:
+    the step fails (S239), which fails closed. Nothing in the world is changed: the charge still falls only by event.
+    """
+    robot = bound[step.robot]
+    forecast = state.world.robots[robot].forecast
+    if forecast is None:
+        raise _StepFailed(NO_CHARGE)
+    if step.reading == "runtime_left":
+        runtime = forecast.runtime_left
+        if runtime is None:
+            raise _StepFailed(NO_CHARGE)
+        return Reading(robot, "elapsed", runtime.value, runtime.unit, runtime.uncertainty, "robot", state.clock)
+    entry = forecast.route(state.location[robot], bound[step.to], tuple(bound[stop] for stop in step.via))
+    if entry is None:
+        raise _StepFailed(NO_CHARGE)
+    return Reading(robot, "charge", entry.value, "%", entry.uncertainty, "robot", state.clock)
 
 
 def _val(reading: Reading) -> Val:
@@ -449,7 +634,8 @@ def _bind_message(state: _State, condition: ir.Condition) -> None:
             return
 
 
-def _side(task: ir.Task, state: _State, bound: dict[str, str], operand: ir.Operand) -> Interval | str | None:
+def _side(task: ir.Task, state: _State, bound: dict[str, str],
+          operand: ir.Operand) -> Interval | Beyond | str | None:
     """A comparison operand as an interval (a quantity) or text (a label); None when a live reading cannot be taken."""
     if isinstance(operand, ir.QuantityLit):
         point = to_base(operand.value, operand.unit)
@@ -480,13 +666,20 @@ def _side(task: ir.Task, state: _State, bound: dict[str, str], operand: ir.Opera
         except _StepFailed:
             return None
         return reading_interval(reading.value, reading.uncertainty, reading.unit)
-    if isinstance(operand, ir.LiveReading):
+    if isinstance(operand, ir.LivePerson):  # RoboLang 2.9 (decision 0055 X4): a sensor that fails is unknown
+        try:
+            reading = _person_reading(state, _sensor_id(task, bound, operand.sensor), bound[operand.robot])
+        except _StepFailed:
+            return None
+    elif isinstance(operand, ir.LiveReading):
         try:
             reading = _take(state, _sensor_id(task, bound, operand.sensor), operand.reading, bound[operand.obj], None)
         except _StepFailed:
             return None  # the reading cannot be taken now: this comparison is unknown (decision 0036 V4)
     else:
         reading = state.values[operand.name]
+    if reading.beyond:
+        return Beyond(to_base(reading.value, reading.unit))
     if isinstance(reading.value, str):
         return reading.value
     if reading.exact is not None:  # a computed value cut for display: compare it as it is, not as it is shown
@@ -501,6 +694,8 @@ def _compare(task: ir.Task, state: _State, bound: dict[str, str], condition: ir.
         return Truth.UNKNOWN
     if isinstance(left, str):  # labels are exact (V7)
         return Truth.of((left == right) == (condition.op == "=="))
+    if isinstance(left, Beyond) or isinstance(right, Beyond):  # RoboLang 2.9 (decision 0055 X3)
+        return Truth.of(compare_beyond(condition.op, left, right))
     both = (left, right)  # a computed value may be a fraction: compare every bound as one
     left, right = (Interval(Fraction(i.lo), Fraction(i.hi)) for i in both)
     return Truth.of(compare_intervals(condition.op, left, right))
@@ -529,6 +724,8 @@ def _evaluate(task: ir.Task, state: _State, bound: dict[str, str], condition: ir
         return _holding(state, bound[condition.robot], bound[condition.obj])
     if isinstance(condition, ir.MessageReceived):
         return _message_received(state, condition)
+    if isinstance(condition, ir.Approved):  # RoboLang 2.13 (decision 0059 T4): a version not listed is unknown
+        return Truth.of(state.approved.get((bound[condition.robot], condition.action, condition.version)))
     if isinstance(condition, ir.InState):  # RoboLang 1.8 (decision 0040 A2): no known state is unknown, fail closed
         target = bound[condition.target]
         held = state.state[target] if target in state.state else state.location_state.get(target)
@@ -576,6 +773,22 @@ def _authorize(task: ir.Task, world: World, bindings: tuple[tuple[str, str], ...
             else:
                 statuses.append(CHECKED)
             continue
+        if isinstance(limit, ir.SeparationLimit):  # RoboLang 2.9 (decision 0055 X5): a request, never enforced
+            problems = separation_problems(task, world, bound, limit)
+            if problems:
+                statuses.append("failed_check")
+                failure = Failure(problems[0].code, "authorization", None, None, index, problems[0].robot)
+            else:
+                statuses.append(CHECKED)
+            continue
+        if isinstance(limit, ir.ContactLimit):  # RoboLang 2.10 (decision 0056 F3): a request, never enforced
+            problems = contact_problems(task, world, bound, limit)
+            if problems:
+                statuses.append("failed_check")
+                failure = Failure(problems[0].code, "authorization", None, None, index, problems[0].robot)
+            else:
+                statuses.append(CHECKED)
+            continue
         if limit.limit.unit is None:
             statuses.append("unit_unspecified_not_enforced")
             continue
@@ -594,9 +807,11 @@ def _authorize(task: ir.Task, world: World, bindings: tuple[tuple[str, str], ...
             statuses.append("failed_check")
             failure = Failure(code, "authorization", None, None, index, culprit)
     if failure is None:  # RoboLang 1.8: the declared actions, after the limits (decision 0040 A6, C7)
-        problems = action_problems(task, world, bound) or clock_problems(task, world, bound, elapsed_ms) \
+        problems = step_problems(task, world, bound) or action_problems(task, world, bound) \
+            or clock_problems(task, world, bound, elapsed_ms) \
             or message_problems(task, world) or choice_problems(task, world, bound) \
-            or charge_problems(task, world, bound, elapsed_ms)
+            or charge_problems(task, world, bound, elapsed_ms) or learned_problems(task, world, bound, elapsed_ms) \
+            or interrupt_problems(task, world, bound)
         if problems:
             failure = Failure(problems[0].code, "authorization", problems[0].step, problems[0].precondition, None,
                               problems[0].robot)
@@ -610,6 +825,9 @@ def _region_guard(task: ir.Task, state: _State, bound: dict[str, str], step: ir.
     robot does not honour the limit or the place is where the limit forbids (decision 0045 C11).
     """
     world = state.world
+    for limit in task.separation_limits:  # RoboLang 2.9 (decision 0055 X5): a robot a `choose` bound
+        if step.robot not in state.params and limit.kind not in world.robots[bound[step.robot]].honours:
+            raise _StepFailed("S003")
     for limit in task.region_limits:
         region = bound[limit.region]
         if step.robot not in state.params and limit.kind not in world.robots[bound[step.robot]].honours:
@@ -620,14 +838,60 @@ def _region_guard(task: ir.Task, state: _State, bound: dict[str, str], step: ir.
                 raise _StepFailed("S004")
 
 
-def _execute(task: ir.Task, state: _State, bound: dict[str, str], step: ir.Step):
-    """Perform one step. Returns (observation, message, condition_result, reading). Raises _StepFailed."""
+def _force_guard(task: ir.Task, state: _State, bound: dict[str, str], step: ir.Step) -> None:
+    """
+    RoboLang 2.10 (decision 0056): the checks before the run for a robot a `choose` bound (RoboLang 2.3) are made when
+    its step runs, with the same code: a contact limit the robot does not honour (S003), a grip limit below its range
+    (S014) and an action that takes no force limit (S015).
+    """
+    if step.robot in state.params:
+        return
+    world, robot = state.world, bound[step.robot]
+    for limit in task.contact_limits:
+        if limit.kind not in world.robots[robot].honours:
+            raise _StepFailed("S003")
+    if isinstance(step, ir.Grasp) and step.limit is not None and grip_problem(world, robot, step.limit):
+        raise _StepFailed("S014")
+    if isinstance(step, ir.Do) and step.limit is not None and press_problem(world, robot, step.action):
+        raise _StepFailed("S015")
+
+
+def _step_ms(state: _State, bound: dict[str, str], step: ir.Step) -> Decimal:
+    """
+    The time a step takes (RoboLang 2.11, decision 0057 I4): the robot's time for a `move`, `grasp`, `place` or `do` in
+    the world, 0 where it gives none, and 0 for a `move` to where the robot already is (it is no act).
+    """
+    if isinstance(step, ir.Move):
+        robot = bound[step.robot]
+        if state.location[robot] == bound[step.target]:
+            return Decimal(0)
+        return state.world.robots[robot].step_ms("move", state.location[robot], bound[step.target])
+    if isinstance(step, (ir.Grasp, ir.Place, ir.Do)):
+        return state.world.robots[bound[step.robot]].step_ms(step.KIND)
+    return Decimal(0)
+
+
+def _execute(task: ir.Task, state: _State, bound: dict[str, str], step: ir.Step, defer: list | None = None,
+             hooks: _Hooks | None = None):
+    """
+    Perform one step. Returns (observation, message, condition_result, reading). Raises _StepFailed.
+
+    RoboLang 2.11 (decision 0057): with `defer` (a list), the effect of a `move`, `grasp`, `place` or `do` is not made
+    now: its checks are, and the effect is appended to `defer` to be made when the step's time has passed (a step that
+    an interrupt cuts changes nothing). `hooks` lets a wait be cut by an interrupt.
+    """
+    def commit(effect) -> None:
+        defer.append(effect) if defer is not None else effect()
+
+    if isinstance(step, (ir.Move, ir.Grasp, ir.Place, ir.Do)):
+        _force_guard(task, state, bound, step)
     if isinstance(step, (ir.Move, ir.Place)):
         _region_guard(task, state, bound, step)
     if isinstance(step, ir.Move):
         robot = bound[step.robot]
         _require_ready(state.ready[robot])
-        state.location[robot] = bound[step.target]  # a held object has no location of its own
+        target = bound[step.target]
+        commit(lambda: state.location.__setitem__(robot, target))  # a held object has no location of its own
     elif isinstance(step, ir.Grasp):
         robot, obj = bound[step.robot], bound[step.obj]
         _require_ready(state.ready[robot])
@@ -639,9 +903,14 @@ def _execute(task: ir.Task, state: _State, bound: dict[str, str], step: ir.Step)
             raise _StepFailed("S214" if state.present[obj] is None else "S213")
         if state.at[obj] != state.location[robot]:
             raise _StepFailed("S215")
-        state.at[obj] = None
-        state.held_by[obj] = robot
-        state.holding[robot] = obj
+        if step.limit is not None and grip_stops(state.world, robot, obj, step.limit):  # RoboLang 2.10 (0056 F4)
+            raise _StepFailed("S274")  # the grip cannot hold it within the limit: nothing is held
+
+        def take():
+            state.at[obj] = None
+            state.held_by[obj] = robot
+            state.holding[robot] = obj
+        commit(take)
     elif isinstance(step, ir.Place):
         robot, obj, target = bound[step.robot], bound[step.obj], bound[step.target]
         _require_ready(state.ready[robot])
@@ -649,9 +918,12 @@ def _execute(task: ir.Task, state: _State, bound: dict[str, str], step: ir.Step)
             raise _StepFailed("S221")
         if state.location[robot] != target:
             raise _StepFailed("S222")
-        state.at[obj] = target
-        state.held_by[obj] = None
-        state.holding[robot] = None
+
+        def put():
+            state.at[obj] = target
+            state.held_by[obj] = None
+            state.holding[robot] = None
+        commit(put)
     elif isinstance(step, ir.Do):  # RoboLang 1.8 (decision 0040 A7, C2)
         robot, target = bound[step.robot], bound[step.target]
         _require_ready(state.ready[robot])
@@ -662,11 +934,19 @@ def _execute(task: ir.Task, state: _State, bound: dict[str, str], step: ir.Step)
         where = state.at[target] if target in state.at else target  # an object is where it is; a location is itself
         if state.held_by.get(target) != robot and where != state.location[robot]:
             raise _StepFailed("S271")
-        if target in state.state:
-            state.state[target] = action.result
-        else:
-            state.location_state[target] = action.result
-        state.request = ActionRequest(robot, action.name, target, step.value, action.result)
+        ran = step.version if step.version is not None else action.current  # RoboLang 2.13: the current one
+        if ran is not None and state.approved[(robot, action.name, ran)] is not True:  # decision 0059 T4
+            raise _StepFailed(NOT_APPROVED)  # S278: nothing happens, as for any failed `do`
+        if step.limit is not None and press_stops(state.world, target, step.limit):  # RoboLang 2.10 (0056 F5)
+            raise _StepFailed("S275")  # it stopped at its limit: the state is not reached, the step has not succeeded
+
+        def act():
+            if target in state.state:
+                state.state[target] = action.result
+            else:
+                state.location_state[target] = action.result
+            state.request = ActionRequest(robot, action.name, target, step.value, action.result, version=ran)
+        commit(act)
     elif isinstance(step, ir.Inspect):
         robot, obj = bound[step.robot], bound[step.obj]
         sensor_id = _sensor_id(task, bound, step.sensor)
@@ -687,12 +967,21 @@ def _execute(task: ir.Task, state: _State, bound: dict[str, str], step: ir.Step)
         return None, None, None, reading
     elif isinstance(step, ir.Let):  # RoboLang 2.6 (decision 0052 C1)
         return None, None, None, _let(state, step, task.dated)
+    elif isinstance(step, ir.ReadForecast):  # RoboLang 2.12 (decision 0058 P1): a reading the controller reports
+        reading = _forecast_reading(state, bound, step)
+        state.values[step.binding] = reading
+        return None, None, None, reading
+    elif isinstance(step, ir.ReadPerson):  # RoboLang 2.9 (decision 0055 X2): the robot's own surroundings
+        reading = _person_reading(state, _sensor_id(task, bound, step.sensor), bound[step.robot])
+        state.values[step.binding] = reading
+        return None, None, None, reading
     elif isinstance(step, ir.ReadCharge):  # RoboLang 2.4 (decision 0048 S1, point 4): any robot of the task
         reading = _charge_reading(state, bound[step.robot])
         state.values[step.binding] = reading
         return None, None, None, reading
     elif isinstance(step, ir.WaitFor):
-        state.advance(state.clock + duration_ms_of(step.duration))
+        end = state.clock + duration_ms_of(step.duration)
+        state.advance(end) if hooks is None else hooks.sleep(end)
     elif isinstance(step, ir.WaitUntil):
         t0 = state.clock
         deadline = t0 + duration_ms_of(step.timeout)
@@ -700,11 +989,15 @@ def _execute(task: ir.Task, state: _State, bound: dict[str, str], step: ir.Step)
         while value is not Truth.TRUE:
             pending = [e.at_ms for e in state.world.events[state.next_event:] if t0 < e.at_ms <= deadline]
             pending += [m for m in _clock_marks(state, step.condition, task) if state.clock < m <= deadline]
+            if hooks is not None:  # RoboLang 2.11: the instants at which an interrupt's condition can change
+                pending += [m for m in hooks.marks() if state.clock < m <= deadline]
             if not pending:
                 state.advance(deadline)
                 raise _StepFailed("S241", value)
             state.advance(min(pending))
             value = _evaluate(task, state, bound, step.condition)
+            if value is not Truth.TRUE and hooks is not None and state.clock < deadline:
+                hooks.watch()  # an interrupt may cut the wait here (strictly inside it, never at its end)
         _bind_message(state, step.condition)
         return None, None, value, None
     else:
@@ -760,12 +1053,31 @@ def _names(node, typed_sensors: bool) -> list[str]:
         found = [*named, *([node.order.reference] if node.order else [])]
         return found + [n for n in _names(node.where, typed_sensors) if n != node.name] if node.where else found
     if isinstance(node, ir.Compare):  # only a live reading names parameters: its object and sensor, or its robot
-        return [name for side in (node.left, node.right) if isinstance(side, (ir.LiveReading, ir.LiveCharge))
-                for name in ((side.obj, side.sensor) if isinstance(side, ir.LiveReading) else (side.robot,))]
+        return [name for side in (node.left, node.right)
+                if isinstance(side, (ir.LiveReading, ir.LiveCharge, ir.LivePerson))
+                for name in ((side.obj, side.sensor) if isinstance(side, ir.LiveReading)
+                             else (side.robot, side.sensor) if isinstance(side, ir.LivePerson) else (side.robot,))]
     if isinstance(node, (ir.WaitUntil, ir.Not)):
         return _names(node.condition, typed_sensors)
     fields = ("robot", "region", "obj", "target", "location") + (("sensor",) if typed_sensors else ())
     return [getattr(node, f) for f in fields if hasattr(node, f)]
+
+
+def _nested(step: ir.Step) -> int:
+    """How many steps are written inside `step` (its branches, then-steps, else-steps, handler)."""
+    return sum(1 for _ in ir.walk((step,))) - 1
+
+
+_ACTING = (ir.Move, ir.Grasp, ir.Place, ir.Inspect, ir.Measure, ir.ReadClock, ir.ReadCharge, ir.ReadForecast,
+           ir.ReadPerson, ir.Do, ir.Communicate)
+
+
+def _branch_robot(steps: tuple[ir.Step, ...]) -> str | None:
+    """The robot parameter a branch's steps name (one, by the static rule P2), or None for a branch with none."""
+    for _, step in ir.walk(steps):
+        if isinstance(step, _ACTING):
+            return step.robot
+    return None
 
 
 def _goal_not_evaluated(goal: list[tuple[str, ir.Condition]] | None) -> tuple[PreconditionResult, ...] | None:
@@ -797,9 +1109,13 @@ def _check_inputs(task: ir.Task, world: World) -> None:
     for parameter in task.parameters:
         if not world.binds(parameter.type, bound[parameter.name]):
             raise SimulationInputError(f"parameter '{parameter.name}' is not bound to a {parameter.type}")
-    steps = [step for _, step in ir.walk(task.steps)]
+    steps = [step for _, step in ir.walk_task(task)]
+    for _, step in ir.walk_task(task):
+        if isinstance(step, ir.Together) and any(isinstance(inner, ir.Together) for branch in step.branches
+                                                 for _, inner in ir.walk(branch)):
+            raise SimulationInputError(f"task '{task.name}' has a 'together' inside a 'together' (decision 0054 P11)")
     chosen = {step.name for step in steps if isinstance(step, ir.Choose)}  # RoboLang 2.3: bound by a choice
-    for node in (*task.preconditions, *(task.goal or ()), *steps):
+    for node in (*task.preconditions, *(task.goal or ()), *steps, *(i.condition for i in task.interrupts or ())):
         for name in _names(node, task.typed_sensors):
             if name not in bound and name not in chosen:
                 raise SimulationInputError(f"task '{task.name}' refers to '{name}', which is not a parameter")
@@ -833,7 +1149,7 @@ def run(task: ir.Task, world: World, state: _State | None = None) -> RunResult:
     state.message_origin = state.clock  # S2: a run starts fresh; a message from before it does not count
     applied_before = len(state.applied)
     limits, authorization = _authorize(task, world, bindings, state.clock)
-    flat = list(ir.walk(task.steps))
+    flat = list(ir.walk_task(task))
 
     def not_run(done: dict[int, StepResult]) -> tuple[StepResult, ...]:
         """Every step in order: the ones that ran, and `not_run` for the rest (also those of a branch not taken)."""
@@ -862,23 +1178,253 @@ def run(task: ir.Task, world: World, state: _State | None = None) -> RunResult:
             failure = Failure("S101" if p.result is Truth.FALSE else "S102", "precondition", None, p.index, None, None)
             break
 
-    done: dict[int, StepResult] = {}
+    attempts: list[StepResult] = []  # RoboLang 2.11: every step that ran or was cut, each time
+
+    class Done(dict):
+        """The last result of each step; every result set is also kept, in order, in `attempts`."""
+
+        def __setitem__(self, key, value):
+            super().__setitem__(key, value)
+            attempts.append(value)
+
+    done: dict[int, StepResult] = Done()
     decisions: list[Decision] = []
     choices: list[Choice] = []
+    blocks: list[BlockResult] = []
 
-    def execute(steps: tuple[ir.Step, ...], first: int, prefix: str) -> bool:
-        """Run a list of steps whose first has index `first`. True when the run is over (failed or cancelled)."""
-        nonlocal failure, cancelled
+    # RoboLang 2.11 (decision 0057): the interrupts of the task, the truth of each at the last look (an edge is a look
+    # at which the condition is true and was not at the one before; nothing is true before the plan starts, I3),
+    # whether one is running (they are masked while one runs, I8) and how the last one ended
+    interrupts = task.interrupts or ()
+    interruptions: list[Interruption] = []
+    last = [Truth.FALSE] * len(interrupts)
+    first_of: list[int] = []  # the index of the first step of each interrupt: after the plan and the earlier ones
+    offset = sum(1 for _ in ir.walk(task.steps)) + 1
+    for item in interrupts:
+        first_of.append(offset)
+        offset += sum(1 for _ in ir.walk(item.steps))
+    masked = False
+    resumed = False
+    interrupted_end = False
+
+    def armed() -> bool:
+        return bool(interrupts) and not masked
+
+    def watched_marks() -> list[Decimal]:
+        return [m for item in interrupts for m in _clock_marks(state, item.condition, task)]
+
+    def look(item: ir.Interrupt) -> Truth:
+        try:
+            return _evaluate(task, state, bound, item.condition)
+        except _StepFailed:  # a clock reading that cannot be taken is unknown: an interrupt never fires on it (I3)
+            return Truth.UNKNOWN
+
+    def edges() -> int | None:
+        """Look at every interrupt now: the first written that has an edge fires (I3, I8)."""
+        found = None
+        for j, item in enumerate(interrupts):
+            value = look(item)
+            if value is Truth.TRUE and last[j] is not Truth.TRUE and found is None:
+                found = j
+            last[j] = value
+        return found
+
+    def rearm() -> None:
+        """After a `resume` (I7): a condition still true is no new edge; it must become true again."""
+        for j, item in enumerate(interrupts):
+            last[j] = look(item)
+
+    def instants(t0: Decimal, t1: Decimal) -> list[Decimal]:
+        """The instants strictly inside (t0, t1) at which an interrupt's condition can change: the world's events."""
+        found = {e.at_ms for e in state.world.events[state.next_event:] if t0 < e.at_ms < t1}
+        return sorted(found | {m for m in watched_marks() if t0 < m < t1})
+
+    def interior() -> None:
+        """Looked at strictly inside a running step: an interrupt that fires cuts it (I5)."""
+        if armed():
+            found = edges()
+            if found is not None:
+                raise _Cut(found, state.clock)
+
+    def sleep(end: Decimal) -> None:
+        """Let time pass up to `end`, looking at the interrupts at each instant strictly inside (never at `end`)."""
+        if armed():
+            for t in instants(state.clock, end):
+                state.advance(t)
+                interior()
+        state.advance(end)
+
+    hooks = _Hooks(sleep, interior, watched_marks) if interrupts else None
+
+    def note_cut(i: int, step: ir.Step, label: str, start: Decimal, t: Decimal) -> None:
+        """A cut step is not done and changes nothing, but a cut `move` leaves its robot between places (I5)."""
+        done[i] = StepResult(i, step, "cut", start, t, None, None, None, label)
+        if isinstance(step, ir.Move):
+            state.location[bound[step.robot]] = BETWEEN
+            state.cut_to[bound[step.robot]] = bound[step.target]
+            state.moving.pop(bound[step.robot], None)
+
+    def fire(k: int, cuts: tuple[int, ...]) -> None:
+        """
+        Run interrupt `k` (0-based) at the clock now, with every interrupt masked. Returns when it ended in a `resume`
+        (the interrupts are armed again); raises _RunOver when it failed (the failure is set) or reached its end (the
+        goal decides, I6).
+        """
+        nonlocal masked, resumed, interrupted_end
+        at, where = state.clock, "inside" if cuts else ("start" if not attempts else "between")
+        masked, resumed = True, False
+        try:
+            over = bool(drive(execute(interrupts[k].steps, first_of[k], f"i{k + 1}.")))
+        finally:
+            masked = False
+        ending = "fail" if over else "resume" if resumed else "end"
+        interruptions.append(Interruption(k + 1, at, where, cuts, ending))
+        if over:
+            raise _RunOver
+        if resumed:
+            rearm()
+            return
+        interrupted_end = True
+        raise _RunOver
+
+    def between() -> None:
+        """Before a step starts: an interrupt that fires now cuts nothing, and if it resumes the step then starts."""
+        while armed():
+            found = edges()
+            if found is None:
+                return
+            fire(found, ())
+
+    def timed(step: ir.Step) -> tuple:
+        """One step of the plan, with its time (RoboLang 2.11): its effect is made when the time has passed (I4, I5)."""
+        defer: list = []
+        outcome = _execute(task, state, bound, step, defer, hooks)
+        ms = _step_ms(state, bound, step)
+        if ms > 0:
+            mover = bound[step.robot] if isinstance(step, ir.Move) else None
+            if mover is not None:
+                state.moving[mover] = bound[step.target]
+            try:
+                sleep(state.clock + ms)
+            finally:
+                state.moving.pop(mover, None)
+        for effect in defer:
+            effect()
+        return outcome
+
+    def attempt(step: ir.Step, i: int, label: str, start: Decimal) -> tuple[tuple, Decimal]:
+        """A step of the plan outside a `together`: cut by an interrupt, it starts again if that resumes (I7)."""
+        while True:
+            try:
+                return timed(step), start
+            except _Cut as cut:
+                note_cut(i, step, label, start, cut.t)
+                fire(cut.index, (i,))
+                start = state.clock
+
+    def drive(generator):
+        """Run a generator that is not a branch of a `together`: it never waits for the scheduler. Its value."""
+        try:
+            next(generator)
+        except StopIteration as stop:
+            return stop.value
+        raise AssertionError("a wait outside a branch yielded")
+
+    def wait_in_branch(step: ir.WaitFor | ir.WaitUntil):
+        """
+        A wait in a branch of a `together` (RoboLang 2.8): it hands the scheduler what it waits for and goes on when
+        the scheduler says so. The scheduler throws `_StepFailed` into it when a `wait until` times out.
+        """
+        if isinstance(step, ir.WaitFor):
+            yield _Wait(wake=state.clock + duration_ms_of(step.duration))
+            return None
+        deadline = state.clock + duration_ms_of(step.timeout)
+        value = _evaluate(task, state, bound, step.condition)
+        if value is not Truth.TRUE:
+            yield _Wait(condition=step.condition, deadline=deadline, last=value)
+            value = Truth.TRUE
+        _bind_message(state, step.condition)
+        return value
+
+    def act_in_branch(step: ir.Step):
+        """
+        A step of a branch (RoboLang 2.11, decision 0057 I4): its checks are made now and its effect when its time has
+        passed. A step that takes time hands the scheduler the instant it ends.
+        """
+        defer: list = []
+        outcome = _execute(task, state, bound, step, defer)
+        ms = _step_ms(state, bound, step)
+        if ms > 0:
+            mover = bound[step.robot] if isinstance(step, ir.Move) else None
+            if mover is not None:
+                state.moving[mover] = bound[step.target]
+            try:
+                yield _Wait(wake=state.clock + ms)
+            finally:
+                state.moving.pop(mover, None)
+        for effect in defer:
+            effect()
+        return outcome
+
+    def cuttable(make, branch: _Branch, i: int, step: ir.Step, label: str, started: list):
+        """
+        Run `make()` for a step of a branch. An interrupt cuts it where it waits: the scheduler throws `_Cut` here, and
+        when that resumes the step starts again from its beginning, at the clock now (decision 0057 I7).
+        """
+        while True:
+            branch.current = (i, step, label, started[0])
+            try:
+                return (yield from make())
+            except _Cut:
+                started[0] = state.clock
+            finally:
+                branch.current = None
+
+    def shared_object(step: ir.Grasp | ir.Place, branch: _Branch, rivals: list[_Branch]) -> None:
+        """RoboLang 2.8 (decision 0054 P3): a grasp of an object that another branch holds fails (S263)."""
+        holder = state.held_by[bound[step.obj]]
+        if isinstance(step, ir.Grasp) and holder is not None and holder != bound[step.robot] \
+                and any(r is not branch and r.robot is not None and bound.get(r.robot, r.robot) == holder
+                        for r in rivals):
+            raise _StepFailed(SHARED_OBJECT)
+
+    def execute(steps: tuple[ir.Step, ...], first: int, prefix: str, ctx: _Branch | None = None,
+                rivals: list[_Branch] = ()):
+        """
+        Run a list of steps whose first has index `first`. A generator: it yields only inside a branch of a `together`
+        (`ctx`), where a wait hands control back to the scheduler; its value is True when the run is over (failed or
+        cancelled).
+        """
+        nonlocal failure, cancelled, resumed
         i = first
+        took_time = False  # RoboLang 2.11: the step before took time, in a branch: look at the interrupts first
         for position, step in enumerate(steps, start=1):
             label = f"{prefix}{position}"
+            if ctx is not None and ctx.block.stopping:  # P5: another branch failed: stop at this step boundary
+                ctx.stopped_before = i if ctx.stopped_before is None else ctx.stopped_before
+                return True
             if world.task.cancel_before_step == i:
                 cancelled = i
+                if ctx is not None and ctx.stopped_before is None:
+                    ctx.stopped_before = i
                 return True
+            if took_time and ctx is not None and armed():  # the instant a step ends is between steps (decision 0057 I5)
+                yield _Wait(wake=state.clock, boundary=True)
+            took_time = False
+            if ctx is None and not isinstance(step, ir.Resume):
+                try:
+                    between()
+                except _RunOver:
+                    return True
             start = state.clock
             try:
                 if i in world.task.faults:
                     raise _StepFailed("S251")
+                if isinstance(step, ir.Resume):  # RoboLang 2.11 (decision 0057 I7): the last step of an interrupt
+                    resumed = True
+                    done[i] = StepResult(i, step, "succeeded", start, state.clock, None, None, None, label)
+                    i += 1
+                    continue
                 if isinstance(step, ir.Fail):
                     raise _StepFailed("S262", reason=step.reason)
                 if isinstance(step, ir.If):
@@ -896,11 +1442,35 @@ def run(task: ir.Task, world: World, state: _State | None = None) -> RunResult:
                         effective.extend((f"{label}.{side}", c) for c in branch_goal)
                     size_then = sum(1 for _ in ir.walk(step.then))
                     first_branch = i + 1 if side == "then" else i + 1 + size_then
-                    if execute(body, first_branch, f"{label}.{side}."):
+                    if (yield from execute(body, first_branch, f"{label}.{side}.", ctx, rivals)):
                         return True
                     i += 1 + size_then + sum(1 for _ in ir.walk(step.orelse))
                     continue
                 state.request = state.computation = None
+                if isinstance(step, ir.Together):  # RoboLang 2.8 (decision 0054)
+                    block = together(step, i, label, start)
+                    blocks.append(BlockResult(i, label, "failed" if block.failure or block.interrupted
+                                              else "succeeded", start, state.clock, block.failed_branch,
+                                              tuple(block.results)))
+                    if block.interrupted:  # RoboLang 2.11: an interrupt cut every branch, and ended the run
+                        done[i] = StepResult(i, step, "cut", start, state.clock, None, None, None, label)
+                        return True
+                    done[i] = StepResult(i, step, "failed" if block.failure else "succeeded", start, state.clock,
+                                         None, None, None, label,
+                                         block.failure.code if block.failure and step.orelse is not None else None)
+                    if block.cancelled is not None:
+                        done.pop(i)
+                        cancelled = block.cancelled
+                        return True
+                    lead = _nested(step) - sum(1 for _ in ir.walk(step.orelse or ()))
+                    if block.failure is not None:
+                        if step.orelse is None:
+                            failure = block.failure
+                            return True
+                        if (yield from execute(step.orelse, i + 1 + lead, f"{label}.else.", ctx, rivals)):
+                            return True
+                    i += 1 + _nested(step)
+                    continue
                 if isinstance(step, ir.Choose):  # RoboLang 2.3 (decision 0045): bind the name, or run the `else`
                     choice = choose(state, bound, step, label, i, lambda b, c: _evaluate(task, state, b, c))
                     choices.append(choice)
@@ -908,10 +1478,32 @@ def run(task: ir.Task, world: World, state: _State | None = None) -> RunResult:
                         raise _StepFailed(NO_CANDIDATE)
                     bound[step.name] = choice.chosen
                     observation = message = condition_result = reading = None
+                elif ctx is not None and isinstance(step, (ir.WaitFor, ir.WaitUntil)):
+                    started = [start]
+                    condition_result = yield from cuttable(lambda: wait_in_branch(step), ctx, i, step, label, started)
+                    start = started[0]
+                    observation = message = reading = None
+                    state.request = state.computation = None  # another branch ran while this one waited
                 else:
-                    observation, message, condition_result, reading = _execute(task, state, bound, step)
+                    if ctx is not None and isinstance(step, (ir.Grasp, ir.Place)):
+                        shared_object(step, ctx, rivals)
+                    if ctx is not None:
+                        started = [start]
+                        observation, message, condition_result, reading = yield from cuttable(
+                            lambda: act_in_branch(step), ctx, i, step, label, started)
+                        start = started[0]
+                    else:
+                        (observation, message, condition_result, reading), start = attempt(step, i, label, start)
+                took_time = ctx is not None and state.clock > start
+            except _RunOver:  # RoboLang 2.11: an interrupt failed the run or reached its end
+                return True
             except _StepFailed as exc:
                 handler = ir.handler_of(step)
+                if ctx is not None and ctx.block.stopping:
+                    # a wait that timed out after another branch had failed: this branch is stopped, not handled
+                    ctx.stopped_before = i if ctx.stopped_before is None else ctx.stopped_before
+                    done[i] = StepResult(i, step, "failed", start, state.clock, None, None, exc.condition_result, label)
+                    return True
                 if handler is None:
                     failure = Failure(exc.code, "step", i, None, None, None, exc.reason)
                     done[i] = StepResult(i, step, "failed", start, state.clock, None, None, exc.condition_result, label)
@@ -919,9 +1511,10 @@ def run(task: ir.Task, world: World, state: _State | None = None) -> RunResult:
                 # decision 0033: the failed step changed nothing; its handler runs, then the plan goes on
                 done[i] = StepResult(i, step, "failed", start, state.clock, None, None, exc.condition_result, label,
                                      exc.code)
-                if execute(handler, i + 1, f"{label}.else."):
+                lead = _nested(step) - sum(1 for _ in ir.walk(handler))
+                if (yield from execute(handler, i + 1 + lead, f"{label}.else.", ctx, rivals)):
                     return True
-                i += 1 + sum(1 for _ in ir.walk(handler))
+                i += 1 + _nested(step)
                 continue
             done[i] = StepResult(
                 i, step, "succeeded", start, state.clock, observation, message, condition_result, label,
@@ -930,8 +1523,145 @@ def run(task: ir.Task, world: World, state: _State | None = None) -> RunResult:
             i += 1 + sum(1 for _ in ir.walk(ir.handler_of(step) or ()))  # a handler not needed is not run
         return False
 
+    def together(step: ir.Together, index: int, label: str, t0: Decimal) -> _Block:
+        """
+        RoboLang 2.8 (decision 0054 P4, P5): run the branches of `step` on the one clock, all from `t0`. At one instant
+        the branches take their steps in written order, and go round again while any of them can go on (a branch
+        that waits for another's result goes on at the instant the other made it true). Time moves to the next
+        instant at which a branch can go on. A branch that fails (or the world's cancel) stops the others at their
+        next step boundary: a wait that has started finishes.
+        """
+        nonlocal failure, cancelled
+        block = _Block()
+        branches: list[_Branch] = []
+        next_index = index + 1
+        for number, steps in enumerate(step.branches, start=1):
+            count = sum(1 for _ in ir.walk(steps))
+            robot = _branch_robot(steps)
+            branches.append(_Branch(number, block, None if robot is None else bound.get(robot, robot), next_index,
+                                    count, t0))
+            next_index += count
+        seen: dict[str, int] = {}
+        for branch in branches:  # two parameters bound to one robot: the branches would share it (P2 at run time)
+            if branch.robot is not None and seen.setdefault(branch.robot, branch.number) != branch.number:
+                block.failure = Failure(SHARED_OBJECT, "step", index, None, None, branch.robot)
+                block.stopping = True
+        for branch, steps in zip(branches, step.branches):
+            branch.gen = execute(steps, branch.first, f"{label}.branch{branch.number}.", branch, branches)
+
+        def resume(branch: _Branch, thrown: _StepFailed | None) -> None:
+            nonlocal failure, cancelled
+            branch.wait = None
+            try:
+                branch.wait = branch.gen.throw(thrown) if thrown is not None else next(branch.gen)
+                return
+            except StopIteration:
+                pass
+            branch.done, branch.end = True, state.clock
+            if failure is not None:  # its own unhandled failure: held by the block until the join
+                branch.failure, failure = failure, None
+                block.stopping = True
+                if block.failure is None:
+                    block.failure, block.failed_branch = branch.failure, branch.number
+            if cancelled is not None:
+                block.cancelled, cancelled, block.stopping = cancelled, None, True
+
+        def interrupt_here() -> bool:
+            """
+            RoboLang 2.11 (decision 0057 I9): an interrupt that fires now cuts the running step of every branch (one
+            that has just finished a step is not cut: its next step starts after the interrupt), runs once, and, if
+            it resumes, every cut step starts again. True when it ended the run.
+            """
+            found = edges()
+            if found is None:
+                return False
+            running = [b for b in branches if not b.done and b.current is not None]
+            for branch in running:
+                index, cut_step, cut_label, cut_start = branch.current
+                note_cut(index, cut_step, cut_label, cut_start, state.clock)
+            try:
+                fire(found, tuple(b.current[0] for b in running))
+            except _RunOver:
+                for branch in branches:  # every branch stops where it is: an interrupt ended the run
+                    if not branch.done:
+                        branch.stopped_before = branch.current[0] if branch.current else branch.first
+                        branch.gen.close()
+                        branch.done, branch.end, branch.wait = True, state.clock, None
+                block.interrupted = True
+                return True
+            for branch in running:
+                resume(branch, _Cut(found, state.clock, True))
+            return False
+
+        now = state.clock
+        while True:
+            state.advance(now)
+            progress = True
+            while progress:
+                progress = False
+                for branch in branches:
+                    if branch.done:
+                        continue
+                    wait, thrown = branch.wait, None
+                    if wait is not None and wait.boundary:  # RoboLang 2.11: held until the interrupts were looked at
+                        continue
+                    if wait is not None and wait.condition is None:  # `wait for`: until its time
+                        if now < wait.wake:
+                            continue
+                    elif wait is not None:  # `wait until`: until the condition is true, or its timeout
+                        try:
+                            wait.last = _evaluate(task, state, bound, wait.condition)
+                        except _StepFailed as exc:
+                            thrown = exc
+                        else:
+                            if wait.last is not Truth.TRUE:
+                                if now < wait.deadline:
+                                    continue
+                                thrown = _StepFailed("S241", wait.last)
+                    resume(branch, thrown)
+                    progress = True
+            live = [b for b in branches if not b.done]
+            if not live:
+                break
+            if armed() and interrupt_here():
+                break
+            if armed():  # an interrupt that fired and resumed: the clock may have moved, and branches were restarted
+                if state.clock != now:
+                    now = state.clock
+                    continue
+                held = [b for b in live if b.wait is not None and b.wait.boundary]
+                for branch in held:  # the interrupts were looked at: these start their next step now
+                    branch.wait.boundary = False
+                if held:
+                    continue
+            times = []
+            for branch in live:
+                wait = branch.wait
+                if wait.condition is None:
+                    times.append(wait.wake)
+                    if armed():
+                        times += [e.at_ms for e in state.world.events[state.next_event:] if now < e.at_ms]
+                        times += [m for m in watched_marks() if now < m]
+                    continue
+                times.append(wait.deadline)
+                times += [e.at_ms for e in state.world.events[state.next_event:] if now < e.at_ms <= wait.deadline]
+                times += [m for m in _clock_marks(state, wait.condition, task) if now < m <= wait.deadline]
+                if armed():
+                    times += [m for m in watched_marks() if now < m <= wait.deadline]
+            now = min(times)
+        for branch in branches:
+            if branch.failure is not None:
+                outcome, failed_at = "failed", branch.failure.step
+            elif branch.stopped_before is not None:
+                outcome, failed_at = "stopped", None
+            else:
+                outcome, failed_at = "completed", None
+            block.results.append(BranchResult(branch.number, branch.robot, branch.first, branch.count, outcome,
+                                              branch.start, branch.end, failed_at, branch.stopped_before))
+        return block
+
     if failure is None:
-        execute(task.steps, 1, "")
+        drive(execute(task.steps, 1, ""))
     results = not_run(done)
 
     goal = _goal_not_evaluated(effective)
@@ -941,10 +1671,13 @@ def run(task: ir.Task, world: World, state: _State | None = None) -> RunResult:
             for i, (source, c) in enumerate(effective, 1)
         )
         failure = _goal_failure(goal)
+        if failure is not None and interrupted_end:  # RoboLang 2.11 (decision 0057 I6): the interrupt ended the run
+            failure = Failure(INTERRUPTED, "goal", None, None, None, None)
 
     states.append("FAILED" if failure is not None else "CANCELLED" if cancelled is not None else "SUCCEEDED")
     return RunResult(
         task.name, bindings, tuple(states), states[-1], failure, cancelled, limits, pre, goal, results,
         tuple(state.applied[applied_before:]), state.clock, state.freeze(), tuple(decisions),
         received(state.incoming, world, state.origin, state.clock), tuple(choices),
+        tuple(blocks), tuple(interruptions), tuple(attempts),
     )

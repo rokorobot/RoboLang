@@ -1,0 +1,12 @@
+// RoboLang v2.10 fixture: invalid
+// expect: error E202 (syntax) line 10
+// why: only a grasp and a declared action take a limit.
+
+robolang 2.10;
+
+task t(robot r, object p, location a, location b, sensor s, robot q) {
+    goal { robot_at r a; }
+    plan {
+        move r to a with at most 5 N;
+    }
+}

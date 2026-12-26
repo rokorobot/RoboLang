@@ -1,0 +1,13 @@
+// bench/reference_people/i03_the_person_sensor_is_offline.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.8;
+
+task check_then_go(robot r, location c, sensor lidar) {
+    goal { robot_at r c; }
+    plan {
+        measure r person_distance using lidar as d;                          // @people
+        if d < 3 m {                                                         // @people
+            communicate r to "security" with "person near stop_b";           // @people
+        }                                                                    // @people
+        move r to c;
+    }
+}

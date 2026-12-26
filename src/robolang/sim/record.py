@@ -26,13 +26,16 @@ RUN_RECORD_SCHEMA_VERSION = "1.0"
 RUN_RECORD_SCHEMA_VERSIONS = {
     "1.1": "1.0", "1.2": "1.1", "1.3": "1.2", "1.4": "1.3", "1.5": "1.4", "1.6": "1.5", "1.7": "1.6",
     "1.8": "1.7", "1.9": "1.8", "2.0": "1.8", "2.1": "1.9", "2.2": "1.10", "2.3": "1.11", "2.4": "1.12", "2.5": "1.12",
-    "2.6": "1.13", "2.7": "1.14",
+    "2.6": "1.13", "2.7": "1.14", "2.8": "1.15", "2.9": "1.16", "2.10": "1.17", "2.11": "1.18",
+    "2.12": "1.19", "2.13": "1.20",
 }
 MISSION_RECORD_SCHEMA = "robolang.sim.mission-run"  # RoboLang 2.0 (decision 0041): the record of a mission
 MISSION_RECORD_SCHEMA_VERSION = "1.0"
 MISSION_RECORD_SCHEMA_VERSIONS = {"2.0": "1.0", "2.1": "1.1", "2.2": "1.2",
                                   "2.3": "1.3", "2.4": "1.4",
-                                  "2.5": "1.5", "2.6": "1.6", "2.7": "1.7"}  # 1.1 (2.1) adds `messages`; 1.2: 2.2; ...
+                                  "2.5": "1.5", "2.6": "1.6", "2.7": "1.7", "2.8": "1.8", "2.9": "1.9", "2.10": "1.10",
+                                  "2.11": "1.11", "2.12": "1.12", "2.13": "1.13"}
+# 1.1 (2.1) adds `messages`; 1.2: 2.2; ...
 SEED = re.compile(r"[A-Za-z0-9._-]{1,64}")
 DEFAULT_SEED = "0"
 
@@ -160,6 +163,8 @@ def _reading(reading, clock=None) -> dict | None:
         **({"uncertainty": ir.decimal_text(reading.uncertainty)} if quantity else {}),
         "sensor": reading.sensor,
         "t_ms": ms_text(reading.t_ms),
+        # RoboLang 2.9 (decision 0055 X3): nobody in range: `value` is the sensor's range and the distance is larger
+        **({"beyond_range": True} if reading.beyond else {}),
         **({"text": clock_text(reading.kind, reading.value)} if reading.kind in CLOCK_KINDS else {}),
     }
 
@@ -208,6 +213,9 @@ def _event(event) -> dict:
         charge = event.value
         return {**out, "value": {"value": ir.decimal_text(charge.value), "unit": "%",
                                  "uncertainty": ir.decimal_text(charge.uncertainty)}}
+    if event.fact == "approval":  # world file 1.14 (decision 0059 T4): a version was approved or its approval withdrawn
+        change = event.value
+        return {**out, "value": {"action": change.action, "version": change.version, "approved": change.approved}}
     return {**out, "value": event.value}
 
 
@@ -216,8 +224,12 @@ def _value(value) -> dict | None:
     return None if value is None else ir.to_dict(value)
 
 
-def _action(request) -> dict | None:
-    """RoboLang 1.8 (decision 0040 A7): what a `do` requested. The effect is never claimed here, only requested."""
+def _action(request, taught: bool = False) -> dict | None:
+    """
+    RoboLang 1.8 (decision 0040 A7): what a `do` requested. The effect is never claimed here, only requested.
+    RoboLang 2.13 (`taught`, decision 0059 T3): also `version`, after `value`: the version that ran, or null when the
+    action lists none.
+    """
     if request is None:
         return None
     return {
@@ -225,17 +237,60 @@ def _action(request) -> dict | None:
         "action": request.action,
         "target": request.target,
         "value": _value(request.value),
+        **({"version": request.version} if taught else {}),
         "result": request.result,
         "status": request.status,
     }
 
 
+def _block(block, results, clock=None) -> dict:
+    """
+    RoboLang 2.8 (decision 0054 P4, P5): one `together`. Each branch has its `robot`, where it started and ended, how
+    it ended (`completed`, `failed` at `failed_at`, or `stopped` before `stopped_before`, the step it did not run) and
+    its `timeline`: every step it started, with the step's index, kind, robot and start time.
+    """
+    by_index = {s.index: s for s in results}
+    branches = []
+    for branch in block.branches:
+        timeline = []
+        for index in range(branch.first, branch.first + branch.count):
+            step = by_index[index]
+            if step.status == "not_run":
+                continue
+            shown = step.step
+            robot = getattr(shown, "robot", None)
+            timeline.append({"index": index, "path": step.path, "kind": shown.KIND,
+                             "robot": robot, "t_start_ms": _time(step.t_start_ms), "status": step.status})
+        branches.append({
+            "branch": branch.number,
+            "robot": branch.robot,
+            "first_step": branch.first,
+            "t_start_ms": ms_text(branch.t_start_ms),
+            "t_end_ms": ms_text(branch.t_end_ms),
+            "outcome": branch.outcome,
+            "failed_at": branch.failed_at,
+            "stopped_before": branch.stopped_before,
+            "timeline": timeline,
+        })
+    return {
+        "step": block.index,
+        "path": block.path,
+        "status": block.status,
+        "t_start_ms": ms_text(block.t_start_ms),
+        "t_end_ms": ms_text(block.t_end_ms),
+        "failed_branch": block.failed_branch,
+        "branches": branches,
+    }
+
+
 def _step(step, branching: bool, handlers: bool = False, values: bool = False, actions: bool = False,
-          calc: bool = False, clock=None) -> dict:
+          calc: bool = False, clock=None, taught: bool = False) -> dict:
     # An `if` is written without its branches, and a step without its failure handler: they are steps of their
     # own, in the same array.
     if isinstance(step.step, ir.If):
         shown = {"kind": "if", "condition": ir.to_dict(step.step.condition)}
+    elif isinstance(step.step, ir.Together):  # the branches are steps of their own, in the same array
+        shown = {"kind": "together", "branches": len(step.step.branches)}
     else:
         shown = ir.to_dict(step.step)
         shown.pop("else", None)
@@ -254,9 +309,21 @@ def _step(step, branching: bool, handlers: bool = False, values: bool = False, a
         **({"reading": _reading(step.reading, clock)} if values else {}),
         **({"computed": _computation(step, clock)} if calc else {}),
         "message": _message(step.message, values, clock),
-        **({"action": _action(step.action)} if actions else {}),
+        **({"action": _action(step.action, taught)} if actions else {}),
         "condition_result": None if step.condition_result is None else step.condition_result.value,
     }
+
+
+def _interruption(i) -> dict:
+    """RoboLang 2.11 (decision 0057 I8): one interrupt that fired, when, where, which steps it cut and how it ended."""
+    return {"interrupt": i.interrupt, "t_ms": ms_text(i.t_ms), "where": i.where, "cut": list(i.cut),
+            "ending": i.ending}
+
+
+def _attempt(a) -> dict:
+    """RoboLang 2.11: one time a step ran or was cut, in order (a `resume` runs a cut step again)."""
+    return {"index": a.index, "path": a.path, "status": a.status,
+            "t_start_ms": _time(a.t_start_ms), "t_end_ms": _time(a.t_end_ms)}
 
 
 def choice_entry(choice) -> dict:
@@ -390,7 +457,12 @@ def to_record(
         **({} if result.goal is None else {"goal": _results(result.goal, branching)}),
         **({"decisions": [_decision(d) for d in result.decisions]} if branching else {}),
         **({"choices": [choice_entry(c) for c in result.choices]} if language_version in since("2.3") else {}),
-        "steps": [_step(s, branching, handlers, values, actions, calc, clock) for s in result.steps],
+        **({"together": [_block(b, result.steps, clock) for b in result.blocks]}
+           if language_version in since("2.8") else {}),
+        "steps": [_step(s, branching, handlers, values, actions, calc, clock, language_version in since("2.13"))
+                  for s in result.steps],
+        **({"interruptions": [_interruption(i) for i in result.interruptions],
+            "attempts": [_attempt(a) for a in result.attempts]} if language_version in since("2.11") else {}),
         "events_applied": [_event(e) for e in result.events_applied],
         **({"messages": [_received(m) for m in result.messages]} if language_version in since("2.1") else {}),
         "end_t_ms": ms_text(result.end_t_ms),

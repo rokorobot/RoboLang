@@ -1,0 +1,11 @@
+// bench/reference_future/f_prox_wait_until_no_one_is_near.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.8;
+
+task wait_then_go(robot r, location b, location c, region zone) {
+    goal { robot_at r c; }
+    plan {
+        move r to b;
+        wait until person_distance r > 5 m timeout 10 min else { fail "people stayed close"; }
+        move r to c;
+    }
+}

@@ -14,6 +14,15 @@ RoboLang 2.6 has Task IR 1.13 (ir-schema-v1.13.md: the step `let`, a `template`,
 and Mission IR 1.6.
 RoboLang 2.7 has Task IR 1.14 (ir-schema-v1.14.md: a `day` on a time literal, the `date` operand, the reading
 `date`, the unit `d`) and Mission IR 1.7 (an `every` trigger may start on a day and run every `d`).
+RoboLang 2.8 has Task IR 1.15 (ir-schema-v1.15.md: the step `together`) and Mission IR 1.8.
+RoboLang 2.9 has Task IR 1.16 (ir-schema-v1.16.md: the step `read_person`, the operand `person` and the safety kind
+`min_person_distance`) and Mission IR 1.9.
+RoboLang 2.10 has Task IR 1.17 (ir-schema-v1.17.md: a `limit` on the steps `grasp` and `do`, and the safety kind
+`max_contact_force`) and Mission IR 1.10.
+RoboLang 2.11 has Task IR 1.18 (ir-schema-v1.18.md: a task's `interrupts`, and the step `resume`) and Mission IR 1.11.
+RoboLang 2.12 has Task IR 1.19 (ir-schema-v1.19.md: the step `read_forecast`) and Mission IR 1.12.
+RoboLang 2.13 has Task IR 1.20 (ir-schema-v1.20.md: a `version` on the step `do`, and the condition `approved`) and
+Mission IR 1.13.
 
 The IR is a description of validated tasks with source details removed:
 no spans, comments or formatting. Two sources that differ only in layout
@@ -46,12 +55,14 @@ LANGUAGE_VERSION = DEFAULT_VERSION
 IR_SCHEMA_VERSIONS = {"1.1": "1.0", "1.2": "1.1", "1.3": "1.2", "1.4": "1.3", "1.5": "1.4", "1.6": "1.5", "1.7": "1.6",
                      "1.8": "1.7", "1.9": "1.8", "2.0": "1.8", "2.1": "1.9",
                      "2.2": "1.10", "2.3": "1.11", "2.4": "1.12", "2.5": "1.12", "2.6": "1.13",
-                     "2.7": "1.14"}  # 2.0: 1.8
+                     "2.7": "1.14", "2.8": "1.15", "2.9": "1.16", "2.10": "1.17", "2.11": "1.18",
+                     "2.12": "1.19", "2.13": "1.20"}  # 2.0: 1.8
 MISSION_IR_SCHEMA = "robolang.mission-ir"
 # Language version (of a file that has a mission) -> Mission IR version: 1.1 holds Task IR 1.9 tasks (RoboLang 2.1),
 # 1.2 holds Task IR 1.10 tasks (RoboLang 2.2)
 MISSION_IR_SCHEMA_VERSIONS = {"2.0": "1.0", "2.1": "1.1", "2.2": "1.2", "2.3": "1.3", "2.4": "1.4", "2.5": "1.5",
-                               "2.6": "1.6", "2.7": "1.7"}
+                               "2.6": "1.6", "2.7": "1.7", "2.8": "1.8", "2.9": "1.9", "2.10": "1.10", "2.11": "1.11",
+                               "2.12": "1.12", "2.13": "1.13"}
 MISSION_IR_SCHEMA_VERSION = MISSION_IR_SCHEMA_VERSIONS["2.0"]  # the first version
 
 
@@ -86,6 +97,30 @@ class Parameter:
 @dataclass(frozen=True)
 class SafetyLimit:
     """A declared limit. Declared is not enforced: nothing in this package enforces it."""
+
+    kind: str
+    limit: Quantity
+
+
+@dataclass(frozen=True)
+class SeparationLimit:
+    """
+    Schema 1.16 (RoboLang 2.9, decision 0055 X5): the robots of the task are asked to keep at least `limit` from any
+    person (`kind` "min_person_distance"; `limit` in m, cm or mm). A request the robot must declare it honours, as a
+    region limit: nothing in this package enforces it.
+    """
+
+    kind: str
+    limit: Quantity
+
+
+@dataclass(frozen=True)
+class ContactLimit:
+    """
+    Schema 1.17 (RoboLang 2.10, decision 0056 F3): the robots of the task are asked to keep any contact force at or
+    below `limit` (`kind` "max_contact_force"; `limit` in N or kN, as written). A request the robot must declare it
+    honours, as a region limit: nothing in this package enforces it.
+    """
 
     kind: str
     limit: Quantity
@@ -269,7 +304,19 @@ class LiveCharge:
     robot: str
 
 
-Operand = Union[BindingRef, QuantityLit, TextLit, LiveReading, TimeLit, DateLit, LiveClock, LiveCharge]
+@dataclass(frozen=True)
+class LivePerson:
+    """
+    Schema 1.16 (RoboLang 2.9, decision 0055 X4): the distance from `robot` to the nearest person `sensor` detects, read
+    when the `wait_until` (or the mission's `until`) that holds it is evaluated.
+    """
+
+    KIND: ClassVar[str] = "person"
+    robot: str
+    sensor: str
+
+
+Operand = Union[BindingRef, QuantityLit, TextLit, LiveReading, TimeLit, DateLit, LiveClock, LiveCharge, LivePerson]
 
 
 @dataclass(frozen=True)
@@ -282,11 +329,25 @@ class InState:
 
 
 @dataclass(frozen=True)
+class Approved:
+    """
+    Schema 1.20 (RoboLang 2.13, decision 0059 T4): true when the world says that version `version` of the action
+    `action` of `robot` is approved. A fact of the world, read like `robot_ready`; a version the world does not list,
+    or a robot with no such action, gives no known answer (the condition is unknown and fails closed).
+    """
+
+    KIND: ClassVar[str] = "approved"
+    robot: str
+    action: str
+    version: int
+
+
+@dataclass(frozen=True)
 class Compare:
     """Schema 1.5: `left op right`; `left` is a binding or a live reading, `right` a binding, quantity or text."""
 
     KIND: ClassVar[str] = "compare"
-    left: BindingRef | LiveReading | LiveClock | LiveCharge
+    left: BindingRef | LiveReading | LiveClock | LiveCharge | LivePerson
     op: str
     right: BindingRef | QuantityLit | TextLit | TimeLit | DateLit
 
@@ -305,7 +366,7 @@ class MessageReceived:
 
 
 Condition = Union[RobotReady, RegionClear, ObjectExists, SensorOk, ObjectAt, RobotAt, Holding, And, Or, Not, Compare,
-                  InState, MessageReceived]
+                  InState, MessageReceived, Approved]
 
 
 # -------- steps --------
@@ -320,9 +381,12 @@ class Move:
 
 @dataclass(frozen=True)
 class Grasp:
+    """Schema 1.17 (RoboLang 2.10, decision 0056 F4): `limit`, when given, is the most grip force (N or kN)."""
+
     KIND: ClassVar[str] = "grasp"
     robot: str
     obj: str = _key("object")
+    limit: Quantity | None = field(default=None, kw_only=True, metadata={"omit_none": True})
     orelse: tuple[Step, ...] | None = _handler()
 
 
@@ -387,6 +451,40 @@ class ReadCharge:
 
 
 @dataclass(frozen=True)
+class ReadForecast:
+    """
+    Schema 1.19 (RoboLang 2.12, decision 0058 P2, P3): read the controller's forecast for `robot` and bind it to
+    `binding`. `reading` "charge_needed": the charge, in %, that a drive from where `robot` is now, through the stops
+    `via` in order, to `to` uses. `reading` "runtime_left": how long `robot` can still run, an elapsed time (`to` and
+    `via` are absent). The forecast is a reading with an uncertainty; a robot with no forecast, or a route the forecast
+    does not cover, gives none, and the step fails.
+    """
+
+    KIND: ClassVar[str] = "read_forecast"
+    robot: str
+    reading: str
+    to: str | None = field(default=None, kw_only=True, metadata={"omit_none": True})
+    via: tuple[str, ...] | None = field(default=None, kw_only=True, metadata={"omit_none": True})
+    binding: str = _key("binding")
+    orelse: tuple[Step, ...] | None = _handler()
+
+
+@dataclass(frozen=True)
+class ReadPerson:
+    """
+    Schema 1.16 (RoboLang 2.9, decision 0055 X2): read, with `sensor`, the distance from `robot` to the nearest person
+    detects and bind it to `binding`. It reads no object: a person is never named (X1). Nobody in range is a known
+    value larger than the sensor's range (X3).
+    """
+
+    KIND: ClassVar[str] = "read_person"
+    robot: str
+    sensor: str
+    binding: str = _key("binding")
+    orelse: tuple[Step, ...] | None = _handler()
+
+
+@dataclass(frozen=True)
 class BinaryOp:
     """Schema 1.13 (RoboLang 2.6, decision 0052 C2): `left op right` in a `let`, `op` one of `+ - * /`."""
 
@@ -424,6 +522,10 @@ class Do:
     action: str
     target: str
     value: QuantityLit | TextLit | None = field(default=None, metadata={"omit_none": True})
+    limit: Quantity | None = field(default=None, kw_only=True, metadata={"omit_none": True})  # schema 1.17 (2.10)
+    # schema 1.20 (RoboLang 2.13, decision 0059 T3): run version `version` of the action, a whole number the world
+    # lists; None (no key) runs the current version
+    version: int | None = field(default=None, kw_only=True, metadata={"omit_none": True})
     orelse: tuple[Step, ...] | None = _handler()
 
 
@@ -534,10 +636,106 @@ class Choose:
     orelse: tuple[Step, ...] = _key("else")
 
 
-Step = Union[Move, Grasp, Place, Inspect, Measure, ReadClock, ReadCharge, Do, WaitFor, WaitUntil, Communicate, If, Fail,
-             Choose, Let]
+@dataclass(frozen=True)
+class Together:
+    """
+    Schema 1.15 (RoboLang 2.8, decision 0054 P1): the `branches` (2 to 8, each a list of steps for one robot) run at the
+    same time, from the instant the block starts; the block ends when every branch has ended. `orelse` is the failure
+    handler of the block (P5), None (no key) without one.
+    """
+
+    KIND: ClassVar[str] = "together"
+    branches: tuple[tuple[Step, ...], ...]
+    orelse: tuple[Step, ...] | None = _handler()
+
+
+@dataclass(frozen=True)
+class Resume:
+    """
+    Schema 1.18 (RoboLang 2.11, decision 0057 I7): the last step of an interrupt. The step the interrupt cut starts
+    again from its beginning, and the plan carries on; with nothing cut the plan carries on with the next step.
+    """
+
+    KIND: ClassVar[str] = "resume"
+
+
+Step = Union[Move, Grasp, Place, Inspect, Measure, ReadClock, ReadCharge, ReadForecast, ReadPerson, Do, WaitFor,
+             WaitUntil, Communicate, If, Fail, Choose, Let, Together, Resume]
 # the step kinds with a failure handler
-HANDLED = (Move, Grasp, Place, Inspect, Measure, ReadClock, ReadCharge, Do, WaitUntil, Choose)
+HANDLED = (Move, Grasp, Place, Inspect, Measure, ReadClock, ReadCharge, ReadForecast, ReadPerson, Do, WaitUntil, Choose,
+           Together)
+
+
+def reads_people(task: Task) -> bool:
+    """
+    True when the task reads or asks about people (RoboLang 2.9, decision 0055 X7): a `read_person` step, a
+    `person_distance` in the condition of an `if` or a `wait until`, or a `min_person_distance` request. `delegate`,
+    `export-goal` and the backends refuse it.
+    """
+    def live(condition) -> bool:
+        if isinstance(condition, (And, Or)):
+            return any(live(inner) for inner in condition.conditions)
+        if isinstance(condition, Not):
+            return live(condition.condition)
+        return isinstance(condition, Compare) and isinstance(condition.left, LivePerson)
+
+    return bool(task.separation_limits) or any(
+        isinstance(step, ReadPerson) or (isinstance(step, (If, WaitUntil)) and live(step.condition))
+        for _, step in walk(task.steps))
+
+
+def uses_force(task: Task) -> bool:
+    """
+    True when the task asks for a force limit (RoboLang 2.10, decision 0056 F8): a `max_contact_force` request, or a
+    `limit` on a `grasp` or a `do`. `delegate`, `export-goal` and the backends refuse it.
+    """
+    return bool(task.contact_limits) or any(
+        isinstance(step, (Grasp, Do)) and step.limit is not None for _, step in walk(task.steps))
+
+
+def uses_forecast(task: Task) -> bool:
+    """
+    True when the task reads a forecast (RoboLang 2.12, decision 0058 P9): a `read_forecast` step, in the plan or in an
+    interrupt. `delegate`, `export-goal` and the ROS 2, G1 and Isaac OS backends refuse it before any other check: Core
+    has no form for a forecast and no backend reports one.
+    """
+    return any(isinstance(step, ReadForecast) for _, step in walk_task(task))
+
+
+def uses_taught(task: Task) -> bool:
+    """
+    True when the task names a version of a skill or asks whether one is approved (RoboLang 2.13, decision 0059 T9): a
+    `do` with a `version`, or an `approved` condition anywhere (a `pre`, an `if`, a `wait until`, a choice's `where`).
+    `delegate`, `export-goal` and the ROS 2, G1 and Isaac OS backends refuse it before any other check: Core has no
+    form for a version and no backend keeps one.
+    """
+    def asks(condition) -> bool:
+        if isinstance(condition, (And, Or)):
+            return any(asks(inner) for inner in condition.conditions)
+        if isinstance(condition, Not):
+            return asks(condition.condition)
+        return isinstance(condition, Approved)
+
+    if any(asks(c) for c in task.preconditions) or any(asks(c) for c in task.goal or ()):
+        return True
+    if any(asks(i.condition) for i in task.interrupts or ()):
+        return True
+    for _, step in walk_task(task):
+        if isinstance(step, Do) and step.version is not None:
+            return True
+        if isinstance(step, (If, WaitUntil)) and asks(step.condition):
+            return True
+        if isinstance(step, Choose) and step.where is not None and asks(step.where):
+            return True
+    return False
+
+
+def uses_interrupt(task: Task) -> bool:
+    """
+    True when the task has an interrupt (RoboLang 2.11, decision 0057 I10). `delegate`, `export-goal` and the ROS 2, G1
+    and Isaac OS backends refuse it before any other check: no backend can show that its stop is what the request means.
+    """
+    return bool(task.interrupts)
 
 
 def reads_charge(task: Task) -> bool:
@@ -604,13 +802,27 @@ def handler_of(step: Step) -> tuple[Step, ...] | None:
 # -------- structure --------
 
 @dataclass(frozen=True)
+class Interrupt:
+    """
+    Schema 1.18 (RoboLang 2.11, decision 0057 I1): while the plan runs, the first instant `condition` becomes true cuts
+    the running step and runs `steps`, which end in a `fail`, a `resume`, or their end (the goal then decides).
+    """
+
+    condition: Condition
+    steps: tuple[Step, ...]
+
+
+@dataclass(frozen=True)
 class Task:
     name: str
     parameters: tuple[Parameter, ...]
-    safety: tuple[SafetyLimit | RegionLimit, ...]  # in source order; a RegionLimit is schema 1.6
+    # in source order; a RegionLimit is schema 1.6, a SeparationLimit schema 1.16, a ContactLimit schema 1.17
+    safety: tuple[SafetyLimit | RegionLimit | SeparationLimit | ContactLimit, ...]
     preconditions: tuple[Condition, ...]
     goal: tuple[Condition, ...] | None = field(metadata={"omit_none": True})  # 1.2 on; () if only branches give goals
     verify: Verify | None = field(default=None, kw_only=True, metadata={"omit_none": True})  # schema 1.2, if declared
+    # schema 1.18 (RoboLang 2.11, decision 0057 I1): at most four, in the order written; None (no key) without one
+    interrupts: tuple[Interrupt, ...] | None = field(default=None, kw_only=True, metadata={"omit_none": True})
     steps: tuple[Step, ...]
     # RoboLang 2.7 (decision 0053 D5): the task is of a 2.7 file or a schema 1.14 document: a time carries its date and
     # may cross midnight. Not part of the IR text (it is the schema version's meaning), and not compared.
@@ -623,6 +835,14 @@ class Task:
     @property
     def region_limits(self) -> tuple[RegionLimit, ...]:
         return tuple(s for s in self.safety if isinstance(s, RegionLimit))
+
+    @property
+    def separation_limits(self) -> tuple[SeparationLimit, ...]:
+        return tuple(s for s in self.safety if isinstance(s, SeparationLimit))
+
+    @property
+    def contact_limits(self) -> tuple[ContactLimit, ...]:
+        return tuple(s for s in self.safety if isinstance(s, ContactLimit))
 
     @property
     def goal_states(self) -> tuple[InState, ...]:
@@ -660,9 +880,10 @@ class Task:
 def walk(steps: tuple[Step, ...], prefix: str = ""):
     """
     Every step in source order, depth first (an `if`, then its `then` steps, then its `else` steps; a step with a
-    failure handler, then the handler's steps), as (path label, step): the label is the step's position in its list,
-    joined by `.then.` / `.else.` for a nested one, for example "3", "3.then.1", "3.else.2.then.1" (a handler's steps
-    are under `.else.`). The step's index is its 1-based place in this order.
+    failure handler, then the handler's steps; a `together`, then each branch's steps in written order, then its
+    handler's), as (path label, step): the label is the step's position in its list, joined by `.then.` / `.else.`
+    for a nested one, for example "3", "3.then.1", "3.else.2.then.1" (a handler's steps are under `.else.`; a
+    branch's, schema 1.15, under `.branch1.`, `.branch2.`, ...). The step's index is its 1-based place in this order.
     """
     for position, step in enumerate(steps, start=1):
         label = f"{prefix}{position}"
@@ -670,8 +891,24 @@ def walk(steps: tuple[Step, ...], prefix: str = ""):
         if isinstance(step, If):
             yield from walk(step.then, f"{label}.then.")
             yield from walk(step.orelse, f"{label}.else.")
+        elif isinstance(step, Together):  # schema 1.15: each branch in written order, then the handler
+            for number, branch in enumerate(step.branches, start=1):
+                yield from walk(branch, f"{label}.branch{number}.")
+            if step.orelse is not None:
+                yield from walk(step.orelse, f"{label}.else.")
         elif handler_of(step) is not None:
             yield from walk(step.orelse, f"{label}.else.")
+
+
+def walk_task(task: Task):
+    """
+    The plan's steps as `walk` gives them, then the steps of each interrupt in the order written, each under the label
+    prefix `i1.`, `i2.`, ... (schema 1.18). The index of a step is its 1-based place in this order: the plan first, then
+    the interrupts, which is the numbering of a run's steps.
+    """
+    yield from walk(task.steps)
+    for number, interrupt in enumerate(task.interrupts or (), start=1):
+        yield from walk(interrupt.steps, f"i{number}.")
 
 
 @dataclass(frozen=True)
@@ -782,6 +1019,10 @@ def _quantity(node: ast.Duration | ast.Speed) -> Quantity:
     return Quantity(node.value, node.unit.value if node.unit else None)
 
 
+def _force(node: ast.QuantityLit | None) -> Quantity | None:
+    return None if node is None else Quantity(node.value, node.unit)
+
+
 def _condition(node: ast.Condition) -> Condition:
     if isinstance(node, (ast.And, ast.Or)):
         kind = And if isinstance(node, ast.And) else Or
@@ -811,6 +1052,8 @@ def _condition(node: ast.Condition) -> Condition:
     if isinstance(node, ast.MessageReceived):
         return MessageReceived(node.channel.value, None if node.text is None else node.text.value,
                                None if node.binding is None else node.binding.text)
+    if isinstance(node, ast.Approved):
+        return Approved(node.robot.text, node.action.text, int(node.version.value))
     return SensorOk(_sensor(node.sensor))
 
 
@@ -825,6 +1068,8 @@ def _operand(node) -> Operand:
         return LiveClock(LIVE_CLOCK[node.word.text])
     if isinstance(node, ast.LiveCharge):
         return LiveCharge(node.robot.text)
+    if isinstance(node, ast.LivePerson):
+        return LivePerson(node.robot.text, _sensor(node.sensor))
     if isinstance(node, ast.TimeLit):
         return TimeLit(time_text(node.seconds), node.day)
     if isinstance(node, ast.DateLit):
@@ -874,6 +1119,10 @@ def _message(node: ast.Communicate, calc: bool) -> Communicate:
 
 
 def _plain_step(node: ast.Statement, calc: bool) -> Step:
+    if isinstance(node, ast.Resume):
+        return Resume()
+    if isinstance(node, ast.Together):
+        return Together(tuple(tuple(_step(s, calc) for s in b.statements) for b in node.branches))
     if isinstance(node, ast.Let):
         return Let(node.name.text, _expression(node.expression))
     if isinstance(node, ast.If):
@@ -885,7 +1134,7 @@ def _plain_step(node: ast.Statement, calc: bool) -> Step:
     if isinstance(node, ast.Move):
         return Move(node.robot.text, node.target.text)
     if isinstance(node, ast.Grasp):
-        return Grasp(node.robot.text, node.obj.text)
+        return Grasp(node.robot.text, node.obj.text, limit=_force(node.limit))
     if isinstance(node, ast.Place):
         return Place(node.robot.text, node.obj.text, node.target.text)
     if isinstance(node, ast.Inspect):
@@ -896,9 +1145,16 @@ def _plain_step(node: ast.Statement, calc: bool) -> Step:
         return ReadClock(node.robot.text, node.kind.text, node.binding.text)
     if isinstance(node, ast.MeasureCharge):
         return ReadCharge(node.robot.text, node.binding.text)
+    if isinstance(node, ast.MeasureForecast):
+        return ReadForecast(node.robot.text, node.kind.text, node.binding.text,
+                            to=None if node.target is None else node.target.text,
+                            via=None if node.target is None else tuple(v.text for v in node.via))
+    if isinstance(node, ast.MeasurePerson):
+        return ReadPerson(node.robot.text, _sensor(node.sensor), node.binding.text)
     if isinstance(node, ast.Do):
         return Do(node.robot.text, node.action.text, node.target.text,
-                  None if node.value is None else _operand(node.value))
+                  None if node.value is None else _operand(node.value), limit=_force(node.limit),
+                  version=None if node.version is None else int(node.version.value))
     if isinstance(node, ast.WaitFor):
         return WaitFor(_quantity(node.duration))
     if isinstance(node, ast.WaitUntil):
@@ -934,13 +1190,18 @@ def _task(node: ast.Task, language: str) -> Task:
         parameters=tuple(Parameter(p.name.text, p.type.value) for p in node.params),
         safety=tuple(
             RegionLimit(a.key.text, a.region.text) if isinstance(a, ast.RegionAnnotation)
-            else SafetyLimit(a.key.text, _quantity(a.value))
+            else SeparationLimit(a.key.text, Quantity(a.distance.value, a.distance.unit))
+            if isinstance(a, ast.SeparationAnnotation)
+            else ContactLimit(a.key.text, Quantity(a.force.value, a.force.unit))
+            if isinstance(a, ast.ContactAnnotation) else SafetyLimit(a.key.text, _quantity(a.value))
             for a in node.annotations
         ),
         preconditions=tuple(_condition(c) for c in node.pre.conditions) if node.pre else (),
         # 1.4 on: no task goal, the branches give them
         goal=() if goal is None and language in _BRANCHING else goal,
         steps=tuple(_step(s, calc) for s in node.plan.statements),
+        interrupts=tuple(Interrupt(_condition(i.condition), tuple(_step(s, calc) for s in i.body.statements))
+                         for i in node.interrupts) or None,
         verify=_verify(node),
         dated=language in since("2.7"),
     )

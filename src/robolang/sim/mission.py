@@ -116,6 +116,11 @@ def min_task_ms(task: ir.Task) -> Decimal:
                 if not options:
                     return None
                 total += min(options)
+            elif isinstance(step, ir.Together):  # RoboLang 2.8: the branches run at once; the block takes the longest
+                times = [shortest(branch) for branch in step.branches]
+                if any(t is None for t in times):
+                    return None
+                total += max(times)
         return total
 
     return shortest(task.steps) or Decimal(0)

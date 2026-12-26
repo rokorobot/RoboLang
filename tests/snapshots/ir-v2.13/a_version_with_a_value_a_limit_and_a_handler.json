@@ -1,0 +1,53 @@
+{
+  "ir_schema": "robolang.task-ir",
+  "ir_schema_version": "1.20",
+  "language_version": "2.13",
+  "tasks": [
+    {
+      "name": "set_fryer",
+      "parameters": [
+        {
+          "name": "r",
+          "type": "robot"
+        },
+        {
+          "name": "fryer",
+          "type": "object"
+        }
+      ],
+      "safety": [],
+      "preconditions": [],
+      "goal": [
+        {
+          "kind": "in_state",
+          "target": "fryer",
+          "label": "hot"
+        }
+      ],
+      "steps": [
+        {
+          "kind": "do",
+          "robot": "r",
+          "action": "set",
+          "target": "fryer",
+          "value": {
+            "kind": "quantity",
+            "value": "175",
+            "unit": "degC"
+          },
+          "limit": {
+            "value": "20",
+            "unit": "N"
+          },
+          "version": 2,
+          "else": [
+            {
+              "kind": "fail",
+              "reason": "the fryer did not heat"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

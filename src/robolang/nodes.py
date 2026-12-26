@@ -102,6 +102,27 @@ class RegionClear:
 
 
 @dataclass(frozen=True)
+class VersionNo:
+    """RoboLang 2.13 (decision 0059 T3): the number after `version`, as written (the validator checks it, E341)."""
+
+    value: Decimal
+    span: Span
+
+
+@dataclass(frozen=True)
+class Approved:
+    """
+    RoboLang 2.13 (decision 0059 T4): `approved r press version 2`: the world says that version 2 of the action
+    `press` of robot `r` is approved. A fact of the world, read like `robot_ready`.
+    """
+
+    robot: Name
+    action: Name
+    version: VersionNo
+    span: Span
+
+
+@dataclass(frozen=True)
 class ObjectExists:
     obj: Name
     span: Span
@@ -230,6 +251,20 @@ class LiveCharge:
 
 
 @dataclass(frozen=True)
+class LivePerson:
+    """
+    RoboLang 2.9 (decision 0055 X4): `person_distance r using S`, the distance from robot `r` to the nearest person that
+    sensor `S` detects, read when its `wait until` (or a mission's `until`) is evaluated. `word` is the name
+    `person_distance`; it is recognised by position, not reserved.
+    """
+
+    word: Name
+    robot: Name
+    sensor: "StringLit | Name"
+    span: Span
+
+
+@dataclass(frozen=True)
 class Compare:
     """
     RoboLang 1.6: `t < 60 degC`, `batch == "LOT-7"`, `a <= b`, `temperature of pan using probe < 60 degC`
@@ -237,7 +272,7 @@ class Compare:
     adds the live clock on the left and a time of day on the right (decision 0042 T3, T6).
     """
 
-    left: Name | LiveReading | LiveClock | LiveCharge
+    left: Name | LiveReading | LiveClock | LiveCharge | LivePerson
     op: str
     right: Name | QuantityLit | StringLit | TimeLit | DateLit
     span: Span
@@ -266,7 +301,7 @@ class MessageReceived:
 
 
 Condition = Union[RobotReady, RegionClear, ObjectExists, SensorOk, ObjectAt, RobotAt, Holding, And, Or, Not, Compare,
-                  InState, MessageReceived]
+                  InState, MessageReceived, Approved]
 
 
 # -------- statements --------
@@ -285,6 +320,7 @@ class Grasp:
     obj: Name
     span: Span
     handler: Branch | None = None  # RoboLang 1.5: `else { ... }`, run when the step fails (decision 0033)
+    limit: "QuantityLit | None" = None  # RoboLang 2.10 (decision 0056 F4): `with at most F`, a grip force in N or kN
 
 
 @dataclass(frozen=True)
@@ -341,6 +377,38 @@ class MeasureCharge:
 
 
 @dataclass(frozen=True)
+class MeasureForecast:
+    """
+    RoboLang 2.12 (decision 0058 P2, P3): `measure r charge_needed to L [via A, B, ...] as NAME;`, the controller's
+    estimate of the charge a drive from where `r` is now, through the stops in order, to `L` uses (`target` and `via`);
+    or `measure r runtime_left as NAME;`, an estimate of how long `r` can still run (no `target`, no `via`).
+    """
+
+    robot: Name
+    kind: Name
+    target: Name | None
+    via: tuple[Name, ...]
+    binding: Name
+    span: Span
+    handler: Branch | None = None
+
+
+@dataclass(frozen=True)
+class MeasurePerson:
+    """
+    RoboLang 2.9 (decision 0055 X2): `measure r person_distance using S as d;`, the distance from `r` to the nearest
+    person sensor `S` detects. It has no object (no `of`): a person is never named (X1).
+    """
+
+    robot: Name
+    kind: Name
+    sensor: "StringLit | Name"
+    binding: Name
+    span: Span
+    handler: Branch | None = None
+
+
+@dataclass(frozen=True)
 class Do:
     """
     RoboLang 1.8 (decision 0040 A1, A5): `do r open closet;` or `do r set fryer to 175 degC;`. `action` is a name the
@@ -353,6 +421,8 @@ class Do:
     value: QuantityLit | StringLit | None
     span: Span
     handler: Branch | None = None
+    limit: QuantityLit | None = None  # RoboLang 2.10 (decision 0056 F5): `with at most F`, a force in N or kN
+    version: VersionNo | None = None  # RoboLang 2.13 (decision 0059 T3): `version N`, a version the world lists
 
 
 @dataclass(frozen=True)
@@ -484,10 +554,33 @@ class Let:
     span: Span
 
 
-Statement = Union[Move, Grasp, Place, Inspect, Measure, MeasureClock, MeasureCharge, Do, WaitFor, WaitUntil,
-                  Communicate, If, Fail, Choose, Let]
+@dataclass(frozen=True)
+class Together:
+    """
+    RoboLang 2.8 (decision 0054 P1): `together { STEPS } and { STEPS } [and { STEPS }] [else { ... }]`: 2 to 8
+    branches that run at the same time. A branch is a sequence of statements with no goal block. `handler` is the
+    optional `else`, as for other steps (P5).
+    """
+
+    branches: tuple[Branch, ...]
+    span: Span
+    handler: Branch | None = None
+
+
+@dataclass(frozen=True)
+class Resume:
+    """RoboLang 2.11 (decision 0057 I7): `resume;`, the last step of an interrupt: the cut step starts again."""
+
+    span: Span
+
+
+Statement = Union[Move, Grasp, Place, Inspect, Measure, MeasureClock, MeasureCharge, MeasureForecast, MeasurePerson,
+                  Do, WaitFor,
+                  WaitUntil, Communicate, If, Fail, Choose, Let, Together, Resume]
 # the statements with a failure handler
-HANDLED = (Move, Grasp, Place, Inspect, Measure, MeasureClock, MeasureCharge, Do, WaitUntil, Choose)
+HANDLED = (Move, Grasp, Place, Inspect, Measure, MeasureClock, MeasureCharge, MeasureForecast, MeasurePerson, Do,
+           WaitUntil, Choose,
+           Together)
 
 
 # -------- structure --------
@@ -514,6 +607,24 @@ class RegionAnnotation:
 
     key: Name
     region: Name
+    span: Span
+
+
+@dataclass(frozen=True)
+class SeparationAnnotation:
+    """RoboLang 2.9 (decision 0055 X5): `@safety min_person_distance D;`, a request the robot honours."""
+
+    key: Name
+    distance: "QuantityLit"
+    span: Span
+
+
+@dataclass(frozen=True)
+class ContactAnnotation:
+    """RoboLang 2.10 (decision 0056 F3): `@safety max_contact_force F;`, a request the robot honours."""
+
+    key: Name
+    force: "QuantityLit"
     span: Span
 
 
@@ -548,15 +659,28 @@ class PlanBlock:
 
 
 @dataclass(frozen=True)
+class Interrupt:
+    """
+    RoboLang 2.11 (decision 0057 I1): `interrupt when CONDITION { STEPS }`. `body` is a branch with no goal block, as a
+    failure handler is.
+    """
+
+    condition: Condition
+    body: Branch
+    span: Span
+
+
+@dataclass(frozen=True)
 class Task:
     name: Name
     params: tuple[Param, ...]
-    annotations: tuple[SafetyAnnotation | RegionAnnotation, ...]
+    annotations: tuple[SafetyAnnotation | RegionAnnotation | SeparationAnnotation | ContactAnnotation, ...]
     pre: PreBlock | None
     plan: PlanBlock
     span: Span
     goal: GoalBlock | None = None  # required in 1.3 (E309), absent before
     verify: tuple[VerifyAnnotation, ...] = ()  # 1.3 only
+    interrupts: tuple[Interrupt, ...] = ()  # RoboLang 2.11 (decision 0057), after the goal and before the plan
 
 
 @dataclass(frozen=True)

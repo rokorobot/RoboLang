@@ -1,0 +1,7 @@
+{
+  "task": "careful_move",
+  "bindings": {
+    "r": "arm_b",
+    "dst": "station2"
+  }
+}

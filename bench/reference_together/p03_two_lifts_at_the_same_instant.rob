@@ -1,0 +1,13 @@
+// bench/reference_together/p03_two_lifts_at_the_same_instant.rob: hand-written reference (RoboLang 2.8)
+robolang 2.8;
+
+task two_lifts(robot a, robot b, object ca, object cb, location berth, location da, location db) {
+    goal { object_at ca da; object_at cb db; }
+    plan {
+        together {
+            move a to berth; grasp a ca; wait for 2 min; move a to da; place a ca at da;
+        } and {
+            move b to berth; grasp b cb; wait for 2 min; move b to db; place b cb at db;
+        }
+    }
+}

@@ -1,0 +1,9 @@
+{
+  "task": "report_label",
+  "bindings": {
+    "r": "scanbot2",
+    "pallet": "pallet_2",
+    "reader": "reader2",
+    "aisle": "aisle_1"
+  }
+}

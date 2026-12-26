@@ -1,0 +1,15 @@
+// bench/reference_together/x04_a_failure_that_stays_in_a_group.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.7;
+
+task three_at_once(robot a, robot b, robot t, object ta, object tb, location src, location dst, location feed) {
+    goal { object_at ta dst; object_at tb dst; robot_at t feed; }
+    plan {
+        together {                                                    // @together
+            move a to src; grasp a ta; move a to dst; place a ta at dst;
+        } and {                                                       // @together
+            move b to src; grasp b tb; move b to dst; place b tb at dst;
+        } and {                                                       // @together
+            move t to feed; wait for 2 min;
+        }                                                             // @together
+    }
+}

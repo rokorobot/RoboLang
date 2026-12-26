@@ -1,0 +1,8 @@
+{
+  "task": "check",
+  "bindings": {
+    "r": "spot1",
+    "a": "aisle_a",
+    "g": "gate"
+  }
+}

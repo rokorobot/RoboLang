@@ -1,0 +1,15 @@
+// bench/reference_together/i02_a_handoff_that_is_never_met.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.7;
+
+task handoff(robot a, robot b, object tote, location src, location hand, location dst) {
+    goal { object_at tote dst; }
+    plan {
+        together {                                                    // @together
+            move a to src; grasp a tote; move a to hand; wait for 6 min; place a tote at hand;
+        } and {                                                       // @together
+            move b to hand;
+            wait until object_at tote hand timeout 5 min else { fail "the tote did not arrive"; }
+            grasp b tote; move b to dst; place b tote at dst;
+        }                                                             // @together
+    }
+}

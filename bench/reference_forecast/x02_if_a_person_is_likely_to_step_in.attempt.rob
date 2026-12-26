@@ -1,0 +1,14 @@
+// bench/reference_forecast/x02_if_a_person_is_likely_to_step_in.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.11;
+task careful_carry(robot r, object t, location s, location p) {
+    goal { object_at t p; }
+    plan {
+        if person_likely_in_path r {                                    // @forecast
+            communicate r to "lead" with "person likely";               // @forecast
+        }                                                               // @forecast
+        move r to s;
+        grasp r t;
+        move r to p;
+        place r t at p;
+    }
+}

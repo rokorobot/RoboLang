@@ -1,0 +1,19 @@
+// bench/reference_together/p08_a_branch_that_reads_a_value.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.7;
+
+task weigh_and_carry(robot s, robot d, object crate, object tote, sensor scale, location src, location hand) {
+    goal { object_at tote hand; }
+    plan {
+        together {                                                    // @together
+            measure s mass of crate using scale as w;
+            if w > 20 kg {
+                communicate s to "lead" with "heavy";
+            } else {
+                communicate s to "lead" with "light";
+            }
+            wait for 1 min;
+        } and {                                                       // @together
+            move d to src; grasp d tote; move d to hand; place d tote at hand; wait for 2 min;
+        }                                                             // @together
+    }
+}

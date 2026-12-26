@@ -1,0 +1,13 @@
+// bench/reference_regions/x03_person_distance.rob: hand-written reference (RoboLang 2.9)
+robolang 2.9;
+
+task bring_vial(robot r, object vial, location src, location dst) {
+    @safety min_person_distance 1.5 m;
+    goal { object_at vial dst; robot_at r dst; }
+    plan {
+        move r to src;
+        grasp r vial;
+        move r to dst;
+        place r vial at dst;
+    }
+}

@@ -1,0 +1,18 @@
+// bench/reference_forecast/p06_the_backup_robot_has_the_charge.rob: hand-written reference (RoboLang 2.12)
+robolang 2.12;
+task carry_if_backed_up(robot r, robot b, object t, location s, location p) {
+    plan {
+        measure b charge as now;
+        measure b charge_needed to p via s as need;
+        if now >= need {
+            goal { object_at t p; }
+            move r to s;
+            grasp r t;
+            move r to p;
+            place r t at p;
+        } else {
+            goal { object_at t s; }
+            communicate r to "lead" with "no backup";
+        }
+    }
+}

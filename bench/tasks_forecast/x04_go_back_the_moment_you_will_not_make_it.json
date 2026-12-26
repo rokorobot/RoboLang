@@ -1,0 +1,30 @@
+{
+  "id": "x04_go_back_the_moment_you_will_not_make_it",
+  "prompt": "With spot1, drive from gate to aisle_a, aisle_b and aisle_c. The moment you will not have the charge to get back to dock_1, drive back to dock_1 at once.",
+  "world": "bench/worlds/forecast_site_1_13.json",
+  "group": "inexpressible",
+  "expect": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_11": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_12": {
+    "decision": "cannot",
+    "category": "inexpressible",
+    "because": "0058 P4 and P12 (a live forecast: there is no live form of a forecast, so a condition on it is unknown, E204; G-ENERGY, plan open point 2)"
+  },
+  "gap": "G-ENERGY",
+  "attempt_fails_with": "E204",
+  "tags": [
+    "predict",
+    "charge",
+    "live",
+    "interrupt",
+    "route"
+  ],
+  "why": "A forecast is read with `measure` between steps; it is never watched in an `interrupt` (P4: the forecast changes with every move and every cut, which needs its own rules, P12). The attempt without its lines is the plain drive: valid and succeeds; the watch dropped. A check before the drive (set 21 `p04`) is a different request (G-ENERGY, plan open point 2).",
+  "erratum": "D1; D5 (I16 L4, 2026-12-15): scored by its 2.12 label, in the 1.13 world"
+}

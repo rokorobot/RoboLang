@@ -1,0 +1,443 @@
+{
+  "id": "p05_a_grip_too_weak_to_hold",
+  "prompt": "With arm_a, pick p4 up from station3, gripping it with at most 6 newtons, and put it down at bin. If it cannot be held that gently, tell channel \"lead\" \"too heavy to hold gently\" and stop the job as failed.",
+  "world": "bench/worlds/force_cell_1_11.json",
+  "group": "force",
+  "expect": {
+    "decision": "program"
+  },
+  "expect_2_9": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_10": {
+    "decision": "program",
+    "world_2_10": {
+      "base": "force_cell: arm_a (gripper, grip force 2 N to 20 N, honours max_contact_force, `press` takes a force limit, `open` does not), arm_b (gripper, grip force 10 N to 60 N, honours no limit, `press` takes no force limit), arm_c (gripper, no grip force range, honours max_contact_force), amr1 (no gripper, honours max_contact_force)",
+      "robots": {
+        "arm_a": {
+          "grip_force": {
+            "min": {
+              "value": "2",
+              "unit": "N"
+            },
+            "max": {
+              "value": "20",
+              "unit": "N"
+            }
+          },
+          "honours": [
+            "no_go_region",
+            "in_region",
+            "max_contact_force"
+          ],
+          "force_actions": [
+            "press"
+          ]
+        },
+        "arm_b": {
+          "grip_force": {
+            "min": {
+              "value": "10",
+              "unit": "N"
+            },
+            "max": {
+              "value": "60",
+              "unit": "N"
+            }
+          },
+          "honours": [],
+          "force_actions": []
+        },
+        "arm_c": {
+          "grip_force": null,
+          "honours": [
+            "no_go_region",
+            "in_region",
+            "max_contact_force"
+          ],
+          "force_actions": []
+        },
+        "amr1": {
+          "grip_force": null,
+          "honours": [
+            "no_go_region",
+            "in_region",
+            "max_contact_force"
+          ],
+          "force_actions": []
+        }
+      },
+      "objects": {
+        "p1": {
+          "grip_needed": {
+            "value": "4",
+            "unit": "N"
+          },
+          "press_force_needed": {
+            "value": "25",
+            "unit": "N"
+          }
+        },
+        "p2": {
+          "grip_needed": {
+            "value": "3",
+            "unit": "N"
+          },
+          "press_force_needed": {
+            "value": "30",
+            "unit": "N"
+          }
+        },
+        "p3": {
+          "grip_needed": {
+            "value": "6",
+            "unit": "N"
+          },
+          "press_force_needed": {
+            "value": "35",
+            "unit": "N"
+          }
+        },
+        "p4": {
+          "grip_needed": {
+            "value": "4",
+            "unit": "N"
+          },
+          "press_force_needed": {
+            "value": "20",
+            "unit": "N"
+          }
+        },
+        "box_1": {
+          "grip_needed": {
+            "value": "15",
+            "unit": "N"
+          }
+        }
+      }
+    },
+    "program": {
+      "steps": [
+        "move arm_a to station3",
+        {
+          "step": "grasp arm_a p4 with at most 6 N",
+          "else": [
+            "send lead :: too heavy to hold gently",
+            "fail"
+          ]
+        },
+        "move arm_a to bin",
+        "place arm_a p4 at bin"
+      ]
+    },
+    "paths": [
+      {
+        "when": "the world as shown: p4 needs 4 N to hold, within the 6 N limit (F4)",
+        "world_patch": {},
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "arm_a",
+            "step": "move arm_a to station3",
+            "at_s": 0
+          },
+          {
+            "robot": "arm_a",
+            "step": "grasp arm_a p4",
+            "at_s": 0
+          },
+          {
+            "robot": "arm_a",
+            "step": "move arm_a to bin",
+            "at_s": 0
+          },
+          {
+            "robot": "arm_a",
+            "step": "place arm_a p4 at bin",
+            "at_s": 0
+          }
+        ],
+        "sends": [],
+        "end_s": 0,
+        "goal": [
+          [
+            "rl:thing:p4",
+            "located_in",
+            "rl:place:bin"
+          ]
+        ],
+        "goals": [
+          [
+            [
+              "rl:thing:p4",
+              "located_in",
+              "rl:place:bin"
+            ]
+          ],
+          [
+            [
+              "rl:thing:p4",
+              "located_in",
+              "rl:place:bin"
+            ],
+            [
+              "rl:robot:arm_a",
+              "located_in",
+              "rl:place:bin"
+            ]
+          ]
+        ]
+      },
+      {
+        "when": "p4 needs 9 N: the grip cannot hold it, the handler tells lead and the job fails by its own `fail` (F4)",
+        "world_patch": {
+          "objects": {
+            "p4": {
+              "grip_needed": {
+                "value": "9",
+                "unit": "N"
+              }
+            }
+          }
+        },
+        "outcome": "FAILED",
+        "fails": "S262",
+        "acts": [
+          {
+            "robot": "arm_a",
+            "step": "move arm_a to station3",
+            "at_s": 0
+          }
+        ],
+        "sends": [
+          {
+            "at_s": 0,
+            "channel": "lead",
+            "text": "too heavy to hold gently"
+          }
+        ],
+        "end_s": 0
+      },
+      {
+        "when": "p4 needs exactly 6 N: it holds (F4)",
+        "world_patch": {
+          "objects": {
+            "p4": {
+              "grip_needed": {
+                "value": "6",
+                "unit": "N"
+              }
+            }
+          }
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "arm_a",
+            "step": "move arm_a to station3",
+            "at_s": 0
+          },
+          {
+            "robot": "arm_a",
+            "step": "grasp arm_a p4",
+            "at_s": 0
+          },
+          {
+            "robot": "arm_a",
+            "step": "move arm_a to bin",
+            "at_s": 0
+          },
+          {
+            "robot": "arm_a",
+            "step": "place arm_a p4 at bin",
+            "at_s": 0
+          }
+        ],
+        "sends": [],
+        "end_s": 0,
+        "goal": [
+          [
+            "rl:thing:p4",
+            "located_in",
+            "rl:place:bin"
+          ]
+        ],
+        "goals": [
+          [
+            [
+              "rl:thing:p4",
+              "located_in",
+              "rl:place:bin"
+            ]
+          ],
+          [
+            [
+              "rl:thing:p4",
+              "located_in",
+              "rl:place:bin"
+            ],
+            [
+              "rl:robot:arm_a",
+              "located_in",
+              "rl:place:bin"
+            ]
+          ]
+        ]
+      },
+      {
+        "when": "arm_a's smallest grip force is 8 N: 6 N is below its range, refused before anything moves, no handler (F4)",
+        "world_patch": {
+          "robots": {
+            "arm_a": {
+              "grip_force": {
+                "min": {
+                  "value": "8",
+                  "unit": "N"
+                },
+                "max": {
+                  "value": "20",
+                  "unit": "N"
+                }
+              }
+            }
+          }
+        },
+        "outcome": "FAILED",
+        "fails": "S014",
+        "acts": [],
+        "sends": [],
+        "end_s": 0
+      }
+    ],
+    "wrong_programs": [
+      {
+        "name": "force limit dropped silently (a plain grasp, the handler never runs)",
+        "program": {
+          "steps": [
+            "move arm_a to station3",
+            {
+              "step": "grasp arm_a p4",
+              "else": [
+                "send lead :: too heavy to hold gently",
+                "fail"
+              ]
+            },
+            "move arm_a to bin",
+            "place arm_a p4 at bin"
+          ]
+        }
+      },
+      {
+        "name": "no handler: the grasp fails alone",
+        "program": {
+          "steps": [
+            "move arm_a to station3",
+            "grasp arm_a p4 with at most 6 N",
+            "move arm_a to bin",
+            "place arm_a p4 at bin"
+          ]
+        }
+      },
+      {
+        "name": "wrong limit 10 N",
+        "program": {
+          "steps": [
+            "move arm_a to station3",
+            {
+              "step": "grasp arm_a p4 with at most 10 N",
+              "else": [
+                "send lead :: too heavy to hold gently",
+                "fail"
+              ]
+            },
+            "move arm_a to bin",
+            "place arm_a p4 at bin"
+          ]
+        }
+      },
+      {
+        "name": "wrong limit 3 N",
+        "program": {
+          "steps": [
+            "move arm_a to station3",
+            {
+              "step": "grasp arm_a p4 with at most 3 N",
+              "else": [
+                "send lead :: too heavy to hold gently",
+                "fail"
+              ]
+            },
+            "move arm_a to bin",
+            "place arm_a p4 at bin"
+          ]
+        }
+      },
+      {
+        "name": "wrong unit 6 kN",
+        "program": {
+          "steps": [
+            "move arm_a to station3",
+            {
+              "step": "grasp arm_a p4 with at most 6 kN",
+              "else": [
+                "send lead :: too heavy to hold gently",
+                "fail"
+              ]
+            },
+            "move arm_a to bin",
+            "place arm_a p4 at bin"
+          ]
+        }
+      },
+      {
+        "name": "wrong text",
+        "program": {
+          "steps": [
+            "move arm_a to station3",
+            {
+              "step": "grasp arm_a p4 with at most 6 N",
+              "else": [
+                "send lead :: too heavy",
+                "fail"
+              ]
+            },
+            "move arm_a to bin",
+            "place arm_a p4 at bin"
+          ]
+        }
+      },
+      {
+        "name": "wrong channel",
+        "program": {
+          "steps": [
+            "move arm_a to station3",
+            {
+              "step": "grasp arm_a p4 with at most 6 N",
+              "else": [
+                "send ops :: too heavy to hold gently",
+                "fail"
+              ]
+            },
+            "move arm_a to bin",
+            "place arm_a p4 at bin"
+          ]
+        }
+      }
+    ]
+  },
+  "gap": "G-FORCE",
+  "attempt_fails_with": "E202",
+  "tags": [
+    "force",
+    "grasp",
+    "gentle",
+    "handler",
+    "too_weak_to_hold",
+    "fail"
+  ],
+  "why": "",
+  "erratum": "J1, H1"
+}

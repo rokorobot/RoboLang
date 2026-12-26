@@ -1,0 +1,9 @@
+{
+  "task": "weigh",
+  "bindings": {
+    "r": "arm_a",
+    "box": "box_1",
+    "scale": "scale_a",
+    "site": "station1"
+  }
+}

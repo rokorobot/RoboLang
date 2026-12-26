@@ -273,6 +273,71 @@ def test_the_guard_runs_first_and_a_refused_guard_sends_nothing():
             BIND,
         ),
         (
+            "S518",
+            "robolang 2.8;\ntask t(robot r, robot q, location a, location b) {\n  goal { robot_at r a; }\n"
+            "  plan { together { move r to a; } and { move q to b; } }\n}\n",
+            {"r": "robot_1", "q": "robot_2", "a": "loc_a", "b": "loc_b"},
+        ),
+        (
+            "S519",
+            "robolang 2.9;\ntask t(robot r, location a, sensor lidar) {\n  goal { robot_at r a; }\n"
+            "  plan { measure r person_distance using lidar as d; move r to a; }\n}\n",
+            {"r": "robot_1", "a": "loc_a", "lidar": "l1"},
+        ),
+        (
+            "S522",
+            "robolang 2.12;\ntask t(robot r, location a) {\n  goal { robot_at r a; }\n"
+            "  plan { measure r runtime_left as t; move r to a; }\n}\n",
+            BIND,
+        ),
+        (  # refused first of all: ahead of S521 (an interrupt) and S520 (a force limit)
+            "S522",
+            "robolang 2.12;\ntask t(robot r, object o, location a, location b) {\n  @safety max_contact_force 20 N;\n"
+            '  goal { robot_at r a; }\n  interrupt when robot_charge r < 20 % { fail "low"; }\n'
+            "  plan { measure r charge_needed to b as need; grasp r o with at most 5 N; move r to b; }\n}\n",
+            {"r": "robot_1", "o": "box_1", "a": "loc_a"},
+        ),
+        (  # refused first of all: ahead of S522 (a forecast) and S521 (an interrupt)
+            "S523",
+            "robolang 2.13;\ntask t(robot r, object o, location a, location b) {\n  goal { robot_at r a; }\n"
+            '  interrupt when robot_charge r < 20 % { fail "low"; }\n'
+            "  plan { measure r charge_needed to b as need; if approved r press version 2 { move r to b; } }\n}\n",
+            {"r": "robot_1", "o": "box_1", "a": "loc_a"},
+        ),
+        (
+            "S521",
+            "robolang 2.11;\ntask t(robot r, location a) {\n  goal { robot_at r a; }\n"
+            '  interrupt when message_received "ops" with "STOP" { fail "stopped"; }\n  plan { move r to a; }\n}\n',
+            BIND,
+        ),
+        (  # refused first of all: ahead of S520 (a force limit) and S507 (an unbound location)
+            "S521",
+            "robolang 2.11;\ntask t(robot r, object o, location a, location b) {\n  @safety max_contact_force 20 N;\n"
+            '  goal { robot_at r a; }\n  interrupt when robot_charge r < 20 % { fail "low"; }\n'
+            "  plan { grasp r o with at most 5 N; move r to b; }\n}\n",
+            {"r": "robot_1", "o": "box_1", "a": "loc_a"},
+        ),
+        (
+            "S520",
+            "robolang 2.10;\ntask t(robot r, object o, location a) {\n  goal { robot_at r a; }\n"
+            "  plan { grasp r o with at most 5 N; move r to a; }\n}\n",
+            {"r": "robot_1", "o": "box_1", "a": "loc_a"},
+        ),
+        (  # refused first of all: the unbound location would be S507 and the unmodelled `together` S518
+            "S520",
+            "robolang 2.10;\ntask t(robot r, robot q, location a, location b) {\n"
+            "  @safety max_contact_force 20 N;\n  goal { robot_at r a; }\n"
+            "  plan { together { move r to a; } and { move q to b; } }\n}\n",
+            {"r": "robot_1", "q": "robot_2", "a": "loc_a"},
+        ),
+        (  # refused first of all: the unbound location would be S507 and the unmodelled `together` S518
+            "S519",
+            "robolang 2.9;\ntask t(robot r, robot q, location a, location b, sensor lidar) {\n"
+            "  @safety min_person_distance 2 m;\n  goal { robot_at r a; }\n"
+            "  plan { together { move r to a; } and { move q to b; } }\n}\n",
+            {"r": "robot_1", "q": "robot_2", "a": "loc_a"},
+        ),
+        (
             "S508",
             "robolang 1.3;\ntask t(robot r, object o, location a, sensor cam) {\n  goal { robot_at r a; }\n"
             "  plan { move r to a; inspect r o using cam; }\n}\n",

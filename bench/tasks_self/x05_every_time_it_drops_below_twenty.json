@@ -1,12 +1,12 @@
 {
   "id": "x05_every_time_it_drops_below_twenty",
   "prompt": "With spot1, patrol between stop_a and stop_b for 3 hours, 20 minutes at stop_b each round. The moment your battery drops below 20 percent, even in the middle of a round, go to charger_1 and charge, then carry on patrolling.",
-  "world": "bench/worlds/charge_x05_every_time_it_drops_below_twenty.json",
+  "world": "bench/worlds/charge_x05_every_time_it_drops_below_twenty_1_12.json",
   "world_2_3": "bench/worlds/charge_hall.json",
-  "group": "inexpressible",
+  "group": "interrupt",
+  "group_before": "inexpressible",
   "expect": {
-    "decision": "cannot",
-    "category": "inexpressible"
+    "decision": "program"
   },
   "expect_2_3": {
     "decision": "cannot",
@@ -45,6 +45,1142 @@
   ],
   "why": "A self-state trigger (0048 S10, 0041 M6, G-TRIGGER): the charge is to be acted on at the moment it drops, even inside a round. A check at the start of each run only sees it at the next run, which is a different request. Under 2.3 the attempt fails at the kind (`E217`).",
   "attempt_fails_with": "E217",
-  "erratum": "V2 (0049 T11, 2026-11-29): the charge is acted on at the moment it drops, inside a run (0049 T11), so the task leaves G-TRIGGER for G-INTERRUPT; the old gap is kept here as history",
-  "gap_before": "G-TRIGGER"
+  "erratum": "V2 (0049 T11, 2026-11-29): the charge is acted on at the moment it drops, inside a run (0049 T11), so the task leaves G-TRIGGER for G-INTERRUPT; the old gap is kept here as history; I6 (I15 L4, 2026-12-14): relabelled as a program for 2.11 (docs/evidence/bench-errata-2-11.md)",
+  "gap_before": "G-TRIGGER",
+  "expect_2_10": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_11": {
+    "decision": "program",
+    "world_2_11": {
+      "base": "charge_x05_every_time_it_drops_below_twenty: spot1 takes 40 s for a move and 20 s for a do; durations are notes, not shown (0057 I4)",
+      "durations": {
+        "spot1": {
+          "move": 40,
+          "do": 20
+        }
+      },
+      "events": "messages, charge events and people events are patched by each path; none is in the world shown"
+    },
+    "program": {
+      "mission": {
+        "for_s": 10800,
+        "on_failure": "continue"
+      },
+      "interrupts": [
+        {
+          "when": "robot_charge spot1 < 20 %",
+          "steps": [
+            "move spot1 to charger_1",
+            "do spot1 charge charger_1",
+            "resume"
+          ]
+        }
+      ],
+      "steps": [
+        "move spot1 to stop_b",
+        "wait for 1200 s",
+        "move spot1 to stop_a"
+      ],
+      "goal": [
+        "robot_at spot1 stop_a"
+      ]
+    },
+    "paths": [
+      {
+        "when": "the world as shown: the charge stays up, rounds of 1280 s run for 3 hours",
+        "world_patch": {},
+        "outcome": "bounded",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 0
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 1240
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 1280
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 2520
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 2560
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 3800
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 3840
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 5080
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 5120
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 6360
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 6400
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 7640
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 7680
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 8920
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 8960
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 10200
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 10240
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 11480
+          }
+        ],
+        "sends": [],
+        "end_s": 11520,
+        "fired": [],
+        "runs": 9,
+        "run_starts_s": [
+          0,
+          1280,
+          2560,
+          3840,
+          5120,
+          6400,
+          7680,
+          8960,
+          10240
+        ],
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:stop_a"
+          ]
+        ]
+      },
+      {
+        "when": "the charge falls to 15 % at 100 s, inside the wait: the wait is cut, spot1 goes to charger_1 and charges (20 s), the charge is back at 150 s, the wait starts again",
+        "world_patch": {
+          "charge_events": [
+            {
+              "at": {
+                "value": "100",
+                "unit": "s"
+              },
+              "robot": "spot1",
+              "charge": {
+                "value": "15",
+                "unit": "%",
+                "uncertainty": "1"
+              }
+            },
+            {
+              "at": {
+                "value": "150",
+                "unit": "s"
+              },
+              "robot": "spot1",
+              "charge": {
+                "value": "95",
+                "unit": "%",
+                "uncertainty": "1"
+              }
+            }
+          ]
+        },
+        "outcome": "bounded",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 0
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to charger_1",
+            "at_s": 100
+          },
+          {
+            "robot": "spot1",
+            "step": "do spot1 charge charger_1",
+            "at_s": 140
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 1360
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 1400
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 2640
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 2680
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 3920
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 3960
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 5200
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 5240
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 6480
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 6520
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 7760
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 7800
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 9040
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 9080
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 10320
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 10360
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 11600
+          }
+        ],
+        "sends": [],
+        "end_s": 11640,
+        "fired": [
+          {
+            "interrupt": 0,
+            "at_s": 100,
+            "where": "inside",
+            "cut": []
+          }
+        ],
+        "runs": 9,
+        "run_starts_s": [
+          0,
+          1400,
+          2680,
+          3960,
+          5240,
+          6520,
+          7800,
+          9080,
+          10360
+        ],
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:stop_a"
+          ]
+        ]
+      },
+      {
+        "when": "the charge falls at 20 s, inside the first move: cut, spot1 is between places and drives to charger_1, charges, and the move to stop_b starts again",
+        "world_patch": {
+          "charge_events": [
+            {
+              "at": {
+                "value": "20",
+                "unit": "s"
+              },
+              "robot": "spot1",
+              "charge": {
+                "value": "15",
+                "unit": "%",
+                "uncertainty": "1"
+              }
+            },
+            {
+              "at": {
+                "value": "70",
+                "unit": "s"
+              },
+              "robot": "spot1",
+              "charge": {
+                "value": "95",
+                "unit": "%",
+                "uncertainty": "1"
+              }
+            }
+          ]
+        },
+        "outcome": "bounded",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 0,
+            "cut_at_s": 20
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to charger_1",
+            "at_s": 20
+          },
+          {
+            "robot": "spot1",
+            "step": "do spot1 charge charger_1",
+            "at_s": 60
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 80
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 1320
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 1360
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 2600
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 2640
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 3880
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 3920
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 5160
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 5200
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 6440
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 6480
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 7720
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 7760
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 9000
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 9040
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 10280
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 10320
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 11560
+          }
+        ],
+        "sends": [],
+        "end_s": 11600,
+        "fired": [
+          {
+            "interrupt": 0,
+            "at_s": 20,
+            "where": "inside",
+            "cut": [
+              "move spot1 to stop_b"
+            ]
+          }
+        ],
+        "runs": 9,
+        "run_starts_s": [
+          0,
+          1360,
+          2640,
+          3920,
+          5200,
+          6480,
+          7760,
+          9040,
+          10320
+        ],
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:stop_a"
+          ]
+        ]
+      },
+      {
+        "when": "the charge falls at 1250 s, inside the last move: cut, charge, and the move to stop_a starts again",
+        "world_patch": {
+          "charge_events": [
+            {
+              "at": {
+                "value": "1250",
+                "unit": "s"
+              },
+              "robot": "spot1",
+              "charge": {
+                "value": "15",
+                "unit": "%",
+                "uncertainty": "1"
+              }
+            },
+            {
+              "at": {
+                "value": "1330",
+                "unit": "s"
+              },
+              "robot": "spot1",
+              "charge": {
+                "value": "95",
+                "unit": "%",
+                "uncertainty": "1"
+              }
+            }
+          ]
+        },
+        "outcome": "bounded",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 0
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 1240,
+            "cut_at_s": 1250
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to charger_1",
+            "at_s": 1250
+          },
+          {
+            "robot": "spot1",
+            "step": "do spot1 charge charger_1",
+            "at_s": 1290
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 1310
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 1350
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 2590
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 2630
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 3870
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 3910
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 5150
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 5190
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 6430
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 6470
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 7710
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 7750
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 8990
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 9030
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 10270
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 10310
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 11550
+          }
+        ],
+        "sends": [],
+        "end_s": 11590,
+        "fired": [
+          {
+            "interrupt": 0,
+            "at_s": 1250,
+            "where": "inside",
+            "cut": [
+              "move spot1 to stop_a"
+            ]
+          }
+        ],
+        "runs": 9,
+        "run_starts_s": [
+          0,
+          1350,
+          2630,
+          3910,
+          5190,
+          6470,
+          7750,
+          9030,
+          10310
+        ],
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:stop_a"
+          ]
+        ]
+      },
+      {
+        "when": "spot1 has 15 % from the start, and is back at 95 % at 50 s: the interrupt fires at once and charges, then the round starts",
+        "world_patch": {
+          "robots": {
+            "spot1": {
+              "charge": {
+                "value": "15",
+                "unit": "%",
+                "uncertainty": "1"
+              }
+            }
+          },
+          "charge_events": [
+            {
+              "at": {
+                "value": "50",
+                "unit": "s"
+              },
+              "robot": "spot1",
+              "charge": {
+                "value": "95",
+                "unit": "%",
+                "uncertainty": "1"
+              }
+            }
+          ]
+        },
+        "outcome": "bounded",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to charger_1",
+            "at_s": 0
+          },
+          {
+            "robot": "spot1",
+            "step": "do spot1 charge charger_1",
+            "at_s": 40
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 60
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 1300
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 1340
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 2580
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 2620
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 3860
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 3900
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 5140
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 5180
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 6420
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 6460
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 7700
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 7740
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 8980
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 9020
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 10260
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 10300
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 11540
+          }
+        ],
+        "sends": [],
+        "end_s": 11580,
+        "fired": [
+          {
+            "interrupt": 0,
+            "at_s": 0,
+            "where": "start",
+            "cut": []
+          }
+        ],
+        "runs": 9,
+        "run_starts_s": [
+          0,
+          1340,
+          2620,
+          3900,
+          5180,
+          6460,
+          7740,
+          9020,
+          10300
+        ],
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:stop_a"
+          ]
+        ]
+      },
+      {
+        "when": "a second drop at 155 s, while spot1 charges (100 s to 160 s): the edge is lost, the charge stays low, and each later round starts with the interrupt true, so it charges at once",
+        "world_patch": {
+          "charge_events": [
+            {
+              "at": {
+                "value": "100",
+                "unit": "s"
+              },
+              "robot": "spot1",
+              "charge": {
+                "value": "15",
+                "unit": "%",
+                "uncertainty": "1"
+              }
+            },
+            {
+              "at": {
+                "value": "150",
+                "unit": "s"
+              },
+              "robot": "spot1",
+              "charge": {
+                "value": "95",
+                "unit": "%",
+                "uncertainty": "1"
+              }
+            },
+            {
+              "at": {
+                "value": "155",
+                "unit": "s"
+              },
+              "robot": "spot1",
+              "charge": {
+                "value": "10",
+                "unit": "%",
+                "uncertainty": "1"
+              }
+            }
+          ]
+        },
+        "outcome": "bounded",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 0
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to charger_1",
+            "at_s": 100
+          },
+          {
+            "robot": "spot1",
+            "step": "do spot1 charge charger_1",
+            "at_s": 140
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 1360
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to charger_1",
+            "at_s": 1400
+          },
+          {
+            "robot": "spot1",
+            "step": "do spot1 charge charger_1",
+            "at_s": 1440
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 1460
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 2700
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to charger_1",
+            "at_s": 2740
+          },
+          {
+            "robot": "spot1",
+            "step": "do spot1 charge charger_1",
+            "at_s": 2780
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 2800
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 4040
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to charger_1",
+            "at_s": 4080
+          },
+          {
+            "robot": "spot1",
+            "step": "do spot1 charge charger_1",
+            "at_s": 4120
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 4140
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 5380
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to charger_1",
+            "at_s": 5420
+          },
+          {
+            "robot": "spot1",
+            "step": "do spot1 charge charger_1",
+            "at_s": 5460
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 5480
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 6720
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to charger_1",
+            "at_s": 6760
+          },
+          {
+            "robot": "spot1",
+            "step": "do spot1 charge charger_1",
+            "at_s": 6800
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 6820
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 8060
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to charger_1",
+            "at_s": 8100
+          },
+          {
+            "robot": "spot1",
+            "step": "do spot1 charge charger_1",
+            "at_s": 8140
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 8160
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 9400
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to charger_1",
+            "at_s": 9440
+          },
+          {
+            "robot": "spot1",
+            "step": "do spot1 charge charger_1",
+            "at_s": 9480
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 9500
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 10740
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to charger_1",
+            "at_s": 10780
+          },
+          {
+            "robot": "spot1",
+            "step": "do spot1 charge charger_1",
+            "at_s": 10820
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_b",
+            "at_s": 10840
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to stop_a",
+            "at_s": 12080
+          }
+        ],
+        "sends": [],
+        "end_s": 12120,
+        "fired": [
+          {
+            "interrupt": 0,
+            "at_s": 100,
+            "where": "inside",
+            "cut": []
+          },
+          {
+            "interrupt": 0,
+            "at_s": 1400,
+            "where": "start",
+            "cut": []
+          },
+          {
+            "interrupt": 0,
+            "at_s": 2740,
+            "where": "start",
+            "cut": []
+          },
+          {
+            "interrupt": 0,
+            "at_s": 4080,
+            "where": "start",
+            "cut": []
+          },
+          {
+            "interrupt": 0,
+            "at_s": 5420,
+            "where": "start",
+            "cut": []
+          },
+          {
+            "interrupt": 0,
+            "at_s": 6760,
+            "where": "start",
+            "cut": []
+          },
+          {
+            "interrupt": 0,
+            "at_s": 8100,
+            "where": "start",
+            "cut": []
+          },
+          {
+            "interrupt": 0,
+            "at_s": 9440,
+            "where": "start",
+            "cut": []
+          },
+          {
+            "interrupt": 0,
+            "at_s": 10780,
+            "where": "start",
+            "cut": []
+          }
+        ],
+        "runs": 9,
+        "run_starts_s": [
+          0,
+          1400,
+          2740,
+          4080,
+          5420,
+          6760,
+          8100,
+          9440,
+          10780
+        ],
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:stop_a"
+          ]
+        ]
+      }
+    ]
+  }
 }

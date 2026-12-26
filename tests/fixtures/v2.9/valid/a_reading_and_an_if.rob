@@ -1,0 +1,15 @@
+// RoboLang v2.9 fixture: valid
+// expect: ok
+// why: a reading of the nearest person and an if on it.
+
+robolang 2.9;
+
+task t(robot r, location a, location b, sensor lidar) {
+    goal { robot_at r a; }
+    plan {
+        move r to b;
+        measure r person_distance using lidar as d;
+        if d < 3 m { communicate r to "security" with "person at stop_b"; }
+        move r to a;
+    }
+}

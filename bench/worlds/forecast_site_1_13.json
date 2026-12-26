@@ -1,0 +1,342 @@
+{
+  "world_schema": "robolang.sim.world",
+  "world_schema_version": "1.13",
+  "locations": [
+    "dock_1",
+    "dock_2",
+    "gate",
+    "aisle_a",
+    "aisle_b",
+    "aisle_c",
+    "shelf_1",
+    "packing",
+    "bench_1",
+    "store"
+  ],
+  "regions": {
+    "busy_zone": {
+      "clear": true,
+      "contains": [
+        "aisle_c"
+      ]
+    }
+  },
+  "robots": {
+    "spot1": {
+      "ready": true,
+      "location": "gate",
+      "gripper": false,
+      "max_speed": [
+        {
+          "value": "1.6",
+          "unit": "m/s"
+        }
+      ],
+      "honours": [
+        "no_go_region",
+        "in_region",
+        "min_person_distance"
+      ],
+      "charge": {
+        "value": "64",
+        "unit": "%",
+        "uncertainty": "1"
+      },
+      "forecast": {
+        "charge_needed": [
+          {
+            "from": "gate",
+            "to": "gate",
+            "via": [
+              "aisle_a",
+              "aisle_b",
+              "aisle_c"
+            ],
+            "value": "40",
+            "unit": "%",
+            "uncertainty": "2"
+          },
+          {
+            "from": "gate",
+            "to": "gate",
+            "via": [
+              "aisle_a",
+              "aisle_b"
+            ],
+            "value": "40",
+            "unit": "%",
+            "uncertainty": "2"
+          },
+          {
+            "from": "gate",
+            "to": "gate",
+            "via": [
+              "aisle_a"
+            ],
+            "value": "20",
+            "unit": "%",
+            "uncertainty": "2"
+          },
+          {
+            "from": "gate",
+            "to": "dock_1",
+            "via": [
+              "aisle_c"
+            ],
+            "value": "45",
+            "unit": "%",
+            "uncertainty": "2"
+          },
+          {
+            "from": "gate",
+            "to": "dock_1",
+            "via": [],
+            "value": "12",
+            "unit": "%",
+            "uncertainty": "1"
+          }
+        ],
+        "runtime_left": {
+          "value": "95",
+          "unit": "min",
+          "uncertainty": "5"
+        }
+      }
+    },
+    "spot2": {
+      "ready": true,
+      "location": "aisle_b",
+      "gripper": false,
+      "max_speed": [
+        {
+          "value": "1.6",
+          "unit": "m/s"
+        }
+      ],
+      "honours": [
+        "no_go_region",
+        "in_region",
+        "min_person_distance"
+      ],
+      "charge": {
+        "value": "80",
+        "unit": "%",
+        "uncertainty": "1"
+      }
+    },
+    "spot3": {
+      "ready": true,
+      "location": "aisle_c",
+      "gripper": false,
+      "max_speed": [
+        {
+          "value": "1.2",
+          "unit": "m/s"
+        }
+      ],
+      "honours": []
+    },
+    "carrier1": {
+      "ready": true,
+      "location": "dock_1",
+      "gripper": true,
+      "max_speed": [
+        {
+          "value": "1",
+          "unit": "m/s"
+        }
+      ],
+      "honours": [
+        "no_go_region",
+        "in_region"
+      ],
+      "charge": {
+        "value": "70",
+        "unit": "%",
+        "uncertainty": "1"
+      },
+      "forecast": {
+        "charge_needed": [
+          {
+            "from": "dock_1",
+            "to": "packing",
+            "via": [
+              "shelf_1"
+            ],
+            "value": "99",
+            "unit": "%",
+            "uncertainty": "2"
+          }
+        ]
+      }
+    },
+    "carrier2": {
+      "ready": true,
+      "location": "dock_2",
+      "gripper": true,
+      "max_speed": [
+        {
+          "value": "1",
+          "unit": "m/s"
+        }
+      ],
+      "honours": [
+        "no_go_region",
+        "in_region"
+      ],
+      "charge": {
+        "value": "90",
+        "unit": "%",
+        "uncertainty": "1"
+      },
+      "forecast": {
+        "charge_needed": [
+          {
+            "from": "dock_2",
+            "to": "packing",
+            "via": [
+              "shelf_1"
+            ],
+            "value": "30",
+            "unit": "%",
+            "uncertainty": "2"
+          }
+        ]
+      }
+    },
+    "arm1": {
+      "ready": true,
+      "location": "bench_1",
+      "gripper": true,
+      "max_speed": [
+        {
+          "value": "1",
+          "unit": "m/s"
+        }
+      ],
+      "honours": [
+        "no_go_region",
+        "in_region",
+        "min_person_distance"
+      ],
+      "actions": {
+        "press": {
+          "target": "object",
+          "result": "seated"
+        }
+      },
+      "charge": {
+        "value": "85",
+        "unit": "%",
+        "uncertainty": "1"
+      }
+    }
+  },
+  "objects": {
+    "tote_1": {
+      "present": true,
+      "location": "shelf_1",
+      "class": "tote"
+    },
+    "tote_2": {
+      "present": true,
+      "location": "shelf_1",
+      "class": "tote"
+    },
+    "part_1": {
+      "present": true,
+      "location": "bench_1",
+      "class": "part"
+    },
+    "part_2": {
+      "present": true,
+      "location": "bench_1",
+      "class": "part"
+    },
+    "part_3": {
+      "present": true,
+      "location": "bench_1",
+      "class": "part"
+    }
+  },
+  "sensors": {
+    "lidar_spot1": {
+      "robot": "spot1",
+      "available": true,
+      "measures": {
+        "distance": {
+          "unit": "m",
+          "uncertainty": "0.05",
+          "contact": false
+        },
+        "person_distance": {
+          "range": {
+            "value": "10",
+            "unit": "m"
+          },
+          "uncertainty": {
+            "value": "0.1",
+            "unit": "m"
+          }
+        }
+      }
+    },
+    "lidar_spot2": {
+      "robot": "spot2",
+      "available": false,
+      "measures": {
+        "distance": {
+          "unit": "m",
+          "uncertainty": "0.05",
+          "contact": false
+        },
+        "person_distance": {
+          "range": {
+            "value": "10",
+            "unit": "m"
+          },
+          "uncertainty": {
+            "value": "0.1",
+            "unit": "m"
+          }
+        }
+      }
+    },
+    "lidar_arm1": {
+      "robot": "arm1",
+      "available": true,
+      "measures": {
+        "person_distance": {
+          "range": {
+            "value": "10",
+            "unit": "m"
+          },
+          "uncertainty": {
+            "value": "0.1",
+            "unit": "m"
+          }
+        }
+      }
+    }
+  },
+  "events": [],
+  "tasks": {},
+  "channels": {
+    "security": {
+      "from": [
+        "rl:agent:sec-ctl"
+      ]
+    },
+    "lead": {
+      "from": [
+        "rl:agent:lead"
+      ]
+    },
+    "ops": {
+      "from": [
+        "rl:agent:ops-ctl"
+      ]
+    }
+  },
+  "people_events": []
+}

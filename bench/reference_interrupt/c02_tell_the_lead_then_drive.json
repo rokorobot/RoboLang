@@ -1,0 +1,8 @@
+{
+  "task": "start_and_go",
+  "bindings": {
+    "r": "spot1",
+    "a": "aisle_a",
+    "g": "gate"
+  }
+}

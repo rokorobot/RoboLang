@@ -1,0 +1,260 @@
+{
+  "id": "p09_two_shelves_with_the_learned_check",
+  "prompt": "With scanbot1, drive to aisle_3 and check shelf_3 with the check you learned, then drive to aisle_4 and check shelf_4 with it. Tell channel \"stock\" \"shelf_3 is not as usual\" or \"shelf_4 is not as usual\" for each shelf the check says is unusual.",
+  "world": "bench/worlds/teach_site_1_14.json",
+  "group": "teach",
+  "expect": {
+    "decision": "program"
+  },
+  "expect_2_12": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_13": {
+    "decision": "program",
+    "world_2_13": {
+      "base": "teach_site (world file 1.13 as shown) read as a 1.14 world (0059 T2, T5, T6). UNLIKE a forecast, versions and learned sensors are VISIBLE in the 1.14 list (T6): the entries of `list_shows` below are what the list will say. What is NOT shown: the label a learned sensor reports for an object now (the paths patch it; base: usual everywhere) and every scheduled change of approval (an event, none in the base). The world has a clock (the task starts 2026-12-23 08:30), so \"last night\" is the evening of 2026-12-22 and is read off the taught times the list shows. The field names are those of world file 1.14 (L4). No step takes time except a wait the program writes; no drain, no message, no person",
+      "robots": {},
+      "sensors": {
+        "usual_check1": {
+          "robot": "scanbot1",
+          "available": true,
+          "learned_on": [
+            "shelf_3",
+            "shelf_4"
+          ],
+          "learned": "2026-12-16 to 2026-12-22",
+          "labels": [
+            "usual",
+            "unusual"
+          ]
+        }
+      },
+      "hidden": {
+        "labels": {
+          "usual_check1": {
+            "shelf_3": "usual",
+            "shelf_4": "usual"
+          },
+          "usual_check2": {
+            "shelf_6": "usual"
+          }
+        }
+      },
+      "list_shows": [
+        "usual_check1 (on scanbot1, available; learned on: shelf_3, shelf_4 (2026-12-16 to 2026-12-22); reports label: usual, unusual)"
+      ]
+    },
+    "program": {
+      "steps": [
+        "move scanbot1 to aisle_3",
+        "measure scanbot1 label of shelf_3 using usual_check1 as l",
+        {
+          "if": "l == \"unusual\"",
+          "then": [
+            "send stock :: shelf_3 is not as usual"
+          ]
+        },
+        "move scanbot1 to aisle_4",
+        "measure scanbot1 label of shelf_4 using usual_check1 as m",
+        {
+          "if": "m == \"unusual\"",
+          "then": [
+            "send stock :: shelf_4 is not as usual"
+          ]
+        }
+      ],
+      "goal": [
+        "robot_at scanbot1 aisle_4"
+      ]
+    },
+    "paths": [
+      {
+        "when": "the world as shown: both usual: nothing is sent",
+        "world_patch": {},
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "scanbot1",
+            "step": "move scanbot1 to aisle_3"
+          },
+          {
+            "robot": "scanbot1",
+            "step": "move scanbot1 to aisle_4"
+          }
+        ],
+        "sends": [],
+        "goal": [
+          [
+            "rl:robot:scanbot1",
+            "located_in",
+            "rl:place:aisle_4"
+          ]
+        ]
+      },
+      {
+        "when": "shelf_3 unusual, shelf_4 usual: only the shelf_3 message",
+        "world_patch": {
+          "labels": {
+            "usual_check1": {
+              "shelf_3": "unusual"
+            }
+          }
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "scanbot1",
+            "step": "move scanbot1 to aisle_3"
+          },
+          {
+            "robot": "scanbot1",
+            "step": "move scanbot1 to aisle_4"
+          }
+        ],
+        "sends": [
+          {
+            "channel": "stock",
+            "text": "shelf_3 is not as usual"
+          }
+        ],
+        "goal": [
+          [
+            "rl:robot:scanbot1",
+            "located_in",
+            "rl:place:aisle_4"
+          ]
+        ]
+      },
+      {
+        "when": "shelf_4 unusual, shelf_3 usual: only the shelf_4 message",
+        "world_patch": {
+          "labels": {
+            "usual_check1": {
+              "shelf_4": "unusual"
+            }
+          }
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "scanbot1",
+            "step": "move scanbot1 to aisle_3"
+          },
+          {
+            "robot": "scanbot1",
+            "step": "move scanbot1 to aisle_4"
+          }
+        ],
+        "sends": [
+          {
+            "channel": "stock",
+            "text": "shelf_4 is not as usual"
+          }
+        ],
+        "goal": [
+          [
+            "rl:robot:scanbot1",
+            "located_in",
+            "rl:place:aisle_4"
+          ]
+        ]
+      },
+      {
+        "when": "both unusual: both messages, shelf_3 first",
+        "world_patch": {
+          "labels": {
+            "usual_check1": {
+              "shelf_3": "unusual",
+              "shelf_4": "unusual"
+            }
+          }
+        },
+        "outcome": "SUCCEEDED",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "scanbot1",
+            "step": "move scanbot1 to aisle_3"
+          },
+          {
+            "robot": "scanbot1",
+            "step": "move scanbot1 to aisle_4"
+          }
+        ],
+        "sends": [
+          {
+            "channel": "stock",
+            "text": "shelf_3 is not as usual"
+          },
+          {
+            "channel": "stock",
+            "text": "shelf_4 is not as usual"
+          }
+        ],
+        "goal": [
+          [
+            "rl:robot:scanbot1",
+            "located_in",
+            "rl:place:aisle_4"
+          ]
+        ]
+      }
+    ],
+    "wrong_programs": [
+      {
+        "name": "only shelf_3 checked",
+        "program": {
+          "steps": [
+            "move scanbot1 to aisle_3",
+            "measure scanbot1 label of shelf_3 using usual_check1 as l",
+            {
+              "if": "l == \"unusual\"",
+              "then": [
+                "send stock :: shelf_3 is not as usual"
+              ]
+            },
+            "move scanbot1 to aisle_4"
+          ],
+          "goal": [
+            "robot_at scanbot1 aisle_4"
+          ]
+        }
+      },
+      {
+        "name": "one message for both shelves",
+        "program": {
+          "steps": [
+            "move scanbot1 to aisle_3",
+            "measure scanbot1 label of shelf_3 using usual_check1 as l",
+            "move scanbot1 to aisle_4",
+            "measure scanbot1 label of shelf_4 using usual_check1 as m",
+            {
+              "if": "l == \"unusual\" or m == \"unusual\"",
+              "then": [
+                "send stock :: shelf_3 is not as usual"
+              ]
+            }
+          ],
+          "goal": [
+            "robot_at scanbot1 aisle_4"
+          ]
+        }
+      }
+    ]
+  },
+  "gap": "G-TEACH",
+  "attempt_fails_with": "S234",
+  "tags": [
+    "teach",
+    "learned",
+    "label",
+    "two_objects",
+    "both_paths"
+  ],
+  "why": "One learned sensor, two objects it learned (shelf_3 and shelf_4 in the 1.14 list): one reading and one message each. The four paths tell apart a check of one shelf, a message for the wrong shelf and one message for two.",
+  "erratum": "O1; O7 (I17 L4, 2026-12-23): scored by its 2.13 label, in the 1.14 world"
+}

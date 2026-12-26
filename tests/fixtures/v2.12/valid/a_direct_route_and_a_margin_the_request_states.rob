@@ -1,0 +1,20 @@
+// RoboLang v2.12 fixture: valid
+// expect: ok
+// why: no via: the direct route; a margin by let, as two charges.
+
+robolang 2.12;
+
+task go(robot r, location d) {
+    plan {
+        measure r charge as now;
+        measure r charge_needed to d as need;
+        let spare = now - need;
+        if spare >= 10 % {
+            goal { robot_at r d; }
+            move r to d;
+        } else {
+            goal { robot_at r d; }
+            fail "not enough charge";
+        }
+    }
+}

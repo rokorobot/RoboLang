@@ -1,0 +1,17 @@
+// RoboLang v2.8 fixture: valid
+// expect: ok
+// why: a choose in a branch binds a name that stays in the branch.
+
+robolang 2.8;
+
+task t(robot a, robot b, location l, location m, location n) {
+    goal { robot_at b n; }
+    plan {
+        together {
+            choose location spot from (l, m) else { fail "none"; }
+            move a to spot;
+        } and {
+            move b to n;
+        }
+    }
+}

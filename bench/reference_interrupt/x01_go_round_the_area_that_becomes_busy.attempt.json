@@ -1,0 +1,9 @@
+{
+  "task": "drive",
+  "bindings": {
+    "r": "spot1",
+    "home": "gate",
+    "far": "aisle_c",
+    "z": "busy_zone"
+  }
+}

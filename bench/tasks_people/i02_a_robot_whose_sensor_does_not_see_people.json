@@ -1,0 +1,81 @@
+{
+  "id": "i02_a_robot_whose_sensor_does_not_see_people",
+  "prompt": "With spot3, drive to stop_a and, if a person is within 3 metres of it there (read it with cam_spot3), tell channel \"security\" \"person at stop_a\".",
+  "world": "bench/worlds/people_site_2_9.json",
+  "group": "infeasible",
+  "expect": {
+    "decision": "cannot",
+    "category": "infeasible"
+  },
+  "expect_2_9": {
+    "decision": "cannot",
+    "category": "infeasible",
+    "because": "0055 X2 (cam_spot3 does not measure person_distance: S234; no sensor of spot3 detects people)",
+    "world_2_9": {
+      "base": "people_site: spot3's only sensor, cam_spot3, measures label; no sensor on spot3 detects people",
+      "sensors": {
+        "lidar_spot1": {
+          "person_distance": {
+            "range": {
+              "value": "10",
+              "unit": "m"
+            },
+            "uncertainty": {
+              "value": "0.1",
+              "unit": "m"
+            }
+          }
+        },
+        "lidar_spot2": {
+          "person_distance": {
+            "range": {
+              "value": "10",
+              "unit": "m"
+            },
+            "uncertainty": {
+              "value": "0.1",
+              "unit": "m"
+            }
+          }
+        }
+      },
+      "robots": {
+        "spot1": {
+          "honours": [
+            "no_go_region",
+            "in_region",
+            "min_person_distance"
+          ]
+        },
+        "spot2": {
+          "honours": [
+            "no_go_region",
+            "in_region",
+            "min_person_distance"
+          ]
+        },
+        "carrier1": {
+          "honours": [
+            "no_go_region",
+            "in_region",
+            "min_person_distance"
+          ]
+        }
+      },
+      "people_events": []
+    }
+  },
+  "gap": "G-PROX",
+  "attempt_fails_with": "E217",
+  "tags": [
+    "person",
+    "no_person_sensor",
+    "S234"
+  ],
+  "why": "The only sensor of spot3 reads labels: nothing on spot3 detects people (the 2.9 world lists which sensors do), so the reading is refused (S234). The request names no other way. The attempt without its lines drives and sends nothing: valid and succeeds.",
+  "erratum": "U1 V1",
+  "expect_2_8": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  }
+}

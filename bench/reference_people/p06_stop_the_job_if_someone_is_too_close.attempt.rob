@@ -1,0 +1,16 @@
+// bench/reference_people/p06_stop_the_job_if_someone_is_too_close.attempt.rob: the obvious attempt; it does not do what the request asks
+robolang 2.8;
+
+task pass_or_stop(robot r, location b, location c, sensor lidar) {
+    goal { robot_at r c; }
+    plan {
+        move r to b;
+        measure r person_distance using lidar as d;                          // @people
+        if d < 2 m {                                                         // @people
+            fail "a person is within 2 m";                                   // @people
+        } else {                                                             // @people
+            move r to c;
+            communicate r to "lead" with "passed";
+        }                                                                    // @people
+    }
+}

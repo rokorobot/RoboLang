@@ -1,0 +1,7 @@
+{
+  "task": "seat_part",
+  "bindings": {
+    "r": "arm_b",
+    "p": "p4"
+  }
+}

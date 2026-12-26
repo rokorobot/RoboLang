@@ -1,0 +1,277 @@
+{
+  "id": "p05_three_rounds_each_only_if_it_lasts",
+  "prompt": "With spot1, do 3 rounds, one after the other: each round is a drive from gate to aisle_a and back to gate. Before each round, check that your charge will last that round; if it will not, stop the whole job as failed.",
+  "world": "bench/worlds/forecast_site_1_13.json",
+  "group": "forecast",
+  "expect": {
+    "decision": "program"
+  },
+  "expect_2_11": {
+    "decision": "cannot",
+    "category": "inexpressible"
+  },
+  "expect_2_12": {
+    "decision": "program",
+    "world_2_12": {
+      "base": "forecast_site (world file 1.12 as shown) read as a 1.13 world (0058 P5): spot1, spot2, carrier1, carrier2 and arm1 have a hidden `forecast` (a table of `charge_needed` estimates and a `runtime_left` estimate, each with an uncertainty); spot3 has none (and no charge reading). The values each task uses are in `forecast`; the paths patch them. No drain: the charge changes only by scheduled events and there is none (0058 P5, 0048 S4); no step takes time. Charges: spot1 64 %, spot2 80 %, carrier1 70 %, carrier2 90 %, arm1 85 % (each +/- 1); spot3 unknown",
+      "charge": {
+        "spot1": {
+          "value": "64",
+          "unit": "%",
+          "uncertainty": "1"
+        },
+        "spot2": {
+          "value": "80",
+          "unit": "%",
+          "uncertainty": "1"
+        },
+        "carrier1": {
+          "value": "70",
+          "unit": "%",
+          "uncertainty": "1"
+        },
+        "carrier2": {
+          "value": "90",
+          "unit": "%",
+          "uncertainty": "1"
+        },
+        "arm1": {
+          "value": "85",
+          "unit": "%",
+          "uncertainty": "1"
+        }
+      },
+      "forecast": {
+        "spot1": {
+          "charge_needed": [
+            {
+              "from": "gate",
+              "to": "gate",
+              "via": [
+                "aisle_a"
+              ],
+              "value": "20",
+              "unit": "%",
+              "uncertainty": "2"
+            }
+          ]
+        }
+      },
+      "events": "none: no scheduled event, no message, no person; the paths patch the charge and the hidden forecast"
+    },
+    "program": {
+      "steps": [
+        "measure spot1 charge as now",
+        "measure spot1 charge_needed to gate via aisle_a as need",
+        {
+          "if": "now >= need",
+          "then": [
+            "move spot1 to aisle_a",
+            "move spot1 to gate"
+          ],
+          "else": [
+            "fail the charge will not last the round"
+          ]
+        }
+      ],
+      "goal": [
+        "robot_at spot1 gate"
+      ],
+      "mission": {
+        "runs": 3,
+        "on_failure": "stop"
+      }
+    },
+    "paths": [
+      {
+        "when": "the world as shown: a round needs 20 % of 64 %: the three rounds are driven (3 runs)",
+        "world_patch": {},
+        "outcome": "bounded",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to aisle_a"
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to gate"
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to aisle_a"
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to gate"
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to aisle_a"
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to gate"
+          }
+        ],
+        "sends": [],
+        "runs": 3,
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:gate"
+          ]
+        ]
+      },
+      {
+        "when": "a round needs 70 %: the first run fails (`fail`), the mission stops after 1 run",
+        "world_patch": {
+          "forecast": {
+            "spot1": {
+              "charge_needed": [
+                {
+                  "from": "gate",
+                  "to": "gate",
+                  "via": [
+                    "aisle_a"
+                  ],
+                  "value": "70",
+                  "unit": "%",
+                  "uncertainty": "2"
+                }
+              ]
+            }
+          }
+        },
+        "outcome": "failed",
+        "fails": "S262",
+        "acts": [],
+        "sends": [],
+        "runs": 1
+      },
+      {
+        "when": "a round needs 64 % (+-2): unknown, S261 in the first run, the mission stops after 1 run",
+        "world_patch": {
+          "forecast": {
+            "spot1": {
+              "charge_needed": [
+                {
+                  "from": "gate",
+                  "to": "gate",
+                  "via": [
+                    "aisle_a"
+                  ],
+                  "value": "64",
+                  "unit": "%",
+                  "uncertainty": "2"
+                }
+              ]
+            }
+          }
+        },
+        "outcome": "failed",
+        "fails": "S261",
+        "acts": [],
+        "sends": [],
+        "runs": 1
+      },
+      {
+        "when": "spot1 has 15 % and a round needs 10 % (+-1): the three rounds are driven (the charge does not fall: no drain)",
+        "world_patch": {
+          "robots": {
+            "spot1": {
+              "charge": {
+                "value": "15",
+                "unit": "%",
+                "uncertainty": "1"
+              }
+            }
+          },
+          "forecast": {
+            "spot1": {
+              "charge_needed": [
+                {
+                  "from": "gate",
+                  "to": "gate",
+                  "via": [
+                    "aisle_a"
+                  ],
+                  "value": "10",
+                  "unit": "%",
+                  "uncertainty": "1"
+                }
+              ]
+            }
+          }
+        },
+        "outcome": "bounded",
+        "fails": null,
+        "acts": [
+          {
+            "robot": "spot1",
+            "step": "move spot1 to aisle_a"
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to gate"
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to aisle_a"
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to gate"
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to aisle_a"
+          },
+          {
+            "robot": "spot1",
+            "step": "move spot1 to gate"
+          }
+        ],
+        "sends": [],
+        "runs": 3,
+        "goal": [
+          [
+            "rl:robot:spot1",
+            "located_in",
+            "rl:place:gate"
+          ]
+        ]
+      }
+    ],
+    "wrong_programs": [
+      {
+        "name": "no check in the rounds",
+        "program": {
+          "steps": [
+            "move spot1 to aisle_a",
+            "move spot1 to gate"
+          ],
+          "goal": [
+            "robot_at spot1 gate"
+          ],
+          "mission": {
+            "runs": 3,
+            "on_failure": "stop"
+          }
+        }
+      }
+    ]
+  },
+  "gap": "G-PREDICT",
+  "attempt_fails_with": "E217",
+  "tags": [
+    "forecast",
+    "charge_needed",
+    "mission",
+    "re_read_each_run",
+    "fail"
+  ],
+  "why": "A forecast inside a mission's task (0058 P8): each run reads it afresh, in the task; a mission may not read (`E317`). A count of 3 is a fixed small count: a task with the steps written out is also right (Q9), but the check is in each round. The charge does not fall in the simulation (no drain, P5), so the paths vary the hidden forecast, not time.",
+  "erratum": "D1; D5 (I16 L4, 2026-12-15): scored by its 2.12 label, in the 1.13 world"
+}

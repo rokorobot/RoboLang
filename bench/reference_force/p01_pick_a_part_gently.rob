@@ -1,0 +1,12 @@
+// bench/reference_force/p01_pick_a_part_gently.rob: hand-written reference (RoboLang 2.10)
+robolang 2.10;
+
+task pick_gently(robot r, object p, location src, location dst) {
+    goal { object_at p dst; }
+    plan {
+        move r to src;
+        grasp r p with at most 5 N;
+        move r to dst;
+        place r p at dst;
+    }
+}
