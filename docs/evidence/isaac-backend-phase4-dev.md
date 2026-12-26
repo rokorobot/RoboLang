@@ -113,3 +113,26 @@ Of the 14 tasks, 12 have now succeeded once. Two are open:
 - `w_pick_from_table`: S502 without the waist lean. The G1 bar allows 4 failures in 42 runs, and this task alone would
   be 3. **Owner's decision:** blend the waist pitch as well (more work, and it moves the centre of mass under the WBC's
   policy), or leave the task out of the family with the reason recorded (the G1 run has a `--leave-out` for this).
+
+# Third development run (2026-12-26): steps 1–2 of `phase4c.sh`
+
+One RTX 4090 (spot) with 16 CPUs and 40 GB, 54 minutes, 4,193 Cloud Credits. The owner chose to run only the first two
+steps of `scripts/phase4c.sh`: set-up (20 minutes), the WBC's motion model with three repeats and this backend's longer
+forward bursts (20.8 minutes), then `l_vial_to_fridge` once. The acceptance run was not started. The branch had been
+merged with `main` that day. Logs, the motion model before and after, and the task's run:
+[`isaac-backend-phase4/dev3-logs.tgz`](isaac-backend-phase4/dev3-logs.tgz).
+
+**`l_vial_to_fridge` SUCCEEDED** (206.9 s wall time). The goal is true per the oracle, there was no false success, and
+the robot did not fall. The longer forward bursts close the last few centimetres: a short burst (0.4 m/s for 0.4 s)
+still moves the WBC about 1 cm, but 0.6 s moves it 16.5 cm and 0.8 s 23.4 cm. `wbc_motion.json` is now this model (3
+repeats, gains (0.691, 0.798, 0.649) against (0.715, 0.832, 0.642) from one repeat on 2026-12-08).
+
+**The run was not real-time valid**, so it would not count in the acceptance run: real-time ratio 0.985, worst second
+0.723, 9 stalls, one simulation step of 333 ms against a 2 ms budget, all between 12 and 14 s of simulated time. The
+five runs of the second development run on the same box size were all valid (worst second at least 0.999, no stalls).
+One run cannot tell a slow box from a cause in the backend. The acceptance run re-runs a run that does not count
+(`--retries 2`), and every run's timing is recorded.
+
+**Where phase 4 stands:** 13 of the 13 family tasks (`w_pick_from_table` left out, owner's decision b) have now
+succeeded at least once. What is left is the acceptance run (`phase4c.sh` step 4, or `phase4.sh --repeats 3
+--retries 2` after the set-up, with this motion model).
