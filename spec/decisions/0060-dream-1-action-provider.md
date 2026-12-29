@@ -1,8 +1,9 @@
 # Decision record 0060: Dream-1 as an action provider, in Dream Labs' YAM simulation (design only)
 
 **Date:** 2026-12-29
-**Status:** **DRAFT, for the owner.** Decisions W1–W10 and open points 1–5 (section 7) wait for approval. **Nothing is
-built** (W10). An offline probe was run in a Cloudroom sandbox (section 5, K1–K2): no API key, no inference call, no
+**Status:** **APPROVED by the owner, 2026-12-29**: W1–W10 as recommended, and open points 1–5 as recommended, with a
+spend cap of **$10** (the free credit) for the spike (section 7). Proposed the same day. **Nothing is built** (W10): next
+is the spike of section 5. An offline probe was run in a Cloudroom sandbox (K1–K2): no API key, no inference call, no
 credit spent. Nothing here enables physical execution ([0038](0038-physical-mode-authorization-stop-approval.md)).
 **Applies to:** a possible fourth optional backend package, `robolang-dream` in `backends/dream_yam/`; one new hazard
 (H39) in the [safety case draft](../../docs/safety-case-draft.md); a spike that spends Dream Labs credits.
@@ -99,10 +100,10 @@ robolang-ros2   robolang-g1     robolang-isaac      robolang-dream (this record)
 - **Data leaves the machine.** Camera frames and the prompt go to Dream's cloud on every call. For the sim this is
   harmless; for any real site it is a decision of its own.
 
-## 7. Open points for the owner
+## 7. Open points (approved as recommended, 2026-12-29)
 
 1. Approve W1–W10 as recommended, or amend.
-2. The spend cap for the spike: the $10 free credit only (recommended), or more.
+2. The spend cap for the spike: the $10 free credit only (recommended), or more. **Approved: $10.**
 3. Who sets the key: the owner, through a Cloudroom secret prompt (recommended), or on the Ubuntu workstation.
 4. K3's dry-run page check: the owner opens it and confirms, as Dream's docs require. Agents never record it.
 5. Sequencing: the spike before or after the Isaac OS phase 4 acceptance (recommended: in parallel; no shared files and
