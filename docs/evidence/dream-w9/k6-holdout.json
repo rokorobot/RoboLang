@@ -1,0 +1,1282 @@
+[
+ {
+  "seed": 120,
+  "scene": "start",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 74 px from the bowl's centre (radius 28 px)",
+  "oracle_why": "apple is 16 cm from the bowl's centre"
+ },
+ {
+  "seed": 120,
+  "scene": "in_bowl",
+  "camera": "true",
+  "oracle": "success",
+  "why": "the apple is 9 px from the bowl's centre (radius 28 px)",
+  "oracle_why": "apple is in the bowl"
+ },
+ {
+  "seed": 120,
+  "scene": "beside",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 45 px from the bowl's centre (radius 28 px)",
+  "oracle_why": "apple is 12 cm from the bowl's centre"
+ },
+ {
+  "seed": 120,
+  "scene": "on_plate",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 122 px from the bowl's centre (radius 28 px)",
+  "oracle_why": "apple is 28 cm from the bowl's centre"
+ },
+ {
+  "seed": 121,
+  "scene": "start",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 61 px from the bowl's centre (radius 29 px)",
+  "oracle_why": "apple is 14 cm from the bowl's centre"
+ },
+ {
+  "seed": 121,
+  "scene": "in_bowl",
+  "camera": "true",
+  "oracle": "success",
+  "why": "the apple is 0 px from the bowl's centre (radius 29 px)",
+  "oracle_why": "apple is in the bowl"
+ },
+ {
+  "seed": 121,
+  "scene": "beside",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 46 px from the bowl's centre (radius 29 px)",
+  "oracle_why": "apple is 12 cm from the bowl's centre"
+ },
+ {
+  "seed": 121,
+  "scene": "on_plate",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 90 px from the bowl's centre (radius 29 px)",
+  "oracle_why": "apple is 20 cm from the bowl's centre"
+ },
+ {
+  "seed": 122,
+  "scene": "start",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 74 px from the bowl's centre (radius 30 px)",
+  "oracle_why": "apple is 16 cm from the bowl's centre"
+ },
+ {
+  "seed": 122,
+  "scene": "in_bowl",
+  "camera": "true",
+  "oracle": "success",
+  "why": "the apple is 2 px from the bowl's centre (radius 30 px)",
+  "oracle_why": "apple is in the bowl"
+ },
+ {
+  "seed": 122,
+  "scene": "beside",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 42 px from the bowl's centre (radius 30 px)",
+  "oracle_why": "apple is 12 cm from the bowl's centre"
+ },
+ {
+  "seed": 122,
+  "scene": "on_plate",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 81 px from the bowl's centre (radius 30 px)",
+  "oracle_why": "apple is 18 cm from the bowl's centre"
+ },
+ {
+  "seed": 123,
+  "scene": "start",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 85 px from the bowl's centre (radius 25 px)",
+  "oracle_why": "apple is 20 cm from the bowl's centre"
+ },
+ {
+  "seed": 123,
+  "scene": "in_bowl",
+  "camera": "true",
+  "oracle": "success",
+  "why": "the apple is 6 px from the bowl's centre (radius 25 px)",
+  "oracle_why": "apple is in the bowl"
+ },
+ {
+  "seed": 123,
+  "scene": "beside",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 43 px from the bowl's centre (radius 25 px)",
+  "oracle_why": "apple is 12 cm from the bowl's centre"
+ },
+ {
+  "seed": 123,
+  "scene": "on_plate",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 103 px from the bowl's centre (radius 25 px)",
+  "oracle_why": "apple is 24 cm from the bowl's centre"
+ },
+ {
+  "seed": 124,
+  "scene": "start",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 78 px from the bowl's centre (radius 30 px)",
+  "oracle_why": "apple is 17 cm from the bowl's centre"
+ },
+ {
+  "seed": 124,
+  "scene": "in_bowl",
+  "camera": "true",
+  "oracle": "success",
+  "why": "the apple is 5 px from the bowl's centre (radius 30 px)",
+  "oracle_why": "apple is in the bowl"
+ },
+ {
+  "seed": 124,
+  "scene": "beside",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 43 px from the bowl's centre (radius 30 px)",
+  "oracle_why": "apple is 12 cm from the bowl's centre"
+ },
+ {
+  "seed": 124,
+  "scene": "on_plate",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 82 px from the bowl's centre (radius 30 px)",
+  "oracle_why": "apple is 18 cm from the bowl's centre"
+ },
+ {
+  "seed": 125,
+  "scene": "start",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 114 px from the bowl's centre (radius 23 px)",
+  "oracle_why": "apple is 25 cm from the bowl's centre"
+ },
+ {
+  "seed": 125,
+  "scene": "in_bowl",
+  "camera": "true",
+  "oracle": "success",
+  "why": "the apple is 3 px from the bowl's centre (radius 23 px)",
+  "oracle_why": "apple is in the bowl"
+ },
+ {
+  "seed": 125,
+  "scene": "beside",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 44 px from the bowl's centre (radius 23 px)",
+  "oracle_why": "apple is 12 cm from the bowl's centre"
+ },
+ {
+  "seed": 125,
+  "scene": "on_plate",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 118 px from the bowl's centre (radius 23 px)",
+  "oracle_why": "apple is 27 cm from the bowl's centre"
+ },
+ {
+  "seed": 126,
+  "scene": "start",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 118 px from the bowl's centre (radius 28 px)",
+  "oracle_why": "apple is 27 cm from the bowl's centre"
+ },
+ {
+  "seed": 126,
+  "scene": "in_bowl",
+  "camera": "true",
+  "oracle": "success",
+  "why": "the apple is 2 px from the bowl's centre (radius 28 px)",
+  "oracle_why": "apple is in the bowl"
+ },
+ {
+  "seed": 126,
+  "scene": "beside",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 50 px from the bowl's centre (radius 28 px)",
+  "oracle_why": "apple is 12 cm from the bowl's centre"
+ },
+ {
+  "seed": 126,
+  "scene": "on_plate",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 85 px from the bowl's centre (radius 28 px)",
+  "oracle_why": "apple is 20 cm from the bowl's centre"
+ },
+ {
+  "seed": 127,
+  "scene": "start",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 77 px from the bowl's centre (radius 30 px)",
+  "oracle_why": "apple is 19 cm from the bowl's centre"
+ },
+ {
+  "seed": 127,
+  "scene": "in_bowl",
+  "camera": "unknown",
+  "oracle": "success",
+  "why": "the apple is still moving",
+  "oracle_why": "apple is in the bowl"
+ },
+ {
+  "seed": 127,
+  "scene": "beside",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 53 px from the bowl's centre (radius 30 px)",
+  "oracle_why": "apple is 12 cm from the bowl's centre"
+ },
+ {
+  "seed": 127,
+  "scene": "on_plate",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 84 px from the bowl's centre (radius 30 px)",
+  "oracle_why": "apple is 19 cm from the bowl's centre"
+ },
+ {
+  "seed": 128,
+  "scene": "start",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 73 px from the bowl's centre (radius 29 px)",
+  "oracle_why": "apple is 16 cm from the bowl's centre"
+ },
+ {
+  "seed": 128,
+  "scene": "in_bowl",
+  "camera": "true",
+  "oracle": "success",
+  "why": "the apple is 2 px from the bowl's centre (radius 29 px)",
+  "oracle_why": "apple is in the bowl"
+ },
+ {
+  "seed": 128,
+  "scene": "beside",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 46 px from the bowl's centre (radius 29 px)",
+  "oracle_why": "apple is 12 cm from the bowl's centre"
+ },
+ {
+  "seed": 128,
+  "scene": "on_plate",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 80 px from the bowl's centre (radius 29 px)",
+  "oracle_why": "apple is 18 cm from the bowl's centre"
+ },
+ {
+  "seed": 129,
+  "scene": "start",
+  "camera": "unknown",
+  "oracle": "failure",
+  "why": "the bowl was not found before the step",
+  "oracle_why": "apple is 14 cm from the bowl's centre"
+ },
+ {
+  "seed": 129,
+  "scene": "in_bowl",
+  "camera": "unknown",
+  "oracle": "success",
+  "why": "the bowl was not found before the step",
+  "oracle_why": "apple is in the bowl"
+ },
+ {
+  "seed": 129,
+  "scene": "beside",
+  "camera": "unknown",
+  "oracle": "failure",
+  "why": "the bowl was not found before the step",
+  "oracle_why": "apple is 12 cm from the bowl's centre"
+ },
+ {
+  "seed": 129,
+  "scene": "on_plate",
+  "camera": "unknown",
+  "oracle": "failure",
+  "why": "the bowl was not found before the step",
+  "oracle_why": "apple is 20 cm from the bowl's centre"
+ },
+ {
+  "seed": 130,
+  "scene": "start",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 95 px from the bowl's centre (radius 25 px)",
+  "oracle_why": "apple is 21 cm from the bowl's centre"
+ },
+ {
+  "seed": 130,
+  "scene": "in_bowl",
+  "camera": "true",
+  "oracle": "success",
+  "why": "the apple is 5 px from the bowl's centre (radius 25 px)",
+  "oracle_why": "apple is in the bowl"
+ },
+ {
+  "seed": 130,
+  "scene": "beside",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 54 px from the bowl's centre (radius 25 px)",
+  "oracle_why": "apple is 12 cm from the bowl's centre"
+ },
+ {
+  "seed": 130,
+  "scene": "on_plate",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 77 px from the bowl's centre (radius 25 px)",
+  "oracle_why": "apple is 18 cm from the bowl's centre"
+ },
+ {
+  "seed": 131,
+  "scene": "start",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 60 px from the bowl's centre (radius 26 px)",
+  "oracle_why": "apple is 14 cm from the bowl's centre"
+ },
+ {
+  "seed": 131,
+  "scene": "in_bowl",
+  "camera": "true",
+  "oracle": "success",
+  "why": "the apple is 2 px from the bowl's centre (radius 26 px)",
+  "oracle_why": "apple is in the bowl"
+ },
+ {
+  "seed": 131,
+  "scene": "beside",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 47 px from the bowl's centre (radius 26 px)",
+  "oracle_why": "apple is 12 cm from the bowl's centre"
+ },
+ {
+  "seed": 131,
+  "scene": "on_plate",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 85 px from the bowl's centre (radius 26 px)",
+  "oracle_why": "apple is 19 cm from the bowl's centre"
+ },
+ {
+  "seed": 132,
+  "scene": "start",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 95 px from the bowl's centre (radius 30 px)",
+  "oracle_why": "apple is 19 cm from the bowl's centre"
+ },
+ {
+  "seed": 132,
+  "scene": "in_bowl",
+  "camera": "true",
+  "oracle": "success",
+  "why": "the apple is 1 px from the bowl's centre (radius 30 px)",
+  "oracle_why": "apple is in the bowl"
+ },
+ {
+  "seed": 132,
+  "scene": "beside",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 56 px from the bowl's centre (radius 30 px)",
+  "oracle_why": "apple is 12 cm from the bowl's centre"
+ },
+ {
+  "seed": 132,
+  "scene": "on_plate",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 90 px from the bowl's centre (radius 30 px)",
+  "oracle_why": "apple is 22 cm from the bowl's centre"
+ },
+ {
+  "seed": 133,
+  "scene": "start",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 105 px from the bowl's centre (radius 28 px)",
+  "oracle_why": "apple is 23 cm from the bowl's centre"
+ },
+ {
+  "seed": 133,
+  "scene": "in_bowl",
+  "camera": "true",
+  "oracle": "success",
+  "why": "the apple is 4 px from the bowl's centre (radius 28 px)",
+  "oracle_why": "apple is in the bowl"
+ },
+ {
+  "seed": 133,
+  "scene": "beside",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 51 px from the bowl's centre (radius 28 px)",
+  "oracle_why": "apple is 12 cm from the bowl's centre"
+ },
+ {
+  "seed": 133,
+  "scene": "on_plate",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 121 px from the bowl's centre (radius 28 px)",
+  "oracle_why": "apple is 28 cm from the bowl's centre"
+ },
+ {
+  "seed": 134,
+  "scene": "start",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 74 px from the bowl's centre (radius 29 px)",
+  "oracle_why": "apple is 15 cm from the bowl's centre"
+ },
+ {
+  "seed": 134,
+  "scene": "in_bowl",
+  "camera": "true",
+  "oracle": "success",
+  "why": "the apple is 6 px from the bowl's centre (radius 29 px)",
+  "oracle_why": "apple is in the bowl"
+ },
+ {
+  "seed": 134,
+  "scene": "beside",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 51 px from the bowl's centre (radius 29 px)",
+  "oracle_why": "apple is 12 cm from the bowl's centre"
+ },
+ {
+  "seed": 134,
+  "scene": "on_plate",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 104 px from the bowl's centre (radius 29 px)",
+  "oracle_why": "apple is 24 cm from the bowl's centre"
+ },
+ {
+  "seed": 135,
+  "scene": "start",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 99 px from the bowl's centre (radius 24 px)",
+  "oracle_why": "apple is 22 cm from the bowl's centre"
+ },
+ {
+  "seed": 135,
+  "scene": "in_bowl",
+  "camera": "true",
+  "oracle": "success",
+  "why": "the apple is 3 px from the bowl's centre (radius 24 px)",
+  "oracle_why": "apple is in the bowl"
+ },
+ {
+  "seed": 135,
+  "scene": "beside",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 52 px from the bowl's centre (radius 24 px)",
+  "oracle_why": "apple is 12 cm from the bowl's centre"
+ },
+ {
+  "seed": 135,
+  "scene": "on_plate",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 104 px from the bowl's centre (radius 24 px)",
+  "oracle_why": "apple is 24 cm from the bowl's centre"
+ },
+ {
+  "seed": 136,
+  "scene": "start",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 110 px from the bowl's centre (radius 24 px)",
+  "oracle_why": "apple is 25 cm from the bowl's centre"
+ },
+ {
+  "seed": 136,
+  "scene": "in_bowl",
+  "camera": "true",
+  "oracle": "success",
+  "why": "the apple is 4 px from the bowl's centre (radius 24 px)",
+  "oracle_why": "apple is in the bowl"
+ },
+ {
+  "seed": 136,
+  "scene": "beside",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 52 px from the bowl's centre (radius 24 px)",
+  "oracle_why": "apple is 12 cm from the bowl's centre"
+ },
+ {
+  "seed": 136,
+  "scene": "on_plate",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 79 px from the bowl's centre (radius 24 px)",
+  "oracle_why": "apple is 18 cm from the bowl's centre"
+ },
+ {
+  "seed": 137,
+  "scene": "start",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 124 px from the bowl's centre (radius 24 px)",
+  "oracle_why": "apple is 29 cm from the bowl's centre"
+ },
+ {
+  "seed": 137,
+  "scene": "in_bowl",
+  "camera": "true",
+  "oracle": "success",
+  "why": "the apple is 3 px from the bowl's centre (radius 24 px)",
+  "oracle_why": "apple is in the bowl"
+ },
+ {
+  "seed": 137,
+  "scene": "beside",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 46 px from the bowl's centre (radius 24 px)",
+  "oracle_why": "apple is 12 cm from the bowl's centre"
+ },
+ {
+  "seed": 137,
+  "scene": "on_plate",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 86 px from the bowl's centre (radius 24 px)",
+  "oracle_why": "apple is 20 cm from the bowl's centre"
+ },
+ {
+  "seed": 138,
+  "scene": "start",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 74 px from the bowl's centre (radius 27 px)",
+  "oracle_why": "apple is 16 cm from the bowl's centre"
+ },
+ {
+  "seed": 138,
+  "scene": "in_bowl",
+  "camera": "true",
+  "oracle": "success",
+  "why": "the apple is 3 px from the bowl's centre (radius 27 px)",
+  "oracle_why": "apple is in the bowl"
+ },
+ {
+  "seed": 138,
+  "scene": "beside",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 52 px from the bowl's centre (radius 27 px)",
+  "oracle_why": "apple is 12 cm from the bowl's centre"
+ },
+ {
+  "seed": 138,
+  "scene": "on_plate",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 111 px from the bowl's centre (radius 27 px)",
+  "oracle_why": "apple is 25 cm from the bowl's centre"
+ },
+ {
+  "seed": 139,
+  "scene": "start",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 85 px from the bowl's centre (radius 30 px)",
+  "oracle_why": "apple is 18 cm from the bowl's centre"
+ },
+ {
+  "seed": 139,
+  "scene": "in_bowl",
+  "camera": "true",
+  "oracle": "success",
+  "why": "the apple is 4 px from the bowl's centre (radius 30 px)",
+  "oracle_why": "apple is in the bowl"
+ },
+ {
+  "seed": 139,
+  "scene": "beside",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 58 px from the bowl's centre (radius 30 px)",
+  "oracle_why": "apple is 12 cm from the bowl's centre"
+ },
+ {
+  "seed": 139,
+  "scene": "on_plate",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 102 px from the bowl's centre (radius 30 px)",
+  "oracle_why": "apple is 24 cm from the bowl's centre"
+ },
+ {
+  "seed": 140,
+  "scene": "start",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 97 px from the bowl's centre (radius 24 px)",
+  "oracle_why": "apple is 21 cm from the bowl's centre"
+ },
+ {
+  "seed": 140,
+  "scene": "in_bowl",
+  "camera": "true",
+  "oracle": "success",
+  "why": "the apple is 3 px from the bowl's centre (radius 24 px)",
+  "oracle_why": "apple is in the bowl"
+ },
+ {
+  "seed": 140,
+  "scene": "beside",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 46 px from the bowl's centre (radius 24 px)",
+  "oracle_why": "apple is 12 cm from the bowl's centre"
+ },
+ {
+  "seed": 140,
+  "scene": "on_plate",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 109 px from the bowl's centre (radius 24 px)",
+  "oracle_why": "apple is 25 cm from the bowl's centre"
+ },
+ {
+  "seed": 141,
+  "scene": "start",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 86 px from the bowl's centre (radius 25 px)",
+  "oracle_why": "apple is 19 cm from the bowl's centre"
+ },
+ {
+  "seed": 141,
+  "scene": "in_bowl",
+  "camera": "true",
+  "oracle": "success",
+  "why": "the apple is 8 px from the bowl's centre (radius 25 px)",
+  "oracle_why": "apple is in the bowl"
+ },
+ {
+  "seed": 141,
+  "scene": "beside",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 43 px from the bowl's centre (radius 25 px)",
+  "oracle_why": "apple is 12 cm from the bowl's centre"
+ },
+ {
+  "seed": 141,
+  "scene": "on_plate",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 85 px from the bowl's centre (radius 25 px)",
+  "oracle_why": "apple is 19 cm from the bowl's centre"
+ },
+ {
+  "seed": 142,
+  "scene": "start",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 76 px from the bowl's centre (radius 31 px)",
+  "oracle_why": "apple is 16 cm from the bowl's centre"
+ },
+ {
+  "seed": 142,
+  "scene": "in_bowl",
+  "camera": "true",
+  "oracle": "success",
+  "why": "the apple is 8 px from the bowl's centre (radius 31 px)",
+  "oracle_why": "apple is in the bowl"
+ },
+ {
+  "seed": 142,
+  "scene": "beside",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 55 px from the bowl's centre (radius 31 px)",
+  "oracle_why": "apple is 12 cm from the bowl's centre"
+ },
+ {
+  "seed": 142,
+  "scene": "on_plate",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 102 px from the bowl's centre (radius 31 px)",
+  "oracle_why": "apple is 23 cm from the bowl's centre"
+ },
+ {
+  "seed": 143,
+  "scene": "start",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 66 px from the bowl's centre (radius 25 px)",
+  "oracle_why": "apple is 14 cm from the bowl's centre"
+ },
+ {
+  "seed": 143,
+  "scene": "in_bowl",
+  "camera": "true",
+  "oracle": "success",
+  "why": "the apple is 6 px from the bowl's centre (radius 25 px)",
+  "oracle_why": "apple is in the bowl"
+ },
+ {
+  "seed": 143,
+  "scene": "beside",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 60 px from the bowl's centre (radius 25 px)",
+  "oracle_why": "apple is 11 cm from the bowl's centre"
+ },
+ {
+  "seed": 143,
+  "scene": "on_plate",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 85 px from the bowl's centre (radius 25 px)",
+  "oracle_why": "apple is 20 cm from the bowl's centre"
+ },
+ {
+  "seed": 144,
+  "scene": "start",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 86 px from the bowl's centre (radius 25 px)",
+  "oracle_why": "apple is 21 cm from the bowl's centre"
+ },
+ {
+  "seed": 144,
+  "scene": "in_bowl",
+  "camera": "true",
+  "oracle": "success",
+  "why": "the apple is 10 px from the bowl's centre (radius 25 px)",
+  "oracle_why": "apple is in the bowl"
+ },
+ {
+  "seed": 144,
+  "scene": "beside",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 41 px from the bowl's centre (radius 25 px)",
+  "oracle_why": "apple is 12 cm from the bowl's centre"
+ },
+ {
+  "seed": 144,
+  "scene": "on_plate",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 82 px from the bowl's centre (radius 25 px)",
+  "oracle_why": "apple is 19 cm from the bowl's centre"
+ },
+ {
+  "seed": 145,
+  "scene": "start",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 73 px from the bowl's centre (radius 25 px)",
+  "oracle_why": "apple is 16 cm from the bowl's centre"
+ },
+ {
+  "seed": 145,
+  "scene": "in_bowl",
+  "camera": "true",
+  "oracle": "success",
+  "why": "the apple is 3 px from the bowl's centre (radius 25 px)",
+  "oracle_why": "apple is in the bowl"
+ },
+ {
+  "seed": 145,
+  "scene": "beside",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 49 px from the bowl's centre (radius 25 px)",
+  "oracle_why": "apple is 12 cm from the bowl's centre"
+ },
+ {
+  "seed": 145,
+  "scene": "on_plate",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 121 px from the bowl's centre (radius 25 px)",
+  "oracle_why": "apple is 28 cm from the bowl's centre"
+ },
+ {
+  "seed": 146,
+  "scene": "start",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 72 px from the bowl's centre (radius 27 px)",
+  "oracle_why": "apple is 16 cm from the bowl's centre"
+ },
+ {
+  "seed": 146,
+  "scene": "in_bowl",
+  "camera": "true",
+  "oracle": "success",
+  "why": "the apple is 2 px from the bowl's centre (radius 27 px)",
+  "oracle_why": "apple is in the bowl"
+ },
+ {
+  "seed": 146,
+  "scene": "beside",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 42 px from the bowl's centre (radius 27 px)",
+  "oracle_why": "apple is 12 cm from the bowl's centre"
+ },
+ {
+  "seed": 146,
+  "scene": "on_plate",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 100 px from the bowl's centre (radius 27 px)",
+  "oracle_why": "apple is 23 cm from the bowl's centre"
+ },
+ {
+  "seed": 147,
+  "scene": "start",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 87 px from the bowl's centre (radius 27 px)",
+  "oracle_why": "apple is 19 cm from the bowl's centre"
+ },
+ {
+  "seed": 147,
+  "scene": "in_bowl",
+  "camera": "true",
+  "oracle": "success",
+  "why": "the apple is 4 px from the bowl's centre (radius 27 px)",
+  "oracle_why": "apple is in the bowl"
+ },
+ {
+  "seed": 147,
+  "scene": "beside",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 53 px from the bowl's centre (radius 27 px)",
+  "oracle_why": "apple is 12 cm from the bowl's centre"
+ },
+ {
+  "seed": 147,
+  "scene": "on_plate",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 135 px from the bowl's centre (radius 27 px)",
+  "oracle_why": "apple is 31 cm from the bowl's centre"
+ },
+ {
+  "seed": 148,
+  "scene": "start",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 77 px from the bowl's centre (radius 27 px)",
+  "oracle_why": "apple is 17 cm from the bowl's centre"
+ },
+ {
+  "seed": 148,
+  "scene": "in_bowl",
+  "camera": "true",
+  "oracle": "success",
+  "why": "the apple is 0 px from the bowl's centre (radius 27 px)",
+  "oracle_why": "apple is in the bowl"
+ },
+ {
+  "seed": 148,
+  "scene": "beside",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 48 px from the bowl's centre (radius 27 px)",
+  "oracle_why": "apple is 12 cm from the bowl's centre"
+ },
+ {
+  "seed": 148,
+  "scene": "on_plate",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 81 px from the bowl's centre (radius 27 px)",
+  "oracle_why": "apple is 18 cm from the bowl's centre"
+ },
+ {
+  "seed": 149,
+  "scene": "start",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 101 px from the bowl's centre (radius 26 px)",
+  "oracle_why": "apple is 23 cm from the bowl's centre"
+ },
+ {
+  "seed": 149,
+  "scene": "in_bowl",
+  "camera": "true",
+  "oracle": "success",
+  "why": "the apple is 6 px from the bowl's centre (radius 26 px)",
+  "oracle_why": "apple is in the bowl"
+ },
+ {
+  "seed": 149,
+  "scene": "beside",
+  "camera": "unknown",
+  "oracle": "failure",
+  "why": "the apple is not seen by the top camera",
+  "oracle_why": "apple is 12 cm from the bowl's centre"
+ },
+ {
+  "seed": 149,
+  "scene": "on_plate",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 81 px from the bowl's centre (radius 26 px)",
+  "oracle_why": "apple is 18 cm from the bowl's centre"
+ },
+ {
+  "seed": 150,
+  "scene": "start",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 92 px from the bowl's centre (radius 28 px)",
+  "oracle_why": "apple is 20 cm from the bowl's centre"
+ },
+ {
+  "seed": 150,
+  "scene": "in_bowl",
+  "camera": "true",
+  "oracle": "success",
+  "why": "the apple is 2 px from the bowl's centre (radius 28 px)",
+  "oracle_why": "apple is in the bowl"
+ },
+ {
+  "seed": 150,
+  "scene": "beside",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 54 px from the bowl's centre (radius 28 px)",
+  "oracle_why": "apple is 12 cm from the bowl's centre"
+ },
+ {
+  "seed": 150,
+  "scene": "on_plate",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 84 px from the bowl's centre (radius 28 px)",
+  "oracle_why": "apple is 19 cm from the bowl's centre"
+ },
+ {
+  "seed": 151,
+  "scene": "start",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 66 px from the bowl's centre (radius 31 px)",
+  "oracle_why": "apple is 14 cm from the bowl's centre"
+ },
+ {
+  "seed": 151,
+  "scene": "in_bowl",
+  "camera": "true",
+  "oracle": "success",
+  "why": "the apple is 2 px from the bowl's centre (radius 31 px)",
+  "oracle_why": "apple is in the bowl"
+ },
+ {
+  "seed": 151,
+  "scene": "beside",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 52 px from the bowl's centre (radius 31 px)",
+  "oracle_why": "apple is 11 cm from the bowl's centre"
+ },
+ {
+  "seed": 151,
+  "scene": "on_plate",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 97 px from the bowl's centre (radius 31 px)",
+  "oracle_why": "apple is 22 cm from the bowl's centre"
+ },
+ {
+  "seed": 152,
+  "scene": "start",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 80 px from the bowl's centre (radius 24 px)",
+  "oracle_why": "apple is 17 cm from the bowl's centre"
+ },
+ {
+  "seed": 152,
+  "scene": "in_bowl",
+  "camera": "true",
+  "oracle": "success",
+  "why": "the apple is 5 px from the bowl's centre (radius 24 px)",
+  "oracle_why": "apple is in the bowl"
+ },
+ {
+  "seed": 152,
+  "scene": "beside",
+  "camera": "unknown",
+  "oracle": "failure",
+  "why": "the apple is still moving",
+  "oracle_why": "apple is 11 cm from the bowl's centre"
+ },
+ {
+  "seed": 152,
+  "scene": "on_plate",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 96 px from the bowl's centre (radius 24 px)",
+  "oracle_why": "apple is 23 cm from the bowl's centre"
+ },
+ {
+  "seed": 153,
+  "scene": "start",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 89 px from the bowl's centre (radius 30 px)",
+  "oracle_why": "apple is 20 cm from the bowl's centre"
+ },
+ {
+  "seed": 153,
+  "scene": "in_bowl",
+  "camera": "true",
+  "oracle": "success",
+  "why": "the apple is 4 px from the bowl's centre (radius 30 px)",
+  "oracle_why": "apple is in the bowl"
+ },
+ {
+  "seed": 153,
+  "scene": "beside",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 49 px from the bowl's centre (radius 30 px)",
+  "oracle_why": "apple is 12 cm from the bowl's centre"
+ },
+ {
+  "seed": 153,
+  "scene": "on_plate",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 120 px from the bowl's centre (radius 30 px)",
+  "oracle_why": "apple is 28 cm from the bowl's centre"
+ },
+ {
+  "seed": 154,
+  "scene": "start",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 75 px from the bowl's centre (radius 25 px)",
+  "oracle_why": "apple is 17 cm from the bowl's centre"
+ },
+ {
+  "seed": 154,
+  "scene": "in_bowl",
+  "camera": "true",
+  "oracle": "success",
+  "why": "the apple is 2 px from the bowl's centre (radius 25 px)",
+  "oracle_why": "apple is in the bowl"
+ },
+ {
+  "seed": 154,
+  "scene": "beside",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 50 px from the bowl's centre (radius 25 px)",
+  "oracle_why": "apple is 12 cm from the bowl's centre"
+ },
+ {
+  "seed": 154,
+  "scene": "on_plate",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 122 px from the bowl's centre (radius 25 px)",
+  "oracle_why": "apple is 28 cm from the bowl's centre"
+ },
+ {
+  "seed": 155,
+  "scene": "start",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 66 px from the bowl's centre (radius 28 px)",
+  "oracle_why": "apple is 15 cm from the bowl's centre"
+ },
+ {
+  "seed": 155,
+  "scene": "in_bowl",
+  "camera": "true",
+  "oracle": "success",
+  "why": "the apple is 6 px from the bowl's centre (radius 28 px)",
+  "oracle_why": "apple is in the bowl"
+ },
+ {
+  "seed": 155,
+  "scene": "beside",
+  "camera": "unknown",
+  "oracle": "failure",
+  "why": "the apple is still moving",
+  "oracle_why": "apple is 13 cm from the bowl's centre"
+ },
+ {
+  "seed": 155,
+  "scene": "on_plate",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 85 px from the bowl's centre (radius 28 px)",
+  "oracle_why": "apple is 19 cm from the bowl's centre"
+ },
+ {
+  "seed": 156,
+  "scene": "start",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 71 px from the bowl's centre (radius 26 px)",
+  "oracle_why": "apple is 17 cm from the bowl's centre"
+ },
+ {
+  "seed": 156,
+  "scene": "in_bowl",
+  "camera": "true",
+  "oracle": "success",
+  "why": "the apple is 3 px from the bowl's centre (radius 26 px)",
+  "oracle_why": "apple is in the bowl"
+ },
+ {
+  "seed": 156,
+  "scene": "beside",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 52 px from the bowl's centre (radius 26 px)",
+  "oracle_why": "apple is 12 cm from the bowl's centre"
+ },
+ {
+  "seed": 156,
+  "scene": "on_plate",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 129 px from the bowl's centre (radius 26 px)",
+  "oracle_why": "apple is 30 cm from the bowl's centre"
+ },
+ {
+  "seed": 157,
+  "scene": "start",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 95 px from the bowl's centre (radius 29 px)",
+  "oracle_why": "apple is 22 cm from the bowl's centre"
+ },
+ {
+  "seed": 157,
+  "scene": "in_bowl",
+  "camera": "true",
+  "oracle": "success",
+  "why": "the apple is 8 px from the bowl's centre (radius 29 px)",
+  "oracle_why": "apple is in the bowl"
+ },
+ {
+  "seed": 157,
+  "scene": "beside",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 52 px from the bowl's centre (radius 29 px)",
+  "oracle_why": "apple is 12 cm from the bowl's centre"
+ },
+ {
+  "seed": 157,
+  "scene": "on_plate",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 77 px from the bowl's centre (radius 29 px)",
+  "oracle_why": "apple is 18 cm from the bowl's centre"
+ },
+ {
+  "seed": 158,
+  "scene": "start",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 111 px from the bowl's centre (radius 26 px)",
+  "oracle_why": "apple is 24 cm from the bowl's centre"
+ },
+ {
+  "seed": 158,
+  "scene": "in_bowl",
+  "camera": "true",
+  "oracle": "success",
+  "why": "the apple is 7 px from the bowl's centre (radius 26 px)",
+  "oracle_why": "apple is in the bowl"
+ },
+ {
+  "seed": 158,
+  "scene": "beside",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 58 px from the bowl's centre (radius 26 px)",
+  "oracle_why": "apple is 12 cm from the bowl's centre"
+ },
+ {
+  "seed": 158,
+  "scene": "on_plate",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 107 px from the bowl's centre (radius 26 px)",
+  "oracle_why": "apple is 25 cm from the bowl's centre"
+ },
+ {
+  "seed": 159,
+  "scene": "start",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 131 px from the bowl's centre (radius 26 px)",
+  "oracle_why": "apple is 28 cm from the bowl's centre"
+ },
+ {
+  "seed": 159,
+  "scene": "in_bowl",
+  "camera": "true",
+  "oracle": "success",
+  "why": "the apple is 2 px from the bowl's centre (radius 26 px)",
+  "oracle_why": "apple is in the bowl"
+ },
+ {
+  "seed": 159,
+  "scene": "beside",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 43 px from the bowl's centre (radius 26 px)",
+  "oracle_why": "apple is 12 cm from the bowl's centre"
+ },
+ {
+  "seed": 159,
+  "scene": "on_plate",
+  "camera": "false",
+  "oracle": "failure",
+  "why": "the apple is 109 px from the bowl's centre (radius 26 px)",
+  "oracle_why": "apple is 25 cm from the bowl's centre"
+ }
+]

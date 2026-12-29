@@ -1,0 +1,9 @@
+// 0060 W9 arm B: one bounded Dream-1 episode, verdict from the cameras.
+robolang 2.13;
+
+task put_once(robot r, object fruit) {
+    goal { in_state fruit "in_bowl"; }
+    plan {
+        do r put_in_bowl fruit;
+    }
+}

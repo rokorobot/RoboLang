@@ -1,0 +1,13 @@
+// 0060 W9 arm C: the same step, up to three attempts (nested failure handlers).
+robolang 2.13;
+
+task put_retry(robot r, object fruit) {
+    goal { in_state fruit "in_bowl"; }
+    plan {
+        do r put_in_bowl fruit else {
+            do r put_in_bowl fruit else {
+                do r put_in_bowl fruit;
+            }
+        }
+    }
+}

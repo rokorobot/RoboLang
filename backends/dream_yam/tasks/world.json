@@ -1,0 +1,41 @@
+{
+ "world_schema": "robolang.sim.world",
+ "world_schema_version": "1.4",
+ "locations": [
+  "table"
+ ],
+ "robots": {
+  "yam": {
+   "ready": true,
+   "location": "table",
+   "gripper": true,
+   "actions": {
+    "put_in_bowl": {
+     "target": "object",
+     "result": "in_bowl"
+    }
+   }
+  }
+ },
+ "objects": {
+  "apple": {
+   "present": true,
+   "location": "table",
+   "state": "on_table"
+  }
+ },
+ "tasks": {
+  "put_once": {
+   "bindings": {
+    "r": "yam",
+    "fruit": "apple"
+   }
+  },
+  "put_retry": {
+   "bindings": {
+    "r": "yam",
+    "fruit": "apple"
+   }
+  }
+ }
+}

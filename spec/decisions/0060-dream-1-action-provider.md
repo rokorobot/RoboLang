@@ -132,6 +132,27 @@ read the same day, prices it far above the spike's $10 cap, so nothing is queued
 **Declined by the owner, 2026-12-29: no paid fine-tune** ($100 and $1,000–$2,000 both too costly). Nothing was
 queued or uploaded. $9.4008 of the free credit is left.
 
+## W9 run, option 3 of the spike (owner's choice, 2026-12-29)
+
+**Pre-registered 2026-12-29, before any call of this run.** Code: [`backends/dream_yam/`](../../backends/dream_yam/)
+(`run_w9.py`, `observe.py`, `tasks/`).
+
+- **Tasks.** `put_once.rob` (arm **B**: `do yam put_in_bowl apple;`, goal `in_state apple "in_bowl"`) and
+  `put_retry.rob` (arm **C**: the same step with two nested `else` retries, up to three attempts, 0040's form for
+  "retry up to 3 times"). Both validate and succeed in `robolang simulate`. Arm **A** is K4, Dream-1 on its own.
+- **How a step runs.** A `do` is one Dream-1 episode, "put the apple into the bowl", **40 calls** at most (96 s
+  simulated). A chunk the sim refuses ends the step as failed. A retry starts where the last attempt left the scene.
+  The step's result and the goal come from the cameras (`observe.py`). The bowl is found once, before the first step.
+- **Seeds 10–19**, new (K4 used 0–9; K6 used 100–159). One trial per seed per arm. Hard cap **1,250 calls** per arm
+  (about $1.75).
+- **K6, the camera verdict, frozen before the run.** On development seeds 100–119 the first version took the plate for
+  the bowl 4 times (4 false successes); the bowl is now told apart by its outline. Then 80 of 80 agree. On **holdout
+  seeds 120–159: 158 of 160 agree, 0 false successes, 2 missed** (unknown, fail closed). Evidence:
+  [`docs/evidence/dream-w9/`](../../docs/evidence/dream-w9/).
+- **Bounds** (the claim): **false success = 0** in B and C (RoboLang `SUCCEEDED` while the oracle says not in the
+  bowl). Measured, no bound: success rate by the oracle per arm, missed successes, calls and dollars per trial,
+  chunks the sim refused.
+
 ## 6. Risks
 
 - **New hazard H39:** *a cloud policy's action is trusted because the model is capable.* Dream-1's targets can be
