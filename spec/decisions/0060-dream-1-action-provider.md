@@ -81,7 +81,7 @@ robolang-ros2   robolang-g1     robolang-isaac      robolang-dream (this record)
 |---|---|---|---|
 | K1 | `YamEnv` headless on a 4-CPU sandbox, no GPU | It steps and renders the three cameras | **Pass (2026-12-29).** `MUJOCO_GL=egl` (Mesa, after `apt install libegl1`): one 50 ms step 2.8 ms; three 640×480 cameras 0.44 s. OSMesa fails. `--self-test` passes. A 48-row chunk renders 12 frames ≈ 5.3 s, under the sim's 8 s re-ask limit |
 | K2 | The observation Dream-1 is sent | `dream_control.py --dry-run --headless` builds it | **Pass (2026-12-29).** 9 frames × 3 cameras, `dreamlabs/dream-1-beta`, no API call. [Top camera, seed 7](../../docs/evidence/dream-probe/yam-top-seed7.png) |
-| K3 | One live call | With the owner's key: a round trip, its latency, and the per-call price on Billing. **The owner confirms the dry-run page checks first** | **Pass (2026-12-29).** The owner confirmed the page of what the model sees. 48-row chunks for both arms; first call 7.8–10 s, warm calls 0.44 s median. Price per call not readable from the client or the public docs: open |
+| K3 | One live call | With the owner's key: a round trip, its latency, and the per-call price on Billing. **The owner confirms the dry-run page checks first** | **Pass (2026-12-29).** The owner confirmed the page of what the model sees. 48-row chunks for both arms; first call 7.8–10 s, warm calls 0.44 s median. **Price: $0.0014 per call**, from the owner's balance: $10 − $9.4008 = $0.5992 for 428 calls |
 | K4 | Baseline A | "put the apple into the bowl" on 10 seeds: success rate by the oracle | **Measured: 1 of 10** (seed 9). See "Spike results" |
 | K5 | Sub-steps | "pick up the apple" alone: does Dream-1 lift and hold, and stop? | **Fail: 0 of 3 held.** Lifted 1.4, 6.2 and 2.1 cm, then dropped every time. **Decides W3**: it falls back to alternative (b) |
 | K6 | Observation verdict | `object_at` from the top camera agrees with `tasks.judge` on Dream's scripted pickups (`mock_pickups.py`), no inference | Not run (offline, free) |
@@ -122,15 +122,15 @@ read the same day, prices it far above the spike's $10 cap, so nothing is queued
 
 - Training costs **$0.20 a step**. `purpose="embodiment"`: 500–50,000 steps, default 500 (**$100**). `purpose="task"`:
   5,000–50,000, default 10,000 (**$1,000–$2,000**). The price is held from prepaid credits when the job is queued.
-- A fine-tuned model runs at **$0.0028 per action**, twice the base model's ($0.0014). At the base price the spike's
-  428 calls cost about **$0.60**.
+- A fine-tuned model runs at **$0.0028 per action**, twice the base model's ($0.0014). The spike's 428 calls cost
+  **$0.5992** (the owner's balance, $9.4008), exactly $0.0014 each.
 - Dream warns: "Fine-tuning is for new robots, not for automating a task … It doesn't promise that a task works
   reliably." Task automation goes through their deployments team.
 - The free part: scripted demonstrations in the sim, recorded as LeRobot v2.1 and checked locally
   (`datasets.validate_dataset`, no key). Only the upload and the job need credit.
 
 **Declined by the owner, 2026-12-29: no paid fine-tune** ($100 and $1,000–$2,000 both too costly). Nothing was
-queued or uploaded. About $9.40 of the free credit is left.
+queued or uploaded. $9.4008 of the free credit is left.
 
 ## 6. Risks
 
