@@ -3,7 +3,8 @@
 **Date:** 2026-12-29
 **Status:** **APPROVED by the owner, 2026-12-29**: W1–W10 as recommended, and open points 1–5 as recommended, with a
 spend cap of **$10** (the free credit) for the spike (section 7). Proposed the same day. **Nothing is built** (W10). **Spike run
-2026-12-29: no-go for zero-shot** (see "Spike results"); the next step is the owner's choice among its three options. An offline probe was run in a Cloudroom sandbox (K1–K2): no API key, no inference call, no
+2026-12-29: no-go for zero-shot** (see "Spike results"). The owner chose a fine-tune, then declined its price; no
+paid fine-tune. An offline probe was run in a Cloudroom sandbox (K1–K2): no API key, no inference call, no
 credit spent. Nothing here enables physical execution ([0038](0038-physical-mode-authorization-stop-approval.md)).
 **Applies to:** a possible fourth optional backend package, `robolang-dream` in `backends/dream_yam/`; one new hazard
 (H39) in the [safety case draft](../../docs/safety-case-draft.md); a spike that spends Dream Labs credits.
@@ -127,6 +128,9 @@ read the same day, prices it far above the spike's $10 cap, so nothing is queued
   reliably." Task automation goes through their deployments team.
 - The free part: scripted demonstrations in the sim, recorded as LeRobot v2.1 and checked locally
   (`datasets.validate_dataset`, no key). Only the upload and the job need credit.
+
+**Declined by the owner, 2026-12-29: no paid fine-tune** ($100 and $1,000–$2,000 both too costly). Nothing was
+queued or uploaded. About $9.40 of the free credit is left.
 
 ## 6. Risks
 
