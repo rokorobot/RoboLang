@@ -116,6 +116,18 @@ action that only the sim's own check caught.
 
 K6 and K7 were not run: they matter only if the spike goes ahead.
 
+**Owner's choice, 2026-12-29: option 2 (fine-tune).** Dream's [fine-tuning page](https://platform.dreamlabs.ai/docs/fine-tuning/),
+read the same day, prices it far above the spike's $10 cap, so nothing is queued until the owner approves a budget:
+
+- Training costs **$0.20 a step**. `purpose="embodiment"`: 500–50,000 steps, default 500 (**$100**). `purpose="task"`:
+  5,000–50,000, default 10,000 (**$1,000–$2,000**). The price is held from prepaid credits when the job is queued.
+- A fine-tuned model runs at **$0.0028 per action**, twice the base model's ($0.0014). At the base price the spike's
+  428 calls cost about **$0.60**.
+- Dream warns: "Fine-tuning is for new robots, not for automating a task … It doesn't promise that a task works
+  reliably." Task automation goes through their deployments team.
+- The free part: scripted demonstrations in the sim, recorded as LeRobot v2.1 and checked locally
+  (`datasets.validate_dataset`, no key). Only the upload and the job need credit.
+
 ## 6. Risks
 
 - **New hazard H39:** *a cloud policy's action is trusted because the model is capable.* Dream-1's targets can be
