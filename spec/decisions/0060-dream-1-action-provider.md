@@ -2,8 +2,8 @@
 
 **Date:** 2026-12-29
 **Status:** **APPROVED by the owner, 2026-12-29**: W1–W10 as recommended, and open points 1–5 as recommended, with a
-spend cap of **$10** (the free credit) for the spike (section 7). Proposed the same day. **Nothing is built** (W10): next
-is the spike of section 5. An offline probe was run in a Cloudroom sandbox (K1–K2): no API key, no inference call, no
+spend cap of **$10** (the free credit) for the spike (section 7). Proposed the same day. **Nothing is built** (W10). **Spike run
+2026-12-29: no-go for zero-shot** (see "Spike results"); the next step is the owner's choice among its three options. An offline probe was run in a Cloudroom sandbox (K1–K2): no API key, no inference call, no
 credit spent. Nothing here enables physical execution ([0038](0038-physical-mode-authorization-stop-approval.md)).
 **Applies to:** a possible fourth optional backend package, `robolang-dream` in `backends/dream_yam/`; one new hazard
 (H39) in the [safety case draft](../../docs/safety-case-draft.md); a spike that spends Dream Labs credits.
@@ -80,13 +80,41 @@ robolang-ros2   robolang-g1     robolang-isaac      robolang-dream (this record)
 |---|---|---|---|
 | K1 | `YamEnv` headless on a 4-CPU sandbox, no GPU | It steps and renders the three cameras | **Pass (2026-12-29).** `MUJOCO_GL=egl` (Mesa, after `apt install libegl1`): one 50 ms step 2.8 ms; three 640×480 cameras 0.44 s. OSMesa fails. `--self-test` passes. A 48-row chunk renders 12 frames ≈ 5.3 s, under the sim's 8 s re-ask limit |
 | K2 | The observation Dream-1 is sent | `dream_control.py --dry-run --headless` builds it | **Pass (2026-12-29).** 9 frames × 3 cameras, `dreamlabs/dream-1-beta`, no API call. [Top camera, seed 7](../../docs/evidence/dream-probe/yam-top-seed7.png) |
-| K3 | One live call | With the owner's key: a round trip, its latency, and the per-call price on Billing. **The owner confirms the dry-run page checks first** | Not run: needs the key and the owner |
-| K4 | Baseline A | "put the apple into the bowl" on 10 seeds: success rate by the oracle | Not run |
-| K5 | Sub-steps | "pick up the apple" alone: does Dream-1 lift and hold, and stop? | Not run. **Decides W3**: if it fails, W3 falls back to alternative (b) |
+| K3 | One live call | With the owner's key: a round trip, its latency, and the per-call price on Billing. **The owner confirms the dry-run page checks first** | **Pass (2026-12-29).** The owner confirmed the page of what the model sees. 48-row chunks for both arms; first call 7.8–10 s, warm calls 0.44 s median. Price per call not readable from the client or the public docs: open |
+| K4 | Baseline A | "put the apple into the bowl" on 10 seeds: success rate by the oracle | **Measured: 1 of 10** (seed 9). See "Spike results" |
+| K5 | Sub-steps | "pick up the apple" alone: does Dream-1 lift and hold, and stop? | **Fail: 0 of 3 held.** Lifted 1.4, 6.2 and 2.1 cm, then dropped every time. **Decides W3**: it falls back to alternative (b) |
 | K6 | Observation verdict | `object_at` from the top camera agrees with `tasks.judge` on Dream's scripted pickups (`mock_pickups.py`), no inference | Not run (offline, free) |
 | K7 | Stop | A stop mid-chunk: rows stop, arms hold the last target | Not run |
 
 **No-go** if K3–K5 cannot pass inside the $10 free credit, or if K5 and alternative (b) both fail.
+
+## Spike results (2026-12-29)
+
+One Cloudroom sandbox (4 CPUs, no GPU, `MUJOCO_GL=egl`), `dreamlabs/dream-1-beta`, YAM station keys, 48 rows per
+call. **428 calls** in all (2 for K3, 426 for K4 and K5), inside the $10 free credit. The runner is Dream's own loop
+(`dream_control.py`: `capture`, `feed`, `validate_chunk`) with a call cap per trial. The oracle (`tasks.judge`) only
+scores. Evidence: [`docs/evidence/dream-spike/`](../../docs/evidence/dream-spike/) (`results.jsonl`, per call; the
+runner; [start and end frames](../../docs/evidence/dream-spike/start-end.png)).
+
+| Check | Result |
+|---|---|
+| K4, 10 seeds × 40 calls (96 s simulated) | **1 success** (seed 9, "apple is in the bowl"). 8 failures at 12–19 cm from the bowl's centre. Seed 7 stopped at call 30: the sim refused a chunk with a gripper opening of −0.05 |
+| K5, 3 seeds × 12 calls | **0 held.** Each lift ended with the apple back on the table |
+| Behaviour | The model reaches for the right object and closes on it, then moves only 0.02–0.05 rad per chunk for most of the trial. It never stops on its own |
+| False success | None possible here: Dream-1 never says "done". A transient oracle success never happened before the end of a trial |
+
+**Verdict: no-go for zero-shot Dream-1 under W3**, by section 5's rule. K5 fails, and alternative (b) works 1 time in
+10, too rarely for arms B and C of W9 to show more than honest failure. Seed 7 is H39 in practice: an infeasible
+action that only the sim's own check caught.
+
+**For the owner** (not decided):
+1. **Close as "revisit"** when Dream ships a newer base model, re-running K4 and K5 with `trial.py` (about $10).
+2. **Fine-tune.** Dream says "a few hundred demonstrations adapt it". Recorded sim demos, a fine-tune and a K4 re-run.
+   New spend, price unknown.
+3. **Run W9 anyway** with the whole put as one step, and a bounded retry (arm C). It shows the bounds, the infeasible
+   chunk and false success 0. It does not show a working robot.
+
+K6 and K7 were not run: they matter only if the spike goes ahead.
 
 ## 6. Risks
 
