@@ -1,9 +1,10 @@
 # Decision record 0061: dimOS (Unitree G1) as an execution backend (design only)
 
 **Date:** 2026-12-30
-**Status:** **Proposed** (design only; awaiting owner approval on Y1–Y10 and open points 1–4 in section 7).
-**Nothing is built** (Y10): no code, no new dependency, and nothing here enables physical execution
-([0038](0038-physical-mode-authorization-stop-approval.md); strategy H4).
+**Status:** **APPROVED by the owner, 2026-12-30**: Y1–Y10 as recommended, G1 walking/navigation scope confirmed, and
+CPU spike (K1–K6) approved. **Spike of section 5: GO, 2026-12-30** (K1–K6 all passed on CPU, zero GPU, zero paid API;
+see "Spike results"). **Nothing is built yet** (Y10): building `robolang-dimos` waits for a separate owner decision.
+Nothing here enables physical execution ([0038](0038-physical-mode-authorization-stop-approval.md); strategy H4).
 **Applies to:** a possible fifth optional backend package, `robolang-dimos` in `backends/dimos_g1/`; one new hazard
 (H40) in the [safety case draft](../../docs/safety-case-draft.md), alongside existing hazards H25 and H30; a headless
 CPU spike in a Cloudroom sandbox.
@@ -104,18 +105,42 @@ MoveIt/Gazebo Unitree SDK ROS 2 bridge   DreamClient     LCM /cmd_vel ─▶ Con
 Headless on CPU in one Cloudroom sandbox (no GPU, no paid API, no hardware), checking `df -h` before fetching LFS
 assets:
 
-| # | Check | Passes when |
-|---|---|---|
-| K1 | Install `dimos-unitree[onnx]` + minimal LFS assets at pinned commit `be0d0688` | Installs cleanly in an isolated venv inside sandbox disk/RAM limits; LFS download size recorded |
-| K2 | Headless G1 balance on CPU (`unitree_g1_groot_wbc` with `MujocoSimModule(headless=True)`) | The G1 stands free for 30 s simulated on `CPUExecutionProvider`; real-time factor measured |
-| K3 | RGB head camera stream | `MujocoSimModule` with `enable_color=True` publishes valid RGB frames + `CameraInfo` headless (EGL/Mesa) while seeing a fiducial marker |
-| K4 | External `/cmd_vel` walk over LCM | A standalone Python process (outside `dimos-orchestration`) publishes `Twist` on `/cmd_vel`; the G1 walks ≥ 1.5 m and `/g1/joints` + `/g1/imu` arrive cleanly |
-| K5 | Biped stop vs `halt()` | Zero velocity leaves the G1 standing; calling `MujocoG1Connection.halt()` is measured and recorded (confirming H25/H30 in sim) |
-| K6 | One false-success check | Same walking `.rob` runs; when the station marker is occluded or moved while `/odom` reaches the target coordinate, RoboLang returns `FAILED` (0 false successes) |
+| # | Check | Passes when | Result |
+|---|---|---|---|
+| K1 | Install `dimos-unitree[onnx]` + minimal LFS assets at pinned commit `be0d0688` | Installs cleanly in an isolated venv inside sandbox disk/RAM limits; LFS download size recorded | **Pass, with deviations (2026-12-30).** Needed Python 3.12 (`dimos-unitree` rejects system 3.11.2), `libegl1`, `portaudio19-dev` (pulled by Go2's `unitree-webrtc-connect -> pyaudio`), and undeclared workspace package `dimos-manipulation` (imported by `unitree_g1_groot_wbc.py`). Venv: **3.1 GiB**; G1 LFS assets: **107 MB** compressed / **217 MB** extracted (including `balance.onnx` 1.89 MB, `walk.onnx` 1.89 MB, `g1_gear_wbc.xml` and STL meshes) |
+| K2 | Headless G1 balance on CPU (`unitree_g1_groot_wbc` with `MujocoSimModule(headless=True)`) | The G1 stands free for 30 s simulated on `CPUExecutionProvider`; real-time factor measured | **Pass (2026-12-30).** 30.00 s simulated in 30.01 s wall time (**1.00× real time**) on 4 CPUs, zero GPU; pelvis `z = 0.7450–0.7455 m`, lateral drift **1.64 cm**, max tilt **1.46°** (median 1.34°); `/g1/imu` and `/g1/joints` at **197.0 Hz** over LCM. Required loopback multicast (`lo multicast on`, `224.0.0.0/4 dev lo`), pinned `domain_id`/`LCM_DEFAULT_URL`, and `PYTEST_VERSION=1` to skip interactive `sudo` configurator prompt |
+| K3 | RGB head camera stream | `MujocoSimModule` with `enable_color=True` publishes valid RGB frames + `CameraInfo` headless (EGL/Mesa) while seeing a fiducial marker | **Pass, with deviations (2026-12-30).** `g1_gear_wbc.xml` already embeds a narrow-FOV `head_color` camera (`fovy=42.5°`, tilted 47.6° down). Required `JpegLcmTransport` (raw 640×480 RGB exceeded default Linux UDP buffer), `n_workers=3` (dedicated worker per module), `shadows="off"`, `keep_realtime="on"`, and post-arm `MujocoSimModule.reset()` (robot otherwise falls during initial EGL startup). Detected ArUco `DICT_4X4_50` ID 1 with `solvePnP` at **1.461 m** (true 1.42 m); `z = 0.748 m`, max tilt 1.90°. [Head camera frame](../../docs/evidence/dimos-spike/k3_head_camera.png) |
+| K4 | External `/cmd_vel` walk over LCM | A standalone Python process (outside `dimos-orchestration`) publishes `Twist` on `/cmd_vel`; the G1 walks ≥ 1.5 m and `/g1/joints` + `/g1/imu` arrive cleanly | **Pass (2026-12-30).** Standalone Python process walked the G1 **1.812 m** in 4.12 s (`0.45 m/s`), `z = 0.745 m`, max tilt **8.26°**, receiving 638 IMU + 639 JointState messages over LCM |
+| K5 | Biped stop vs `halt()` | Zero velocity leaves the G1 standing; calling `MujocoG1Connection.halt()` is measured and recorded (confirming H25/H30 in sim) | **Pass / measured (2026-12-30).** Zero-velocity stop coasted **12.6 cm** and held standing 5 s (`z = 0.747 m`, `min_z = 0.731 m`, max tilt **4.95°**). Stopping `ControlCoordinator` + calling `MujocoG1Connection.halt()` dropped the robot in **0.50 s** (`min_z = 0.065 m`, max tilt **107.29°**), confirming H25/H30 in simulation |
+| K6 | One false-success check | Same walking `.rob` runs; when the station marker is occluded or moved while `/odom` reaches the target coordinate, RoboLang returns `FAILED` (0 false successes) | **Pass (2026-12-30).** Unmodified [`bench/reference/e_park_amr.rob`](../../bench/reference/e_park_amr.rob) (Task IR 1.2) compiled via `robolang.ir.compile_source` (`e_pick_place.rob` refused before motion with `S508`). **Normal scene** (IMU yaw heading hold + closed-loop camera servo, never reading `/odom`): 4/4 frames detected station marker ID 7 at **1.441 m**, `tilt = 1.45°`, RoboLang **`SUCCEEDED`** (oracle `/odom`: 0.191 m from target, `ARRIVED`). **Occluded fault scene**: naive `/odom` controller reached 0.161 m from target and reported **`ARRIVED`**; RoboLang observed 0/4 detections and returned **`FAILED (S302/S517)`** (**0 false successes**). [Comparison frame](../../docs/evidence/dimos-spike/k6-normal-vs-fault.png) |
 
 **No-go** if K1 exceeds sandbox disk/RAM or breaks on missing binary wheels, if K2 cannot run headless on CPU at usable
 real-time ratio, or if K3 cannot render RGB frames from `MujocoSimModule` without patching dimOS core. On no-go, close
 this record as "revisit when `dimos-unitree` ships self-contained PyPI wheels".
+
+## Spike results (2026-12-30)
+
+One Cloudroom sandbox (4 CPUs, 7.8 GiB RAM, no GPU, `MUJOCO_GL=egl`, zero API spend), `dimensionalOS/dimos` at commit
+`be0d0688` (2026-12-29), Python 3.12.16 via `uv`, `mujoco 3.10.0`, `onnxruntime 1.24.1` (`CPUExecutionProvider`),
+`lcm 1.5.3`. Evidence: [`docs/evidence/dimos-spike/`](../../docs/evidence/dimos-spike/)
+([`k6_results.json`](../../docs/evidence/dimos-spike/k6_results.json),
+[K3 head camera](../../docs/evidence/dimos-spike/k3_head_camera.png),
+[K6 normal vs fault](../../docs/evidence/dimos-spike/k6-normal-vs-fault.png)).
+
+- **Verdict: GO.** All six checks (K1–K6) passed headless on CPU without patching dimOS core and without running
+  `dimos-orchestration`.
+- **Two operational limits measured for any future build:**
+  1. **CPU render budget:** 640×480 RGB at **2 fps** (`shadows="off"`, `keep_realtime="on"`, `n_workers=3`) keeps the
+     50 Hz WBC rock-solid; raising software Mesa rendering to **5 fps** starved the sim loop and caused walking falls.
+  2. **Packaging & host setup:** `dimos-unitree` currently omits `dimos-manipulation` from its own `pyproject.toml`,
+     requires `portaudio19-dev` (via Go2's `unitree-webrtc-connect -> pyaudio`) and `libegl1`, and requires loopback
+     multicast (`lo multicast on`, `224.0.0.0/4 dev lo`) plus a pinned `domain_id`/`LCM_DEFAULT_URL` for external LCM
+     clients.
+- **Correction to section 2 point 1:** `g1_gear_wbc.xml` (from LFS) actually includes Dex3 hand visual meshes
+  (`left_hand_thumb/middle/index`), unlike `g1_29dof.xml` in git, but remains 29 DoF with **zero hand actuators** — so
+  the `grasp`/`place` refusal (`S508`) still holds unchanged.
+- **Next step (awaits owner decision, Y10):** build a minimal optional `backends/dimos_g1/` package (`robolang-dimos`)
+  covering the G1 walking/navigation portability demo, or keep the spike evidence here and move on.
 
 ## 6. Risks
 

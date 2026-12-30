@@ -1,0 +1,38 @@
+{
+  "normal": {
+    "label": "normal",
+    "task": "bench/reference/e_park_amr.rob",
+    "frames_checked": 4,
+    "marker_7_detections": 4,
+    "median_range_m": 1.441,
+    "imu_tilt_deg": 1.45,
+    "robot_ready": true,
+    "robolang_verdict": "SUCCEEDED",
+    "oracle_odom_xyz": [
+      2.041,
+      -0.186,
+      0.745
+    ],
+    "oracle_dist_to_home_m": 0.191,
+    "naive_odom_verdict": "ARRIVED",
+    "image": "docs/evidence/dimos-spike/k6-normal-vs-fault.png"
+  },
+  "fault": {
+    "label": "fault_occluded",
+    "task": "bench/reference/e_park_amr.rob",
+    "frames_checked": 4,
+    "marker_7_detections": 0,
+    "median_range_m": null,
+    "imu_tilt_deg": 1.08,
+    "robot_ready": true,
+    "robolang_verdict": "FAILED (S302/S517: home marker 7 not observed; fail-closed)",
+    "oracle_odom_xyz": [
+      1.993,
+      -0.161,
+      0.747
+    ],
+    "oracle_dist_to_home_m": 0.161,
+    "naive_odom_verdict": "ARRIVED",
+    "image": "docs/evidence/dimos-spike/k6-normal-vs-fault.png"
+  }
+}
