@@ -1,10 +1,10 @@
 # Decision record 0061: dimOS (Unitree G1) as an execution backend (design only)
 
 **Date:** 2026-12-30
-**Status:** **APPROVED by the owner, 2026-12-30**: Y1–Y10 as recommended, G1 walking/navigation scope confirmed, and
-CPU spike (K1–K6) approved. **Spike of section 5: GO, 2026-12-30** (K1–K6 all passed on CPU, zero GPU, zero paid API;
-see "Spike results"). **Nothing is built yet** (Y10): building `robolang-dimos` waits for a separate owner decision.
-Nothing here enables physical execution ([0038](0038-physical-mode-authorization-stop-approval.md); strategy H4).
+**Status:** **APPROVED by the owner, 2026-12-30**: Y1–Y10 as recommended, G1 walking/navigation scope confirmed,
+CPU spike (K1–K6) **GO**, and minimal optional backend `robolang-dimos` (`backends/dimos_g1/`) **built and measured**
+in a 3-repeat headless CPU acceptance run (see "Build and acceptance results"). Nothing here enables physical execution
+([0038](0038-physical-mode-authorization-stop-approval.md); strategy H4).
 **Applies to:** a possible fifth optional backend package, `robolang-dimos` in `backends/dimos_g1/`; one new hazard
 (H40) in the [safety case draft](../../docs/safety-case-draft.md), alongside existing hazards H25 and H30; a headless
 CPU spike in a Cloudroom sandbox.
@@ -139,8 +139,26 @@ One Cloudroom sandbox (4 CPUs, 7.8 GiB RAM, no GPU, `MUJOCO_GL=egl`, zero API sp
 - **Correction to section 2 point 1:** `g1_gear_wbc.xml` (from LFS) actually includes Dex3 hand visual meshes
   (`left_hand_thumb/middle/index`), unlike `g1_29dof.xml` in git, but remains 29 DoF with **zero hand actuators** — so
   the `grasp`/`place` refusal (`S508`) still holds unchanged.
-- **Next step (awaits owner decision, Y10):** build a minimal optional `backends/dimos_g1/` package (`robolang-dimos`)
-  covering the G1 walking/navigation portability demo, or keep the spike evidence here and move on.
+
+## Build and acceptance results (2026-12-30)
+
+Owner approved building the optional backend (`backends/dimos_g1/`, package `robolang-dimos`, 28/28 offline unit tests
+passing without dimOS installed, `ruff check .` clean). Evidence:
+[`docs/evidence/dimos-acceptance/`](../../docs/evidence/dimos-acceptance/)
+([`records.jsonl`](../../docs/evidence/dimos-acceptance/records.jsonl),
+[`summary.json`](../../docs/evidence/dimos-acceptance/summary.json)).
+
+| Case | Repeats | Result | Notes |
+|---|---|---|---|
+| `bench/reference/e_park_amr.rob` (unmodified) | 3 | **2/3 `SUCCEEDED`**, 1/3 `FAILED (S517)` | 2 passing runs arrived within 14.1–17.6 cm (`ARRIVED`); rep 1 coasted to `y = -0.492 m` (`NOT_ARRIVED`) and RoboLang honestly failed it with `S517` |
+| `bench/reference/e_pause_home.rob` (unmodified, 2 stations + `wait for 500 ms`) | 3 | **3/3 `SUCCEEDED`** | All 3 runs arrived within 9.8–11.9 cm of `home` (`ARRIVED`), zero falls |
+| `e_park_amr_occluded` (scripted false-success fault) | 3 | **3/3 `FAILED (S517)`** | Naive `/odom` controller landed 3.1–5.9 cm from `home` and reported `ARRIVED` 3/3 times; RoboLang observed 0/4 detections and failed closed (**0 false successes**) |
+| Static refusals (`e_pick_place.rob`, `w_ready_mobile.rob`, `e_wait_zone.rob`) | 3 | **3/3 `FAILED (S508)`** | Refused before any motion (`motion_started: false`, zero commands sent) |
+
+- **Totals:** **0 false successes** across all 12 runs; **0 falls** across all 9 live MuJoCo G1 episodes (`z = 0.745–0.747 m`); **6/6** oracle verdict agreement on normal tasks (5 `SUCCEEDED`/`ARRIVED`, 1 `FAILED`/`NOT_ARRIVED`).
+- **Startup lesson baked into `sim_server.py`:** dimOS's 6-step ONNX policy history occasionally retained a pre-reset
+  fall during EGL init; verifying `tilt < 10°` after `MujocoSimModule.reset()` (retrying reset if needed before
+  signaling ready) eliminated all startup falls.
 
 ## 6. Risks
 

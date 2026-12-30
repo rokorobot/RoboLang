@@ -1,0 +1,35 @@
+"""RoboLang execution backend for the Unitree G1 under Dimensional dimOS (simulation only; decision 0061)."""
+
+from __future__ import annotations
+
+BACKEND_KIND = "dimos-unitree-g1-mujoco"
+BACKEND_VERSION = "0.1.0"
+DIMOS_PINNED_COMMIT = "be0d06888b9e1f16a7dca5035378fd767a2936c4"
+
+# Run failure codes aligned with ros2-backend-v0.1.md, g1-backend-v0.1.md, and isaac-backend-v0.1.md.
+S302_GOAL_UNVERIFIED = "S302"
+S501_GUARD = "S501"
+S504_TIMEOUT = "S504"
+S507_SITE_OR_BINDING = "S507"
+S508_UNSUPPORTED_STEP = "S508"
+S509_UNSUPPORTED_MEASURE = "S509"
+S516_ROBOT_FELL = "S516"
+S517_LOCALIZATION_LOST = "S517"
+S522_UNSUPPORTED_FORECAST = "S522"
+S523_UNSUPPORTED_TAUGHT_VERSION = "S523"
+
+__all__ = [
+    "BACKEND_KIND",
+    "BACKEND_VERSION",
+    "DIMOS_PINNED_COMMIT",
+    "S302_GOAL_UNVERIFIED",
+    "S501_GUARD",
+    "S504_TIMEOUT",
+    "S507_SITE_OR_BINDING",
+    "S508_UNSUPPORTED_STEP",
+    "S509_UNSUPPORTED_MEASURE",
+    "S516_ROBOT_FELL",
+    "S517_LOCALIZATION_LOST",
+    "S522_UNSUPPORTED_FORECAST",
+    "S523_UNSUPPORTED_TAUGHT_VERSION",
+]

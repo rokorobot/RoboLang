@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "robolang-dimos"
+version = "0.1.0"
+description = "RoboLang backend for the Unitree G1 under Dimensional dimOS GR00T WBC (simulation only; decision 0061)."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "Apache-2.0"
+authors = [{ name = "Robert Konecny" }]
+# Core robolang stays dependency-free (0029 X8). dimos-unitree and opencv are imported lazily only when launching
+# or observing the live dimOS MuJoCo simulation (conflicting cyclonedds versions stay isolated in dimOS's own venv).
+dependencies = ["robolang>=0.20.0", "numpy"]
+
+[project.optional-dependencies]
+test = ["pytest>=8"]
+
+[tool.setuptools.packages.find]
+include = ["robolang_dimos*"]

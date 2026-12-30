@@ -1,0 +1,9 @@
+{
+  "repeats": 3,
+  "normal_passed": 5,
+  "normal_total": 6,
+  "fault_and_refusal_passed": 6,
+  "fault_and_refusal_total": 6,
+  "false_successes": 0,
+  "passed": false
+}
