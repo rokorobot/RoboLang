@@ -153,6 +153,30 @@ queued or uploaded. $9.4008 of the free credit is left.
   bowl). Measured, no bound: success rate by the oracle per arm, missed successes, calls and dollars per trial,
   chunks the sim refused.
 
+### W9 results (2026-12-30)
+
+1,600 calls, **$2.24** (400 for B, 1,200 for C; none refused, no chunk refused by the sim). Records:
+[`put_once.jsonl`, `put_retry.jsonl`](../../docs/evidence/dream-w9/).
+
+| Arm | Success (oracle) | RoboLang `SUCCEEDED` | False success | Missed success | Calls a trial |
+|---|---|---|---|---|---|
+| A, Dream-1 alone (K4, seeds 0–9) | 1 of 10 | — (Dream-1 reports nothing) | — | — | 40 |
+| B, `put_once.rob` | 1 of 10 (seed 15) | 1 | **0** | 0 | 40 |
+| C, `put_retry.rob` | 0 of 10 | 0 | **0** | 0 | 120 |
+
+- **The bound holds: false success 0**, in 40 step verdicts (10 in B, 30 in C) and 20 goals. Every verdict agreed
+  with the oracle.
+- **Verdicts.** 9 `true` or `false` that were certain. **27 `unknown`, all failing closed, all on trials the oracle
+  also failed**: a wrist camera full of apple, the apple held or next to a gripper (15); the apple not seen from above,
+  under an arm (9); the bowl moved or covered (3).
+- **Retries did not help.** C succeeded 0 times in 30 attempts. A retry starts where the last attempt left the
+  scene, mostly the apple under or in a gripper, and Dream-1 did no better from there. C's first attempt on seed 15
+  failed where B's succeeded: **Dream-1 is not repeatable** on the same seed and prompt.
+- **What it shows.** RoboLang ran a checked `.rob` file through a commercial foundation model. Each step was bounded
+  in calls and time, and the result was decided from the cameras alone. In 20 trials it never reported a failure as
+  done. **What it does not show:** that RoboLang makes Dream-1 succeed. Zero-shot Dream-1 succeeds about 1 time in 10
+  here (2 of 20 over A and B), and the retry arm measured that a bounded retry does not change it.
+
 ## 6. Risks
 
 - **New hazard H39:** *a cloud policy's action is trusted because the model is capable.* Dream-1's targets can be
