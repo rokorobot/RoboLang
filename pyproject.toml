@@ -75,6 +75,8 @@ packages = [
 line-length = 120
 target-version = "py311"
 src = ["src", "tests"]
+# Spike scripts kept byte-for-byte as they ran (decision record 0060); not maintained code.
+extend-exclude = ["docs/evidence/dream-spike", "docs/evidence/dream-w9"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W"]

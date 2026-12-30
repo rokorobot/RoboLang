@@ -2,11 +2,11 @@
 
     MUJOCO_GL=egl python run_w9.py TASK.rob OUT.jsonl SEED [SEED ...]
 
-The task comes from `robolang inspect --json` (the Task IR). Only `do r put_in_bowl fruit`, with `else` handlers, and the
-goal `in_state fruit "in_bowl"` are run; anything else is refused before the sim starts. Each `do` is one Dream-1 episode
-with the prompt "put the apple into the bowl", bounded by STEP_CALLS calls; a chunk the sim refuses ends the step. The
-step's result and the goal are decided from the cameras (observe.py). `tasks.judge`, the sim's ground truth, is read
-only after a decision, into the record's `oracle` fields, to score the run: it never steers it.
+The task comes from `robolang inspect --json` (the Task IR). Only `do r put_in_bowl fruit`, with `else` handlers, and
+the goal `in_state fruit "in_bowl"` are run; anything else is refused before the sim starts. Each `do` is one Dream-1
+episode with the prompt "put the apple into the bowl", bounded by STEP_CALLS calls; a chunk the sim refuses ends the
+step. The step's result and the goal are decided from the cameras (observe.py). `tasks.judge`, the sim's ground
+truth, is read only after a decision, into the record's `oracle` fields, to score the run: it never steers it.
 """
 
 import json
@@ -33,7 +33,8 @@ ORACLE_TASK = "put the apple into the bowl"
 
 def load_task(path):
     """The one task of the file, as Task IR, refused unless every step is a `do put_in_bowl` this backend can run."""
-    ir = json.loads(subprocess.run(["robolang", "inspect", path, "--json"], check=True, capture_output=True, text=True).stdout)
+    inspect = subprocess.run(["robolang", "inspect", path, "--json"], check=True, capture_output=True, text=True)
+    ir = json.loads(inspect.stdout)
     (task,) = ir["tasks"]
 
     def check(steps):
@@ -106,10 +107,10 @@ class Run:
                 except ValueError as e:
                     ended = f"chunk refused by the sim: {str(e)[:160]}"
                     break
-                for l, r in zip(left, right):
+                for row_l, row_r in zip(left, right):
                     if time.monotonic() - replied > dc.ASK_AGAIN_AFTER_S:
                         break
-                    self.env.step(l, r)
+                    self.env.step(row_l, row_r)
                     rows += 1
                     if self.steps % dc.FRAME_EVERY_STEPS == 0:
                         dc.capture(self.env, self.windows)
@@ -147,8 +148,8 @@ def main():
     task = load_task(path)
     guard()
     cfg = dc.settings()
-    done = {json.loads(l)["seed"] for l in out.read_text().splitlines()} if out.exists() else set()
-    spent = sum(json.loads(l)["calls"] for l in out.read_text().splitlines()) if out.exists() else 0
+    old = [json.loads(line) for line in out.read_text().splitlines()] if out.exists() else []
+    done, spent = {r["seed"] for r in old}, sum(r["calls"] for r in old)
     for seed in seeds:
         if seed in done:
             continue
