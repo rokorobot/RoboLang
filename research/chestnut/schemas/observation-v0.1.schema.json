@@ -1,0 +1,438 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://robolang.local/research/chestnut/observation-v0.1.schema.json",
+  "title": "CHEST-02A Minimal Physical Observation Record Bundle (v0.1)",
+  "description": "Versioned, annotation-blind observation schema for offline physical evidence evaluation (CHEST-02A / CHEST-04 / CHEST-05). Forbids filenames, vendor labels, task titles, and expected verdicts.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "review_status",
+    "episode_id",
+    "clock",
+    "streams",
+    "objects",
+    "actors",
+    "coverage",
+    "observations"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "0.1"
+    },
+    "review_status": {
+      "type": "string",
+      "enum": [
+        "template_unfilled",
+        "synthetic_control",
+        "provisional_audit",
+        "independent_human_reference"
+      ]
+    },
+    "episode_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]{3,63}$",
+      "description": "Opaque episode identifier (e.g., content-hash handle or synthetic control ID). Never a raw filename or task title."
+    },
+    "clock": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "clock_domain",
+        "origin_ns",
+        "episode_start_ns",
+        "episode_end_ns",
+        "alignment_uncertainty_ns",
+        "hardware_capture_timestamps_present"
+      ],
+      "properties": {
+        "clock_domain": {
+          "type": "string",
+          "enum": [
+            "hardware_sync_clock",
+            "mcap_log_time",
+            "synthetic_clock"
+          ]
+        },
+        "origin_ns": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "episode_start_ns": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "episode_end_ns": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "required_end_ns": {
+          "type": ["integer", "null"],
+          "minimum": 0,
+          "description": "Optional required end timestamp in nanoseconds for detecting premature recording truncation."
+        },
+        "alignment_uncertainty_ns": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Cross-stream synchronization or host-logging timing uncertainty in nanoseconds."
+        },
+        "hardware_capture_timestamps_present": {
+          "type": "boolean"
+        }
+      }
+    },
+    "streams": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "stream_id",
+          "modality",
+          "sampling_period_ns",
+          "capture_timestamp_present",
+          "calibration_present",
+          "alignment_uncertainty_ns"
+        ],
+        "properties": {
+          "stream_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "modality": {
+            "type": "string",
+            "enum": [
+              "rgb_ego",
+              "rgb_wrist",
+              "depth",
+              "pose",
+              "joints",
+              "tactile",
+              "force",
+              "human_review"
+            ]
+          },
+          "sampling_period_ns": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "capture_timestamp_present": {
+            "type": "boolean"
+          },
+          "calibration_present": {
+            "type": "boolean"
+          },
+          "alignment_uncertainty_ns": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "objects": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["object_id", "category"],
+        "properties": {
+          "object_id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{1,63}$"
+          },
+          "category": {
+            "type": "string",
+            "enum": ["carton", "tool", "surface", "other"]
+          },
+          "notes": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "actors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["actor_id", "hand_side"],
+        "properties": {
+          "actor_id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{1,63}$"
+          },
+          "hand_side": {
+            "type": "string",
+            "enum": ["left", "right", "both", "none", "unknown"]
+          }
+        }
+      }
+    },
+    "coverage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["complete_spans", "missing_observations"],
+      "properties": {
+        "complete_spans": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["start_ns", "end_ns", "scope", "stream_ids"],
+            "properties": {
+              "start_ns": { "type": "integer", "minimum": 0 },
+              "end_ns": { "type": "integer", "minimum": 0 },
+              "scope": {
+                "type": "string",
+                "enum": [
+                  "scene",
+                  "start",
+                  "handover",
+                  "endpoint",
+                  "object_tracking",
+                  "tactile",
+                  "force"
+                ]
+              },
+              "stream_ids": {
+                "type": "array",
+                "items": { "type": "string", "minLength": 1 }
+              }
+            }
+          }
+        },
+        "missing_observations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["start_ns", "end_ns", "scope", "stream_ids", "reason"],
+            "properties": {
+              "start_ns": { "type": "integer", "minimum": 0 },
+              "end_ns": { "type": "integer", "minimum": 0 },
+              "scope": {
+                "type": "string",
+                "enum": [
+                  "scene",
+                  "start",
+                  "handover",
+                  "endpoint",
+                  "object_tracking",
+                  "tactile",
+                  "force"
+                ]
+              },
+              "stream_ids": {
+                "type": "array",
+                "items": { "type": "string", "minLength": 1 }
+              },
+              "reason": {
+                "type": "string",
+                "enum": [
+                  "occlusion",
+                  "truncated",
+                  "logging_gap",
+                  "missing_modality",
+                  "stale_frames",
+                  "out_of_frame"
+                ]
+              },
+              "notes": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "observations": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/observation"
+      }
+    }
+  },
+  "$defs": {
+    "observation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "observation_id",
+        "episode_id",
+        "stream_id",
+        "sample_ref",
+        "earliest_ns",
+        "latest_ns",
+        "measurement_uncertainty_ns",
+        "actor",
+        "hand_side",
+        "object_id",
+        "event_type",
+        "evidence_source",
+        "evidence_class",
+        "observation_mode",
+        "fresh_capture",
+        "visibility",
+        "quality",
+        "reason",
+        "provenance",
+        "evidence_refs"
+      ],
+      "properties": {
+        "observation_id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.:-]{1,63}$"
+        },
+        "episode_id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]{3,63}$"
+        },
+        "stream_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sample_ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "earliest_ns": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "latest_ns": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "measurement_uncertainty_ns": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "actor": {
+          "type": "string",
+          "minLength": 1
+        },
+        "hand_side": {
+          "type": "string",
+          "enum": ["left", "right", "both", "none", "unknown"]
+        },
+        "object_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "event_type": {
+          "type": "string",
+          "enum": [
+            "box_state_closed",
+            "box_state_open",
+            "box_flaps_separated",
+            "box_reclosed",
+            "object_identity_tracked",
+            "object_identity_lost",
+            "object_substituted",
+            "object_held",
+            "object_contact_onset",
+            "object_contact_sustained",
+            "object_contact_withdrawn",
+            "object_release",
+            "shared_contact_bimanual",
+            "stage1_transfer_complete",
+            "stage2_bimanual_regrip_start",
+            "stage2_bimanual_regrip_active",
+            "final_disengagement",
+            "object_placed_on_surface",
+            "object_picked_from_surface",
+            "object_in_air_continuous",
+            "mechanical_load_supported",
+            "mechanical_load_released",
+            "mechanical_load_dropped",
+            "contact_force_measured"
+          ]
+        },
+        "evidence_source": {
+          "type": "string",
+          "enum": [
+            "ego_rgb",
+            "wrist_rgb_left",
+            "wrist_rgb_right",
+            "ego_depth",
+            "joint_states",
+            "wrist_pose",
+            "tactile_array",
+            "force_sensor",
+            "blind_human_review",
+            "synthetic_fixture"
+          ]
+        },
+        "evidence_class": {
+          "type": "string",
+          "enum": [
+            "visual_evidence",
+            "kinematic_inference",
+            "tactile_measurement",
+            "mechanical_load_evidence"
+          ],
+          "description": "Strict evidence modality classification separated from verification verdicts."
+        },
+        "observation_mode": {
+          "type": "string",
+          "enum": ["direct_observation", "inferred_from_observations"]
+        },
+        "fresh_capture": {
+          "type": "boolean"
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["clear", "partial", "occluded", "not_applicable"]
+        },
+        "quality": {
+          "type": "string",
+          "enum": ["high", "medium", "low", "degraded"]
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        },
+        "provenance": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["origin_id", "blind_pass"],
+          "properties": {
+            "origin_id": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Reviewer ID, extractor ID, or synthetic fixture ID."
+            },
+            "blind_pass": {
+              "type": "boolean"
+            },
+            "notes": {
+              "type": "string"
+            }
+          }
+        },
+        "evidence_refs": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "measurement": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "force_n": { "type": "number" },
+            "force_uncertainty_n": { "type": "number", "minimum": 0 },
+            "force_calibrated": { "type": "boolean" },
+            "related_actor": { "type": "string" },
+            "related_hand_side": {
+              "type": "string",
+              "enum": ["left", "right", "both", "none", "unknown"]
+            },
+            "surface_id": { "type": "string" },
+            "replacement_object_id": { "type": "string" }
+          }
+        }
+      }
+    }
+  }
+}

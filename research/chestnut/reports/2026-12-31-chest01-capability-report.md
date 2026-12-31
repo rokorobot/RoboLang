@@ -8,6 +8,13 @@ grammar, runtime, backends, and benchmark sets.
 honest `UNVERIFIED` gating on E–F); **NO-GO** for quantitative force or tactile-grounded load
 transfer verification on this sample.
 
+> **Provisional Status & Licensing Review Notice (2026-12-31):** All event timings in Sections 4–5
+> are **provisional research observations** from an initial audit pass, **not** a frozen
+> independent human reference (Owner Decision #6). Raw MCAP bytes, extracted frames, and verbatim
+> third-party step strings are excluded from this repository pending explicit recording license
+> confirmation from Chestnut Robotics. Step descriptions in Section 5 are paraphrased summaries
+> for discrepancy documentation only.
+
 ---
 
 ## 1. Executive Summary
@@ -225,18 +232,18 @@ webviewer plays `EGO-UMI-Dataset/Open Box/stitched.mp4` (`42.700 s`, 1,281 frame
 **`gemini-2.5-pro`** (explicitly flagged in source comments as machine-generated model output, not
 ground-truth labels).
 
-### Anchor Correspondence & Discrepancy Table
+### Anchor Correspondence & Discrepancy Table (Provisional Audit vs. Paraphrased Model Steps)
 
-| Anchor / Supplied Step (`gemini-2.5-pro`) | Webviewer interval (s) | Raw MCAP physical interval (s) | Residual / Error | Diagnosis |
+| Anchor / Paraphrased Model Step (`gemini-2.5-pro`) | Webviewer interval (s) | Provisional MCAP physical interval (s) | Residual / Error | Diagnosis |
 |---|---:|---:|---:|---|
-| 1. "pick up the knife from the table" | 0.0 – 2.6 | ~1.8 – 2.6 (lift off mat) | ~0.0 – 0.2 s | Aligned |
-| 2. "reorient the knife in hand" | 2.6 – 7.1 | ~2.9 – 7.1 (bimanual reorient) | ~0.0 – 0.2 s | Aligned |
-| 3. "open the knife blade by sliding it out" | 7.1 – 10.0 | ~7.1 – 10.0 (left separates 9.8–10.2) | ~0.0 – 0.2 s | Aligned |
-| 4. "cut open the tape on the box" | 10.0 – 15.9 | ~10.6 – 15.8 (center seam) | ~0.0 – 0.2 s | Aligned |
-| 5. "cut open the tape on the side of the box" | 15.9 – 20.6 | ~15.9 – 20.6 (right seam) | ~0.0 – 0.2 s | Aligned |
-| 6. "swap the knife from one hand to another" | **20.6 – 32.2** | **21.45 – 22.20** (transfer) + **22.7 – 27.4** (re-grip) | **+4.8 s late end** | **Label error:** absorbs ~4.8 s of left-seam cutting (`27.4–32.2 s`) into "swap" |
-| 7. "cut open the tape on the left side of the box" | **32.2 – 37.9** | **28.0 – 32.35** (cut), **32.6 – 33.1** (set-down) | **~4.8 s late shift** | **Label error:** knife is resting untouched on mat from `33.1–37.9 s` (84% of labeled step) while both empty hands open flaps |
-| 8. "open the box" | **37.9 – 42.6** | **33.6 – 40.5** (flaps open), **40.5 – 42.73** (open & idle) | **+4.3 s late start** | **Label error:** misses outer-flap opening (`33.6–37.9 s`) |
+| 1. Pick up tool from table | 0.0 – 2.6 | ~1.8 – 2.6 (lift off mat) | ~0.0 – 0.2 s | Aligned |
+| 2. Reorient tool in hand | 2.6 – 7.1 | ~2.9 – 7.1 (bimanual reorient) | ~0.0 – 0.2 s | Aligned |
+| 3. Extend blade on tool | 7.1 – 10.0 | ~7.1 – 10.0 (left separates 9.8–10.2) | ~0.0 – 0.2 s | Aligned |
+| 4. Cut main tape seam | 10.0 – 15.9 | ~10.6 – 15.8 (center seam) | ~0.0 – 0.2 s | Aligned |
+| 5. Cut right side seam | 15.9 – 20.6 | ~15.9 – 20.6 (right seam) | ~0.0 – 0.2 s | Aligned |
+| 6. Swap tool between hands | **20.6 – 32.2** | **21.45 – 22.20** (Stage 1 transfer) + **22.7 – 27.4** (Stage 2 re-grip & final disengagement) | **+4.8 s late end** | **Label error:** absorbs ~4.8 s of left-seam cutting (`27.4–32.2 s`) into swap |
+| 7. Cut left side seam | **32.2 – 37.9** | **28.0 – 32.35** (cut), **32.6 – 33.1** (set-down) | **~4.8 s late shift** | **Label error:** tool rests untouched on mat from `33.1–37.9 s` (84% of labeled step) while both empty hands open flaps |
+| 8. Open box | **37.9 – 42.6** | **33.6 – 40.5** (flaps open), **40.5 – 42.73** (open & idle) | **+4.3 s late start** | **Label error:** misses outer-flap opening (`33.6–37.9 s`) |
 
 **Conclusion on the ~32 s discrepancy:** The preview and raw MCAP share the same clock within
 `~0.1–0.2 s` (confirmed by five early anchors matching to ≤0.2 s and `42.70 s` vs `42.77 s` total
