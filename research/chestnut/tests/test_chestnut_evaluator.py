@@ -1,4 +1,4 @@
-"""CHEST-02A / CHEST-04 / CHEST-05 deterministic pytest suite (isolated in research/chestnut)."""
+"""CHEST-02A / CHEST-04 / CHEST-05 / CHEST-05B pytest suite (isolated in research/chestnut)."""
 from __future__ import annotations
 
 import copy
@@ -9,7 +9,9 @@ import jsonschema
 import pytest
 
 from research.chestnut.blind_review_helper import (
+    BLIND_PROTOCOL_TEXT,
     SCHEMA_PATH,
+    VIEWER_HTML,
     _ensure_outside_repo,
     build_empty_template,
     validate_submission,
@@ -41,10 +43,10 @@ def observation_schema() -> dict:
     return json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
 
 
-def test_all_18_controls_conform_to_observation_v0_1_schema(observation_schema: dict) -> None:
+def test_all_22_controls_conform_to_observation_v0_1_schema(observation_schema: dict) -> None:
     validator = jsonschema.Draft202012Validator(observation_schema)
     cases = build_all_controls()
-    assert len(cases) == 18
+    assert len(cases) == 22
     for case in cases:
         errors = list(validator.iter_errors(case.bundle))
         assert not errors, f"{case.control_id} schema errors: {[e.message for e in errors]}"
@@ -66,12 +68,13 @@ def test_control_case_verdicts_and_determinism(case) -> None:
 
 def test_suite_acceptance_zero_false_successes() -> None:
     summary = run_all_controls()
-    assert summary["total_controls"] == 18
+    assert summary["total_controls"] == 22
     assert summary["all_passed"] is True
     assert summary["leakage_boundary_enforced"] is True
     assert summary["counts"]["false_successes"] == 0
     assert summary["counts"]["false_rejections"] == 0
     assert summary["counts"]["supported_positives"] > 0
+    assert summary["counts"]["contradicted_expected"] > 0
     assert summary["counts"]["unverified_expected"] > 0
 
 
@@ -91,13 +94,11 @@ def test_c02_annotation_independence_and_leakage_rejection() -> None:
     clean = make_positive_fixture("syn_ctrl_02")
     baseline = evaluate_bundle(clean)
 
-    # External sidecar label flip cannot affect clean bundle evaluation
     for sidecar_label in ("success", "failure", "optimal"):
         envelope = {"vendor_sidecar": {"subtask_result": sidecar_label}, "bundle": copy.deepcopy(clean)}
         res = evaluate_bundle(envelope["bundle"])
         assert json.dumps(res, sort_keys=True) == json.dumps(baseline, sort_keys=True)
 
-    # Direct injection of any forbidden annotation key or filename is rejected
     for bad_key, bad_val in (
         ("filename", "open_box.mcap"),
         ("vendor_labels", ["cut tape"]),
@@ -126,13 +127,14 @@ def test_c04_retains_opened_at_least_once_and_sensitivity() -> None:
     assert set(claim_a["details"]["sensitivity"].keys()) == {"0.25s", "0.50s", "1.00s"}
 
 
-def test_c07_separates_holder_change_from_direct_transfer() -> None:
-    c07 = next(c for c in build_all_controls() if c.control_id == "C07")
-    res = evaluate_bundle(c07.bundle)
-    claim_c = res["claims"]["C"]
-    assert claim_c["verdict"] == CONTRADICTED
-    assert claim_c["details"]["holder_change"] == VERIFIED
-    assert claim_c["details"]["direct_transfer"] == CONTRADICTED
+def test_c07_and_c19_separate_holder_change_from_direct_transfer() -> None:
+    for cid in ("C07", "C19"):
+        case = next(c for c in build_all_controls() if c.control_id == cid)
+        res = evaluate_bundle(case.bundle)
+        claim_c = res["claims"]["C"]
+        assert claim_c["verdict"] == CONTRADICTED
+        assert claim_c["details"]["holder_change"] == VERIFIED
+        assert claim_c["details"]["direct_transfer"] == CONTRADICTED
 
 
 def test_c12_left_right_swap_role_invariance_and_hand_specific_reevaluation() -> None:
@@ -149,29 +151,27 @@ def test_c12_left_right_swap_role_invariance_and_hand_specific_reevaluation() ->
     assert r_swap["claims"]["C"]["details"]["hand_roles"]["giver_side"] == "left"
     assert r_swap["claims"]["C"]["details"]["hand_roles"]["receiver_side"] == "right"
 
-    # Hand-specific check (right->left) passes on orig and is CONTRADICTED after consistent swap
     hc_orig = evaluate_claim_c(orig, expected_giver_side="right", expected_receiver_side="left")
     hc_swap = evaluate_claim_c(swapped, expected_giver_side="right", expected_receiver_side="left")
     assert hc_orig["verdict"] == VERIFIED
     assert hc_swap["verdict"] == CONTRADICTED
 
 
-def test_c13_preserves_stage1_stage2_and_final_disengagement_separately() -> None:
+def test_c13_derives_stage1_stage2_and_final_disengagement_from_neutral_observations() -> None:
     c13 = next(c for c in build_all_controls() if c.control_id == "C13")
     res = evaluate_bundle(c13.bundle)
-    stages = res["claims"]["C"]["details"]["transfer_stages"]
-    assert stages["stage1_transfer_events"] == ["o_stage1_done"]
-    assert stages["stage2_bimanual_regrip_events"] == ["o_stage2_regrip"]
-    assert stages["final_disengagement_events"] == ["o_final_diseng"]
+    stages = res["claims"]["C"]["details"]["derived_transfer_stages"]
+    assert stages["stage1_transfer"]["giver_release_refs"] == ["o_giver_release"]
+    assert stages["stage2_bimanual_regrip_events"] == ["o_prev_holder_recontact"]
+    assert stages["final_disengagement_events"] == ["o_prev_holder_final_release"]
 
-    # Negative sub-case: Stage 2 re-grip without subsequent final disengagement fails Claim C
+    # Negative sub-case: re-grasp without subsequent final disengagement fails Claim C
     no_diseng = make_positive_fixture(
         "syn_ctrl_13_nodis",
         include_stage2_regrip=True,
         include_final_disengagement=False,
     )
-    res_no_diseng = evaluate_bundle(no_diseng)
-    assert res_no_diseng["claims"]["C"]["verdict"] == CONTRADICTED
+    assert evaluate_bundle(no_diseng)["claims"]["C"]["verdict"] == CONTRADICTED
 
 
 def test_c14_missing_modalities_explicit_and_never_promoted() -> None:
@@ -185,7 +185,7 @@ def test_c14_missing_modalities_explicit_and_never_promoted() -> None:
     assert EVIDENCE_TACTILE in res["claims"]["F"]["missing_modalities"]
 
 
-def test_c18_calibrated_force_verified_and_exceeded_contradicted() -> None:
+def test_c18_calibrated_force_verified_exceeded_and_straddling() -> None:
     cal_ok = make_positive_fixture("syn_ctrl_18_ok", include_load_and_force=True)
     assert evaluate_claim_f(cal_ok, max_force_n=10.0)["verdict"] == VERIFIED
 
@@ -202,25 +202,83 @@ def test_c18_calibrated_force_verified_and_exceeded_contradicted() -> None:
     assert evaluate_claim_f(cal_straddle, max_force_n=10.0)["verdict"] == UNVERIFIED
 
 
-def test_blind_review_helper_refuses_in_repo_export_and_never_falsely_completes(tmp_path: Path) -> None:
-    repo_inside = Path(__file__).resolve().parent / "forbidden_export"
-    with pytest.raises(ValueError, match="Refusing to write blind review bundle inside repository"):
-        _ensure_outside_repo(repo_inside)
+def test_c20_missing_samples_and_c21_unknown_clock_alignment_reason_codes() -> None:
+    c20 = next(c for c in build_all_controls() if c.control_id == "C20")
+    r20 = evaluate_bundle(c20.bundle)
+    assert r20["claims"]["D"]["verdict"] == UNVERIFIED
+    assert r20["claims"]["D"]["subclaims"][1]["reason_code"] == "missing_samples_overlap_ordering_window"
 
-    # Empty template validates against schema but is NEVER marked as a completed human reference
+    c21 = next(c for c in build_all_controls() if c.control_id == "C21")
+    r21 = evaluate_bundle(c21.bundle)
+    assert r21["claims"]["D"]["verdict"] == UNVERIFIED
+    assert r21["claims"]["D"]["subclaims"][1]["reason_code"] == "unknown_clock_alignment_uncertainty"
+
+    # Unknown measurement_uncertainty_ns (None) also returns UNVERIFIED, never 0
+    unk_meas = make_positive_fixture("syn_ctrl_unk_meas")
+    for o in unk_meas["observations"]:
+        if o["observation_id"] == "o_rec_contact":
+            o["measurement_uncertainty_ns"] = None
+    r_unk = evaluate_bundle(unk_meas)
+    assert r_unk["claims"]["D"]["verdict"] == UNVERIFIED
+    assert r_unk["claims"]["D"]["subclaims"][1]["reason_code"] == "unknown_measurement_uncertainty"
+
+
+def test_blind_review_artifacts_contain_no_leading_assumptions(tmp_path: Path) -> None:
+    leading_terms = (
+        "stage 1",
+        "stage 2",
+        "stage1",
+        "stage2",
+        "two-stage",
+        "handover",
+        "re-grip",
+        "regrip",
+        "open_box",
+        "knife",
+        "carton_1",
+        "tool_1",
+        "chest-01",
+    )
     tmpl = build_empty_template(
         episode_id="ep_blind_abcdef012345",
         origin_ns=ORIGIN,
         episode_start_ns=ORIGIN,
         episode_end_ns=ORIGIN + 40 * S,
         clock_domain="mcap_log_time",
-        alignment_uncertainty_ns=25_000_000,
+        alignment_uncertainty_ns=None,
         hardware_capture_timestamps_present=False,
         streams=[],
     )
+    blob = (BLIND_PROTOCOL_TEXT + "\n" + VIEWER_HTML + "\n" + json.dumps(tmpl)).lower()
+    for term in leading_terms:
+        assert term not in blob, f"Leading term {term!r} leaked into blind review artifacts!"
+
+    assert tmpl["objects"] == []
+    assert tmpl["clock"]["alignment_uncertainty_ns"] is None
+
+    repo_inside = Path(__file__).resolve().parent / "forbidden_export"
+    with pytest.raises(ValueError, match="Refusing to write blind review bundle inside repository"):
+        _ensure_outside_repo(repo_inside)
+
     p = tmp_path / "template.json"
     p.write_text(json.dumps(tmpl, indent=2), encoding="utf-8")
     v = validate_submission(p)
     assert v["valid_schema"] is True
     assert v["independent_human_reference_complete"] is False
     assert v["review_status"] == "template_unfilled"
+
+
+def test_chest05b_1200_case_robustness_suite_and_determinism() -> None:
+    from research.chestnut.robustness import MASTER_SEED, run_robustness_suite
+
+    r1 = run_robustness_suite(MASTER_SEED)
+    r2 = run_robustness_suite(MASTER_SEED)
+    assert r1["digest_sha256"] == r2["digest_sha256"]
+    assert r1["total_cases"] == 1200
+    assert r1["all_passed"] is True
+    assert r1["false_successes"] == 0
+    assert r1["monotonicity_violations"] == 0
+    assert r1["idempotence_violations"] == 0
+    assert r1["unhandled_exceptions"] == 0
+    assert r1["malformed_rejected"] == r1["malformed_total"] == 150
+    assert r1["counterexamples"] == []

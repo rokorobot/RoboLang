@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://robolang.local/research/chestnut/observation-v0.1.schema.json",
-  "title": "CHEST-02A Minimal Physical Observation Record Bundle (v0.1)",
-  "description": "Versioned, annotation-blind observation schema for offline physical evidence evaluation (CHEST-02A / CHEST-04 / CHEST-05). Forbids filenames, vendor labels, task titles, and expected verdicts.",
+  "title": "CHEST-02A Minimal Neutral Physical Observation Bundle (v0.1)",
+  "description": "Versioned, annotation-blind observation schema for offline physical evidence evaluation. Captures neutral physical observations only (handover stages are derived downstream by the evaluator). Forbids filenames, vendor labels, task titles, and expected verdicts. Unknown clock or measurement uncertainties must be explicitly null, never silently defaulted to zero.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -51,7 +51,8 @@
           "enum": [
             "hardware_sync_clock",
             "mcap_log_time",
-            "synthetic_clock"
+            "synthetic_clock",
+            "unknown_clock"
           ]
         },
         "origin_ns": {
@@ -72,9 +73,9 @@
           "description": "Optional required end timestamp in nanoseconds for detecting premature recording truncation."
         },
         "alignment_uncertainty_ns": {
-          "type": "integer",
+          "type": ["integer", "null"],
           "minimum": 0,
-          "description": "Cross-stream synchronization or host-logging timing uncertainty in nanoseconds."
+          "description": "Cross-stream synchronization or host-logging timing uncertainty in nanoseconds, or null when unknown (never defaulted to 0)."
         },
         "hardware_capture_timestamps_present": {
           "type": "boolean"
@@ -113,7 +114,7 @@
             ]
           },
           "sampling_period_ns": {
-            "type": "integer",
+            "type": ["integer", "null"],
             "minimum": 0
           },
           "capture_timestamp_present": {
@@ -123,8 +124,9 @@
             "type": "boolean"
           },
           "alignment_uncertainty_ns": {
-            "type": "integer",
-            "minimum": 0
+            "type": ["integer", "null"],
+            "minimum": 0,
+            "description": "Stream alignment uncertainty in nanoseconds, or null when unknown."
           }
         }
       }
@@ -142,7 +144,7 @@
           },
           "category": {
             "type": "string",
-            "enum": ["carton", "tool", "surface", "other"]
+            "enum": ["carton", "tool", "surface", "object", "other"]
           },
           "notes": {
             "type": "string"
@@ -187,6 +189,7 @@
                 "enum": [
                   "scene",
                   "start",
+                  "interaction",
                   "handover",
                   "endpoint",
                   "object_tracking",
@@ -215,6 +218,7 @@
                 "enum": [
                   "scene",
                   "start",
+                  "interaction",
                   "handover",
                   "endpoint",
                   "object_tracking",
@@ -302,8 +306,9 @@
           "minimum": 0
         },
         "measurement_uncertainty_ns": {
-          "type": "integer",
-          "minimum": 0
+          "type": ["integer", "null"],
+          "minimum": 0,
+          "description": "Per-observation timing uncertainty in nanoseconds, or null when unknown."
         },
         "actor": {
           "type": "string",
@@ -333,10 +338,6 @@
             "object_contact_withdrawn",
             "object_release",
             "shared_contact_bimanual",
-            "stage1_transfer_complete",
-            "stage2_bimanual_regrip_start",
-            "stage2_bimanual_regrip_active",
-            "final_disengagement",
             "object_placed_on_surface",
             "object_picked_from_surface",
             "object_in_air_continuous",
@@ -344,7 +345,8 @@
             "mechanical_load_released",
             "mechanical_load_dropped",
             "contact_force_measured"
-          ]
+          ],
+          "description": "Neutral physical observation primitives only. Higher-level handover stages (Stage 1 transfer, Stage 2 re-grip, final disengagement) are derived downstream by the evaluator."
         },
         "evidence_source": {
           "type": "string",

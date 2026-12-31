@@ -56,26 +56,37 @@ FORBIDDEN_ANNOTATION_KEYS = frozenset(
     }
 )
 
-BLIND_PROTOCOL_TEXT = """# CHEST-02A Blind Human Review Protocol
+BLIND_PROTOCOL_TEXT = """# CHEST-02A Blind Physical Observation Protocol
 
-1. Do NOT inspect the raw MCAP filename, task title, Chestnut webviewer,
-   vendor action proposals, or CHEST-01 provisional reports before freezing
-   your completed observation JSON.
+1. Do NOT inspect raw filenames, task titles, web previews, vendor proposals,
+   or prior audit notes before freezing your completed observation JSON.
 2. Open `index.html` locally in a browser. Only neutral camera feeds and raw
-   timestamps (relative seconds and exact `log_time_ns`) are displayed.
-3. Assign stable opaque object IDs (`carton_1`, `tool_1`, `surface_1`) and
-   hand actors (`hand_left`, `hand_right`).
-4. For every observed event, record conservative `[earliest_ns, latest_ns]`
-   bounds, explicit `measurement_uncertainty_ns`, `visibility`, `evidence_class`,
-   and `evidence_refs` (`topic@log_time_ns`).
-5. Preserve Stage 1 transfer, Stage 2 bimanual re-grip, and final disengagement
-   as separate events if observed.
-6. Record occlusions and uncertain spans in `coverage.missing_observations`
+   timestamps (relative seconds and exact `log_time_ns`) are shown.
+3. Assign neutral, stable IDs to each visible physical object (`obj_1`,
+   `obj_2`, `surface_1`, etc.) and use the provided actor IDs (`hand_left`,
+   `hand_right`, `scene`).
+4. Record only neutral atomic physical observations as they occur:
+   - hand contacts an object (`object_contact_onset`, `object_contact_sustained`)
+   - hand stops touching without holding (`object_contact_withdrawn`)
+   - hand holds an object (`object_held`)
+   - hand separates from an object (`object_release`)
+   - both hands touch an object at the same time (`shared_contact_bimanual`)
+   - object rests on or is lifted from a surface (`object_placed_on_surface`,
+     `object_picked_from_surface`)
+   - object stays continuously visible off any surface (`object_in_air_continuous`)
+   - container state if applicable (`box_state_closed`, `box_state_open`,
+     `box_flaps_separated`, `box_reclosed`)
+   - object identity continuity or loss (`object_identity_tracked`,
+     `object_identity_lost`, `object_substituted`)
+5. For every observation, record conservative `[earliest_ns, latest_ns]` bounds,
+   explicit `measurement_uncertainty_ns` (or `null` if unknown), `visibility`,
+   `evidence_class`, and `evidence_refs` (`topic@log_time_ns`).
+6. Record occluded, ambiguous, or missing spans in `coverage.missing_observations`
    rather than guessing.
-7. Set `review_status` to `"independent_human_reference"` and populate your
+7. Set `review_status` to `"independent_human_reference"` and populate
    `provenance.origin_id` only after completing the blind pass without exposure
    to external labels.
-8. Validate and freeze (SHA-256) your JSON using `blind_review_helper.py validate`.
+8. Validate and hash your JSON using `blind_review_helper.py validate`.
 """
 
 VIEWER_HTML = """<!doctype html>
@@ -167,11 +178,11 @@ def build_empty_template(
     episode_start_ns: int,
     episode_end_ns: int,
     clock_domain: str,
-    alignment_uncertainty_ns: int,
+    alignment_uncertainty_ns: int | None,
     hardware_capture_timestamps_present: bool,
     streams: list[dict[str, Any]],
 ) -> dict[str, Any]:
-    """Create an unfilled observation-v0.1 template containing zero task hints or labels."""
+    """Create an unfilled, non-leading observation-v0.1 template with zero task hints."""
     return {
         "schema_version": "0.1",
         "review_status": "template_unfilled",
@@ -186,14 +197,11 @@ def build_empty_template(
             "hardware_capture_timestamps_present": hardware_capture_timestamps_present,
         },
         "streams": streams,
-        "objects": [
-            {"object_id": "carton_1", "category": "carton"},
-            {"object_id": "tool_1", "category": "tool"},
-            {"object_id": "surface_1", "category": "surface"},
-        ],
+        "objects": [],
         "actors": [
             {"actor_id": "hand_left", "hand_side": "left"},
             {"actor_id": "hand_right", "hand_side": "right"},
+            {"actor_id": "hand_both", "hand_side": "both"},
             {"actor_id": "scene", "hand_side": "none"},
         ],
         "coverage": {
@@ -284,7 +292,8 @@ def prepare_blind_pack(mcap_path: Path, out_dir: Path, fps: float) -> Path:
             "sampling_period_ns": 16_680_000,
             "capture_timestamp_present": has_hw_ts,
             "calibration_present": topic == "/ego_camera",
-            "alignment_uncertainty_ns": 25_000_000 if not has_hw_ts else 1_000_000,
+            # When hardware capture timestamps are absent, alignment uncertainty is unknown (None), never 0.
+            "alignment_uncertainty_ns": 1_000_000 if has_hw_ts else None,
         }
         for topic, _, modality in selected
     ]
@@ -294,7 +303,7 @@ def prepare_blind_pack(mcap_path: Path, out_dir: Path, fps: float) -> Path:
         episode_start_ns=t0,
         episode_end_ns=t1,
         clock_domain="hardware_sync_clock" if has_hw_ts else "mcap_log_time",
-        alignment_uncertainty_ns=25_000_000 if not has_hw_ts else 1_000_000,
+        alignment_uncertainty_ns=1_000_000 if has_hw_ts else None,
         hardware_capture_timestamps_present=has_hw_ts,
         streams=streams,
     )

@@ -8,18 +8,23 @@ dependencies.
 ## Contents
 
 - [`schemas/observation-v0.1.schema.json`](schemas/observation-v0.1.schema.json) — CHEST-02A
-  versioned, annotation-blind minimal physical observation schema (Draft 2020-12).
-- [`blind_review_helper.py`](blind_review_helper.py) — CHEST-02A local-only blind human review
-  pack exporter (refuses in-repo exports) and submission validator.
+  versioned, annotation-blind neutral physical observation schema (Draft 2020-12). Unknown clock
+  and measurement uncertainties are explicit `null` (never defaulted to `0`); handover stages are
+  excluded from blind input and derived downstream.
+- [`blind_review_helper.py`](blind_review_helper.py) — CHEST-02A local-only non-leading blind human
+  review pack exporter (refuses in-repo exports) and submission validator.
 - [`evaluator.py`](evaluator.py) — CHEST-04 standalone deterministic Python evaluator (stdlib only;
   three-state verdicts `VERIFIED` / `CONTRADICTED` / `UNVERIFIED`, strict interval precedence with
-  clock alignment uncertainty, modality separation, Stage 1 / Stage 2 re-grip / final disengagement
-  tracking, annotation leakage rejection).
-- [`controls.py`](controls.py) — CHEST-05 18-control purely synthetic validation suite (12 original
-  controls + 6 CHEST-01-derived controls).
+  unknown-uncertainty handling and missing-sample checks, modality separation, downstream Stage 1 /
+  Stage 2 re-grip / final disengagement derivation, deduplication, contradiction guards, and
+  annotation leakage rejection).
+- [`controls.py`](controls.py) — CHEST-05 22-control synthetic validation suite (12 pilot + 6
+  CHEST-01 + 4 owner-reconciled controls).
+- [`robustness.py`](robustness.py) — CHEST-05B 1,200-case deterministic property-based synthetic
+  robustness suite (Python stdlib, seed `20261231`, 8 test families, 3×3 confusion matrix).
 - [`tests/test_chestnut_evaluator.py`](tests/test_chestnut_evaluator.py) — isolated `pytest` suite
-  covering schema conformance, all 18 controls, determinism, leakage rejection, and blind helper
-  safety checks.
+  covering schema conformance, all 22 controls, CHEST-05B 1,200-case suite, determinism, leakage
+  rejection, and anti-leading blind review checks.
 - [`audit_mcap.py`](audit_mcap.py) — CHEST-01 standalone annotation-blind MCAP stream/clock/sensor
   audit script.
 - [`reports/2026-12-31-chest01-capability-report.md`](reports/2026-12-31-chest01-capability-report.md)
@@ -27,27 +32,31 @@ dependencies.
 - [`reports/2026-12-31-chest01-gap-ledger.md`](reports/2026-12-31-chest01-gap-ledger.md) — CHEST-01
   initial gap ledger.
 - [`reports/2026-12-31-chest04-05-validation-report.md`](reports/2026-12-31-chest04-05-validation-report.md)
-  — CHEST-02A / CHEST-04 / CHEST-05 test matrix, updated gap ledger, and licensing audit.
+  — CHEST-02A / CHEST-04 / CHEST-05 initial validation matrix, updated gap ledger, and licensing audit.
+- [`reports/2026-12-31-chest05b-robustness-report.md`](reports/2026-12-31-chest05b-robustness-report.md)
+  — CHEST-05B control reconciliation, blind-review audit, Run 1 counterexample preservation, and Run 2
+  1,200-case confusion matrix & per-verdict metrics.
 
 ## Run (offline, deterministic, zero model calls)
 
 ```bash
-# Run all 18 synthetic controls (Python stdlib only)
-PYTHONPATH=. python -m research.chestnut.controls
+# Run 22 curated synthetic controls (Python stdlib only)
+PYTHONPATH=. python3 -m research.chestnut.controls
 
-# Run full isolated test suite (in a dev env with pytest + jsonschema)
+# Run 1,200-case CHEST-05B robustness suite (Python stdlib only)
+PYTHONPATH=. python3 -m research.chestnut.robustness
+
+# Run full isolated pytest suite (dev env with pytest + jsonschema)
 PYTHONPATH=. pytest -v research/chestnut/tests/test_chestnut_evaluator.py
-
-# Prepare a local-only blind human review pack outside the repo (requires mcap + pillow)
-PYTHONPATH=. python research/chestnut/blind_review_helper.py prepare \
-    --mcap /path/to/open_box.mcap --out-dir /tmp/chestnut-blind-review --fps 2.0
 ```
 
 ## Status & Licensing
 
-- **CHEST-01:** Accepted feasibility audit (provisional timings only).
-- **CHEST-02A:** Prepared; **pending independent human review** by an unexposed reviewer.
-- **CHEST-04 / CHEST-05:** 18/18 synthetic controls passing, 0 false successes.
-- **Licensing containment:** No raw MCAP files, extracted frames, or recording-derived fixtures or
-  annotations are committed here pending written confirmation of recording terms from Chestnut
-  Robotics (`support@chestnut.bot`).
+- **CHEST-01:** Provisionally accepted feasibility audit (provisional timings only).
+- **CHEST-02A:** Non-leading schema + blind helper prepared; **pending independent human review** by
+  an actual unexposed reviewer.
+- **CHEST-04 / CHEST-05 / CHEST-05B:** 22/22 curated controls + 1,200/1,200 robustness cases
+  passing, 0 false successes.
+- **Licensing containment:** Zero raw MCAP files, extracted frames, or recording-derived fixtures or
+  annotations are committed here pending written confirmation from Chestnut Robotics
+  (`support@chestnut.bot`).
