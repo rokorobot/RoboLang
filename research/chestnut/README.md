@@ -12,7 +12,8 @@ dependencies.
   and measurement uncertainties are explicit `null` (never defaulted to `0`); handover stages are
   excluded from blind input and derived downstream.
 - [`blind_review_helper.py`](blind_review_helper.py) — CHEST-02A local-only non-leading blind human
-  review pack exporter (refuses in-repo exports) and submission validator.
+  review pack exporter (refuses in-repo exports), draft submission validator (`validate`), and
+  strict manifest-bound reference freezer (`freeze`, recording submission & manifest SHA-256 hashes).
 - [`evaluator.py`](evaluator.py) — CHEST-04 standalone deterministic Python evaluator (stdlib only;
   three-state verdicts `VERIFIED` / `CONTRADICTED` / `UNVERIFIED`, strict interval precedence with
   unknown-uncertainty handling and missing-sample checks, modality separation, downstream Stage 1 /
@@ -24,16 +25,18 @@ dependencies.
   robustness suite (Python stdlib, seed `20261231`, 10 test families, with separated classification
   3×3 confusion matrix, consistency/invariance, monotonicity-preservation, and rejection metrics).
 - [`tests/test_chestnut_evaluator.py`](tests/test_chestnut_evaluator.py) — isolated `pytest` suite
-  (44 tests) covering schema conformance, all 22 controls, CHEST-05B/C/D/E 1,500-case suite,
+  (45 tests) covering schema conformance, all 22 controls, CHEST-05B/C/D/E/F 1,500-case suite,
   determinism, leakage rejection, fail-closed `jsonschema` gating, separated reporting checks,
-  multi-hold episode isolation, freeze-time manifest reference validation, and anti-leading blind
-  review checks.
+  multi-hold episode isolation, strict `freeze_reference` manifest/temporal-relevance gating, and
+  anti-leading blind review checks.
 - [`tests/test_chestnut_independent_review.py`](tests/test_chestnut_independent_review.py) —
   verbatim CHEST-05B independent owner regression suite (13 tests, preserved unchanged).
 - [`tests/test_chestnut_05c_review.py`](tests/test_chestnut_05c_review.py) —
   verbatim CHEST-05C independent owner regression suite (11 tests, preserved unchanged).
 - [`tests/test_chestnut_05d_review.py`](tests/test_chestnut_05d_review.py) —
   verbatim CHEST-05D independent owner regression suite (12 tests, preserved unchanged).
+- [`tests/test_chestnut_05e_review.py`](tests/test_chestnut_05e_review.py) —
+  verbatim CHEST-05E independent owner regression suite (12 tests, preserved unchanged).
 - [`audit_mcap.py`](audit_mcap.py) — CHEST-01 standalone annotation-blind MCAP stream/clock/sensor
   audit script.
 - [`reports/2026-12-31-chest01-capability-report.md`](reports/2026-12-31-chest01-capability-report.md)
@@ -54,6 +57,10 @@ dependencies.
 - [`reports/2026-12-31-chest05e-remediation-report.md`](reports/2026-12-31-chest05e-remediation-report.md)
   — CHEST-05E episode-scoped transfer association, unified temporal uncertainty across possession,
   withdrawal, sustained-state, and load boundaries, and declared-entity / export-manifest validation.
+- [`reports/2026-12-31-chest05f-remediation-report.md`](reports/2026-12-31-chest05f-remediation-report.md)
+  — CHEST-05F temporal relevance of primary frames, required manifest episode ID, strict `freeze`
+  operation, unknown-uncertainty monotonicity on Claim C, episode-scoped Claim D, and dual-stream
+  boundary uncertainty on Claim E.
 
 ## Run (offline, deterministic, zero model calls)
 
@@ -72,13 +79,12 @@ PYTHONPATH=. pytest --import-mode=importlib -v research/chestnut/tests/
 
 - **CHEST-01:** Provisionally accepted feasibility audit (provisional timings only).
 - **CHEST-02A:** Non-leading schema + blind helper prepared (fail-closed `jsonschema` validation,
-  exact decimal-string JS timestamps, declared entity/hand checks, and optional local
-  `frames_manifest.js` freeze-time validation); **pending independent human review** by an actual
-  unexposed reviewer.
-- **CHEST-04 / CHEST-05 / CHEST-05B / CHEST-05C / CHEST-05D / CHEST-05E:** 22/22 curated controls +
-  13/13 CHEST-05B review tests + 11/11 CHEST-05C review tests + 12/12 CHEST-05D review tests + 44/44
-  evaluator/generalization tests (80/80 combined, 0 skipped) + 1,500/1,500 robustness cases passing,
-  0 false successes.
+  exact decimal-string JS timestamps, declared entity/hand checks, temporally relevant primary
+  frames, and strict `freeze` with submission + manifest SHA-256 hashes); **pending independent
+  human review & freeze** by an actual unexposed reviewer.
+- **CHEST-04 / CHEST-05 / CHEST-05B–05F:** 22/22 curated controls + 48/48 verbatim independent
+  review tests (05B–05E) + 45/45 evaluator/generalization tests (93/93 combined, 0 skipped) +
+  1,500/1,500 robustness cases passing, 0 false successes.
 - **Licensing containment:** Zero raw MCAP files, extracted frames, or recording-derived fixtures or
   annotations are committed here pending written confirmation from Chestnut Robotics
   (`support@chestnut.bot`).

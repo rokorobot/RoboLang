@@ -86,13 +86,18 @@ BLIND_PROTOCOL_TEXT = """# CHEST-02A Blind Physical Observation Protocol
 5. For every observation, set `evidence_source` to `"blind_human_review"`,
    `evidence_class` to `"visual_evidence"`, record conservative `[earliest_ns,
    latest_ns]` bounds, explicit `measurement_uncertainty_ns` (or `null` if
-   unknown), `visibility`, and `evidence_refs` (`topic@log_time_ns`).
+   unknown), `visibility`, primary `sample_ref` (`topic@log_time_ns` on the
+   declared stream within the observation interval), and `evidence_refs`
+   (including the primary frame plus any supplementary camera views or
+   transition bracketing frames).
 6. Record occluded, ambiguous, or missing spans in `coverage.missing_observations`
    rather than guessing.
 7. Set `review_status` to `"independent_human_reference"` and populate your
    human `provenance.origin_id` only after completing the blind pass without
    exposure to external labels.
-8. Validate and hash your JSON using `blind_review_helper.py validate`.
+8. Validate drafts with `blind_review_helper.py validate --bundle ...` and
+   freeze finalized references with `blind_review_helper.py freeze --bundle ...
+   --manifest ...` (recording submission and manifest SHA-256 hashes).
 """
 
 VIEWER_HTML = """<!doctype html>
@@ -440,15 +445,21 @@ def prepare_blind_pack(
     return bundle_dir
 
 
-def _load_export_manifest(manifest_path: Path) -> tuple[str | None, set[tuple[str, str]]]:
-    """Load exact `(topic, log_time_ns)` pairs and episode_id from a local export `frames_manifest.js`."""
-    target = manifest_path / "frames_manifest.js" if manifest_path.is_dir() else manifest_path
+def _resolve_manifest_file(manifest_path: Path) -> Path:
+    return manifest_path / "frames_manifest.js" if manifest_path.is_dir() else manifest_path
+
+
+def _load_export_manifest(manifest_path: Path) -> tuple[str, set[tuple[str, str]]]:
+    """Load required non-empty episode_id and exact `(topic, log_time_ns)` pairs from `frames_manifest.js`."""
+    target = _resolve_manifest_file(manifest_path)
     text = target.read_text(encoding="utf-8")
 
-    ep_id: str | None = None
     m_ep = re.search(r"window\.BLIND_EPISODE_ID\s*=\s*(\".*?\");", text)
-    if m_ep:
-        ep_id = json.loads(m_ep.group(1))
+    if not m_ep:
+        raise ValueError(f"Export manifest missing required window.BLIND_EPISODE_ID: {target}")
+    ep_id = json.loads(m_ep.group(1))
+    if not isinstance(ep_id, str) or not ep_id.strip():
+        raise ValueError(f"Export manifest has empty window.BLIND_EPISODE_ID: {target}")
 
     if "window.BLIND_FRAMES = " not in text:
         raise ValueError(f"Export manifest missing window.BLIND_FRAMES: {target}")
@@ -548,7 +559,7 @@ def validate_submission(bundle_path: Path, manifest_path: Path | None = None) ->
         manifest_verified = True
         try:
             m_ep_id, manifest_refs = _load_export_manifest(manifest_path)
-            if m_ep_id is not None and ep_id != m_ep_id:
+            if not m_ep_id or ep_id != m_ep_id:
                 errors.append(f"episode_id {ep_id!r} does not match export manifest episode_id {m_ep_id!r}")
                 manifest_verified = False
         except (OSError, ValueError, json.JSONDecodeError) as exc:
@@ -585,7 +596,15 @@ def validate_submission(bundle_path: Path, manifest_path: Path | None = None) ->
         if any(str(r).startswith("syn://") or "synthetic" in str(r).lower() for r in refs):
             human_blockers.append(f"observations[{idx}]: evidence_refs reference synthetic source")
 
-        # Require exact `<stream_id>@<timestamp_ns>` refs for blind human submissions and check manifest if supplied
+        # Require exact `<stream_id>@<timestamp_ns>` refs for blind human submissions, check manifest
+        # existence when supplied, AND require temporally relevant primary evidence on declared stream.
+        obs_sid = obs.get("stream_id")
+        obs_u = obs.get("measurement_uncertainty_ns")
+        obs_tol = int(obs_u) if isinstance(obs_u, int) and not isinstance(obs_u, bool) and obs_u >= 0 else 0
+        obs_lo = int(obs.get("earliest_ns", 0)) - obs_tol
+        obs_hi = int(obs.get("latest_ns", -1)) + obs_tol
+        parsed_ev_refs: list[tuple[str, int]] = []
+
         check_fields: list[tuple[str, str]] = [(f"evidence_refs[{r_i}]", str(r)) for r_i, r in enumerate(refs)]
         if obs.get("sample_ref") is not None:
             check_fields.append(("sample_ref", str(obs["sample_ref"])))
@@ -602,6 +621,7 @@ def validate_submission(bundle_path: Path, manifest_path: Path | None = None) ->
                     continue
             if m_ref:
                 ref_stream, ref_ts_str = m_ref.group(1), m_ref.group(2)
+                ref_ts = int(ref_ts_str)
                 if ref_stream not in declared_stream_ids:
                     errors.append(f"observations[{idx}].{field_name}: undeclared stream {ref_stream!r}")
                     if manifest_path is not None:
@@ -611,8 +631,32 @@ def validate_submission(bundle_path: Path, manifest_path: Path | None = None) ->
                         f"observations[{idx}].{field_name}: reference {ref_str!r} not found in export manifest"
                     )
                     manifest_verified = False
+                if field_name == "sample_ref":
+                    if ref_stream != obs_sid or not (obs_lo <= ref_ts <= obs_hi):
+                        errors.append(
+                            f"observations[{idx}].sample_ref: primary frame {ref_str!r} is not on declared "
+                            f"stream {obs_sid!r} within [{obs_lo}, {obs_hi}]"
+                        )
+                        if manifest_path is not None:
+                            manifest_verified = False
+                else:
+                    parsed_ev_refs.append((ref_stream, ref_ts))
+
+        if parsed_ev_refs and obs.get("observation_mode") == "direct_observation":
+            has_primary = any(
+                r_stream == obs_sid and obs_lo <= r_ts <= obs_hi for r_stream, r_ts in parsed_ev_refs
+            )
+            if not has_primary:
+                errors.append(
+                    f"observations[{idx}].evidence_refs: no temporally relevant primary frame on declared "
+                    f"stream {obs_sid!r} within [{obs_lo}, {obs_hi}]"
+                )
+                if manifest_path is not None:
+                    manifest_verified = False
 
     structural_eligible = schema_validated and len(errors) == 0
+    if manifest_path is not None and not structural_eligible:
+        manifest_verified = False
     human_independence_attested = len(human_blockers) == 0
     is_complete_human_ref = structural_eligible and human_independence_attested
     return {
@@ -627,6 +671,78 @@ def validate_submission(bundle_path: Path, manifest_path: Path | None = None) ->
         "errors": errors,
         "human_reference_blockers": human_blockers[:20],
     }
+
+
+def freeze_reference(
+    bundle_path: Path,
+    manifest_path: Path | None,
+    *,
+    output_path: Path | None = None,
+) -> dict[str, Any]:
+    """Strict reference-freezing operation separated from draft validation.
+
+    Requires ALL FOUR gates before freezing:
+    1. Present, parseable local export manifest with matching non-empty episode_id.
+    2. Full JSON Schema + evaluator + temporal-relevance structural eligibility.
+    3. Exact `(topic, log_time_ns)` manifest verification for every cited frame.
+    4. Human attestation fields (provenance & blind_pass; independence itself
+       remains a human declaration that software cannot independently prove).
+
+    Records SHA-256 hashes of both the accepted submission and its export manifest.
+    """
+    freeze_blockers: list[str] = []
+    if manifest_path is None:
+        freeze_blockers.append("Export manifest (--manifest) is required to freeze a human reference.")
+        return {
+            "frozen": False,
+            "episode_id": None,
+            "submission_sha256": _sha256_file(bundle_path) if bundle_path.exists() else None,
+            "manifest_sha256": None,
+            "freeze_blockers": freeze_blockers,
+            "validation": None,
+            "independence_note": "Human independence is a human declaration; software verifies structural fields only.",
+        }
+
+    manifest_file = _resolve_manifest_file(manifest_path)
+    if not manifest_file.exists():
+        freeze_blockers.append(f"Export manifest file does not exist: {manifest_file}")
+        return {
+            "frozen": False,
+            "episode_id": None,
+            "submission_sha256": _sha256_file(bundle_path) if bundle_path.exists() else None,
+            "manifest_sha256": None,
+            "freeze_blockers": freeze_blockers,
+            "validation": None,
+            "independence_note": "Human independence is a human declaration; software verifies structural fields only.",
+        }
+
+    val = validate_submission(bundle_path, manifest_path=manifest_file)
+    if not val["schema_validated"]:
+        freeze_blockers.append("JSON Schema validation did not execute.")
+    if not val["structural_eligible"]:
+        freeze_blockers.append("Submission failed structural/temporal-relevance validation.")
+    if val["manifest_verified"] is not True:
+        freeze_blockers.append("Submission failed export manifest verification.")
+    if not val["human_independence_attested"]:
+        freeze_blockers.append("Human independence attestation fields are incomplete.")
+
+    frozen = len(freeze_blockers) == 0
+    raw_data = json.loads(bundle_path.read_text(encoding="utf-8"))
+    record: dict[str, Any] = {
+        "frozen": frozen,
+        "episode_id": raw_data.get("episode_id"),
+        "observation_count": val["observation_count"],
+        "submission_sha256": _sha256_file(bundle_path),
+        "manifest_sha256": _sha256_file(manifest_file),
+        "freeze_blockers": freeze_blockers,
+        "validation": val,
+        "independence_note": "Human independence is a human declaration; software verifies structural fields only.",
+    }
+    if output_path is not None and frozen:
+        _ensure_outside_repo(output_path)
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        output_path.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
+    return record
 
 
 def main() -> None:
@@ -646,7 +762,7 @@ def main() -> None:
         help="Externally verified cross-stream alignment bound in ns (default: None / unknown)",
     )
 
-    p_val = sub.add_parser("validate", help="Validate a reviewer observation JSON bundle")
+    p_val = sub.add_parser("validate", help="Validate a reviewer draft observation JSON bundle")
     p_val.add_argument("--bundle", required=True, type=Path)
     p_val.add_argument(
         "--manifest",
@@ -654,6 +770,11 @@ def main() -> None:
         default=None,
         help="Optional path to local export frames_manifest.js or bundle directory for exact frame-ref check",
     )
+
+    p_frz = sub.add_parser("freeze", help="Strictly freeze an independent human reference with manifest & hashes")
+    p_frz.add_argument("--bundle", required=True, type=Path)
+    p_frz.add_argument("--manifest", type=Path, default=None, help="Required local export frames_manifest.js or dir")
+    p_frz.add_argument("--out", type=Path, default=None, help="Optional outside-repo path to write freeze receipt")
 
     args = parser.parse_args()
     if args.cmd == "prepare":
@@ -666,10 +787,15 @@ def main() -> None:
             alignment_uncertainty_ns=args.alignment_uncertainty_ns,
         )
         print(json.dumps({"status": "prepared_pending_independent_human_review", "bundle_dir": str(out)}, indent=2))
-    else:
+    elif args.cmd == "validate":
         res = validate_submission(args.bundle, manifest_path=args.manifest)
         print(json.dumps(res, indent=2))
         if not res["valid_schema"]:
+            sys.exit(1)
+    else:
+        res = freeze_reference(args.bundle, args.manifest, output_path=args.out)
+        print(json.dumps(res, indent=2))
+        if not res["frozen"]:
             sys.exit(1)
 
 

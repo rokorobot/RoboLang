@@ -765,3 +765,122 @@ def test_validate_submission_manifest_exact_vs_nonexistent_in_range_ref(tmp_path
     assert r_hand["structural_eligible"] is False
     assert r_hand["independent_human_reference_complete"] is False
     assert any("does not match declared hand_side" in e for e in r_hand["errors"])
+
+
+def test_freeze_reference_gates_supporting_views_and_wrong_time(tmp_path: Path) -> None:
+    """CHEST-05F: Strict freeze rejects missing manifest & wrong-time-only refs; accepts primary + supporting views."""
+    import io
+    import subprocess
+    import sys
+
+    writer = pytest.importorskip("mcap_protobuf.writer")
+    image = pytest.importorskip("PIL.Image")
+    from google.protobuf import descriptor_pb2, descriptor_pool, message_factory
+    from research.chestnut.blind_review_helper import freeze_reference, prepare_blind_pack
+
+    spec = descriptor_pb2.FileDescriptorProto(name="frz_image.proto", package="frz", syntax="proto3")
+    msg = spec.message_type.add(name="CompressedImage")
+    msg.field.add(name="data", number=1, type=12, label=1)
+    pool = descriptor_pool.DescriptorPool()
+    pool.Add(spec)
+    cls = message_factory.GetMessageClass(pool.FindMessageTypeByName("frz.CompressedImage"))
+    buf = io.BytesIO()
+    image.new("RGB", (16, 16), "purple").save(buf, format="JPEG")
+    jpg = buf.getvalue()
+
+    mcap_path = tmp_path / "freeze_export.mcap"
+    t0 = ORIGIN + 123
+    t_mid = t0 + 1_000_000_000
+    t_end = t0 + 2_000_000_000
+    with mcap_path.open("wb") as fh, writer.Writer(fh) as w:
+        for ts in (t0, t_mid, t_end):
+            w.write_message("/ego_camera", cls(data=jpg), log_time=ts, publish_time=ts)
+            w.write_message("/left/wrist_camera_upright", cls(data=jpg), log_time=ts, publish_time=ts)
+
+    export_dir = prepare_blind_pack(mcap_path, tmp_path / "pack")
+    template = json.loads((export_dir / "template_observation_v0.1.json").read_text(encoding="utf-8"))
+    template["review_status"] = "independent_human_reference"
+    template["objects"] = [{"object_id": "obj_1", "category": "object"}]
+    primary_ref = f"/ego_camera@{t_end}"
+    support_view_ref = f"/left/wrist_camera_upright@{t_end}"
+    template["observations"] = [
+        {
+            "observation_id": "h_obs_end",
+            "episode_id": template["episode_id"],
+            "stream_id": "/ego_camera",
+            "sample_ref": primary_ref,
+            "earliest_ns": t_end - 100_000_000,
+            "latest_ns": t_end,
+            "measurement_uncertainty_ns": 17_000_000,
+            "actor": "scene",
+            "hand_side": "none",
+            "object_id": "obj_1",
+            "event_type": "box_state_open",
+            "evidence_source": "blind_human_review",
+            "evidence_class": "visual_evidence",
+            "observation_mode": "direct_observation",
+            "fresh_capture": True,
+            "visibility": "clear",
+            "quality": "high",
+            "reason": "endpoint open with corroborating wrist camera",
+            "provenance": {"origin_id": "human_reviewer_carol", "blind_pass": True},
+            "evidence_refs": [primary_ref, support_view_ref],
+        }
+    ]
+
+    p_valid = tmp_path / "valid_freeze.json"
+    p_valid.write_text(json.dumps(template, indent=2), encoding="utf-8")
+
+    # 1. Missing manifest MUST be rejected by strict freeze
+    r_no_man = freeze_reference(p_valid, None)
+    assert r_no_man["frozen"] is False
+    assert r_no_man["manifest_sha256"] is None
+    assert any("manifest" in b.lower() for b in r_no_man["freeze_blockers"])
+
+    # 2. Valid primary + supporting view freezes with both SHA-256 hashes recorded
+    receipt_path = tmp_path / "freeze_receipt.json"
+    r_ok = freeze_reference(p_valid, export_dir, output_path=receipt_path)
+    assert r_ok["frozen"] is True
+    assert r_ok["episode_id"] == template["episode_id"]
+    assert len(r_ok["submission_sha256"]) == 64
+    assert len(r_ok["manifest_sha256"]) == 64
+    assert receipt_path.exists()
+
+    # 3. CLI `freeze` rejects missing manifest (exit 1) and accepts valid manifest (exit 0)
+    cli_fail = subprocess.run(
+        [sys.executable, "-m", "research.chestnut.blind_review_helper", "freeze", "--bundle", str(p_valid)],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert cli_fail.returncode == 1
+    cli_ok = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "research.chestnut.blind_review_helper",
+            "freeze",
+            "--bundle",
+            str(p_valid),
+            "--manifest",
+            str(export_dir),
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert cli_ok.returncode == 0
+    assert json.loads(cli_ok.stdout)["frozen"] is True
+
+    # 4. Wrong-time-only evidence (even with unknown measurement uncertainty) MUST fail freeze
+    wrong_time = copy.deepcopy(template)
+    old_ref = f"/ego_camera@{t0}"
+    wrong_time["observations"][0]["measurement_uncertainty_ns"] = None
+    wrong_time["observations"][0]["sample_ref"] = old_ref
+    wrong_time["observations"][0]["evidence_refs"] = [old_ref, support_view_ref]
+    p_wrong = tmp_path / "wrong_time.json"
+    p_wrong.write_text(json.dumps(wrong_time, indent=2), encoding="utf-8")
+    r_wrong = freeze_reference(p_wrong, export_dir)
+    assert r_wrong["frozen"] is False
+    assert r_wrong["validation"]["manifest_verified"] is False
+    assert r_wrong["validation"]["independent_human_reference_complete"] is False

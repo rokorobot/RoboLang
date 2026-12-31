@@ -349,6 +349,8 @@ def validate_bundle(bundle: dict[str, Any]) -> None:
         ref_candidates: list[tuple[str, Any]] = [(f"evidence_refs[{r_i}]", r) for r_i, r in enumerate(refs)]
         if "sample_ref" in obs and obs["sample_ref"] is not None:
             ref_candidates.append(("sample_ref", obs["sample_ref"]))
+        parsed_ev_refs: list[tuple[str, int]] = []
+        parsed_sample_ref: tuple[str, int] | None = None
         for ref_field, ref_val in ref_candidates:
             if not isinstance(ref_val, str) or not ref_val:
                 raise BundleValidationError(f"observations[{idx}].{ref_field} must be a non-empty string")
@@ -365,11 +367,42 @@ def validate_bundle(bundle: dict[str, Any]) -> None:
                         f"observations[{idx}].{ref_field}: timestamp {ref_ts} outside "
                         f"episode bounds [{ep_start}, {ep_end}]"
                     )
+                if ref_field == "sample_ref":
+                    parsed_sample_ref = (ref_stream, ref_ts)
+                else:
+                    parsed_ev_refs.append((ref_stream, ref_ts))
 
         # Strict physical consistency: stream_id -> stream.modality -> evidence_source -> evidence_class -> event_type
         sid = obs.get("stream_id")
         if sid not in stream_modalities:
             raise BundleValidationError(f"observations[{idx}]: undeclared stream_id {sid!r}")
+
+        # Temporal relevance for timestamped primary evidence:
+        # Unknown measurement_uncertainty_ns (None) NEVER grants permission to cite an arbitrary time (tol=0).
+        obs_tol = int(obs["measurement_uncertainty_ns"]) if obs["measurement_uncertainty_ns"] is not None else 0
+        obs_lo = int(obs["earliest_ns"]) - obs_tol
+        obs_hi = int(obs["latest_ns"]) + obs_tol
+        if parsed_sample_ref is not None:
+            s_stream, s_ts = parsed_sample_ref
+            if s_stream != sid:
+                raise BundleValidationError(
+                    f"observations[{idx}].sample_ref stream {s_stream!r} does not match declared stream_id {sid!r}"
+                )
+            if not (obs_lo <= s_ts <= obs_hi):
+                raise BundleValidationError(
+                    f"observations[{idx}].sample_ref timestamp {s_ts} is outside observation interval "
+                    f"[{obs_lo}, {obs_hi}]"
+                )
+        if parsed_ev_refs and obs.get("observation_mode") == "direct_observation":
+            has_relevant_primary = any(
+                r_stream == sid and obs_lo <= r_ts <= obs_hi for r_stream, r_ts in parsed_ev_refs
+            )
+            if not has_relevant_primary:
+                raise BundleValidationError(
+                    f"observations[{idx}].evidence_refs has no primary frame on declared stream {sid!r} "
+                    f"within observation interval [{obs_lo}, {obs_hi}]"
+                )
+
         s_mod = stream_modalities[sid]
         if ev_cls not in STREAM_MODALITY_ALLOWED_CLASSES[s_mod]:
             raise BundleValidationError(
@@ -1290,8 +1323,17 @@ def _derive_transfer_structure(
 
             # 2. Compute candidate transfer window & releases scoped to THIS acquisition episode
             giver_last_end = prior_giver_last_hold["latest_ns"]
+            ep_first_hold = min(ep_holds, key=lambda h: h["earliest_ns"])
             ep_tx_start = min(giver_last_end, ep_start)
             ep_tx_end = max(giver_last_end, ep_start)
+            tx_start_bounds: list[tuple[dict[str, Any], int]] = []
+            tx_end_bounds: list[tuple[dict[str, Any], int]] = []
+            if giver_last_end <= ep_start:
+                tx_start_bounds.append((prior_giver_last_hold, giver_last_end))
+                tx_end_bounds.append((ep_first_hold, ep_start))
+            else:
+                tx_start_bounds.append((ep_first_hold, ep_start))
+                tx_end_bounds.append((prior_giver_last_hold, giver_last_end))
 
             ep_rec_releases = [
                 r
@@ -1321,9 +1363,22 @@ def _derive_transfer_structure(
             if ep_giver_releases:
                 first_rel = ep_giver_releases[0]
                 stage1_releases = [r for r in ep_giver_releases if _intervals_overlap(r, first_rel)]
+                stage1_start_ns = min(r["earliest_ns"] for r in stage1_releases)
                 stage1_end_ns = max(r["latest_ns"] for r in stage1_releases)
-                ep_tx_start = min(ep_tx_start, min(r["earliest_ns"] for r in stage1_releases))
-                ep_tx_end = max(ep_tx_end, stage1_end_ns)
+                if stage1_start_ns <= ep_tx_start:
+                    if stage1_start_ns < ep_tx_start:
+                        tx_start_bounds = []
+                    ep_tx_start = stage1_start_ns
+                    for r in stage1_releases:
+                        if r["earliest_ns"] == stage1_start_ns:
+                            tx_start_bounds.append((r, r["earliest_ns"]))
+                if stage1_end_ns >= ep_tx_end:
+                    if stage1_end_ns > ep_tx_end:
+                        tx_end_bounds = []
+                    ep_tx_end = stage1_end_ns
+                    for r in stage1_releases:
+                        if r["latest_ns"] == stage1_end_ns:
+                            tx_end_bounds.append((r, r["latest_ns"]))
 
                 # Receiver must not have relinquished BEFORE or OVERLAPPING giver's Stage 1 release
                 rec_rel_before = False
@@ -1336,16 +1391,18 @@ def _derive_transfer_structure(
                         elif rcmp["verdict"] == UNVERIFIED:
                             rec_rel_overlap = True
 
-                # Receiver's hold within THIS episode must continue past Stage 1 release
+                # Receiver's hold within THIS episode must continue past Stage 1 release.
+                # Unknown measurement uncertainty NEVER falls back to nominal timestamps!
                 rec_outlasts_rel = True
                 rel_strictly_after_rec_hold = False
                 for gr in stage1_releases:
+                    u_gr = gr["measurement_uncertainty_ns"]
+                    u_rec = ep_last_hold["measurement_uncertainty_ns"]
+                    if u_gr is None or u_rec is None:
+                        rec_outlasts_rel = False
+                        continue
                     sync_gr = effective_alignment_uncertainty_ns(bundle, gr, ep_last_hold)
-                    if (
-                        sync_gr is not None
-                        and gr["measurement_uncertainty_ns"] is not None
-                        and ep_last_hold["measurement_uncertainty_ns"] is not None
-                    ):
+                    if sync_gr is not None:
                         end_vs_rel = _compare_point_order(
                             bundle, gr, gr["latest_ns"], ep_last_hold, ep_last_hold["latest_ns"]
                         )
@@ -1357,9 +1414,13 @@ def _derive_transfer_structure(
                         if start_vs_rec == VERIFIED:
                             rel_strictly_after_rec_hold = True
                     else:
-                        if ep_last_hold["latest_ns"] <= gr["latest_ns"]:
+                        # Cross-stream alignment unknown (e.g. C21): require documented measurement
+                        # uncertainties AND macroscopic sole-possession clearance (>= 1 s) with no
+                        # overlapping giver hold — never accept a narrow/borderline margin.
+                        meas_margin = (ep_last_hold["latest_ns"] - int(u_rec)) - (gr["latest_ns"] + int(u_gr))
+                        if meas_margin < 1_000_000_000:
                             rec_outlasts_rel = False
-                        if gr["earliest_ns"] > ep_last_hold["latest_ns"]:
+                        if (gr["earliest_ns"] - int(u_gr)) - (ep_last_hold["latest_ns"] + int(u_rec)) > 0:
                             rel_strictly_after_rec_hold = True
 
                 unbroken_giver_past_rec = any(
@@ -1416,6 +1477,27 @@ def _derive_transfer_structure(
                 elif end_cmp == VERIFIED:
                     ep_possession_changed = True
 
+            # Compute this episode's temporal scope so downstream claims (D & E) evaluate ONLY
+            # contact/release events belonging to THIS acquisition episode.
+            ep_scope_start_ns = prev_ep_end if prev_ep_end is not None else int(bundle["clock"]["episode_start_ns"])
+            later_placements = [pl["earliest_ns"] for pl in placed if pl["earliest_ns"] > ep_start]
+            later_rec_rels = [
+                rr["earliest_ns"] for rr in ep_rec_releases if rr["earliest_ns"] > ep_tx_end
+            ]
+            termination_candidates = [
+                t for t in ([next_ep_start] + later_placements + later_rec_rels) if t is not None
+            ]
+            ep_scope_end_ns = (
+                min(termination_candidates)
+                if termination_candidates
+                else int(bundle["clock"]["episode_end_ns"])
+            )
+            ep_scope_ns = (ep_scope_start_ns, ep_scope_end_ns)
+            tx_bound_specs = {
+                "start": [{"observation_id": ob["observation_id"], "timestamp_ns": ts} for ob, ts in tx_start_bounds],
+                "end": [{"observation_id": ob["observation_id"], "timestamp_ns": ts} for ob, ts in tx_end_bounds],
+            }
+
             ep_stage1_info = {
                 "giver_side": giver_side,
                 "receiver_side": receiver_side,
@@ -1449,6 +1531,8 @@ def _derive_transfer_structure(
                         "direct_transfer": dt_v,
                         "evidence_obs": ep_holds + prior_giver_holds + ep_rec_releases,
                         "transfer_span_ns": ep_tx_span,
+                        "episode_scope_ns": ep_scope_ns,
+                        "transfer_bound_specs": tx_bound_specs,
                         "derived_stage1": ep_stage1_info,
                         "derived_stage2_regrip": ep_stage2_regrip,
                         "derived_final_disengagement": ep_final_diseng,
@@ -1472,6 +1556,8 @@ def _derive_transfer_structure(
                         "evidence_obs": id_lost,
                         "extra": {"missing_spans": ep_missing or handover_missing},
                         "transfer_span_ns": ep_tx_span,
+                        "episode_scope_ns": ep_scope_ns,
+                        "transfer_bound_specs": tx_bound_specs,
                         "derived_stage1": ep_stage1_info,
                         "derived_stage2_regrip": ep_stage2_regrip,
                         "derived_final_disengagement": ep_final_diseng,
@@ -1495,6 +1581,8 @@ def _derive_transfer_structure(
                         "direct_transfer": dt_v,
                         "evidence_obs": ep_stage2_regrip,
                         "transfer_span_ns": ep_tx_span,
+                        "episode_scope_ns": ep_scope_ns,
+                        "transfer_bound_specs": tx_bound_specs,
                         "derived_stage1": ep_stage1_info,
                         "derived_stage2_regrip": ep_stage2_regrip,
                         "derived_final_disengagement": ep_final_diseng,
@@ -1525,6 +1613,8 @@ def _derive_transfer_structure(
                         + tracked,
                         "extra": {"transfer_span_ns": [ep_tx_start, ep_tx_end]},
                         "transfer_span_ns": ep_tx_span,
+                        "episode_scope_ns": ep_scope_ns,
+                        "transfer_bound_specs": tx_bound_specs,
                         "derived_stage1": ep_stage1_info,
                         "derived_stage2_regrip": ep_stage2_regrip,
                         "derived_final_disengagement": ep_final_diseng,
@@ -1550,6 +1640,8 @@ def _derive_transfer_structure(
                             "tracked_covers": tracked_covers,
                         },
                         "transfer_span_ns": ep_tx_span,
+                        "episode_scope_ns": ep_scope_ns,
+                        "transfer_bound_specs": tx_bound_specs,
                         "derived_stage1": ep_stage1_info,
                         "derived_stage2_regrip": ep_stage2_regrip,
                         "derived_final_disengagement": ep_final_diseng,
@@ -1594,6 +1686,8 @@ def _derive_transfer_structure(
         "candidate_episodes": candidate_episodes,
         "selected_episode": selected_ep,
         "transfer_span_ns": selected_ep["transfer_span_ns"] if selected_ep else None,
+        "episode_scope_ns": selected_ep.get("episode_scope_ns") if selected_ep else None,
+        "transfer_bound_specs": selected_ep.get("transfer_bound_specs") if selected_ep else None,
         "derived_stage1": selected_ep["derived_stage1"] if selected_ep else None,
         "derived_stage2_regrip": selected_ep["derived_stage2_regrip"] if selected_ep else [],
         "derived_final_disengagement": selected_ep["derived_final_disengagement"] if selected_ep else [],
@@ -1762,6 +1856,8 @@ def evaluate_claim_c(
             "holder_change": holder_change_verdict,
             "direct_transfer": direct_transfer_verdict,
             "transfer_span_ns": list(tx["transfer_span_ns"]) if tx["transfer_span_ns"] else None,
+            "episode_scope_ns": list(tx["episode_scope_ns"]) if tx["episode_scope_ns"] else None,
+            "transfer_bound_specs": tx["transfer_bound_specs"],
             "hand_roles": {
                 "giver_side": tx["giver_side"],
                 "giver_actor": tx["giver_actor"],
@@ -1855,28 +1951,39 @@ def evaluate_claim_d(
         final_diseng_ids = set(
             claim_c["details"]["derived_transfer_stages"]["final_disengagement_events"]
         )
+        ep_scope = claim_c["details"].get("episode_scope_ns")
+        if ep_scope is not None:
+            sc_start, sc_end = int(ep_scope[0]), int(ep_scope[1])
+            in_episode = [o for o in eligible if sc_start <= o["earliest_ns"] <= sc_end]
+        else:
+            in_episode = eligible
+
         giver_releases = [
             o
-            for o in eligible
+            for o in in_episode
             if o["hand_side"] == giver_side
             and o["event_type"] == "object_release"
             and o["observation_id"] not in final_diseng_ids
         ]
         rec_onsets = [
             o
-            for o in eligible
+            for o in in_episode
             if o["hand_side"] == receiver_side and o["event_type"] == "object_contact_onset"
         ]
         rec_sustained = [
             o
-            for o in eligible
+            for o in in_episode
             if o["hand_side"] == receiver_side and o["event_type"] == "object_contact_sustained"
         ]
+        # Keep all receiver withdrawals/releases from the episode onward so any relinquishment
+        # overlapping Stage 1 release is always evaluated with full interval uncertainty.
+        wd_floor = int(ep_scope[0]) if ep_scope is not None else int(bundle["clock"]["episode_start_ns"])
         rec_withdrawals = [
             o
             for o in eligible
             if o["hand_side"] == receiver_side
             and o["event_type"] in ("object_contact_withdrawn", "object_release")
+            and o["latest_ns"] >= wd_floor
         ]
 
         if not giver_releases or not (rec_onsets or rec_sustained):
@@ -2138,19 +2245,6 @@ def evaluate_claim_e(
     )
     load_obs = [o for o in all_load_obs if o["latest_ns"] >= tx_start and o["earliest_ns"] <= tx_end]
 
-    # Positive support/release events bind to the transfer window; countervailing events (drops and
-    # receiver unloads) MUST NEVER be clipped at the nominal boundary before checking their uncertainty!
-    drops_definite = [o for o in load_obs if o["event_type"] == "mechanical_load_dropped"]
-    drops_uncertain = []
-    for o in all_load_obs:
-        if o["event_type"] != "mechanical_load_dropped" or o in drops_definite:
-            continue
-        u = o["measurement_uncertainty_ns"]
-        if u is None:
-            drops_uncertain.append(o)
-        elif (o["latest_ns"] + int(u)) >= tx_start and (o["earliest_ns"] - int(u)) <= tx_end:
-            drops_uncertain.append(o)
-
     rec_support = [
         o for o in load_obs if o["event_type"] == "mechanical_load_supported" and o["hand_side"] == receiver_side
     ]
@@ -2160,6 +2254,42 @@ def evaluate_claim_e(
     giver_rel = [
         o for o in load_obs if o["event_type"] == "mechanical_load_released" and o["hand_side"] == giver_side
     ]
+
+    # Positive support/release events bind to the transfer window; countervailing events (drops and
+    # receiver unloads) MUST NEVER be clipped at the nominal boundary before checking BOTH streams'
+    # measurement uncertainties and cross-stream alignment uncertainty!
+    obs_by_id = {o["observation_id"]: o for o in _obs_unique}
+    bound_specs = claim_c["details"].get("transfer_bound_specs") or {}
+    start_bounds: list[tuple[dict[str, Any], int]] = [
+        (obs_by_id[s["observation_id"]], int(s["timestamp_ns"]))
+        for s in bound_specs.get("start", [])
+        if s["observation_id"] in obs_by_id
+    ]
+    end_bounds: list[tuple[dict[str, Any], int]] = [
+        (obs_by_id[s["observation_id"]], int(s["timestamp_ns"]))
+        for s in bound_specs.get("end", [])
+        if s["observation_id"] in obs_by_id
+    ]
+    for rs in rec_support:
+        start_bounds.append((rs, int(rs["earliest_ns"])))
+    for gr in giver_rel:
+        end_bounds.append((gr, int(gr["latest_ns"])))
+
+    drops_definite = [o for o in load_obs if o["event_type"] == "mechanical_load_dropped"]
+    drops_uncertain = []
+    for o in all_load_obs:
+        if o["event_type"] != "mechanical_load_dropped" or o in drops_definite:
+            continue
+        strictly_before_tx = bool(start_bounds) and all(
+            _compare_point_order(bundle, o, int(o["latest_ns"]), sb_ob, sb_ts) == VERIFIED
+            for sb_ob, sb_ts in start_bounds
+        )
+        strictly_after_tx = bool(end_bounds) and all(
+            _compare_point_order(bundle, eb_ob, eb_ts, o, int(o["earliest_ns"])) == VERIFIED
+            for eb_ob, eb_ts in end_bounds
+        )
+        if not strictly_before_tx and not strictly_after_tx:
+            drops_uncertain.append(o)
 
     if drops_definite:
         sub_load = _subclaim(
