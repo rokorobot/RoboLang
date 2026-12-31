@@ -239,6 +239,9 @@ def validate_bundle(bundle: dict[str, Any]) -> None:
     for idx, st in enumerate(streams):
         if not isinstance(st, dict) or not isinstance(st.get("stream_id"), str) or not st["stream_id"]:
             raise BundleValidationError(f"streams[{idx}] must have a non-empty stream_id")
+        sid_decl = st["stream_id"]
+        if sid_decl in stream_modalities:
+            raise BundleValidationError(f"streams[{idx}]: duplicate stream_id {sid_decl!r}")
         mod = st.get("modality")
         if mod not in STREAM_MODALITY_ALLOWED_CLASSES:
             raise BundleValidationError(f"streams[{idx}]: invalid modality {mod!r}")
@@ -246,7 +249,7 @@ def validate_bundle(bundle: dict[str, Any]) -> None:
             raise BundleValidationError(f"streams[{idx}].alignment_uncertainty_ns must be >= 0 or null")
         if not isinstance(st.get("capture_timestamp_present"), bool):
             raise BundleValidationError(f"streams[{idx}].capture_timestamp_present must be boolean")
-        stream_modalities[st["stream_id"]] = mod
+        stream_modalities[sid_decl] = mod
 
     cov = bundle.get("coverage")
     if not isinstance(cov, dict):
@@ -488,16 +491,19 @@ def compare_event_order(
     second_latest_eff = int(second["latest_ns"]) + int(u_second)
 
     rel_streams = {first["stream_id"], second["stream_id"]}
+    gap_scopes = {"handover", "interaction", "scene"}
+    if _stream_is_physical_contact(bundle, first) or _stream_is_physical_contact(bundle, second):
+        gap_scopes |= {"force", "tactile"}
     gaps_first = _missing_spans(
         bundle,
-        {"handover", "interaction", "scene"},
+        gap_scopes,
         start_ns=max(0, first_earliest_eff),
         end_ns=first_latest_eff,
         stream_ids=rel_streams,
     )
     gaps_second = _missing_spans(
         bundle,
-        {"handover", "interaction", "scene"},
+        gap_scopes,
         start_ns=max(0, second_earliest_eff),
         end_ns=second_latest_eff,
         stream_ids=rel_streams,
@@ -972,20 +978,63 @@ def _derive_transfer_structure(
     id_lost = [o for o in tool_obs if o["event_type"] in ("object_identity_lost", "object_substituted")]
     handover_missing = _missing_spans(bundle, {"handover"})
 
-    giver_side = holds[0]["hand_side"] if holds else None
-    giver_actor = holds[0]["actor"] if holds else None
+    # Resolve giver/receiver strictly from physical temporal evidence (zero input-order dependence!)
+    left_holds = [h for h in holds if h["hand_side"] == "left"]
+    right_holds = [h for h in holds if h["hand_side"] == "right"]
 
-    receiver_holds = [h for h in holds if giver_side is not None and h["hand_side"] != giver_side]
-    receiver_side = receiver_holds[0]["hand_side"] if receiver_holds else None
-    receiver_actor = receiver_holds[0]["actor"] if receiver_holds else None
+    giver_side: str | None = None
+    giver_actor: str | None = None
+    receiver_side: str | None = None
+    receiver_actor: str | None = None
+    roles_ambiguous = False
+
+    if left_holds and not right_holds:
+        giver_side = "left"
+        giver_actor = left_holds[0]["actor"]
+    elif right_holds and not left_holds:
+        giver_side = "right"
+        giver_actor = right_holds[0]["actor"]
+    elif left_holds and right_holds:
+        l_start = min(h["earliest_ns"] for h in left_holds)
+        l_end = max(h["latest_ns"] for h in left_holds)
+        r_start = min(h["earliest_ns"] for h in right_holds)
+        r_end = max(h["latest_ns"] for h in right_holds)
+        l_rel_to_r = any(r["hand_side"] == "left" and r["latest_ns"] < r_end for r in releases)
+        r_rel_to_l = any(r["hand_side"] == "right" and r["latest_ns"] < l_end for r in releases)
+
+        if r_start < l_start:
+            giver_side, receiver_side = "right", "left"
+        elif l_start < r_start:
+            giver_side, receiver_side = "left", "right"
+        elif r_end < l_end and not l_rel_to_r:
+            giver_side, receiver_side = "right", "left"
+        elif l_end < r_end and not r_rel_to_l:
+            giver_side, receiver_side = "left", "right"
+        elif r_rel_to_l and not l_rel_to_r:
+            giver_side, receiver_side = "right", "left"
+        elif l_rel_to_r and not r_rel_to_l:
+            giver_side, receiver_side = "left", "right"
+        else:
+            # Simultaneous holds with no unambiguous direction -> UNVERIFIED for every permutation
+            roles_ambiguous = True
+
+        if giver_side == "right":
+            giver_actor = right_holds[0]["actor"]
+            receiver_actor = left_holds[0]["actor"]
+        elif giver_side == "left":
+            giver_actor = left_holds[0]["actor"]
+            receiver_actor = right_holds[0]["actor"]
+
+    giver_holds = [h for h in holds if giver_side is not None and h["hand_side"] == giver_side]
+    receiver_holds = [h for h in holds if receiver_side is not None and h["hand_side"] == receiver_side]
 
     # Intervening surface placement OR receiver surface pickup disproves direct transfer
     # even when the paired pickup (or placement) observation is absent or removed!
     intervening_placement = None
     intervening_pickup = None
     if giver_side and receiver_side:
-        prior_giver_ns = holds[0]["earliest_ns"]
-        first_rec_ns = receiver_holds[0]["earliest_ns"]
+        prior_giver_ns = min(h["earliest_ns"] for h in giver_holds)
+        first_rec_ns = min(h["earliest_ns"] for h in receiver_holds)
         for pl in placed:
             if prior_giver_ns <= pl["earliest_ns"] <= first_rec_ns:
                 intervening_placement = pl
@@ -1003,26 +1052,40 @@ def _derive_transfer_structure(
     # Compute the exact transfer interval [tx_start_ns, tx_end_ns] that continuous tracking must cover
     transfer_span_ns: tuple[int, int] | None = None
     if giver_side and receiver_side:
-        first_rec_start = receiver_holds[0]["earliest_ns"]
-        prior_giver_holds = [h for h in holds if h["hand_side"] == giver_side and h["earliest_ns"] <= first_rec_start]
-        giver_last_end = max(h["latest_ns"] for h in prior_giver_holds) if prior_giver_holds else holds[0]["latest_ns"]
+        first_rec_start = min(h["earliest_ns"] for h in receiver_holds)
+        prior_giver_holds = [h for h in giver_holds if h["earliest_ns"] <= first_rec_start]
+        giver_last_end = (
+            max(h["latest_ns"] for h in prior_giver_holds)
+            if prior_giver_holds
+            else giver_holds[0]["latest_ns"]
+        )
         tx_start = min(giver_last_end, first_rec_start)
         tx_end = max(giver_last_end, first_rec_start)
         transfer_span_ns = (tx_start, tx_end)
 
-    # Derive Stage 1 transfer, Stage 2 bimanual re-grip, and final disengagement from neutral events
+    # Derive Stage 1 transfer, Stage 2 bimanual re-grip, final disengagement, and actual possession change
     derived_stage1: dict[str, Any] | None = None
     derived_stage2_regrip: list[dict[str, Any]] = []
     derived_final_disengagement: list[dict[str, Any]] = []
     regrip_without_disengagement = False
+    possession_changed = False
+    contained_cohold = False
 
     if giver_side and receiver_side and intervening_placement is None and intervening_pickup is None:
         giver_releases = [r for r in releases if r["hand_side"] == giver_side]
+        rec_max_end = max(h["latest_ns"] for h in receiver_holds)
+        giver_max_end = max(h["latest_ns"] for h in giver_holds)
         stage1_releases: list[dict[str, Any]] = []
         if giver_releases:
             first_rel = giver_releases[0]
             stage1_releases = [r for r in giver_releases if _intervals_overlap(r, first_rel)]
             stage1_end_ns = max(r["latest_ns"] for r in stage1_releases)
+            # Extend transfer_span_ns to cover Stage 1 release if needed
+            if transfer_span_ns is not None:
+                transfer_span_ns = (
+                    min(transfer_span_ns[0], min(r["earliest_ns"] for r in stage1_releases)),
+                    max(transfer_span_ns[1], stage1_end_ns),
+                )
 
             regrip_candidates = [
                 o
@@ -1043,6 +1106,20 @@ def _derive_transfer_structure(
                 derived_final_disengagement = later_diseng
                 if not later_diseng or max(o["latest_ns"] for o in later_diseng) < regrip_end_ns:
                     regrip_without_disengagement = True
+
+            # Witnessed giver release with continuing receiver possession (and no unbroken giver hold past rec)
+            unbroken_giver_past_rec = any(
+                h["earliest_ns"] <= stage1_end_ns < h["latest_ns"] and h["latest_ns"] >= rec_max_end
+                for h in giver_holds
+            )
+            if rec_max_end > stage1_end_ns and not unbroken_giver_past_rec:
+                possession_changed = True
+        else:
+            # Without a witnessed release, only unambiguous continuing sole receiver possession qualifies
+            if giver_max_end < rec_max_end:
+                possession_changed = True
+            elif giver_max_end > rec_max_end:
+                contained_cohold = True
 
         derived_stage1 = {
             "giver_side": giver_side,
@@ -1069,6 +1146,9 @@ def _derive_transfer_structure(
         "giver_actor": giver_actor,
         "receiver_side": receiver_side,
         "receiver_actor": receiver_actor,
+        "roles_ambiguous": roles_ambiguous,
+        "possession_changed": possession_changed,
+        "contained_cohold": contained_cohold,
         "intervening_placement": intervening_placement,
         "intervening_pickup": intervening_pickup,
         "transfer_span_ns": transfer_span_ns,
@@ -1182,51 +1262,79 @@ def evaluate_claim_c(
                 "No grounded evidence of ownership transfer to a second hand.",
                 tx["holds"],
             )
+    elif tx["roles_ambiguous"]:
+        sub_tx = _subclaim(
+            "direct_hand_to_hand_transfer",
+            UNVERIFIED,
+            "simultaneous_hold_direction_ambiguous",
+            "Both hands hold simultaneously with no physical evidence resolving transfer direction.",
+            tx["holds"],
+        )
     elif tx["giver_side"] and tx["receiver_side"]:
-        holder_change_verdict = VERIFIED
-        in_air = [o for o in tx["grounded"] if o["event_type"] == "object_in_air_continuous"]
-        tracked = [o for o in tx["grounded"] if o["event_type"] == "object_identity_tracked"]
-        tx_start, tx_end = tx["transfer_span_ns"]
-        in_air_covers = _intervals_cover(in_air, tx_start, tx_end)
-        tracked_covers = _intervals_cover(tracked, tx_start, tx_end)
-
-        if tx["regrip_without_disengagement"]:
-            has_cov = _has_complete_coverage(bundle, {"handover", "interaction", "scene"})
-            direct_transfer_verdict = CONTRADICTED if has_cov else UNVERIFIED
-            sub_tx = _subclaim(
-                "direct_hand_to_hand_transfer",
-                direct_transfer_verdict,
-                "regrip_without_final_disengagement",
-                "Previous holder re-grasped the tool after Stage 1 without subsequent final disengagement.",
-                tx["derived_stage2_regrip"],
-            )
-        elif in_air_covers and tracked_covers:
-            direct_transfer_verdict = VERIFIED
-            sub_tx = _subclaim(
-                "direct_hand_to_hand_transfer",
-                VERIFIED,
-                "direct_transfer_verified",
-                "Same tool remained continuously airborne and tracked across the full transfer interval.",
-                tx["holds"]
-                + tx["derived_stage2_regrip"]
-                + tx["derived_final_disengagement"]
-                + in_air
-                + tracked,
-                extra={"transfer_span_ns": [tx_start, tx_end]},
-            )
+        if not tx["possession_changed"]:
+            if tx["contained_cohold"] and _has_complete_coverage(bundle, {"handover", "interaction", "scene"}):
+                holder_change_verdict = CONTRADICTED
+                direct_transfer_verdict = CONTRADICTED
+                sub_tx = _subclaim(
+                    "direct_hand_to_hand_transfer",
+                    CONTRADICTED,
+                    "coholding_without_possession_change",
+                    "Second hand co-held inside original holder's unbroken hold; no possession change occurred.",
+                    tx["holds"],
+                )
+            else:
+                sub_tx = _subclaim(
+                    "direct_hand_to_hand_transfer",
+                    UNVERIFIED,
+                    "possession_change_unverified",
+                    "No witnessed giver release or unambiguous sole receiver possession establishes transfer.",
+                    tx["holds"],
+                )
         else:
-            sub_tx = _subclaim(
-                "direct_hand_to_hand_transfer",
-                UNVERIFIED,
-                "transfer_interval_coverage_missing",
-                "Holder changed, but fresh airborne and identity tracking do not cover the transfer interval.",
-                tx["holds"] + in_air + tracked,
-                extra={
-                    "transfer_span_ns": [tx_start, tx_end],
-                    "in_air_covers": in_air_covers,
-                    "tracked_covers": tracked_covers,
-                },
-            )
+            holder_change_verdict = VERIFIED
+            in_air = [o for o in tx["grounded"] if o["event_type"] == "object_in_air_continuous"]
+            tracked = [o for o in tx["grounded"] if o["event_type"] == "object_identity_tracked"]
+            tx_start, tx_end = tx["transfer_span_ns"]
+            in_air_covers = _intervals_cover(in_air, tx_start, tx_end)
+            tracked_covers = _intervals_cover(tracked, tx_start, tx_end)
+
+            if tx["regrip_without_disengagement"]:
+                has_cov = _has_complete_coverage(bundle, {"handover", "interaction", "scene"})
+                direct_transfer_verdict = CONTRADICTED if has_cov else UNVERIFIED
+                sub_tx = _subclaim(
+                    "direct_hand_to_hand_transfer",
+                    direct_transfer_verdict,
+                    "regrip_without_final_disengagement",
+                    "Previous holder re-grasped the tool after Stage 1 without subsequent final disengagement.",
+                    tx["derived_stage2_regrip"],
+                )
+            elif in_air_covers and tracked_covers:
+                direct_transfer_verdict = VERIFIED
+                sub_tx = _subclaim(
+                    "direct_hand_to_hand_transfer",
+                    VERIFIED,
+                    "direct_transfer_verified",
+                    "Same tool remained continuously airborne and tracked across the full transfer interval.",
+                    tx["holds"]
+                    + tx["derived_stage2_regrip"]
+                    + tx["derived_final_disengagement"]
+                    + in_air
+                    + tracked,
+                    extra={"transfer_span_ns": [tx_start, tx_end]},
+                )
+            else:
+                sub_tx = _subclaim(
+                    "direct_hand_to_hand_transfer",
+                    UNVERIFIED,
+                    "transfer_interval_coverage_missing",
+                    "Holder changed, but fresh airborne and identity tracking do not cover the transfer interval.",
+                    tx["holds"] + in_air + tracked,
+                    extra={
+                        "transfer_span_ns": [tx_start, tx_end],
+                        "in_air_covers": in_air_covers,
+                        "tracked_covers": tracked_covers,
+                    },
+                )
     else:
         sub_tx = _subclaim(
             "direct_hand_to_hand_transfer",
@@ -1274,6 +1382,7 @@ def evaluate_claim_c(
             "tool_id": tool_id,
             "holder_change": holder_change_verdict,
             "direct_transfer": direct_transfer_verdict,
+            "transfer_span_ns": list(tx["transfer_span_ns"]) if tx["transfer_span_ns"] else None,
             "hand_roles": {
                 "giver_side": tx["giver_side"],
                 "giver_actor": tx["giver_actor"],
@@ -1374,11 +1483,15 @@ def evaluate_claim_d(
             and o["event_type"] == "object_release"
             and o["observation_id"] not in final_diseng_ids
         ]
-        rec_contacts = [
+        rec_onsets = [
             o
             for o in eligible
-            if o["hand_side"] == receiver_side
-            and o["event_type"] in ("object_contact_onset", "object_contact_sustained")
+            if o["hand_side"] == receiver_side and o["event_type"] == "object_contact_onset"
+        ]
+        rec_sustained = [
+            o
+            for o in eligible
+            if o["hand_side"] == receiver_side and o["event_type"] == "object_contact_sustained"
         ]
         rec_withdrawals = [
             o
@@ -1386,19 +1499,22 @@ def evaluate_claim_d(
             if o["hand_side"] == receiver_side and o["event_type"] == "object_contact_withdrawn"
         ]
 
-        if not giver_releases or not rec_contacts:
+        if not giver_releases or not (rec_onsets or rec_sustained):
             sub_ord = _subclaim(
                 "receiver_contact_before_giver_release",
                 UNVERIFIED,
                 "contact_or_release_event_missing",
                 "Missing fresh grounded receiver contact or giver release event for ordering comparison.",
-                giver_releases + rec_contacts,
+                giver_releases + rec_onsets + rec_sustained,
             )
         else:
             earliest_rel_ns = giver_releases[0]["earliest_ns"]
-            persistent_contacts = []
+            # Pair persistent contact episodes with Stage 1 release:
+            # - Onsets that withdrew before Stage 1 release cannot satisfy D.
+            # - Later `object_contact_sustained` after a persistent onset is continued contact, NOT a new onset!
+            persistent_onsets = []
             withdrawn_contacts = []
-            for rc in rec_contacts:
+            for rc in rec_onsets:
                 withdrew = any(
                     rc["earliest_ns"] <= wd["earliest_ns"] <= earliest_rel_ns
                     for wd in rec_withdrawals
@@ -1406,7 +1522,20 @@ def evaluate_claim_d(
                 if withdrew:
                     withdrawn_contacts.append(rc)
                 else:
-                    persistent_contacts.append(rc)
+                    persistent_onsets.append(rc)
+
+            if persistent_onsets:
+                persistent_contacts = persistent_onsets
+            else:
+                # Fallback to sustained contact episodes only when no persistent onset exists
+                persistent_contacts = [
+                    rc
+                    for rc in rec_sustained
+                    if not any(
+                        rc["earliest_ns"] <= wd["earliest_ns"] <= earliest_rel_ns
+                        for wd in rec_withdrawals
+                    )
+                ]
 
             if not persistent_contacts:
                 sub_ord = _subclaim(
@@ -1493,8 +1622,9 @@ def evaluate_claim_e(
     )
     giver_side = claim_c["details"]["hand_roles"]["giver_side"]
     receiver_side = claim_c["details"]["hand_roles"]["receiver_side"]
+    transfer_span = claim_c["details"].get("transfer_span_ns")
 
-    load_obs = sorted(
+    all_load_obs = sorted(
         [
             o
             for o in _obs_unique
@@ -1506,7 +1636,7 @@ def evaluate_claim_e(
         key=lambda o: (o["earliest_ns"], o["latest_ns"]),
     )
 
-    if not load_obs:
+    if not all_load_obs:
         sub_load = _subclaim(
             "mechanical_load_support_continuity",
             UNVERIFIED,
@@ -1528,9 +1658,44 @@ def evaluate_claim_e(
             },
         }
 
+    # Bind mechanical load evidence strictly to the transfer interval & check force/tactile gaps
+    if transfer_span is None:
+        sub_load = _subclaim(
+            "mechanical_load_support_continuity",
+            UNVERIFIED,
+            "transfer_interval_unresolved",
+            "Transfer interval is unresolved; mechanical load continuity cannot be bound to handover.",
+        )
+        return {
+            "claim_id": "E",
+            "claim_name": "continuous_mechanical_tool_support",
+            "verdict": conjoin(claim_c["verdict"], UNVERIFIED),
+            "evidence_classes_observed": claim_c["evidence_classes_observed"],
+            "evidence_classes_required": [EVIDENCE_LOAD],
+            "missing_modalities": [],
+            "subclaims": [sub_load],
+            "details": {
+                "tool_id": tool_id,
+                "claim_c_verdict": claim_c["verdict"],
+                "hand_specific_verdict": claim_c["details"]["hand_specific_verdict"],
+            },
+        }
+
+    tx_start, tx_end = int(transfer_span[0]), int(transfer_span[1])
+    force_gaps = _missing_spans(
+        bundle,
+        {"force", "tactile", "handover", "interaction", "scene"},
+        start_ns=tx_start,
+        end_ns=tx_end,
+    )
+    load_obs = [o for o in all_load_obs if o["latest_ns"] >= tx_start and o["earliest_ns"] <= tx_end]
+
     drops = [o for o in load_obs if o["event_type"] == "mechanical_load_dropped"]
     rec_support = [
         o for o in load_obs if o["event_type"] == "mechanical_load_supported" and o["hand_side"] == receiver_side
+    ]
+    rec_unload = [
+        o for o in load_obs if o["event_type"] == "mechanical_load_released" and o["hand_side"] == receiver_side
     ]
     giver_rel = [
         o for o in load_obs if o["event_type"] == "mechanical_load_released" and o["hand_side"] == giver_side
@@ -1544,25 +1709,91 @@ def evaluate_claim_e(
             "Mechanical load evidence recorded a drop / loss of support during transfer.",
             drops,
         )
-    elif rec_support and giver_rel:
-        cmps = [compare_event_order(bundle, rs, gr) for rs in rec_support for gr in giver_rel]
-        load_verdict = conjoin(*(c["verdict"] for c in cmps))
-        primary = next((c for c in cmps if c["verdict"] == load_verdict), cmps[0])
+    elif force_gaps:
         sub_load = _subclaim(
             "mechanical_load_support_continuity",
-            load_verdict,
-            primary["reason_code"],
-            "Strict precedence check of receiver mechanical load bearing before giver load release.",
-            rec_support + giver_rel,
-            extra=primary,
+            UNVERIFIED,
+            "force_coverage_missing_during_transfer",
+            "Force/tactile recording gap overlaps the transfer interval; load continuity is unverified.",
+            load_obs,
+            extra={"transfer_span_ns": [tx_start, tx_end], "missing_spans": force_gaps},
         )
+    elif rec_support and giver_rel:
+        # Track BOTH hands' load state through giver release, including receiver unloading!
+        persistent_rec_support = []
+        interrupted_contradicted = False
+        interrupted_unverified = False
+        interrupted_refs: list[dict[str, Any]] = []
+
+        for rs in rec_support:
+            subsequent_unloads = [rr for rr in rec_unload if rr["latest_ns"] >= rs["earliest_ns"]]
+            if not subsequent_unloads:
+                persistent_rec_support.append(rs)
+                continue
+            unloaded_before_release = False
+            unload_overlaps_release = False
+            for rr in subsequent_unloads:
+                for gr in giver_rel:
+                    u_cmp = compare_event_order(bundle, rr, gr)
+                    if u_cmp["verdict"] == VERIFIED:
+                        unloaded_before_release = True
+                        interrupted_refs.extend([rs, rr, gr])
+                    elif u_cmp["verdict"] == UNVERIFIED:
+                        unload_overlaps_release = True
+                        interrupted_refs.extend([rs, rr, gr])
+            if unloaded_before_release:
+                interrupted_contradicted = True
+            elif unload_overlaps_release:
+                interrupted_unverified = True
+            else:
+                # Receiver unloaded strictly AFTER giver released -> persisted through transfer!
+                persistent_rec_support.append(rs)
+
+        if not persistent_rec_support:
+            if interrupted_contradicted:
+                sub_load = _subclaim(
+                    "mechanical_load_support_continuity",
+                    CONTRADICTED,
+                    "receiver_unloaded_before_giver_release",
+                    "Receiver released mechanical load before giver released; support continuity failed.",
+                    interrupted_refs,
+                )
+            elif interrupted_unverified:
+                sub_load = _subclaim(
+                    "mechanical_load_support_continuity",
+                    UNVERIFIED,
+                    "receiver_unload_overlaps_giver_release",
+                    "Receiver load release overlaps giver release uncertainty; support continuity is unresolved.",
+                    interrupted_refs or (rec_support + rec_unload + giver_rel),
+                )
+            else:
+                sub_load = _subclaim(
+                    "mechanical_load_support_continuity",
+                    UNVERIFIED,
+                    "mechanical_load_continuity_unverified",
+                    "Receiver mechanical load continuity through giver release could not be established.",
+                    rec_support + rec_unload + giver_rel,
+                )
+        else:
+            cmps = [compare_event_order(bundle, rs, gr) for rs in persistent_rec_support for gr in giver_rel]
+            load_verdict = conjoin(*(c["verdict"] for c in cmps))
+            primary = next((c for c in cmps if c["verdict"] == load_verdict), cmps[0])
+            sub_load = _subclaim(
+                "mechanical_load_support_continuity",
+                load_verdict,
+                primary["reason_code"],
+                "Strict precedence check of persistent receiver mechanical load bearing through giver load release.",
+                persistent_rec_support + giver_rel,
+                extra=primary,
+            )
     else:
         sub_load = _subclaim(
             "mechanical_load_support_continuity",
             UNVERIFIED,
-            "incomplete_mechanical_load_events",
-            "Mechanical load stream lacks paired receiver-support and giver-release events.",
+            "no_load_evidence_in_transfer_window" if not load_obs else "incomplete_mechanical_load_events",
+            "Transfer interval lacks paired receiver-support and giver-release mechanical load events.",
             load_obs,
+            extra={"transfer_span_ns": [tx_start, tx_end]},
         )
 
     verdict = conjoin(claim_c["verdict"], sub_load["verdict"])

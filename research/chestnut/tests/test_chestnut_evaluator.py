@@ -277,11 +277,189 @@ def test_chest05b_1500_case_robustness_suite_and_determinism() -> None:
     assert r1["total_cases"] == 1500
     assert r1["all_passed"] is True
     assert r1["false_successes"] == 0
-    assert r1["monotonicity_violations"] == 0
-    assert r1["idempotence_violations"] == 0
-    assert r1["unhandled_exceptions"] == 0
-    assert r1["malformed_rejected"] == r1["malformed_total"] == 175
+    assert r1["classification"]["total_checks"] > 2000
+    assert r1["classification"]["mismatches"] == 0
+    assert r1["classification"]["false_successes"] == 0
+    assert r1["consistency_invariance"]["total_checks"] > 1000
+    assert r1["consistency_invariance"]["violations"] == 0
+    assert r1["monotonicity_preservation"]["total_checks"] > 400
+    assert r1["monotonicity_preservation"]["false_success_promotions"] == 0
+    assert r1["rejection_checks"]["rejected"] == r1["rejection_checks"]["total"] == 175
+    assert r1["rejection_checks"]["unhandled_exceptions"] == 0
     assert r1["counterexamples"] == []
+
+
+def test_robustness_reporting_separates_monotonicity_from_classification() -> None:
+    """Negative test for reporting code: interchanging CONTRADICTED<->UNVERIFIED
+    passes monotonicity preservation without contributing any exact-label match
+    to the classification confusion matrix.
+    """
+    from research.chestnut.robustness import _record_monotonicity, new_stats
+
+    stats = new_stats()
+    _record_monotonicity(stats, "negative_base_perturbations", "neg_test_1", "C", CONTRADICTED, UNVERIFIED)
+    _record_monotonicity(stats, "negative_base_perturbations", "neg_test_2", "C", UNVERIFIED, CONTRADICTED)
+    assert stats["monotonicity_preservation"]["total_checks"] == 2
+    assert stats["monotonicity_preservation"]["preserved_non_verified"] == 2
+    assert stats["monotonicity_preservation"]["false_success_promotions"] == 0
+    assert stats["classification"]["total_checks"] == 0
+    for exp_row in stats["classification"]["confusion_matrix"].values():
+        assert all(count == 0 for count in exp_row.values())
+
+
+def test_legacy_0006652_modality_spoof_downgrades_rejected() -> None:
+    """Preserve migration rejections for old 0006652 evidence-downgrade relabelings."""
+    from research.chestnut.evaluator import BundleValidationError, EVIDENCE_KINEMATIC, EVIDENCE_VISUAL
+
+    # 1. force_left relabeled to visual_evidence without compatible source/stream change
+    b_load = make_positive_fixture("syn_mig_load", include_load_and_force=True)
+    for o in b_load["observations"]:
+        if o["evidence_class"] == EVIDENCE_LOAD:
+            o["evidence_class"] = EVIDENCE_VISUAL
+    with pytest.raises(BundleValidationError):
+        evaluate_bundle(b_load)
+
+    # 2. cam_right_wrist relabeled to kinematic_inference without moving stream to joints_*
+    b_kin = make_positive_fixture("syn_mig_kin")
+    for o in b_kin["observations"]:
+        if o["object_id"] == "tool_1":
+            o["evidence_class"] = EVIDENCE_KINEMATIC
+    with pytest.raises(BundleValidationError):
+        evaluate_bundle(b_kin)
+
+
+def test_unseen_permutations_of_simultaneous_holds_and_contacts() -> None:
+    """All 6 permutations of simultaneous holds + shared contact must give UNVERIFIED."""
+    import itertools
+
+    base = make_positive_fixture("syn_perm_sim")
+    base["observations"] = [o for o in base["observations"] if o["event_type"] != "object_release"]
+    sim_obs = []
+    other_obs = []
+    for o in base["observations"]:
+        if o["event_type"] in ("object_held", "shared_contact_bimanual"):
+            o["earliest_ns"] = ORIGIN + 20_600_000_000
+            o["latest_ns"] = ORIGIN + 22_000_000_000
+            sim_obs.append(o)
+        else:
+            other_obs.append(o)
+    assert len(sim_obs) == 3
+
+    for perm in itertools.permutations(sim_obs):
+        b = copy.deepcopy(base)
+        b["observations"] = other_obs + list(perm)
+        res = evaluate_bundle(b, expected_giver_side="right", expected_receiver_side="left")
+        assert res["claims"]["C"]["verdict"] == UNVERIFIED
+        assert res["claims"]["D"]["verdict"] == UNVERIFIED
+
+
+def test_interrupted_load_transfer_with_post_release_resupport() -> None:
+    """Receiver supports -> unloads -> giver releases -> receiver re-supports after mid-air gap -> CONTRADICTED."""
+    from research.chestnut.controls import _obs
+
+    b = make_positive_fixture("syn_load_gap", include_load_and_force=True)
+    b["observations"] = [o for o in b["observations"] if o["event_type"] != "contact_force_measured"]
+    b["observations"].extend(
+        [
+            _obs(
+                "o_rec_unload_mid",
+                "syn_load_gap",
+                "force_left",
+                20.30,
+                20.35,
+                "hand_left",
+                "left",
+                "tool_1",
+                "mechanical_load_released",
+                meas_unc_ms=5.0,
+                evidence_source="force_sensor",
+                evidence_class=EVIDENCE_LOAD,
+            ),
+            _obs(
+                "o_rec_resupport_late",
+                "syn_load_gap",
+                "force_left",
+                20.58,
+                20.60,
+                "hand_left",
+                "left",
+                "tool_1",
+                "mechanical_load_supported",
+                meas_unc_ms=5.0,
+                evidence_source="force_sensor",
+                evidence_class=EVIDENCE_LOAD,
+            ),
+        ]
+    )
+    assert evaluate_bundle(b)["claims"]["E"]["verdict"] == CONTRADICTED
+
+
+def test_validate_submission_fails_closed_when_jsonschema_missing(tmp_path: Path, monkeypatch) -> None:
+    """Missing jsonschema dependency must fail closed while preserving human attestation status."""
+    import sys
+
+    bundle = {
+        "schema_version": "0.1",
+        "review_status": "independent_human_reference",
+        "episode_id": "ep_blind_abcdef012345",
+        "clock": {
+            "clock_domain": "mcap_log_time",
+            "origin_ns": ORIGIN,
+            "episode_start_ns": ORIGIN,
+            "episode_end_ns": ORIGIN + 40 * S,
+            "required_end_ns": ORIGIN + 40 * S,
+            "alignment_uncertainty_ns": None,
+            "hardware_capture_timestamps_present": False,
+        },
+        "streams": [
+            {
+                "stream_id": "/ego_camera",
+                "modality": "rgb_ego",
+                "sampling_period_ns": 16_680_000,
+                "capture_timestamp_present": False,
+                "calibration_present": True,
+                "alignment_uncertainty_ns": None,
+            }
+        ],
+        "objects": [{"object_id": "obj_1", "category": "object"}],
+        "actors": [{"actor_id": "scene", "hand_side": "none"}],
+        "coverage": {"complete_spans": [], "missing_observations": []},
+        "observations": [
+            {
+                "observation_id": "h_obs_01",
+                "episode_id": "ep_blind_abcdef012345",
+                "stream_id": "/ego_camera",
+                "sample_ref": "/ego_camera@0",
+                "earliest_ns": ORIGIN,
+                "latest_ns": ORIGIN + 100_000_000,
+                "measurement_uncertainty_ns": 17_000_000,
+                "actor": "scene",
+                "hand_side": "none",
+                "object_id": "obj_1",
+                "event_type": "box_state_closed",
+                "evidence_source": "blind_human_review",
+                "evidence_class": "visual_evidence",
+                "observation_mode": "direct_observation",
+                "fresh_capture": True,
+                "visibility": "clear",
+                "quality": "high",
+                "reason": "blind visual check",
+                "provenance": {"origin_id": "human_reviewer_alice", "blind_pass": True},
+                "evidence_refs": ["/ego_camera@1700000000000000000"],
+            }
+        ],
+    }
+    p = tmp_path / "human_ref.json"
+    p.write_text(json.dumps(bundle, indent=2), encoding="utf-8")
+
+    monkeypatch.setitem(sys.modules, "jsonschema", None)
+    res = validate_submission(p)
+    assert res["schema_validated"] is False
+    assert res["valid_schema"] is False
+    assert res["structural_eligible"] is False
+    assert res["human_independence_attested"] is True
+    assert res["independent_human_reference_complete"] is False
+    assert any("jsonschema" in e for e in res["errors"])
 
 
 def test_human_reference_validator_accepts_genuine_blind_human_submission(tmp_path: Path) -> None:

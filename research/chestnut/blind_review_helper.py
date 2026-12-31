@@ -378,7 +378,8 @@ def prepare_blind_pack(
             cam_entries[label] = {
                 "topic": topic,
                 "frame_index": f_idx,
-                "log_time_ns": lt,
+                # Exact decimal string so 64-bit nanosecond keys survive JS binary64 Number parsing
+                "log_time_ns": str(lt),
                 "rel_s": round(rel_s, 6),
             }
         rel_file = f"frames/f_{i:04d}.jpg"
@@ -388,7 +389,7 @@ def prepare_blind_pack(
                 "index": i,
                 "file": rel_file,
                 "ref_rel_s": round((ref_lt - t0) / 1e9, 6),
-                "ref_log_time_ns": ref_lt,
+                "ref_log_time_ns": str(ref_lt),
                 "cameras": cam_entries,
             }
         )
@@ -439,10 +440,16 @@ def prepare_blind_pack(
 
 
 def validate_submission(bundle_path: Path) -> dict[str, Any]:
-    """Validate an observation JSON bundle and strictly gate independent human reference status."""
+    """Validate an observation JSON bundle, separating structural eligibility from human attestation.
+
+    Fails closed if `jsonschema` is unavailable: never reports `valid_schema: True` or
+    `independent_human_reference_complete: True` without running full Draft 2020-12
+    JSON Schema validation AND shared evaluator semantic checks.
+    """
     data = json.loads(bundle_path.read_text(encoding="utf-8"))
     errors: list[str] = []
     human_blockers: list[str] = []
+    schema_validated = False
 
     forbidden = _find_forbidden_keys(data)
     if forbidden:
@@ -453,12 +460,14 @@ def validate_submission(bundle_path: Path) -> dict[str, Any]:
 
         schema = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
         validator = jsonschema.Draft202012Validator(schema)
+        schema_validated = True
         for err in sorted(validator.iter_errors(data), key=lambda e: list(e.path)):
             loc = ".".join(str(p) for p in err.path) or "<root>"
             errors.append(f"Schema error at {loc}: {err.message}")
     except ImportError:
-        if data.get("schema_version") != "0.1":
-            errors.append("schema_version must be '0.1'")
+        errors.append(
+            "Required dependency 'jsonschema' is missing; JSON Schema validation did not run (fail closed)."
+        )
 
     ep_id = str(data.get("episode_id", ""))
     clock = data.get("clock", {})
@@ -496,7 +505,7 @@ def validate_submission(bundle_path: Path) -> dict[str, Any]:
     except (AnnotationLeakageError, BundleValidationError) as exc:
         errors.append(f"Evaluator validation error: {exc}")
 
-    # Strict provenance gate preventing synthetic fixtures from qualifying as human references
+    # Human attestation of independence (kept distinct from structural eligibility)
     if data.get("review_status") != "independent_human_reference":
         human_blockers.append(f"review_status is {data.get('review_status')!r}, not 'independent_human_reference'")
     if not observations:
@@ -521,9 +530,14 @@ def validate_submission(bundle_path: Path) -> dict[str, Any]:
         if any(str(r).startswith("syn://") or "synthetic" in str(r).lower() for r in obs.get("evidence_refs", [])):
             human_blockers.append(f"observations[{idx}]: evidence_refs reference synthetic source")
 
-    is_complete_human_ref = len(errors) == 0 and len(human_blockers) == 0
+    structural_eligible = schema_validated and len(errors) == 0
+    human_independence_attested = len(human_blockers) == 0
+    is_complete_human_ref = structural_eligible and human_independence_attested
     return {
-        "valid_schema": len(errors) == 0,
+        "schema_validated": schema_validated,
+        "valid_schema": structural_eligible,
+        "structural_eligible": structural_eligible,
+        "human_independence_attested": human_independence_attested,
         "independent_human_reference_complete": is_complete_human_ref,
         "review_status": data.get("review_status"),
         "observation_count": len(observations),
