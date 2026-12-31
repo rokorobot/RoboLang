@@ -20,11 +20,14 @@ dependencies.
   annotation leakage rejection).
 - [`controls.py`](controls.py) — CHEST-05 22-control synthetic validation suite (12 pilot + 6
   CHEST-01 + 4 owner-reconciled controls).
-- [`robustness.py`](robustness.py) — CHEST-05B 1,200-case deterministic property-based synthetic
-  robustness suite (Python stdlib, seed `20261231`, 8 test families, 3×3 confusion matrix).
+- [`robustness.py`](robustness.py) — CHEST-05B/C 1,500-case deterministic property-based synthetic
+  robustness suite (Python stdlib, seed `20261231`, 10 test families including multi-defect
+  combinations and negative starting fixtures, 3×3 confusion matrix).
 - [`tests/test_chestnut_evaluator.py`](tests/test_chestnut_evaluator.py) — isolated `pytest` suite
-  covering schema conformance, all 22 controls, CHEST-05B 1,200-case suite, determinism, leakage
-  rejection, and anti-leading blind review checks.
+  covering schema conformance, all 22 controls, CHEST-05B/C 1,500-case suite, determinism, leakage
+  rejection, human-reference provenance gating, and anti-leading blind review checks.
+- [`tests/test_chestnut_independent_review.py`](tests/test_chestnut_independent_review.py) —
+  verbatim independent owner regression suite (13 tests, preserved unchanged as acceptance reference).
 - [`audit_mcap.py`](audit_mcap.py) — CHEST-01 standalone annotation-blind MCAP stream/clock/sensor
   audit script.
 - [`reports/2026-12-31-chest01-capability-report.md`](reports/2026-12-31-chest01-capability-report.md)
@@ -36,6 +39,9 @@ dependencies.
 - [`reports/2026-12-31-chest05b-robustness-report.md`](reports/2026-12-31-chest05b-robustness-report.md)
   — CHEST-05B control reconciliation, blind-review audit, Run 1 counterexample preservation, and Run 2
   1,200-case confusion matrix & per-verdict metrics.
+- [`reports/2026-12-31-chest05c-remediation-report.md`](reports/2026-12-31-chest05c-remediation-report.md)
+  — CHEST-05C remediation of all 11 independent code-review counterexamples, native-frame blind
+  exporter upgrades, and extended 1,500-case robustness results.
 
 ## Run (offline, deterministic, zero model calls)
 
@@ -55,8 +61,8 @@ PYTHONPATH=. pytest -v research/chestnut/tests/test_chestnut_evaluator.py
 - **CHEST-01:** Provisionally accepted feasibility audit (provisional timings only).
 - **CHEST-02A:** Non-leading schema + blind helper prepared; **pending independent human review** by
   an actual unexposed reviewer.
-- **CHEST-04 / CHEST-05 / CHEST-05B:** 22/22 curated controls + 1,200/1,200 robustness cases
-  passing, 0 false successes.
+- **CHEST-04 / CHEST-05 / CHEST-05B / CHEST-05C:** 22/22 curated controls + 13/13 independent
+  regression tests + 1,500/1,500 robustness cases passing, 0 false successes.
 - **Licensing containment:** Zero raw MCAP files, extracted frames, or recording-derived fixtures or
   annotations are committed here pending written confirmation from Chestnut Robotics
   (`support@chestnut.bot`).

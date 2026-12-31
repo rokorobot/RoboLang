@@ -1,4 +1,4 @@
-"""CHEST-04 standalone deterministic physical evidence evaluator.
+"""CHEST-04 standalone deterministic physical evidence evaluator (CHEST-05C hardened).
 
 Pure Python standard library implementation with zero core RoboLang or third-party
 runtime dependencies. Operates strictly on versioned neutral `observation-v0.1`
@@ -6,20 +6,24 @@ bundles and derives higher-level handover stages (Stage 1 transfer, Stage 2
 bimanual re-grip, final disengagement) downstream from neutral physical
 observations.
 
-Owner decisions & robustness invariants enforced:
-1. Stage 1 transfer, Stage 2 bimanual re-grip, and final disengagement are
-   derived and reported as separate events from neutral physical observations.
-2. Evidence classification (`evidence_class`) is kept strictly separate from
-   verification verdicts.
-3. Exactly three verdicts exist: VERIFIED, CONTRADICTED, UNVERIFIED.
-4. Visual evidence, kinematic inference, tactile measurement, and mechanical
-   load evidence are distinct modalities.
-5. Visual or kinematic evidence never promotes tactile or quantitative force
-   verification.
-6. Unknown clock alignment uncertainty (`None`) or unknown measurement
-   uncertainty (`None`) never silently defaults to zero.
-7. Duplicate observations are idempotent and never amplify weak evidence.
-8. Contradictory overlapping observations never produce VERIFIED.
+Core safety & verification invariants enforced:
+1. Temporal bounds: every observation must lie within `[episode_start_ns, episode_end_ns]`.
+2. Initial-state window: Claim B requires actual fresh grounded evidence inside the
+   initial observation window (`[episode_start_ns, episode_start_ns + start_window_ns]`);
+   absent start observations return UNVERIFIED, never VERIFIED or false CONTRADICTED.
+3. Transfer-interval coverage: Claim C requires continuous fresh grounded `object_in_air_continuous`
+   and `object_identity_tracked` covering the actual transfer interval `[tx_start_ns, tx_end_ns]`.
+4. Freshness across all claims: stale (`fresh_capture == False`) observations never certify
+   endpoint state, initial state, transfer, contact ordering, load, or force.
+5. Placement monotonicity: an intervening `object_placed_on_surface` (or receiver
+   `object_picked_from_surface`) disproves direct transfer even if the paired pickup
+   (or placement) observation is absent or removed.
+6. Constraint inheritance: `expected_giver_side` and `expected_receiver_side` propagate
+   through Claim C into Claims D, D_tactile, and E.
+7. Modality compatibility: stream modality, `evidence_source`, `evidence_class`, and
+   physical event types must be physically consistent; RGB/depth/human streams can never
+   certify tactile, mechanical load, or quantitative force claims.
+8. Unknown clock/measurement uncertainty (`None`) never defaults to zero.
 """
 from __future__ import annotations
 
@@ -69,9 +73,41 @@ VALID_EVENT_TYPES = frozenset(
 VALID_HAND_SIDES = frozenset({"left", "right", "both", "none", "unknown"})
 VALID_VISIBILITIES = frozenset({"clear", "partial", "occluded", "not_applicable"})
 
+# Physical modality capability compatibility maps
+STREAM_MODALITY_ALLOWED_CLASSES: dict[str, frozenset[str]] = {
+    "rgb_ego": frozenset({EVIDENCE_VISUAL}),
+    "rgb_wrist": frozenset({EVIDENCE_VISUAL}),
+    "depth": frozenset({EVIDENCE_VISUAL}),
+    "human_review": frozenset({EVIDENCE_VISUAL}),
+    "pose": frozenset({EVIDENCE_KINEMATIC}),
+    "joints": frozenset({EVIDENCE_KINEMATIC}),
+    "tactile": frozenset({EVIDENCE_TACTILE, EVIDENCE_LOAD}),
+    "force": frozenset({EVIDENCE_TACTILE, EVIDENCE_LOAD}),
+}
+
+EVIDENCE_SOURCE_ALLOWED_CLASSES: dict[str, frozenset[str]] = {
+    "ego_rgb": frozenset({EVIDENCE_VISUAL}),
+    "wrist_rgb_left": frozenset({EVIDENCE_VISUAL}),
+    "wrist_rgb_right": frozenset({EVIDENCE_VISUAL}),
+    "ego_depth": frozenset({EVIDENCE_VISUAL}),
+    "blind_human_review": frozenset({EVIDENCE_VISUAL}),
+    "joint_states": frozenset({EVIDENCE_KINEMATIC}),
+    "wrist_pose": frozenset({EVIDENCE_KINEMATIC}),
+    "tactile_array": frozenset({EVIDENCE_TACTILE, EVIDENCE_LOAD}),
+    "force_sensor": frozenset({EVIDENCE_TACTILE, EVIDENCE_LOAD}),
+    "synthetic_fixture": VALID_EVIDENCE_CLASSES,  # still bounded by stream.modality
+}
+
+MECHANICAL_LOAD_EVENTS = frozenset(
+    {"mechanical_load_supported", "mechanical_load_released", "mechanical_load_dropped"}
+)
+FORCE_EVENTS = frozenset({"contact_force_measured"})
+PHYSICAL_CONTACT_MODALITIES = frozenset({"tactile", "force"})
+
 GROUNDED_OBJECT_CLASSES = frozenset({EVIDENCE_VISUAL, EVIDENCE_TACTILE, EVIDENCE_LOAD})
 TACTILE_OR_LOAD_CLASSES = frozenset({EVIDENCE_TACTILE, EVIDENCE_LOAD})
 
+DEFAULT_START_WINDOW_NS = 2_000_000_000  # 2.00 s initial-state window
 DEFAULT_ENDPOINT_WINDOW_NS = 500_000_000  # 0.50 s pilot convention
 SENSITIVITY_WINDOWS_NS = (250_000_000, 500_000_000, 1_000_000_000)  # 0.25, 0.50, 1.00 s
 
@@ -104,7 +140,7 @@ class AnnotationLeakageError(ValueError):
 
 
 class BundleValidationError(ValueError):
-    """Raised when an observation bundle violates v0.1 structural invariants."""
+    """Raised when an observation bundle violates v0.1 structural or physical modality invariants."""
 
 
 def _is_nonneg_int(val: Any) -> bool:
@@ -149,7 +185,7 @@ def _find_forbidden_keys(obj: Any, prefix: str = "") -> list[str]:
 
 
 def validate_bundle(bundle: dict[str, Any]) -> None:
-    """Enforce annotation independence and strict v0.1 structural invariants."""
+    """Enforce annotation independence, temporal bounds, and physical modality invariants."""
     if not isinstance(bundle, dict):
         raise BundleValidationError("Observation bundle must be a JSON object")
 
@@ -185,7 +221,9 @@ def validate_bundle(bundle: dict[str, Any]) -> None:
         raise BundleValidationError("clock.origin_ns must be a non-negative integer")
     if not _is_nonneg_int(clock["episode_start_ns"]) or not _is_nonneg_int(clock["episode_end_ns"]):
         raise BundleValidationError("clock.episode_start_ns and episode_end_ns must be non-negative integers")
-    if clock["episode_start_ns"] > clock["episode_end_ns"]:
+    ep_start = int(clock["episode_start_ns"])
+    ep_end = int(clock["episode_end_ns"])
+    if ep_start > ep_end:
         raise BundleValidationError("clock.episode_start_ns > clock.episode_end_ns")
     if not _is_opt_nonneg_int(clock.get("required_end_ns")):
         raise BundleValidationError("clock.required_end_ns must be a non-negative integer or null")
@@ -197,13 +235,18 @@ def validate_bundle(bundle: dict[str, Any]) -> None:
     streams = bundle.get("streams")
     if not isinstance(streams, list):
         raise BundleValidationError("streams must be a list")
+    stream_modalities: dict[str, str] = {}
     for idx, st in enumerate(streams):
         if not isinstance(st, dict) or not isinstance(st.get("stream_id"), str) or not st["stream_id"]:
             raise BundleValidationError(f"streams[{idx}] must have a non-empty stream_id")
+        mod = st.get("modality")
+        if mod not in STREAM_MODALITY_ALLOWED_CLASSES:
+            raise BundleValidationError(f"streams[{idx}]: invalid modality {mod!r}")
         if not _is_opt_nonneg_int(st.get("alignment_uncertainty_ns")):
             raise BundleValidationError(f"streams[{idx}].alignment_uncertainty_ns must be >= 0 or null")
         if not isinstance(st.get("capture_timestamp_present"), bool):
             raise BundleValidationError(f"streams[{idx}].capture_timestamp_present must be boolean")
+        stream_modalities[st["stream_id"]] = mod
 
     cov = bundle.get("coverage")
     if not isinstance(cov, dict):
@@ -233,12 +276,22 @@ def validate_bundle(bundle: dict[str, Any]) -> None:
             raise BundleValidationError(f"observations[{idx}]: earliest_ns and latest_ns must be >= 0 ints")
         if obs["earliest_ns"] > obs["latest_ns"]:
             raise BundleValidationError(f"observations[{idx}]: earliest_ns > latest_ns")
+        if obs["earliest_ns"] < ep_start or obs["latest_ns"] > ep_end:
+            raise BundleValidationError(
+                f"observations[{idx}]: interval [{obs['earliest_ns']}, {obs['latest_ns']}] "
+                f"falls outside episode bounds [{ep_start}, {ep_end}]"
+            )
         if not _is_opt_nonneg_int(obs.get("measurement_uncertainty_ns")):
             raise BundleValidationError(f"observations[{idx}]: measurement_uncertainty_ns must be >= 0 or null")
-        if obs.get("event_type") not in VALID_EVENT_TYPES:
-            raise BundleValidationError(f"observations[{idx}]: invalid event_type {obs.get('event_type')!r}")
-        if obs.get("evidence_class") not in VALID_EVIDENCE_CLASSES:
-            raise BundleValidationError(f"observations[{idx}]: invalid evidence_class {obs.get('evidence_class')!r}")
+        ev_type = obs.get("event_type")
+        if ev_type not in VALID_EVENT_TYPES:
+            raise BundleValidationError(f"observations[{idx}]: invalid event_type {ev_type!r}")
+        ev_cls = obs.get("evidence_class")
+        if ev_cls not in VALID_EVIDENCE_CLASSES:
+            raise BundleValidationError(f"observations[{idx}]: invalid evidence_class {ev_cls!r}")
+        ev_src = obs.get("evidence_source")
+        if ev_src not in EVIDENCE_SOURCE_ALLOWED_CLASSES:
+            raise BundleValidationError(f"observations[{idx}]: invalid evidence_source {ev_src!r}")
         if obs.get("hand_side") not in VALID_HAND_SIDES:
             raise BundleValidationError(f"observations[{idx}]: invalid hand_side {obs.get('hand_side')!r}")
         if obs.get("visibility") not in VALID_VISIBILITIES:
@@ -248,10 +301,44 @@ def validate_bundle(bundle: dict[str, Any]) -> None:
         refs = obs.get("evidence_refs")
         if not isinstance(refs, list) or not refs:
             raise BundleValidationError(f"observations[{idx}]: evidence_refs must be non-empty")
+
+        # Strict physical consistency: stream_id -> stream.modality -> evidence_source -> evidence_class -> event_type
+        sid = obs.get("stream_id")
+        if sid not in stream_modalities:
+            raise BundleValidationError(f"observations[{idx}]: undeclared stream_id {sid!r}")
+        s_mod = stream_modalities[sid]
+        if ev_cls not in STREAM_MODALITY_ALLOWED_CLASSES[s_mod]:
+            raise BundleValidationError(
+                f"observations[{idx}]: stream {sid!r} (modality={s_mod!r}) cannot supply "
+                f"evidence_class={ev_cls!r}"
+            )
+        if ev_cls not in EVIDENCE_SOURCE_ALLOWED_CLASSES[ev_src]:
+            raise BundleValidationError(
+                f"observations[{idx}]: evidence_source={ev_src!r} cannot supply "
+                f"evidence_class={ev_cls!r}"
+            )
+        if ev_type in MECHANICAL_LOAD_EVENTS and (
+            ev_cls != EVIDENCE_LOAD or s_mod not in PHYSICAL_CONTACT_MODALITIES
+        ):
+            raise BundleValidationError(
+                f"observations[{idx}]: {ev_type!r} requires mechanical_load_evidence from a force/tactile stream"
+            )
+        if ev_type in FORCE_EVENTS and (
+            ev_cls not in TACTILE_OR_LOAD_CLASSES or s_mod not in PHYSICAL_CONTACT_MODALITIES
+        ):
+            raise BundleValidationError(
+                f"observations[{idx}]: {ev_type!r} requires tactile/load evidence from a force/tactile stream"
+            )
+
         meas = obs.get("measurement")
         if meas is not None:
             if not isinstance(meas, dict):
                 raise BundleValidationError(f"observations[{idx}].measurement must be an object")
+            if any(k in meas for k in ("force_n", "force_uncertainty_n", "force_calibrated")):
+                if s_mod not in PHYSICAL_CONTACT_MODALITIES or ev_cls not in TACTILE_OR_LOAD_CLASSES:
+                    raise BundleValidationError(
+                        f"observations[{idx}]: force measurement fields require a force/tactile stream"
+                    )
             if "force_uncertainty_n" in meas:
                 fu = meas["force_uncertainty_n"]
                 if isinstance(fu, bool) or not isinstance(fu, (int, float)) or fu < 0:
@@ -289,6 +376,27 @@ def _deduplicate_observations(observations: list[dict[str, Any]]) -> list[dict[s
 
 def _stream_map(bundle: dict[str, Any]) -> dict[str, dict[str, Any]]:
     return {s["stream_id"]: s for s in bundle.get("streams", [])}
+
+
+def _stream_is_physical_contact(bundle: dict[str, Any], obs: dict[str, Any]) -> bool:
+    s = _stream_map(bundle).get(obs["stream_id"])
+    return s is not None and s.get("modality") in PHYSICAL_CONTACT_MODALITIES
+
+
+def _intervals_cover(obs_list: list[dict[str, Any]], start_ns: int, end_ns: int) -> bool:
+    """Return True iff the merged union of `[earliest_ns, latest_ns]` spans covers `[start_ns, end_ns]`."""
+    if not obs_list:
+        return False
+    spans = sorted((int(o["earliest_ns"]), int(o["latest_ns"])) for o in obs_list)
+    cur_s, cur_e = spans[0]
+    for s, e in spans[1:]:
+        if s <= cur_e:
+            cur_e = max(cur_e, e)
+        else:
+            if cur_s <= start_ns and cur_e >= end_ns:
+                return True
+            cur_s, cur_e = s, e
+    return cur_s <= start_ns and cur_e >= end_ns
 
 
 def effective_alignment_uncertainty_ns(
@@ -352,13 +460,7 @@ def compare_event_order(
     first: dict[str, Any],
     second: dict[str, Any],
 ) -> dict[str, Any]:
-    """Strict interval precedence test: does `first` strictly precede `second`?
-
-    Incorporates:
-    - per-event `measurement_uncertainty_ns` (unknown `None` -> UNVERIFIED),
-    - cross-stream / host-logging `alignment_uncertainty_ns` (unknown `None` -> UNVERIFIED),
-    - overlapping missing-sample / logging-gap spans on relevant streams (-> UNVERIFIED).
-    """
+    """Strict interval precedence test: does `first` strictly precede `second`?"""
     u_first = first["measurement_uncertainty_ns"]
     u_second = second["measurement_uncertainty_ns"]
     if u_first is None or u_second is None:
@@ -385,7 +487,6 @@ def compare_event_order(
     second_earliest_eff = int(second["earliest_ns"]) - int(u_second)
     second_latest_eff = int(second["latest_ns"]) + int(u_second)
 
-    # Check whether missing-sample / logging-gap spans overlap either event's timing interval
     rel_streams = {first["stream_id"], second["stream_id"]}
     gaps_first = _missing_spans(
         bundle,
@@ -484,9 +585,10 @@ def _evaluate_endpoint_window(
     window_ns: int,
 ) -> dict[str, Any]:
     clock = bundle["clock"]
+    start_ns = int(clock["episode_start_ns"])
     end_ns = int(clock["episode_end_ns"])
     req_end_ns = clock.get("required_end_ns")
-    win_start = max(int(clock["episode_start_ns"]), end_ns - window_ns)
+    win_start = max(start_ns, end_ns - window_ns)
 
     # 1. Truncation check
     trunc_missing = [
@@ -517,7 +619,7 @@ def _evaluate_endpoint_window(
             id_breaks,
         )
 
-    # 3. Grounded carton state observations
+    # 3. Grounded carton state observations strictly within episode bounds & overlapping endpoint window
     state_types = ("box_state_open", "box_flaps_separated", "box_state_closed", "box_reclosed")
     carton_obs = [
         o
@@ -526,8 +628,9 @@ def _evaluate_endpoint_window(
         and o["event_type"] in state_types
         and o["evidence_class"] in GROUNDED_OBJECT_CLASSES
         and o["visibility"] != "occluded"
+        and start_ns <= o["earliest_ns"] <= o["latest_ns"] <= end_ns
     ]
-    endpoint_obs = [o for o in carton_obs if o["latest_ns"] >= win_start]
+    endpoint_obs = [o for o in carton_obs if o["latest_ns"] >= win_start and o["earliest_ns"] <= end_ns]
     fresh_endpoint_obs = [o for o in endpoint_obs if o["fresh_capture"] is True]
     stale_endpoint_obs = [o for o in endpoint_obs if o["fresh_capture"] is False]
 
@@ -557,7 +660,6 @@ def _evaluate_endpoint_window(
     latest_open_ns = max((o["latest_ns"] for o in open_ep), default=-1)
     latest_closed_ns = max((o["latest_ns"] for o in closed_ep), default=-1)
 
-    # Contradictory simultaneous open + closed observations at endpoint never return VERIFIED
     if closed_ep and open_ep:
         latest_open_obs = [o for o in open_ep if o["latest_ns"] == latest_open_ns]
         overlapping_conflict = any(
@@ -671,10 +773,11 @@ def evaluate_claim_b(
     bundle: dict[str, Any],
     carton_id: str = "carton_1",
     endpoint_window_ns: int = DEFAULT_ENDPOINT_WINDOW_NS,
+    start_window_ns: int = DEFAULT_START_WINDOW_NS,
     *,
     _obs_unique: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
-    """Claim B: 'Open the initially closed box.' (Claim A + closed start + identity continuity.)"""
+    """Claim B: 'Open the initially closed box.' (Claim A + closed start in start window + identity continuity.)"""
     if _obs_unique is None:
         validate_bundle(bundle)
         _obs_unique = _deduplicate_observations(bundle["observations"])
@@ -692,6 +795,10 @@ def evaluate_claim_b(
     sub_a["evidence_classes"] = claim_a["evidence_classes_observed"]
     sub_a["evidence_refs"] = claim_a["subclaims"][0]["evidence_refs"]
 
+    ep_start = int(bundle["clock"]["episode_start_ns"])
+    ep_end = int(bundle["clock"]["episode_end_ns"])
+    start_win_end = min(ep_end, ep_start + start_window_ns)
+
     state_obs = sorted(
         [
             o
@@ -705,24 +812,31 @@ def evaluate_claim_b(
         key=lambda o: (o["earliest_ns"], o["latest_ns"]),
     )
 
-    closed_start = [o for o in state_obs if o["event_type"] == "box_state_closed"]
-    open_obs = [o for o in state_obs if o["event_type"] in ("box_state_open", "box_flaps_separated")]
-    start_win_end = int(bundle["clock"]["episode_start_ns"]) + 1_000_000_000
-    start_missing = _missing_spans(bundle, {"start", "scene"}, end_ns=start_win_end)
+    # Strictly restrict initial-state evaluation to observations overlapping the initial start window
+    start_state_obs = [o for o in state_obs if o["earliest_ns"] <= start_win_end]
+    closed_in_start = [o for o in start_state_obs if o["event_type"] == "box_state_closed"]
+    open_in_start = [o for o in start_state_obs if o["event_type"] in ("box_state_open", "box_flaps_separated")]
+    start_missing = _missing_spans(bundle, {"start", "scene"}, start_ns=ep_start, end_ns=start_win_end)
 
-    if closed_start:
-        first_closed = closed_start[0]
+    if start_missing:
+        sub_start = _subclaim(
+            "initial_closed_state",
+            UNVERIFIED,
+            "start_window_coverage_missing",
+            "Initial observation window has missing or occluded coverage.",
+            extra={"start_window_ns": start_window_ns, "missing_spans": start_missing},
+        )
+    elif closed_in_start:
+        first_closed = closed_in_start[0]
         overlapping_or_prior_open = [
-            op
-            for op in open_obs
-            if op["earliest_ns"] <= first_closed["latest_ns"]
+            op for op in open_in_start if op["earliest_ns"] <= first_closed["latest_ns"]
         ]
         if overlapping_or_prior_open:
             sub_start = _subclaim(
                 "initial_closed_state",
                 UNVERIFIED,
                 "contradictory_initial_box_state",
-                "Open and closed observations overlap or conflict at episode start.",
+                "Open and closed observations overlap or conflict within the initial observation window.",
                 [first_closed] + overlapping_or_prior_open,
             )
         else:
@@ -730,24 +844,24 @@ def evaluate_claim_b(
                 "initial_closed_state",
                 VERIFIED,
                 "initial_closed_verified",
-                "Target carton is observed closed before opening.",
+                "Target carton is observed closed within the initial observation window.",
                 [first_closed],
             )
-    elif open_obs and not start_missing and _has_complete_coverage(bundle, {"start", "scene"}):
+    elif open_in_start and _has_complete_coverage(bundle, {"start", "scene"}):
         sub_start = _subclaim(
             "initial_closed_state",
             CONTRADICTED,
             "already_open_at_start",
-            "Complete start coverage shows the target carton already open with no prior closed state.",
-            [open_obs[0]],
+            "Complete initial-window coverage shows the target carton already open with no prior closed state.",
+            [open_in_start[0]],
         )
     else:
         sub_start = _subclaim(
             "initial_closed_state",
             UNVERIFIED,
-            "initial_state_unobserved",
-            "Insufficient evidence to confirm whether the target carton started closed.",
-            state_obs[:1],
+            "initial_state_unobserved_in_start_window",
+            "No fresh grounded state observation exists inside the initial observation window.",
+            extra={"start_window_ns": start_window_ns},
         )
 
     id_breaks = [
@@ -763,6 +877,8 @@ def evaluate_claim_b(
         if o["object_id"] == carton_id
         and o["event_type"] == "object_identity_tracked"
         and o["evidence_class"] in GROUNDED_OBJECT_CLASSES
+        and o["fresh_capture"] is True
+        and o["visibility"] != "occluded"
     ]
     if id_breaks or tracking_missing:
         sub_id = _subclaim(
@@ -774,19 +890,34 @@ def evaluate_claim_b(
             extra={"missing_spans": tracking_missing},
         )
     elif tracked:
-        sub_id = _subclaim(
-            "target_identity_continuity",
-            VERIFIED,
-            "target_identity_continuous",
-            "Target carton identity remained continuous across the closed-to-open transition.",
-            tracked,
+        # Verify tracking covers from initial closed observation to endpoint open observation
+        cov_start = closed_in_start[0]["earliest_ns"] if closed_in_start else ep_start
+        ep_open_end = max(
+            (o["latest_ns"] for o in state_obs if o["event_type"] in ("box_state_open", "box_flaps_separated")),
+            default=ep_end,
         )
+        if _intervals_cover(tracked, cov_start, ep_open_end):
+            sub_id = _subclaim(
+                "target_identity_continuity",
+                VERIFIED,
+                "target_identity_continuous",
+                "Fresh target carton identity tracking spans continuously from start to endpoint.",
+                tracked,
+            )
+        else:
+            sub_id = _subclaim(
+                "target_identity_continuity",
+                UNVERIFIED,
+                "target_identity_coverage_incomplete",
+                "Target carton identity tracking does not cover the full closed-to-open transition span.",
+                tracked,
+            )
     else:
         sub_id = _subclaim(
             "target_identity_continuity",
             UNVERIFIED,
             "target_identity_unconfirmed",
-            "Explicit continuous target-carton tracking evidence is missing.",
+            "Explicit fresh target-carton tracking evidence is missing.",
         )
 
     subs = [sub_a, sub_start, sub_id]
@@ -803,6 +934,7 @@ def evaluate_claim_b(
         "subclaims": subs,
         "details": {
             "carton_id": carton_id,
+            "start_window_ns": start_window_ns,
             "opened_at_least_once": claim_a["details"]["opened_at_least_once"],
             "sensitivity": claim_a["details"]["sensitivity"],
         },
@@ -814,24 +946,19 @@ def _derive_transfer_structure(
     obs_unique: list[dict[str, Any]],
     tool_id: str,
 ) -> dict[str, Any]:
-    """Derive role-based transfer stages strictly from neutral physical observations.
-
-    Separates:
-    - Stage 1 transfer: initial possession change from giver to receiver (first giver release).
-    - Stage 2 bimanual re-grip: subsequent re-contact / re-grasp by previous holder (giver)
-      after Stage 1 release while receiver holds the tool.
-    - Final disengagement: subsequent release/withdrawal by giver after Stage 2 re-grip.
-    """
+    """Derive role-based transfer stages strictly from fresh neutral physical observations."""
     tool_obs = sorted(
         [o for o in obs_unique if o["object_id"] == tool_id],
         key=lambda o: (o["earliest_ns"], o["latest_ns"]),
     )
-    grounded = [
+    grounded_any_freshness = [
         o
         for o in tool_obs
         if o["evidence_class"] in GROUNDED_OBJECT_CLASSES and o["visibility"] != "occluded"
     ]
-    kinematic_only = bool(tool_obs) and not grounded
+    grounded = [o for o in grounded_any_freshness if o["fresh_capture"] is True]
+    stale_only = bool(grounded_any_freshness) and not grounded
+    kinematic_only = bool(tool_obs) and not grounded_any_freshness
 
     holds = [o for o in grounded if o["event_type"] == "object_held" and o["hand_side"] in ("left", "right")]
     placed = [o for o in grounded if o["event_type"] == "object_placed_on_surface"]
@@ -852,21 +979,36 @@ def _derive_transfer_structure(
     receiver_side = receiver_holds[0]["hand_side"] if receiver_holds else None
     receiver_actor = receiver_holds[0]["actor"] if receiver_holds else None
 
-    # Check intervening surface placement between giver hold and receiver hold
+    # Intervening surface placement OR receiver surface pickup disproves direct transfer
+    # even when the paired pickup (or placement) observation is absent or removed!
     intervening_placement = None
     intervening_pickup = None
     if giver_side and receiver_side:
-        first_rec_ns = receiver_holds[0]["earliest_ns"]
         prior_giver_ns = holds[0]["earliest_ns"]
+        first_rec_ns = receiver_holds[0]["earliest_ns"]
         for pl in placed:
-            if pl["hand_side"] == giver_side and prior_giver_ns <= pl["earliest_ns"] <= first_rec_ns:
+            if prior_giver_ns <= pl["earliest_ns"] <= first_rec_ns:
+                intervening_placement = pl
                 for pk in picked:
                     if pk["hand_side"] == receiver_side and pl["earliest_ns"] <= pk["earliest_ns"] <= first_rec_ns:
-                        intervening_placement = pl
                         intervening_pickup = pk
                         break
-            if intervening_placement:
                 break
+        if intervening_placement is None:
+            for pk in picked:
+                if pk["hand_side"] == receiver_side and prior_giver_ns <= pk["earliest_ns"] <= first_rec_ns:
+                    intervening_pickup = pk
+                    break
+
+    # Compute the exact transfer interval [tx_start_ns, tx_end_ns] that continuous tracking must cover
+    transfer_span_ns: tuple[int, int] | None = None
+    if giver_side and receiver_side:
+        first_rec_start = receiver_holds[0]["earliest_ns"]
+        prior_giver_holds = [h for h in holds if h["hand_side"] == giver_side and h["earliest_ns"] <= first_rec_start]
+        giver_last_end = max(h["latest_ns"] for h in prior_giver_holds) if prior_giver_holds else holds[0]["latest_ns"]
+        tx_start = min(giver_last_end, first_rec_start)
+        tx_end = max(giver_last_end, first_rec_start)
+        transfer_span_ns = (tx_start, tx_end)
 
     # Derive Stage 1 transfer, Stage 2 bimanual re-grip, and final disengagement from neutral events
     derived_stage1: dict[str, Any] | None = None
@@ -874,17 +1016,14 @@ def _derive_transfer_structure(
     derived_final_disengagement: list[dict[str, Any]] = []
     regrip_without_disengagement = False
 
-    if giver_side and receiver_side and intervening_placement is None:
+    if giver_side and receiver_side and intervening_placement is None and intervening_pickup is None:
         giver_releases = [r for r in releases if r["hand_side"] == giver_side]
-        # Stage 1 release(s): earliest giver release completing initial handoff
         stage1_releases: list[dict[str, Any]] = []
         if giver_releases:
             first_rel = giver_releases[0]
-            # Group overlapping multi-stream observations of the same Stage 1 release
             stage1_releases = [r for r in giver_releases if _intervals_overlap(r, first_rel)]
             stage1_end_ns = max(r["latest_ns"] for r in stage1_releases)
 
-            # Stage 2 bimanual re-grip: giver contacts/re-grasps again strictly after Stage 1 release
             regrip_candidates = [
                 o
                 for o in (contacts + holds + shared)
@@ -915,6 +1054,7 @@ def _derive_transfer_structure(
     return {
         "tool_obs": tool_obs,
         "grounded": grounded,
+        "stale_only": stale_only,
         "kinematic_only": kinematic_only,
         "holds": holds,
         "placed": placed,
@@ -931,6 +1071,7 @@ def _derive_transfer_structure(
         "receiver_actor": receiver_actor,
         "intervening_placement": intervening_placement,
         "intervening_pickup": intervening_pickup,
+        "transfer_span_ns": transfer_span_ns,
         "derived_stage1": derived_stage1,
         "derived_stage2_regrip": derived_stage2_regrip,
         "derived_final_disengagement": derived_final_disengagement,
@@ -943,6 +1084,7 @@ def evaluate_claim_c(
     carton_id: str = "carton_1",
     tool_id: str = "tool_1",
     endpoint_window_ns: int = DEFAULT_ENDPOINT_WINDOW_NS,
+    start_window_ns: int = DEFAULT_START_WINDOW_NS,
     expected_giver_side: str | None = None,
     expected_receiver_side: str | None = None,
     *,
@@ -954,7 +1096,11 @@ def evaluate_claim_c(
         _obs_unique = _deduplicate_observations(bundle["observations"])
 
     claim_b = evaluate_claim_b(
-        bundle, carton_id=carton_id, endpoint_window_ns=endpoint_window_ns, _obs_unique=_obs_unique
+        bundle,
+        carton_id=carton_id,
+        endpoint_window_ns=endpoint_window_ns,
+        start_window_ns=start_window_ns,
+        _obs_unique=_obs_unique,
     )
     sub_b = _subclaim(
         "claim_b_open_initially_closed_box",
@@ -969,7 +1115,15 @@ def evaluate_claim_c(
     holder_change_verdict = UNVERIFIED
     direct_transfer_verdict = UNVERIFIED
 
-    if tx["kinematic_only"]:
+    if tx["stale_only"]:
+        sub_tx = _subclaim(
+            "direct_hand_to_hand_transfer",
+            UNVERIFIED,
+            "stale_tool_observations_only",
+            "All grounded tool observations carry stale capture timestamps.",
+            tx["tool_obs"],
+        )
+    elif tx["kinematic_only"]:
         sub_tx = _subclaim(
             "direct_hand_to_hand_transfer",
             UNVERIFIED,
@@ -977,15 +1131,16 @@ def evaluate_claim_c(
             "Only kinematic inference exists for tool events; visual or tactile object grounding is required.",
             tx["tool_obs"],
         )
-    elif tx["intervening_placement"] is not None:
+    elif tx["intervening_placement"] is not None or tx["intervening_pickup"] is not None:
         holder_change_verdict = VERIFIED
         direct_transfer_verdict = CONTRADICTED
+        ev_list = [x for x in (tx["intervening_placement"], tx["intervening_pickup"]) if x is not None]
         sub_tx = _subclaim(
             "direct_hand_to_hand_transfer",
             CONTRADICTED,
             "indirect_transfer_via_surface",
-            "Tool was placed on a surface and later picked up by the other hand; holder changed indirectly.",
-            [tx["intervening_placement"], tx["intervening_pickup"]],
+            "Intervening surface placement or surface pickup disproves direct hand-to-hand transfer.",
+            ev_list,
         )
     elif tx["handover_missing"] or tx["id_lost"]:
         sub_tx = _subclaim(
@@ -1031,6 +1186,10 @@ def evaluate_claim_c(
         holder_change_verdict = VERIFIED
         in_air = [o for o in tx["grounded"] if o["event_type"] == "object_in_air_continuous"]
         tracked = [o for o in tx["grounded"] if o["event_type"] == "object_identity_tracked"]
+        tx_start, tx_end = tx["transfer_span_ns"]
+        in_air_covers = _intervals_cover(in_air, tx_start, tx_end)
+        tracked_covers = _intervals_cover(tracked, tx_start, tx_end)
+
         if tx["regrip_without_disengagement"]:
             has_cov = _has_complete_coverage(bundle, {"handover", "interaction", "scene"})
             direct_transfer_verdict = CONTRADICTED if has_cov else UNVERIFIED
@@ -1041,33 +1200,39 @@ def evaluate_claim_c(
                 "Previous holder re-grasped the tool after Stage 1 without subsequent final disengagement.",
                 tx["derived_stage2_regrip"],
             )
-        elif in_air and tracked:
+        elif in_air_covers and tracked_covers:
             direct_transfer_verdict = VERIFIED
             sub_tx = _subclaim(
                 "direct_hand_to_hand_transfer",
                 VERIFIED,
                 "direct_transfer_verified",
-                "Same tool moved directly between hands without intervening placement or loss.",
+                "Same tool remained continuously airborne and tracked across the full transfer interval.",
                 tx["holds"]
                 + tx["derived_stage2_regrip"]
                 + tx["derived_final_disengagement"]
                 + in_air
                 + tracked,
+                extra={"transfer_span_ns": [tx_start, tx_end]},
             )
         else:
             sub_tx = _subclaim(
                 "direct_hand_to_hand_transfer",
                 UNVERIFIED,
-                "continuous_tracking_missing",
-                "Holder changed, but continuous in-air tracking and identity continuity are not both established.",
+                "transfer_interval_coverage_missing",
+                "Holder changed, but fresh airborne and identity tracking do not cover the transfer interval.",
                 tx["holds"] + in_air + tracked,
+                extra={
+                    "transfer_span_ns": [tx_start, tx_end],
+                    "in_air_covers": in_air_covers,
+                    "tracked_covers": tracked_covers,
+                },
             )
     else:
         sub_tx = _subclaim(
             "direct_hand_to_hand_transfer",
             UNVERIFIED,
             "tool_holder_unobserved",
-            "No grounded tool ownership observations found.",
+            "No fresh grounded tool ownership observations found.",
         )
 
     subs = [sub_b, sub_tx]
@@ -1130,11 +1295,14 @@ def evaluate_claim_d(
     carton_id: str = "carton_1",
     tool_id: str = "tool_1",
     endpoint_window_ns: int = DEFAULT_ENDPOINT_WINDOW_NS,
+    start_window_ns: int = DEFAULT_START_WINDOW_NS,
+    expected_giver_side: str | None = None,
+    expected_receiver_side: str | None = None,
     require_tactile: bool = False,
     *,
     _obs_unique: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
-    """Claim D: 'Receiver contact before giver release' with strict interval precedence."""
+    """Claim D: 'Receiver contact before giver release' with inherited constraints & strict precedence."""
     if _obs_unique is None:
         validate_bundle(bundle)
         _obs_unique = _deduplicate_observations(bundle["observations"])
@@ -1144,6 +1312,9 @@ def evaluate_claim_d(
         carton_id=carton_id,
         tool_id=tool_id,
         endpoint_window_ns=endpoint_window_ns,
+        start_window_ns=start_window_ns,
+        expected_giver_side=expected_giver_side,
+        expected_receiver_side=expected_receiver_side,
         _obs_unique=_obs_unique,
     )
     sub_c = _subclaim(
@@ -1163,11 +1334,18 @@ def evaluate_claim_d(
         [
             o
             for o in _obs_unique
-            if o["object_id"] == tool_id and o["visibility"] != "occluded"
+            if o["object_id"] == tool_id
+            and o["visibility"] != "occluded"
+            and o["fresh_capture"] is True
         ],
         key=lambda o: (o["earliest_ns"], o["latest_ns"]),
     )
-    eligible = [o for o in tool_obs if o["evidence_class"] in allowed_classes]
+    eligible = [
+        o
+        for o in tool_obs
+        if o["evidence_class"] in allowed_classes
+        and (not require_tactile or _stream_is_physical_contact(bundle, o))
+    ]
     missing_mods: list[str] = []
 
     if require_tactile and not eligible:
@@ -1176,7 +1354,7 @@ def evaluate_claim_d(
             "receiver_contact_before_giver_release",
             UNVERIFIED,
             "missing_tactile_modality",
-            "Tactile-verified contact ordering requested, but only non-tactile observations exist.",
+            "Tactile-verified contact ordering requires fresh observations from a tactile/force stream.",
         )
     elif not giver_side or not receiver_side:
         sub_ord = _subclaim(
@@ -1186,7 +1364,6 @@ def evaluate_claim_d(
             "Giver and receiver roles are not resolved for contact-order evaluation.",
         )
     else:
-        # Exclude derived Stage 2 final disengagement releases when selecting Stage 1 giver release(s)
         final_diseng_ids = set(
             claim_c["details"]["derived_transfer_stages"]["final_disengagement_events"]
         )
@@ -1214,11 +1391,10 @@ def evaluate_claim_d(
                 "receiver_contact_before_giver_release",
                 UNVERIFIED,
                 "contact_or_release_event_missing",
-                "Missing grounded receiver contact or giver release event for ordering comparison.",
+                "Missing fresh grounded receiver contact or giver release event for ordering comparison.",
                 giver_releases + rec_contacts,
             )
         else:
-            # Evaluate all Stage 1 giver release candidates (never cherry-pick one favorable stream)
             earliest_rel_ns = giver_releases[0]["earliest_ns"]
             persistent_contacts = []
             withdrawn_contacts = []
@@ -1279,6 +1455,7 @@ def evaluate_claim_d(
         "details": {
             "require_tactile": require_tactile,
             "hand_roles": claim_c["details"]["hand_roles"],
+            "hand_specific_verdict": claim_c["details"]["hand_specific_verdict"],
             "derived_transfer_stages": claim_c["details"]["derived_transfer_stages"],
         },
     }
@@ -1289,13 +1466,16 @@ def evaluate_claim_e(
     carton_id: str = "carton_1",
     tool_id: str = "tool_1",
     endpoint_window_ns: int = DEFAULT_ENDPOINT_WINDOW_NS,
+    start_window_ns: int = DEFAULT_START_WINDOW_NS,
+    expected_giver_side: str | None = None,
+    expected_receiver_side: str | None = None,
     *,
     _obs_unique: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Claim E: 'Continuous mechanical tool support during transfer.'
 
-    Strictly requires `mechanical_load_evidence`. Visual or kinematic evidence
-    never promotes this claim.
+    Strictly requires fresh `mechanical_load_evidence` from a force/tactile stream
+    and inherits all Claim C constraints.
     """
     if _obs_unique is None:
         validate_bundle(bundle)
@@ -1306,6 +1486,9 @@ def evaluate_claim_e(
         carton_id=carton_id,
         tool_id=tool_id,
         endpoint_window_ns=endpoint_window_ns,
+        start_window_ns=start_window_ns,
+        expected_giver_side=expected_giver_side,
+        expected_receiver_side=expected_receiver_side,
         _obs_unique=_obs_unique,
     )
     giver_side = claim_c["details"]["hand_roles"]["giver_side"]
@@ -1315,7 +1498,10 @@ def evaluate_claim_e(
         [
             o
             for o in _obs_unique
-            if o["object_id"] == tool_id and o["evidence_class"] == EVIDENCE_LOAD
+            if o["object_id"] == tool_id
+            and o["evidence_class"] == EVIDENCE_LOAD
+            and o["fresh_capture"] is True
+            and _stream_is_physical_contact(bundle, o)
         ],
         key=lambda o: (o["earliest_ns"], o["latest_ns"]),
     )
@@ -1325,7 +1511,7 @@ def evaluate_claim_e(
             "mechanical_load_support_continuity",
             UNVERIFIED,
             "missing_mechanical_load_modality",
-            "No mechanical_load_evidence present; visual/kinematic evidence cannot certify load transfer.",
+            "No fresh mechanical_load_evidence from a force/tactile stream is present.",
         )
         return {
             "claim_id": "E",
@@ -1335,7 +1521,11 @@ def evaluate_claim_e(
             "evidence_classes_required": [EVIDENCE_LOAD],
             "missing_modalities": [EVIDENCE_LOAD],
             "subclaims": [sub_load],
-            "details": {"tool_id": tool_id, "claim_c_verdict": claim_c["verdict"]},
+            "details": {
+                "tool_id": tool_id,
+                "claim_c_verdict": claim_c["verdict"],
+                "hand_specific_verdict": claim_c["details"]["hand_specific_verdict"],
+            },
         }
 
     drops = [o for o in load_obs if o["event_type"] == "mechanical_load_dropped"]
@@ -1384,7 +1574,11 @@ def evaluate_claim_e(
         "evidence_classes_required": [EVIDENCE_LOAD],
         "missing_modalities": [],
         "subclaims": [sub_load],
-        "details": {"tool_id": tool_id, "claim_c_verdict": claim_c["verdict"]},
+        "details": {
+            "tool_id": tool_id,
+            "claim_c_verdict": claim_c["verdict"],
+            "hand_specific_verdict": claim_c["details"]["hand_specific_verdict"],
+        },
     }
 
 
@@ -1397,8 +1591,8 @@ def evaluate_claim_f(
 ) -> dict[str, Any]:
     """Claim F: 'Quantitative contact-force verification' within `max_force_n`.
 
-    Strictly requires calibrated `tactile_measurement` or `mechanical_load_evidence`.
-    Visual or kinematic evidence never promotes this claim.
+    Strictly requires fresh, calibrated `tactile_measurement` or `mechanical_load_evidence`
+    from a force/tactile stream.
     """
     if _obs_unique is None:
         validate_bundle(bundle)
@@ -1410,13 +1604,15 @@ def evaluate_claim_f(
         if o["object_id"] == tool_id
         and o["event_type"] == "contact_force_measured"
         and o["evidence_class"] in TACTILE_OR_LOAD_CLASSES
+        and o["fresh_capture"] is True
+        and _stream_is_physical_contact(bundle, o)
     ]
     if not force_obs:
         sub = _subclaim(
             "quantitative_contact_force",
             UNVERIFIED,
             "missing_force_modality",
-            "No tactile_measurement or mechanical_load_evidence contact-force observations exist.",
+            "No fresh tactile/force stream contact-force observations exist.",
         )
         return {
             "claim_id": "F",
@@ -1497,6 +1693,7 @@ def evaluate_bundle(
     carton_id: str = "carton_1",
     tool_id: str = "tool_1",
     endpoint_window_ns: int = DEFAULT_ENDPOINT_WINDOW_NS,
+    start_window_ns: int = DEFAULT_START_WINDOW_NS,
     max_force_n: float = 10.0,
     expected_giver_side: str | None = None,
     expected_receiver_side: str | None = None,
@@ -1514,13 +1711,18 @@ def evaluate_bundle(
                 bundle, carton_id=carton_id, endpoint_window_ns=endpoint_window_ns, _obs_unique=obs_unique
             ),
             "B": evaluate_claim_b(
-                bundle, carton_id=carton_id, endpoint_window_ns=endpoint_window_ns, _obs_unique=obs_unique
+                bundle,
+                carton_id=carton_id,
+                endpoint_window_ns=endpoint_window_ns,
+                start_window_ns=start_window_ns,
+                _obs_unique=obs_unique,
             ),
             "C": evaluate_claim_c(
                 bundle,
                 carton_id=carton_id,
                 tool_id=tool_id,
                 endpoint_window_ns=endpoint_window_ns,
+                start_window_ns=start_window_ns,
                 expected_giver_side=expected_giver_side,
                 expected_receiver_side=expected_receiver_side,
                 _obs_unique=obs_unique,
@@ -1530,6 +1732,9 @@ def evaluate_bundle(
                 carton_id=carton_id,
                 tool_id=tool_id,
                 endpoint_window_ns=endpoint_window_ns,
+                start_window_ns=start_window_ns,
+                expected_giver_side=expected_giver_side,
+                expected_receiver_side=expected_receiver_side,
                 _obs_unique=obs_unique,
             ),
             "D_tactile": evaluate_claim_d(
@@ -1537,6 +1742,9 @@ def evaluate_bundle(
                 carton_id=carton_id,
                 tool_id=tool_id,
                 endpoint_window_ns=endpoint_window_ns,
+                start_window_ns=start_window_ns,
+                expected_giver_side=expected_giver_side,
+                expected_receiver_side=expected_receiver_side,
                 require_tactile=True,
                 _obs_unique=obs_unique,
             ),
@@ -1545,6 +1753,9 @@ def evaluate_bundle(
                 carton_id=carton_id,
                 tool_id=tool_id,
                 endpoint_window_ns=endpoint_window_ns,
+                start_window_ns=start_window_ns,
+                expected_giver_side=expected_giver_side,
+                expected_receiver_side=expected_receiver_side,
                 _obs_unique=obs_unique,
             ),
             "F": evaluate_claim_f(bundle, tool_id=tool_id, max_force_n=max_force_n, _obs_unique=obs_unique),

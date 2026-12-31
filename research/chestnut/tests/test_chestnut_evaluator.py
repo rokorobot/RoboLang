@@ -268,17 +268,77 @@ def test_blind_review_artifacts_contain_no_leading_assumptions(tmp_path: Path) -
     assert v["review_status"] == "template_unfilled"
 
 
-def test_chest05b_1200_case_robustness_suite_and_determinism() -> None:
+def test_chest05b_1500_case_robustness_suite_and_determinism() -> None:
     from research.chestnut.robustness import MASTER_SEED, run_robustness_suite
 
     r1 = run_robustness_suite(MASTER_SEED)
     r2 = run_robustness_suite(MASTER_SEED)
     assert r1["digest_sha256"] == r2["digest_sha256"]
-    assert r1["total_cases"] == 1200
+    assert r1["total_cases"] == 1500
     assert r1["all_passed"] is True
     assert r1["false_successes"] == 0
     assert r1["monotonicity_violations"] == 0
     assert r1["idempotence_violations"] == 0
     assert r1["unhandled_exceptions"] == 0
-    assert r1["malformed_rejected"] == r1["malformed_total"] == 150
+    assert r1["malformed_rejected"] == r1["malformed_total"] == 175
     assert r1["counterexamples"] == []
+
+
+def test_human_reference_validator_accepts_genuine_blind_human_submission(tmp_path: Path) -> None:
+    bundle = {
+        "schema_version": "0.1",
+        "review_status": "independent_human_reference",
+        "episode_id": "ep_blind_abcdef012345",
+        "clock": {
+            "clock_domain": "mcap_log_time",
+            "origin_ns": ORIGIN,
+            "episode_start_ns": ORIGIN,
+            "episode_end_ns": ORIGIN + 40 * S,
+            "required_end_ns": ORIGIN + 40 * S,
+            "alignment_uncertainty_ns": None,
+            "hardware_capture_timestamps_present": False,
+        },
+        "streams": [
+            {
+                "stream_id": "/ego_camera",
+                "modality": "rgb_ego",
+                "sampling_period_ns": 16_680_000,
+                "capture_timestamp_present": False,
+                "calibration_present": True,
+                "alignment_uncertainty_ns": None,
+            }
+        ],
+        "objects": [{"object_id": "obj_1", "category": "object"}],
+        "actors": [{"actor_id": "scene", "hand_side": "none"}],
+        "coverage": {"complete_spans": [], "missing_observations": []},
+        "observations": [
+            {
+                "observation_id": "h_obs_01",
+                "episode_id": "ep_blind_abcdef012345",
+                "stream_id": "/ego_camera",
+                "sample_ref": "/ego_camera@0",
+                "earliest_ns": ORIGIN,
+                "latest_ns": ORIGIN + 100_000_000,
+                "measurement_uncertainty_ns": 17_000_000,
+                "actor": "scene",
+                "hand_side": "none",
+                "object_id": "obj_1",
+                "event_type": "box_state_closed",
+                "evidence_source": "blind_human_review",
+                "evidence_class": "visual_evidence",
+                "observation_mode": "direct_observation",
+                "fresh_capture": True,
+                "visibility": "clear",
+                "quality": "high",
+                "reason": "blind visual check",
+                "provenance": {"origin_id": "human_reviewer_alice", "blind_pass": True},
+                "evidence_refs": ["/ego_camera@1700000000000000000"],
+            }
+        ],
+    }
+    p = tmp_path / "human_ref.json"
+    p.write_text(json.dumps(bundle, indent=2), encoding="utf-8")
+    res = validate_submission(p)
+    assert res["valid_schema"] is True
+    assert res["independent_human_reference_complete"] is True
+    assert res["human_reference_blockers"] == []
