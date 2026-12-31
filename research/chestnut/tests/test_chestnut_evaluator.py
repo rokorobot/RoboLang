@@ -429,7 +429,7 @@ def test_validate_submission_fails_closed_when_jsonschema_missing(tmp_path: Path
                 "observation_id": "h_obs_01",
                 "episode_id": "ep_blind_abcdef012345",
                 "stream_id": "/ego_camera",
-                "sample_ref": "/ego_camera@0",
+                "sample_ref": f"/ego_camera@{ORIGIN}",
                 "earliest_ns": ORIGIN,
                 "latest_ns": ORIGIN + 100_000_000,
                 "measurement_uncertainty_ns": 17_000_000,
@@ -494,7 +494,7 @@ def test_human_reference_validator_accepts_genuine_blind_human_submission(tmp_pa
                 "observation_id": "h_obs_01",
                 "episode_id": "ep_blind_abcdef012345",
                 "stream_id": "/ego_camera",
-                "sample_ref": "/ego_camera@0",
+                "sample_ref": f"/ego_camera@{ORIGIN}",
                 "earliest_ns": ORIGIN,
                 "latest_ns": ORIGIN + 100_000_000,
                 "measurement_uncertainty_ns": 17_000_000,
@@ -534,3 +534,234 @@ def test_human_reference_validator_accepts_genuine_blind_human_submission(tmp_pa
     assert res_forged["valid_schema"] is False
     assert res_forged["independent_human_reference_complete"] is False
     assert any("cannot supply" in e for e in res_forged["errors"])
+
+
+def test_direct_pass_followed_by_later_setdown_remains_verified() -> None:
+    """CHEST-05E: A genuine direct hand-to-hand pass followed later by setting the tool down stays VERIFIED."""
+    from research.chestnut.controls import _obs
+
+    b = make_positive_fixture("syn_pass_then_setdown", include_load_and_force=True)
+    for o in b["observations"]:
+        if o["observation_id"] == "o_tool_hold_l":
+            o["latest_ns"] = ORIGIN + int(28.0 * S)
+    b["observations"].extend(
+        [
+            _obs(
+                "o_left_setdown_later",
+                "syn_pass_then_setdown",
+                "cam_ego",
+                28.2,
+                28.4,
+                "hand_left",
+                "left",
+                "tool_1",
+                "object_placed_on_surface",
+                measurement={"surface_id": "surface_1"},
+            ),
+            _obs(
+                "o_left_release_later",
+                "syn_pass_then_setdown",
+                "cam_left_wrist",
+                28.45,
+                28.55,
+                "hand_left",
+                "left",
+                "tool_1",
+                "object_release",
+            ),
+        ]
+    )
+    res = evaluate_bundle(b)
+    for cid in ("A", "B", "C", "D", "E"):
+        assert res["claims"][cid]["verdict"] == VERIFIED, (cid, res["claims"][cid])
+
+
+def test_fresh_multi_hold_sequences() -> None:
+    """CHEST-05E: Multi-hold sequences isolate candidate episodes without cross-episode stitching."""
+    from research.chestnut.controls import _obs
+
+    # Subcase 1: Early failed co-hold (left releases at 15.3s while right holds), then genuine direct pass at 20.5s
+    b1 = make_positive_fixture("syn_multih_1")
+    b1["observations"].extend(
+        [
+            _obs(
+                "o_early_contact_l",
+                "syn_multih_1",
+                "cam_left_wrist",
+                14.9,
+                15.0,
+                "hand_left",
+                "left",
+                "tool_1",
+                "object_contact_onset",
+            ),
+            _obs(
+                "o_early_hold_l",
+                "syn_multih_1",
+                "cam_left_wrist",
+                15.0,
+                15.2,
+                "hand_left",
+                "left",
+                "tool_1",
+                "object_held",
+            ),
+            _obs(
+                "o_early_rel_l",
+                "syn_multih_1",
+                "cam_left_wrist",
+                15.25,
+                15.30,
+                "hand_left",
+                "left",
+                "tool_1",
+                "object_release",
+            ),
+        ]
+    )
+    res1 = evaluate_bundle(b1)
+    assert res1["claims"]["C"]["verdict"] == VERIFIED
+    assert res1["claims"]["D"]["verdict"] == VERIFIED
+
+    # If the genuine Episode 2 onset occurred AFTER giver release, the relinquished Episode 1 onset cannot save Claim D!
+    b1_late = copy.deepcopy(b1)
+    for o in b1_late["observations"]:
+        if o["observation_id"] == "o_rec_contact":
+            o["earliest_ns"] = ORIGIN + int(20.75 * S)
+            o["latest_ns"] = ORIGIN + int(20.80 * S)
+    assert evaluate_bundle(b1_late)["claims"]["D"]["verdict"] == CONTRADICTED
+
+    # Subcase 2: Genuine direct pass at 20.5s, later set-down at 26.5s, and same-hand re-pickup at 28.0s
+    b2 = make_positive_fixture("syn_multih_2")
+    for o in b2["observations"]:
+        if o["observation_id"] == "o_tool_hold_l":
+            o["latest_ns"] = ORIGIN + int(26.0 * S)
+    b2["observations"].extend(
+        [
+            _obs(
+                "o_l_place_26",
+                "syn_multih_2",
+                "cam_ego",
+                26.5,
+                26.7,
+                "hand_left",
+                "left",
+                "tool_1",
+                "object_placed_on_surface",
+            ),
+            _obs(
+                "o_l_pick_28",
+                "syn_multih_2",
+                "cam_ego",
+                28.0,
+                28.2,
+                "hand_left",
+                "left",
+                "tool_1",
+                "object_picked_from_surface",
+            ),
+            _obs(
+                "o_l_hold_28",
+                "syn_multih_2",
+                "cam_left_wrist",
+                28.3,
+                30.0,
+                "hand_left",
+                "left",
+                "tool_1",
+                "object_held",
+            ),
+        ]
+    )
+    res2 = evaluate_bundle(b2)
+    assert res2["claims"]["C"]["verdict"] == VERIFIED
+    assert res2["claims"]["D"]["verdict"] == VERIFIED
+
+
+def test_validate_submission_manifest_exact_vs_nonexistent_in_range_ref(tmp_path: Path) -> None:
+    """CHEST-05E: Valid exported camera ref passes; nonexistent in-range timestamp & hand mismatch fail."""
+    import io
+
+    writer = pytest.importorskip("mcap_protobuf.writer")
+    image = pytest.importorskip("PIL.Image")
+    from google.protobuf import descriptor_pb2, descriptor_pool, message_factory
+    from research.chestnut.blind_review_helper import prepare_blind_pack
+
+    spec = descriptor_pb2.FileDescriptorProto(name="mref_image.proto", package="mref", syntax="proto3")
+    msg = spec.message_type.add(name="CompressedImage")
+    msg.field.add(name="data", number=1, type=12, label=1)
+    pool = descriptor_pool.DescriptorPool()
+    pool.Add(spec)
+    cls = message_factory.GetMessageClass(pool.FindMessageTypeByName("mref.CompressedImage"))
+    buf = io.BytesIO()
+    image.new("RGB", (16, 16), "green").save(buf, format="JPEG")
+    jpg = buf.getvalue()
+
+    mcap_path = tmp_path / "tiny_export.mcap"
+    t0 = ORIGIN + 123
+    t1 = ORIGIN + 123 + 33_333_333
+    with mcap_path.open("wb") as fh, writer.Writer(fh) as w:
+        for ts in (t0, t1):
+            w.write_message("/ego_camera", cls(data=jpg), log_time=ts, publish_time=ts)
+
+    export_dir = prepare_blind_pack(mcap_path, tmp_path / "pack")
+    template = json.loads((export_dir / "template_observation_v0.1.json").read_text(encoding="utf-8"))
+    template["review_status"] = "independent_human_reference"
+    template["objects"] = [{"object_id": "obj_1", "category": "object"}]
+    valid_ref = f"/ego_camera@{t0}"
+    template["observations"] = [
+        {
+            "observation_id": "h_obs_01",
+            "episode_id": template["episode_id"],
+            "stream_id": "/ego_camera",
+            "sample_ref": valid_ref,
+            "earliest_ns": t0,
+            "latest_ns": t1,
+            "measurement_uncertainty_ns": 17_000_000,
+            "actor": "scene",
+            "hand_side": "none",
+            "object_id": "obj_1",
+            "event_type": "box_state_closed",
+            "evidence_source": "blind_human_review",
+            "evidence_class": "visual_evidence",
+            "observation_mode": "direct_observation",
+            "fresh_capture": True,
+            "visibility": "clear",
+            "quality": "high",
+            "reason": "visible closed container",
+            "provenance": {"origin_id": "human_reviewer_bob", "blind_pass": True},
+            "evidence_refs": [valid_ref],
+        }
+    ]
+
+    p_valid = tmp_path / "valid_sub.json"
+    p_valid.write_text(json.dumps(template, indent=2), encoding="utf-8")
+    r_valid = validate_submission(p_valid, manifest_path=export_dir)
+    assert r_valid["manifest_verified"] is True
+    assert r_valid["structural_eligible"] is True
+    assert r_valid["independent_human_reference_complete"] is True
+
+    # Mutate timestamp to an IN-RANGE but NONEXISTENT frame timestamp (t0 + 500_000 ns)
+    ghost = copy.deepcopy(template)
+    ghost_ref = f"/ego_camera@{t0 + 500_000}"
+    ghost["observations"][0]["sample_ref"] = ghost_ref
+    ghost["observations"][0]["evidence_refs"] = [ghost_ref]
+    p_ghost = tmp_path / "ghost_sub.json"
+    p_ghost.write_text(json.dumps(ghost, indent=2), encoding="utf-8")
+    # Without manifest, in-range ref is structurally inside bounds; WITH manifest, nonexistent frame is rejected!
+    r_ghost = validate_submission(p_ghost, manifest_path=export_dir)
+    assert r_ghost["manifest_verified"] is False
+    assert r_ghost["structural_eligible"] is False
+    assert r_ghost["independent_human_reference_complete"] is False
+    assert any("not found in export manifest" in e for e in r_ghost["errors"])
+
+    # Actor hand_side mismatch (hand_left declared as 'left', observation claims 'right') must fail
+    bad_hand = copy.deepcopy(template)
+    bad_hand["observations"][0]["actor"] = "hand_left"
+    bad_hand["observations"][0]["hand_side"] = "right"
+    p_hand = tmp_path / "bad_hand.json"
+    p_hand.write_text(json.dumps(bad_hand, indent=2), encoding="utf-8")
+    r_hand = validate_submission(p_hand, manifest_path=export_dir)
+    assert r_hand["structural_eligible"] is False
+    assert r_hand["independent_human_reference_complete"] is False
+    assert any("does not match declared hand_side" in e for e in r_hand["errors"])

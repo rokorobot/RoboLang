@@ -57,6 +57,7 @@ _SYNTHETIC_ORIGIN_RE = re.compile(
     r"(synthetic|fixture|control_suite|dummy|mock|auto|model|llm|bot)", re.IGNORECASE
 )
 _SYNTHETIC_EPISODE_RE = re.compile(r"(^syn_|synthetic|ctrl)", re.IGNORECASE)
+_STREAM_NS_REF_RE = re.compile(r"^([^@\s]+)@(-?\d+)$")
 
 BLIND_PROTOCOL_TEXT = """# CHEST-02A Blind Physical Observation Protocol
 
@@ -439,17 +440,53 @@ def prepare_blind_pack(
     return bundle_dir
 
 
-def validate_submission(bundle_path: Path) -> dict[str, Any]:
+def _load_export_manifest(manifest_path: Path) -> tuple[str | None, set[tuple[str, str]]]:
+    """Load exact `(topic, log_time_ns)` pairs and episode_id from a local export `frames_manifest.js`."""
+    target = manifest_path / "frames_manifest.js" if manifest_path.is_dir() else manifest_path
+    text = target.read_text(encoding="utf-8")
+
+    ep_id: str | None = None
+    m_ep = re.search(r"window\.BLIND_EPISODE_ID\s*=\s*(\".*?\");", text)
+    if m_ep:
+        ep_id = json.loads(m_ep.group(1))
+
+    if "window.BLIND_FRAMES = " not in text:
+        raise ValueError(f"Export manifest missing window.BLIND_FRAMES: {target}")
+    raw_frames = text.split("window.BLIND_FRAMES = ", 1)[1].strip().rstrip(";")
+    frames = json.loads(raw_frames)
+    if not isinstance(frames, list):
+        raise ValueError(f"window.BLIND_FRAMES is not a list in {target}")
+
+    valid_refs: set[tuple[str, str]] = set()
+    for entry in frames:
+        cameras = entry.get("cameras", {})
+        if not isinstance(cameras, dict):
+            continue
+        for cam_info in cameras.values():
+            topic = cam_info.get("topic")
+            ts_ns = cam_info.get("log_time_ns")
+            if topic is not None and ts_ns is not None:
+                valid_refs.add((str(topic), str(ts_ns)))
+    return ep_id, valid_refs
+
+
+def validate_submission(bundle_path: Path, manifest_path: Path | None = None) -> dict[str, Any]:
     """Validate an observation JSON bundle, separating structural eligibility from human attestation.
 
     Fails closed if `jsonschema` is unavailable: never reports `valid_schema: True` or
     `independent_human_reference_complete: True` without running full Draft 2020-12
-    JSON Schema validation AND shared evaluator semantic checks.
+    JSON Schema validation AND shared evaluator semantic checks (actor/object declarations,
+    hand consistency, stream/modality constraints, and episode-bounded camera references).
+
+    When `manifest_path` (either `frames_manifest.js` or an export bundle directory) is supplied,
+    every cited `<topic>@<log_time_ns>` reference is also verified verbatim against the local
+    export manifest so nonexistent in-range timestamps are rejected at freeze time.
     """
     data = json.loads(bundle_path.read_text(encoding="utf-8"))
     errors: list[str] = []
     human_blockers: list[str] = []
     schema_validated = False
+    manifest_verified: bool | None = None
 
     forbidden = _find_forbidden_keys(data)
     if forbidden:
@@ -485,7 +522,7 @@ def validate_submission(bundle_path: Path) -> dict[str, Any]:
         if obs.get("episode_id") != ep_id:
             errors.append(f"observations[{idx}]: episode_id mismatch")
 
-    # Enforce evaluator physical modality, stream, and structural invariants at submission time
+    # Enforce evaluator physical modality, declared entity, stream, and timestamp-ref invariants
     try:
         from research.chestnut.evaluator import (
             AnnotationLeakageError,
@@ -505,8 +542,22 @@ def validate_submission(bundle_path: Path) -> dict[str, Any]:
     except (AnnotationLeakageError, BundleValidationError) as exc:
         errors.append(f"Evaluator validation error: {exc}")
 
+    # Verify exact camera topic + timestamp membership against local export manifest when provided
+    manifest_refs: set[tuple[str, str]] | None = None
+    if manifest_path is not None:
+        manifest_verified = True
+        try:
+            m_ep_id, manifest_refs = _load_export_manifest(manifest_path)
+            if m_ep_id is not None and ep_id != m_ep_id:
+                errors.append(f"episode_id {ep_id!r} does not match export manifest episode_id {m_ep_id!r}")
+                manifest_verified = False
+        except (OSError, ValueError, json.JSONDecodeError) as exc:
+            errors.append(f"Failed to load export manifest {manifest_path}: {exc}")
+            manifest_verified = False
+
     # Human attestation of independence (kept distinct from structural eligibility)
-    if data.get("review_status") != "independent_human_reference":
+    is_human_claim = data.get("review_status") == "independent_human_reference"
+    if not is_human_claim:
         human_blockers.append(f"review_status is {data.get('review_status')!r}, not 'independent_human_reference'")
     if not observations:
         human_blockers.append("observations list is empty")
@@ -515,6 +566,9 @@ def validate_submission(bundle_path: Path) -> dict[str, Any]:
     if _SYNTHETIC_EPISODE_RE.search(ep_id):
         human_blockers.append(f"episode_id {ep_id!r} indicates a synthetic fixture")
 
+    declared_stream_ids = {
+        s.get("stream_id") for s in data.get("streams", []) if isinstance(s, dict) and s.get("stream_id")
+    }
     for idx, obs in enumerate(observations):
         prov = obs.get("provenance", {})
         origin_id = str(prov.get("origin_id", ""))
@@ -527,8 +581,36 @@ def validate_submission(bundle_path: Path) -> dict[str, Any]:
             )
         if not origin_id or _SYNTHETIC_ORIGIN_RE.search(origin_id):
             human_blockers.append(f"observations[{idx}]: provenance.origin_id {origin_id!r} is synthetic/non-human")
-        if any(str(r).startswith("syn://") or "synthetic" in str(r).lower() for r in obs.get("evidence_refs", [])):
+        refs = obs.get("evidence_refs", [])
+        if any(str(r).startswith("syn://") or "synthetic" in str(r).lower() for r in refs):
             human_blockers.append(f"observations[{idx}]: evidence_refs reference synthetic source")
+
+        # Require exact `<stream_id>@<timestamp_ns>` refs for blind human submissions and check manifest if supplied
+        check_fields: list[tuple[str, str]] = [(f"evidence_refs[{r_i}]", str(r)) for r_i, r in enumerate(refs)]
+        if obs.get("sample_ref") is not None:
+            check_fields.append(("sample_ref", str(obs["sample_ref"])))
+        for field_name, ref_str in check_fields:
+            m_ref = _STREAM_NS_REF_RE.match(ref_str)
+            if field_name.startswith("evidence_refs") and obs.get("evidence_source") == "blind_human_review":
+                if not m_ref:
+                    errors.append(
+                        f"observations[{idx}].{field_name}: blind human evidence_ref {ref_str!r} "
+                        "must use '<stream_id>@<log_time_ns>' format"
+                    )
+                    if manifest_path is not None:
+                        manifest_verified = False
+                    continue
+            if m_ref:
+                ref_stream, ref_ts_str = m_ref.group(1), m_ref.group(2)
+                if ref_stream not in declared_stream_ids:
+                    errors.append(f"observations[{idx}].{field_name}: undeclared stream {ref_stream!r}")
+                    if manifest_path is not None:
+                        manifest_verified = False
+                elif manifest_refs is not None and (ref_stream, ref_ts_str) not in manifest_refs:
+                    errors.append(
+                        f"observations[{idx}].{field_name}: reference {ref_str!r} not found in export manifest"
+                    )
+                    manifest_verified = False
 
     structural_eligible = schema_validated and len(errors) == 0
     human_independence_attested = len(human_blockers) == 0
@@ -537,6 +619,7 @@ def validate_submission(bundle_path: Path) -> dict[str, Any]:
         "schema_validated": schema_validated,
         "valid_schema": structural_eligible,
         "structural_eligible": structural_eligible,
+        "manifest_verified": manifest_verified,
         "human_independence_attested": human_independence_attested,
         "independent_human_reference_complete": is_complete_human_ref,
         "review_status": data.get("review_status"),
@@ -565,6 +648,12 @@ def main() -> None:
 
     p_val = sub.add_parser("validate", help="Validate a reviewer observation JSON bundle")
     p_val.add_argument("--bundle", required=True, type=Path)
+    p_val.add_argument(
+        "--manifest",
+        type=Path,
+        default=None,
+        help="Optional path to local export frames_manifest.js or bundle directory for exact frame-ref check",
+    )
 
     args = parser.parse_args()
     if args.cmd == "prepare":
@@ -578,7 +667,7 @@ def main() -> None:
         )
         print(json.dumps({"status": "prepared_pending_independent_human_review", "bundle_dir": str(out)}, indent=2))
     else:
-        res = validate_submission(args.bundle)
+        res = validate_submission(args.bundle, manifest_path=args.manifest)
         print(json.dumps(res, indent=2))
         if not res["valid_schema"]:
             sys.exit(1)
