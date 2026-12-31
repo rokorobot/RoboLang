@@ -476,6 +476,26 @@ def validate_submission(bundle_path: Path) -> dict[str, Any]:
         if obs.get("episode_id") != ep_id:
             errors.append(f"observations[{idx}]: episode_id mismatch")
 
+    # Enforce evaluator physical modality, stream, and structural invariants at submission time
+    try:
+        from research.chestnut.evaluator import (
+            AnnotationLeakageError,
+            BundleValidationError,
+            validate_bundle,
+        )
+    except ImportError:
+        sys.path.insert(0, str(REPO_ROOT))
+        from research.chestnut.evaluator import (
+            AnnotationLeakageError,
+            BundleValidationError,
+            validate_bundle,
+        )
+
+    try:
+        validate_bundle(data)
+    except (AnnotationLeakageError, BundleValidationError) as exc:
+        errors.append(f"Evaluator validation error: {exc}")
+
     # Strict provenance gate preventing synthetic fixtures from qualifying as human references
     if data.get("review_status") != "independent_human_reference":
         human_blockers.append(f"review_status is {data.get('review_status')!r}, not 'independent_human_reference'")

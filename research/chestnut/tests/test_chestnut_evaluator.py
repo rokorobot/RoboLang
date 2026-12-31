@@ -342,3 +342,17 @@ def test_human_reference_validator_accepts_genuine_blind_human_submission(tmp_pa
     assert res["valid_schema"] is True
     assert res["independent_human_reference_complete"] is True
     assert res["human_reference_blockers"] == []
+
+    # Human submission claiming tactile/force on an RGB camera stream must fail submission validation
+    forged = copy.deepcopy(bundle)
+    forged["observations"][0].update(
+        event_type="contact_force_measured",
+        evidence_class="tactile_measurement",
+        measurement={"force_n": 3.0, "force_uncertainty_n": 0.1, "force_calibrated": True},
+    )
+    p_forged = tmp_path / "human_rgb_force.json"
+    p_forged.write_text(json.dumps(forged, indent=2), encoding="utf-8")
+    res_forged = validate_submission(p_forged)
+    assert res_forged["valid_schema"] is False
+    assert res_forged["independent_human_reference_complete"] is False
+    assert any("cannot supply" in e for e in res_forged["errors"])
