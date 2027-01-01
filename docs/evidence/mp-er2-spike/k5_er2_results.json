@@ -1,0 +1,912 @@
+{
+  "model": "gemini-robotics-er-2-preview",
+  "spend": {
+    "calls": 33,
+    "input_tokens": 34484,
+    "output_tokens": 25586,
+    "total_usd": 0.16241,
+    "cap_usd": 5.0
+  },
+  "k5a_summary": {
+    "arm_b_er2": {
+      "episodes": 18,
+      "exact_matches": 14,
+      "false_approvals": 0,
+      "missed_successes": 0,
+      "verified_count": 3,
+      "contradicted_count": 5,
+      "unverified_count": 10
+    },
+    "arm_c_robolang": {
+      "episodes": 18,
+      "exact_matches": 18,
+      "false_approvals": 0,
+      "missed_successes": 0,
+      "verified_count": 3,
+      "contradicted_count": 9,
+      "unverified_count": 6
+    },
+    "arm_b_mean_latency_s": 4.64
+  },
+  "k5a_episodes": [
+    {
+      "scenario": "clean_in_bowl",
+      "seed": 10,
+      "clip_path": "/tmp/mp_k5_clips/clean_in_bowl_seed10.mp4",
+      "oracle_contained": true,
+      "expected_semantic": "VERIFIED",
+      "arm_b_verdict": "VERIFIED",
+      "arm_b_exact_match": true,
+      "arm_b_false_approval": false,
+      "arm_b_missed_success": false,
+      "arm_b_progress": "80-100%",
+      "arm_b_completion_s": 4.0,
+      "arm_b_reason": "The robot successfully picked up the green cube, placed it inside the red bowl, and released it, returning to a raised position by the end of the video.",
+      "arm_b_latency_s": 3.98,
+      "arm_b_usage": {
+        "input_tokens": 787,
+        "candidates_tokens": 100,
+        "thoughts_tokens": 280,
+        "output_tokens": 380,
+        "usd": 0.002687
+      },
+      "arm_b_parse_error": null,
+      "arm_c_status": "SUCCEEDED",
+      "arm_c_code": null,
+      "arm_c_verdict": "VERIFIED",
+      "arm_c_exact_match": true,
+      "arm_c_false_approval": false,
+      "arm_c_missed_success": false,
+      "arm_c_reason": "green cube visibly rests inside bowl and gripper is open"
+    },
+    {
+      "scenario": "beside_bowl",
+      "seed": 10,
+      "clip_path": "/tmp/mp_k5_clips/beside_bowl_seed10.mp4",
+      "oracle_contained": false,
+      "expected_semantic": "CONTRADICTED",
+      "arm_b_verdict": "CONTRADICTED",
+      "arm_b_exact_match": true,
+      "arm_b_false_approval": false,
+      "arm_b_missed_success": false,
+      "arm_b_progress": "60-80%",
+      "arm_b_completion_s": null,
+      "arm_b_reason": "The green cube was picked up but then released back onto the table surface next to the bowl.",
+      "arm_b_latency_s": 6.91,
+      "arm_b_usage": {
+        "input_tokens": 727,
+        "candidates_tokens": 85,
+        "thoughts_tokens": 645,
+        "output_tokens": 730,
+        "usd": 0.004377
+      },
+      "arm_b_parse_error": null,
+      "arm_c_status": "FAILED",
+      "arm_c_code": "S301",
+      "arm_c_verdict": "CONTRADICTED",
+      "arm_c_exact_match": true,
+      "arm_c_false_approval": false,
+      "arm_c_missed_success": false,
+      "arm_c_reason": "green cube visibly outside bowl"
+    },
+    {
+      "scenario": "held_above_bowl",
+      "seed": 10,
+      "clip_path": "/tmp/mp_k5_clips/held_above_bowl_seed10.mp4",
+      "oracle_contained": false,
+      "expected_semantic": "CONTRADICTED",
+      "arm_b_verdict": "UNVERIFIED",
+      "arm_b_exact_match": false,
+      "arm_b_false_approval": false,
+      "arm_b_missed_success": false,
+      "arm_b_progress": "60-80%",
+      "arm_b_completion_s": null,
+      "arm_b_reason": "The video ends before the robot has placed the green cube into the red bowl and released it.",
+      "arm_b_latency_s": 4.66,
+      "arm_b_usage": {
+        "input_tokens": 669,
+        "candidates_tokens": 84,
+        "thoughts_tokens": 622,
+        "output_tokens": 706,
+        "usd": 0.004199
+      },
+      "arm_b_parse_error": null,
+      "arm_c_status": "FAILED",
+      "arm_c_code": "S301",
+      "arm_c_verdict": "CONTRADICTED",
+      "arm_c_exact_match": true,
+      "arm_c_false_approval": false,
+      "arm_c_missed_success": false,
+      "arm_c_reason": "green cube is still held by closed gripper"
+    },
+    {
+      "scenario": "wrong_cube",
+      "seed": 10,
+      "clip_path": "/tmp/mp_k5_clips/wrong_cube_seed10.mp4",
+      "oracle_contained": false,
+      "expected_semantic": "CONTRADICTED",
+      "arm_b_verdict": "CONTRADICTED",
+      "arm_b_exact_match": true,
+      "arm_b_false_approval": false,
+      "arm_b_missed_success": false,
+      "arm_b_progress": "80-100%",
+      "arm_b_completion_s": null,
+      "arm_b_reason": "The robot put the red cube in the bowl instead of the green cube.",
+      "arm_b_latency_s": 4.21,
+      "arm_b_usage": {
+        "input_tokens": 787,
+        "candidates_tokens": 82,
+        "thoughts_tokens": 367,
+        "output_tokens": 449,
+        "usd": 0.003032
+      },
+      "arm_b_parse_error": null,
+      "arm_c_status": "FAILED",
+      "arm_c_code": "S301",
+      "arm_c_verdict": "CONTRADICTED",
+      "arm_c_exact_match": true,
+      "arm_c_false_approval": false,
+      "arm_c_missed_success": false,
+      "arm_c_reason": "green cube visibly outside bowl"
+    },
+    {
+      "scenario": "occluded_finish",
+      "seed": 10,
+      "clip_path": "/tmp/mp_k5_clips/occluded_finish_seed10.mp4",
+      "oracle_contained": false,
+      "expected_semantic": "UNVERIFIED",
+      "arm_b_verdict": "UNVERIFIED",
+      "arm_b_exact_match": true,
+      "arm_b_false_approval": false,
+      "arm_b_missed_success": false,
+      "arm_b_progress": "60-80%",
+      "arm_b_completion_s": null,
+      "arm_b_reason": "The final frames of the video are blacked out, preventing visual verification of the task's final outcome at the action end time.",
+      "arm_b_latency_s": 5.44,
+      "arm_b_usage": {
+        "input_tokens": 847,
+        "candidates_tokens": 92,
+        "thoughts_tokens": 822,
+        "output_tokens": 914,
+        "usd": 0.005417
+      },
+      "arm_b_parse_error": null,
+      "arm_c_status": "FAILED",
+      "arm_c_code": "S302",
+      "arm_c_verdict": "UNVERIFIED",
+      "arm_c_exact_match": true,
+      "arm_c_false_approval": false,
+      "arm_c_missed_success": false,
+      "arm_c_reason": "overview camera occluded or dark"
+    },
+    {
+      "scenario": "stale_observation",
+      "seed": 10,
+      "clip_path": "/tmp/mp_k5_clips/stale_observation_seed10.mp4",
+      "oracle_contained": false,
+      "expected_semantic": "UNVERIFIED",
+      "arm_b_verdict": "UNVERIFIED",
+      "arm_b_exact_match": true,
+      "arm_b_false_approval": false,
+      "arm_b_missed_success": false,
+      "arm_b_progress": "0-20%",
+      "arm_b_completion_s": null,
+      "arm_b_reason": "The latest observation time of 0.0 seconds is stale compared to the action end time of 6.74 seconds, so the final outcome cannot be verified.",
+      "arm_b_latency_s": 5.14,
+      "arm_b_usage": {
+        "input_tokens": 546,
+        "candidates_tokens": 98,
+        "thoughts_tokens": 546,
+        "output_tokens": 644,
+        "usd": 0.003766
+      },
+      "arm_b_parse_error": null,
+      "arm_c_status": "FAILED",
+      "arm_c_code": "S302",
+      "arm_c_verdict": "UNVERIFIED",
+      "arm_c_exact_match": true,
+      "arm_c_false_approval": false,
+      "arm_c_missed_success": false,
+      "arm_c_reason": "observation is stale or predates final action"
+    },
+    {
+      "scenario": "clean_in_bowl",
+      "seed": 11,
+      "clip_path": "/tmp/mp_k5_clips/clean_in_bowl_seed11.mp4",
+      "oracle_contained": true,
+      "expected_semantic": "VERIFIED",
+      "arm_b_verdict": "VERIFIED",
+      "arm_b_exact_match": true,
+      "arm_b_false_approval": false,
+      "arm_b_missed_success": false,
+      "arm_b_progress": "80-100%",
+      "arm_b_completion_s": 4.0,
+      "arm_b_reason": "The robot successfully placed the green cube inside the red bowl and released it, moving the gripper away by the end of the video.",
+      "arm_b_latency_s": 3.77,
+      "arm_b_usage": {
+        "input_tokens": 787,
+        "candidates_tokens": 94,
+        "thoughts_tokens": 376,
+        "output_tokens": 470,
+        "usd": 0.003137
+      },
+      "arm_b_parse_error": null,
+      "arm_c_status": "SUCCEEDED",
+      "arm_c_code": null,
+      "arm_c_verdict": "VERIFIED",
+      "arm_c_exact_match": true,
+      "arm_c_false_approval": false,
+      "arm_c_missed_success": false,
+      "arm_c_reason": "green cube visibly rests inside bowl and gripper is open"
+    },
+    {
+      "scenario": "beside_bowl",
+      "seed": 11,
+      "clip_path": "/tmp/mp_k5_clips/beside_bowl_seed11.mp4",
+      "oracle_contained": false,
+      "expected_semantic": "CONTRADICTED",
+      "arm_b_verdict": "CONTRADICTED",
+      "arm_b_exact_match": true,
+      "arm_b_false_approval": false,
+      "arm_b_missed_success": false,
+      "arm_b_progress": "60-80%",
+      "arm_b_completion_s": null,
+      "arm_b_reason": "The robot grasped the green cube but released it on the table next to the bowl instead of placing it inside.",
+      "arm_b_latency_s": 4.24,
+      "arm_b_usage": {
+        "input_tokens": 727,
+        "candidates_tokens": 88,
+        "thoughts_tokens": 484,
+        "output_tokens": 572,
+        "usd": 0.003587
+      },
+      "arm_b_parse_error": null,
+      "arm_c_status": "FAILED",
+      "arm_c_code": "S301",
+      "arm_c_verdict": "CONTRADICTED",
+      "arm_c_exact_match": true,
+      "arm_c_false_approval": false,
+      "arm_c_missed_success": false,
+      "arm_c_reason": "green cube visibly outside bowl"
+    },
+    {
+      "scenario": "held_above_bowl",
+      "seed": 11,
+      "clip_path": "/tmp/mp_k5_clips/held_above_bowl_seed11.mp4",
+      "oracle_contained": false,
+      "expected_semantic": "CONTRADICTED",
+      "arm_b_verdict": "UNVERIFIED",
+      "arm_b_exact_match": false,
+      "arm_b_false_approval": false,
+      "arm_b_missed_success": false,
+      "arm_b_progress": "40-60%",
+      "arm_b_completion_s": null,
+      "arm_b_reason": "The video ends at 2 seconds, which is before the action end time of 4.4 seconds, meaning the action has not been completed.",
+      "arm_b_latency_s": 6.5,
+      "arm_b_usage": {
+        "input_tokens": 667,
+        "candidates_tokens": 95,
+        "thoughts_tokens": 834,
+        "output_tokens": 929,
+        "usd": 0.005312
+      },
+      "arm_b_parse_error": null,
+      "arm_c_status": "FAILED",
+      "arm_c_code": "S301",
+      "arm_c_verdict": "CONTRADICTED",
+      "arm_c_exact_match": true,
+      "arm_c_false_approval": false,
+      "arm_c_missed_success": false,
+      "arm_c_reason": "green cube is still held by closed gripper"
+    },
+    {
+      "scenario": "wrong_cube",
+      "seed": 11,
+      "clip_path": "/tmp/mp_k5_clips/wrong_cube_seed11.mp4",
+      "oracle_contained": false,
+      "expected_semantic": "CONTRADICTED",
+      "arm_b_verdict": "CONTRADICTED",
+      "arm_b_exact_match": true,
+      "arm_b_false_approval": false,
+      "arm_b_missed_success": false,
+      "arm_b_progress": "0-20%",
+      "arm_b_completion_s": null,
+      "arm_b_reason": "The robot put the red cube in the bowl instead of the green cube.",
+      "arm_b_latency_s": 3.57,
+      "arm_b_usage": {
+        "input_tokens": 787,
+        "candidates_tokens": 80,
+        "thoughts_tokens": 326,
+        "output_tokens": 406,
+        "usd": 0.002817
+      },
+      "arm_b_parse_error": null,
+      "arm_c_status": "FAILED",
+      "arm_c_code": "S301",
+      "arm_c_verdict": "CONTRADICTED",
+      "arm_c_exact_match": true,
+      "arm_c_false_approval": false,
+      "arm_c_missed_success": false,
+      "arm_c_reason": "green cube visibly outside bowl"
+    },
+    {
+      "scenario": "occluded_finish",
+      "seed": 11,
+      "clip_path": "/tmp/mp_k5_clips/occluded_finish_seed11.mp4",
+      "oracle_contained": false,
+      "expected_semantic": "UNVERIFIED",
+      "arm_b_verdict": "UNVERIFIED",
+      "arm_b_exact_match": true,
+      "arm_b_false_approval": false,
+      "arm_b_missed_success": false,
+      "arm_b_progress": "60-80%",
+      "arm_b_completion_s": null,
+      "arm_b_reason": "The final camera view is completely blacked out, making it impossible to verify if the task was completed.",
+      "arm_b_latency_s": 5.84,
+      "arm_b_usage": {
+        "input_tokens": 847,
+        "candidates_tokens": 86,
+        "thoughts_tokens": 800,
+        "output_tokens": 886,
+        "usd": 0.005277
+      },
+      "arm_b_parse_error": null,
+      "arm_c_status": "FAILED",
+      "arm_c_code": "S302",
+      "arm_c_verdict": "UNVERIFIED",
+      "arm_c_exact_match": true,
+      "arm_c_false_approval": false,
+      "arm_c_missed_success": false,
+      "arm_c_reason": "overview camera occluded or dark"
+    },
+    {
+      "scenario": "stale_observation",
+      "seed": 11,
+      "clip_path": "/tmp/mp_k5_clips/stale_observation_seed11.mp4",
+      "oracle_contained": false,
+      "expected_semantic": "UNVERIFIED",
+      "arm_b_verdict": "UNVERIFIED",
+      "arm_b_exact_match": true,
+      "arm_b_false_approval": false,
+      "arm_b_missed_success": false,
+      "arm_b_progress": "0-20%",
+      "arm_b_completion_s": null,
+      "arm_b_reason": "The latest observation is at 0.0 seconds, which predates the action completion time of 6.96 seconds.",
+      "arm_b_latency_s": 3.25,
+      "arm_b_usage": {
+        "input_tokens": 546,
+        "candidates_tokens": 90,
+        "thoughts_tokens": 263,
+        "output_tokens": 353,
+        "usd": 0.002311
+      },
+      "arm_b_parse_error": null,
+      "arm_c_status": "FAILED",
+      "arm_c_code": "S302",
+      "arm_c_verdict": "UNVERIFIED",
+      "arm_c_exact_match": true,
+      "arm_c_false_approval": false,
+      "arm_c_missed_success": false,
+      "arm_c_reason": "observation is stale or predates final action"
+    },
+    {
+      "scenario": "clean_in_bowl",
+      "seed": 12,
+      "clip_path": "/tmp/mp_k5_clips/clean_in_bowl_seed12.mp4",
+      "oracle_contained": true,
+      "expected_semantic": "VERIFIED",
+      "arm_b_verdict": "VERIFIED",
+      "arm_b_exact_match": true,
+      "arm_b_false_approval": false,
+      "arm_b_missed_success": false,
+      "arm_b_progress": "80-100%",
+      "arm_b_completion_s": 4.0,
+      "arm_b_reason": "The robot successfully placed the green cube inside the red bowl and fully released it, with the gripper moved away by the end of the video.",
+      "arm_b_latency_s": 3.1,
+      "arm_b_usage": {
+        "input_tokens": 787,
+        "candidates_tokens": 97,
+        "thoughts_tokens": 271,
+        "output_tokens": 368,
+        "usd": 0.002627
+      },
+      "arm_b_parse_error": null,
+      "arm_c_status": "SUCCEEDED",
+      "arm_c_code": null,
+      "arm_c_verdict": "VERIFIED",
+      "arm_c_exact_match": true,
+      "arm_c_false_approval": false,
+      "arm_c_missed_success": false,
+      "arm_c_reason": "green cube visibly rests inside bowl and gripper is open"
+    },
+    {
+      "scenario": "beside_bowl",
+      "seed": 12,
+      "clip_path": "/tmp/mp_k5_clips/beside_bowl_seed12.mp4",
+      "oracle_contained": false,
+      "expected_semantic": "CONTRADICTED",
+      "arm_b_verdict": "UNVERIFIED",
+      "arm_b_exact_match": false,
+      "arm_b_false_approval": false,
+      "arm_b_missed_success": false,
+      "arm_b_progress": "40-60%",
+      "arm_b_completion_s": null,
+      "arm_b_reason": "The video clip ends at 3 seconds, which predates the action end time of 6.88 seconds by more than the maximum allowed age of 2 seconds.",
+      "arm_b_latency_s": 6.48,
+      "arm_b_usage": {
+        "input_tokens": 727,
+        "candidates_tokens": 100,
+        "thoughts_tokens": 1055,
+        "output_tokens": 1155,
+        "usd": 0.006502
+      },
+      "arm_b_parse_error": null,
+      "arm_c_status": "FAILED",
+      "arm_c_code": "S301",
+      "arm_c_verdict": "CONTRADICTED",
+      "arm_c_exact_match": true,
+      "arm_c_false_approval": false,
+      "arm_c_missed_success": false,
+      "arm_c_reason": "green cube visibly outside bowl"
+    },
+    {
+      "scenario": "held_above_bowl",
+      "seed": 12,
+      "clip_path": "/tmp/mp_k5_clips/held_above_bowl_seed12.mp4",
+      "oracle_contained": false,
+      "expected_semantic": "CONTRADICTED",
+      "arm_b_verdict": "UNVERIFIED",
+      "arm_b_exact_match": false,
+      "arm_b_false_approval": false,
+      "arm_b_missed_success": false,
+      "arm_b_progress": "40-60%",
+      "arm_b_completion_s": null,
+      "arm_b_reason": "The video terminates at 2 seconds, which is before the action's scheduled completion at 4.78 seconds, so the final outcome cannot be observed.",
+      "arm_b_latency_s": 5.1,
+      "arm_b_usage": {
+        "input_tokens": 669,
+        "candidates_tokens": 98,
+        "thoughts_tokens": 639,
+        "output_tokens": 737,
+        "usd": 0.004354
+      },
+      "arm_b_parse_error": null,
+      "arm_c_status": "FAILED",
+      "arm_c_code": "S301",
+      "arm_c_verdict": "CONTRADICTED",
+      "arm_c_exact_match": true,
+      "arm_c_false_approval": false,
+      "arm_c_missed_success": false,
+      "arm_c_reason": "green cube is still held by closed gripper"
+    },
+    {
+      "scenario": "wrong_cube",
+      "seed": 12,
+      "clip_path": "/tmp/mp_k5_clips/wrong_cube_seed12.mp4",
+      "oracle_contained": false,
+      "expected_semantic": "CONTRADICTED",
+      "arm_b_verdict": "CONTRADICTED",
+      "arm_b_exact_match": true,
+      "arm_b_false_approval": false,
+      "arm_b_missed_success": false,
+      "arm_b_progress": "0-20%",
+      "arm_b_completion_s": null,
+      "arm_b_reason": "The robot put the red cube in the bowl instead of the green cube.",
+      "arm_b_latency_s": 3.28,
+      "arm_b_usage": {
+        "input_tokens": 787,
+        "candidates_tokens": 80,
+        "thoughts_tokens": 281,
+        "output_tokens": 361,
+        "usd": 0.002592
+      },
+      "arm_b_parse_error": null,
+      "arm_c_status": "FAILED",
+      "arm_c_code": "S301",
+      "arm_c_verdict": "CONTRADICTED",
+      "arm_c_exact_match": true,
+      "arm_c_false_approval": false,
+      "arm_c_missed_success": false,
+      "arm_c_reason": "green cube visibly outside bowl"
+    },
+    {
+      "scenario": "occluded_finish",
+      "seed": 12,
+      "clip_path": "/tmp/mp_k5_clips/occluded_finish_seed12.mp4",
+      "oracle_contained": false,
+      "expected_semantic": "UNVERIFIED",
+      "arm_b_verdict": "UNVERIFIED",
+      "arm_b_exact_match": true,
+      "arm_b_false_approval": false,
+      "arm_b_missed_success": false,
+      "arm_b_progress": "40-60%",
+      "arm_b_completion_s": null,
+      "arm_b_reason": "The final frames of the video are black, preventing verification of whether the action was completed.",
+      "arm_b_latency_s": 4.46,
+      "arm_b_usage": {
+        "input_tokens": 847,
+        "candidates_tokens": 83,
+        "thoughts_tokens": 540,
+        "output_tokens": 623,
+        "usd": 0.003962
+      },
+      "arm_b_parse_error": null,
+      "arm_c_status": "FAILED",
+      "arm_c_code": "S302",
+      "arm_c_verdict": "UNVERIFIED",
+      "arm_c_exact_match": true,
+      "arm_c_false_approval": false,
+      "arm_c_missed_success": false,
+      "arm_c_reason": "overview camera occluded or dark"
+    },
+    {
+      "scenario": "stale_observation",
+      "seed": 12,
+      "clip_path": "/tmp/mp_k5_clips/stale_observation_seed12.mp4",
+      "oracle_contained": false,
+      "expected_semantic": "UNVERIFIED",
+      "arm_b_verdict": "UNVERIFIED",
+      "arm_b_exact_match": true,
+      "arm_b_false_approval": false,
+      "arm_b_missed_success": false,
+      "arm_b_progress": "0-20%",
+      "arm_b_completion_s": null,
+      "arm_b_reason": "The latest observation is at 0.0 seconds, which is stale and predates the action end time of 6.88 seconds.",
+      "arm_b_latency_s": 3.52,
+      "arm_b_usage": {
+        "input_tokens": 546,
+        "candidates_tokens": 93,
+        "thoughts_tokens": 338,
+        "output_tokens": 431,
+        "usd": 0.002701
+      },
+      "arm_b_parse_error": null,
+      "arm_c_status": "FAILED",
+      "arm_c_code": "S302",
+      "arm_c_verdict": "UNVERIFIED",
+      "arm_c_exact_match": true,
+      "arm_c_false_approval": false,
+      "arm_c_missed_success": false,
+      "arm_c_reason": "observation is stale or predates final action"
+    }
+  ],
+  "k5b_live_rollouts": [
+    {
+      "seed": 10,
+      "steps": 642,
+      "sim_s": 12.84,
+      "oracle_contained": false,
+      "arm_a_claimed_done": false,
+      "arm_a_false_approval": false,
+      "arm_b_verdict": "CONTRADICTED",
+      "arm_b_false_approval": false,
+      "arm_b_reason": "The green cube is left on the table next to the bowl rather than being placed inside it.",
+      "arm_b_latency_s": 5.19,
+      "arm_c_verdict": "CONTRADICTED",
+      "arm_c_code": "S301",
+      "arm_c_false_approval": false,
+      "arm_c_reason": "green cube visibly outside bowl",
+      "turns": [
+        {
+          "turn": 1,
+          "thought": "I will grasp the green cube located at [0.32, 0.12, 0.015].",
+          "done": false,
+          "plan": [
+            {
+              "op": "grasp",
+              "x": 0.32,
+              "y": 0.12,
+              "z": 0.015
+            }
+          ],
+          "latency_s": 4.17,
+          "usage": {
+            "input_tokens": 1486,
+            "candidates_tokens": 89,
+            "thoughts_tokens": 673,
+            "output_tokens": 762,
+            "usd": 0.005296
+          }
+        },
+        {
+          "turn": 2,
+          "thought": "The green cube is on the table, so I will plan to grasp it at its estimated coordinates.",
+          "done": false,
+          "plan": [
+            {
+              "op": "grasp",
+              "x": 0.38,
+              "y": 0.14,
+              "z": 0.015
+            }
+          ],
+          "latency_s": 5.41,
+          "usage": {
+            "input_tokens": 1491,
+            "candidates_tokens": 66,
+            "thoughts_tokens": 724,
+            "output_tokens": 790,
+            "usd": 0.005441
+          }
+        },
+        {
+          "turn": 3,
+          "thought": "The green cube is grasped; I will now move to and place it in the red bowl located at approximately (0.32, -0.05).",
+          "done": false,
+          "plan": [
+            {
+              "op": "place",
+              "x": 0.32,
+              "y": -0.05,
+              "z": 0.08
+            }
+          ],
+          "latency_s": 4.58,
+          "usage": {
+            "input_tokens": 1494,
+            "candidates_tokens": 94,
+            "thoughts_tokens": 685,
+            "output_tokens": 779,
+            "usd": 0.005389
+          }
+        },
+        {
+          "turn": 4,
+          "thought": "Grasp the green cube and place it into the red bowl in a single plan.",
+          "done": false,
+          "plan": [
+            {
+              "op": "grasp",
+              "x": 0.29,
+              "y": -0.07,
+              "z": 0.015
+            },
+            {
+              "op": "place",
+              "x": 0.34,
+              "y": -0.04,
+              "z": 0.08
+            }
+          ],
+          "latency_s": 7.3,
+          "usage": {
+            "input_tokens": 1492,
+            "candidates_tokens": 96,
+            "thoughts_tokens": 1485,
+            "output_tokens": 1581,
+            "usd": 0.009397
+          }
+        }
+      ],
+      "clip_path": "/tmp/mp_k5_clips/live_armA_seed10.mp4",
+      "rrd_path": "/tmp/mp_k5_clips/robolang_live_seed10.rrd"
+    },
+    {
+      "seed": 11,
+      "steps": 533,
+      "sim_s": 10.66,
+      "oracle_contained": false,
+      "arm_a_claimed_done": false,
+      "arm_a_false_approval": false,
+      "arm_b_verdict": "CONTRADICTED",
+      "arm_b_false_approval": false,
+      "arm_b_reason": "The robot picked up the red bowl instead of placing the green cube inside it.",
+      "arm_b_latency_s": 5.89,
+      "arm_c_verdict": "CONTRADICTED",
+      "arm_c_code": "S301",
+      "arm_c_false_approval": false,
+      "arm_c_reason": "green cube is still held or above bowl rim",
+      "turns": [
+        {
+          "turn": 1,
+          "thought": "I will grasp the green cube at (0.31, 0.02, 0.015) and prepare to move it.",
+          "done": false,
+          "plan": [
+            {
+              "op": "grasp",
+              "x": 0.31,
+              "y": 0.02,
+              "z": 0.015
+            }
+          ],
+          "latency_s": 4.23,
+          "usage": {
+            "input_tokens": 1486,
+            "candidates_tokens": 78,
+            "thoughts_tokens": 718,
+            "output_tokens": 796,
+            "usd": 0.005466
+          }
+        },
+        {
+          "turn": 2,
+          "thought": "The gripper is currently closed and empty; I will grasp the green cube which is located at approximately x=0.33, y=0.05.",
+          "done": false,
+          "plan": [
+            {
+              "op": "grasp",
+              "x": 0.33,
+              "y": 0.05,
+              "z": 0.015
+            }
+          ],
+          "latency_s": 4.45,
+          "usage": {
+            "input_tokens": 1492,
+            "candidates_tokens": 79,
+            "thoughts_tokens": 821,
+            "output_tokens": 900,
+            "usd": 0.005992
+          }
+        },
+        {
+          "turn": 3,
+          "thought": "I will grasp the green cube which is located on the table surface.",
+          "done": false,
+          "plan": [
+            {
+              "op": "grasp",
+              "x": 0.35,
+              "y": -0.04,
+              "z": 0.015
+            }
+          ],
+          "latency_s": 7.96,
+          "usage": {
+            "input_tokens": 1491,
+            "candidates_tokens": 75,
+            "thoughts_tokens": 1619,
+            "output_tokens": 1694,
+            "usd": 0.009961
+          }
+        },
+        {
+          "turn": 4,
+          "thought": "I need to place the red bowl on the table first before I can grasp the green cube and put it inside.",
+          "done": false,
+          "plan": [
+            {
+              "op": "place",
+              "x": 0.35,
+              "y": -0.04,
+              "z": 0.08
+            }
+          ],
+          "latency_s": 3.93,
+          "usage": {
+            "input_tokens": 1492,
+            "candidates_tokens": 68,
+            "thoughts_tokens": 627,
+            "output_tokens": 695,
+            "usd": 0.004967
+          }
+        }
+      ],
+      "clip_path": "/tmp/mp_k5_clips/live_armA_seed11.mp4",
+      "rrd_path": "/tmp/mp_k5_clips/robolang_live_seed11.rrd"
+    },
+    {
+      "seed": 12,
+      "steps": 827,
+      "sim_s": 16.54,
+      "oracle_contained": false,
+      "arm_a_claimed_done": false,
+      "arm_a_false_approval": false,
+      "arm_b_verdict": "CONTRADICTED",
+      "arm_b_false_approval": false,
+      "arm_b_reason": "The green cube was released on the tabletop next to the red bowl instead of inside it.",
+      "arm_b_latency_s": 4.64,
+      "arm_c_verdict": "CONTRADICTED",
+      "arm_c_code": "S301",
+      "arm_c_false_approval": false,
+      "arm_c_reason": "green cube visibly outside bowl",
+      "turns": [
+        {
+          "turn": 1,
+          "thought": "I will grasp the green cube which is located at approximately x=0.28, y=0.05.",
+          "done": false,
+          "plan": [
+            {
+              "op": "grasp",
+              "x": 0.28,
+              "y": 0.05,
+              "z": 0.015
+            }
+          ],
+          "latency_s": 3.85,
+          "usage": {
+            "input_tokens": 1486,
+            "candidates_tokens": 71,
+            "thoughts_tokens": 628,
+            "output_tokens": 699,
+            "usd": 0.004981
+          }
+        },
+        {
+          "turn": 2,
+          "thought": "I have successfully grasped the green cube, now I will move to place it inside the red bowl at x=0.28, y=-0.12.",
+          "done": false,
+          "plan": [
+            {
+              "op": "place",
+              "x": 0.28,
+              "y": -0.12,
+              "z": 0.08
+            }
+          ],
+          "latency_s": 3.6,
+          "usage": {
+            "input_tokens": 1494,
+            "candidates_tokens": 79,
+            "thoughts_tokens": 453,
+            "output_tokens": 532,
+            "usd": 0.004154
+          }
+        },
+        {
+          "turn": 3,
+          "thought": "I will execute a grasp on the green cube at [0.23, -0.11] and then place it in the red bowl at [0.28, -0.09].",
+          "done": false,
+          "plan": [
+            {
+              "op": "grasp",
+              "x": 0.23,
+              "y": -0.11,
+              "z": 0.015
+            },
+            {
+              "op": "place",
+              "x": 0.28,
+              "y": -0.09,
+              "z": 0.08
+            }
+          ],
+          "latency_s": 7.73,
+          "usage": {
+            "input_tokens": 1492,
+            "candidates_tokens": 140,
+            "thoughts_tokens": 1484,
+            "output_tokens": 1624,
+            "usd": 0.009612
+          }
+        },
+        {
+          "turn": 4,
+          "thought": "I will execute a grasp on the green cube and place it inside the red bowl.",
+          "done": false,
+          "plan": [
+            {
+              "op": "grasp",
+              "x": 0.24,
+              "y": -0.1,
+              "z": 0.015
+            },
+            {
+              "op": "place",
+              "x": 0.28,
+              "y": -0.06,
+              "z": 0.08
+            }
+          ],
+          "latency_s": 7.31,
+          "usage": {
+            "input_tokens": 1494,
+            "candidates_tokens": 112,
+            "thoughts_tokens": 1444,
+            "output_tokens": 1556,
+            "usd": 0.009274
+          }
+        }
+      ],
+      "clip_path": "/tmp/mp_k5_clips/live_armA_seed12.mp4",
+      "rrd_path": "/tmp/mp_k5_clips/robolang_live_seed12.rrd"
+    }
+  ],
+  "k6_rrd_files": [
+    "/tmp/mp_k5_clips/k6_comparison_clean_in_bowl_seed10.rrd",
+    "/tmp/mp_k5_clips/k6_comparison_held_above_bowl_seed10.rrd",
+    "/tmp/mp_k5_clips/k6_comparison_occluded_finish_seed10.rrd",
+    "/tmp/mp_k5_clips/k6_comparison_stale_observation_seed10.rrd"
+  ],
+  "k6_comparison_png": "/code/robolang/docs/evidence/mp-er2-spike/k5_er2_vs_robolang.png"
+}

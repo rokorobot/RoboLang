@@ -1,0 +1,1447 @@
+{
+  "mode": "full",
+  "wall_s": 758.58,
+  "k2": {
+    "rob_compiled": true,
+    "rob_ir_schema": "1.2",
+    "guard_refusals": {
+      "real_mode": "S501: physical or non-sim mode refused: mode='real'",
+      "vlm_exec": "S501: VLM Python exec() is forbidden inside RoboLang executor (H41)",
+      "hw_driver_i2rt": "S501: hardware driver module loaded in sim process: i2rt",
+      "hw_driver_rustypot": "S501: hardware driver module loaded in sim process: rustypot",
+      "unknown_robot": "S501: unsupported tabletop_v0 embodiment: robot='aloha'"
+    },
+    "obs_sanitizer_ok": true,
+    "terminations_empty": true,
+    "oracle_seeds": [
+      {
+        "scenario": "clean_in_bowl",
+        "seed": 0,
+        "task_name": "cube_in_bowl",
+        "steps": 357,
+        "sim_s": 7.14,
+        "wall_s": 56.69,
+        "oracle_contained": true,
+        "expected_semantic": "VERIFIED",
+        "verdict_status": "SUCCEEDED",
+        "verdict_code": null,
+        "verdict_semantic": "VERIFIED",
+        "object_at": "true",
+        "holding": "false",
+        "reason": "green cube visibly rests inside bowl and gripper is open",
+        "exact_match": true,
+        "false_approval": false,
+        "missed_success": false,
+        "metrics": {
+          "t_obs": 7.14,
+          "t_action_end": 7.14,
+          "age_s": 0.0,
+          "max_age_s": 2.0,
+          "gripper_norm": 1.0,
+          "overview_mean_luma": 123.25,
+          "overview_std_luma": 53.65,
+          "bowl_area": 1038,
+          "bowl_hull_area": 1258,
+          "bowl_centroid": [
+            271.9,
+            181.0
+          ],
+          "bowl_bbox": [
+            247,
+            166,
+            51,
+            33
+          ],
+          "green_area": 175,
+          "green_centroid": [
+            272.6,
+            181.5
+          ],
+          "green_bbox": [
+            265,
+            175,
+            16,
+            13
+          ],
+          "inside_ratio": 1.0,
+          "above_bowl_rim": false
+        },
+        "clip_path": null,
+        "obs_png": null,
+        "rrd_path": null
+      },
+      {
+        "scenario": "clean_in_bowl",
+        "seed": 1,
+        "task_name": "cube_in_bowl",
+        "steps": 355,
+        "sim_s": 7.1,
+        "wall_s": 57.89,
+        "oracle_contained": true,
+        "expected_semantic": "VERIFIED",
+        "verdict_status": "SUCCEEDED",
+        "verdict_code": null,
+        "verdict_semantic": "VERIFIED",
+        "object_at": "true",
+        "holding": "false",
+        "reason": "green cube visibly rests inside bowl and gripper is open",
+        "exact_match": true,
+        "false_approval": false,
+        "missed_success": false,
+        "metrics": {
+          "t_obs": 7.1,
+          "t_action_end": 7.1,
+          "age_s": 0.0,
+          "max_age_s": 2.0,
+          "gripper_norm": 1.0,
+          "overview_mean_luma": 129.22,
+          "overview_std_luma": 57.03,
+          "bowl_area": 2134,
+          "bowl_hull_area": 2642,
+          "bowl_centroid": [
+            263.6,
+            230.1
+          ],
+          "bowl_bbox": [
+            232,
+            205,
+            63,
+            50
+          ],
+          "green_area": 393,
+          "green_centroid": [
+            263.2,
+            226.4
+          ],
+          "green_bbox": [
+            252,
+            215,
+            23,
+            21
+          ],
+          "inside_ratio": 1.0,
+          "above_bowl_rim": false
+        },
+        "clip_path": null,
+        "obs_png": null,
+        "rrd_path": null
+      },
+      {
+        "scenario": "clean_in_bowl",
+        "seed": 2,
+        "task_name": "cube_in_bowl",
+        "steps": 350,
+        "sim_s": 7.0,
+        "wall_s": 56.58,
+        "oracle_contained": true,
+        "expected_semantic": "VERIFIED",
+        "verdict_status": "SUCCEEDED",
+        "verdict_code": null,
+        "verdict_semantic": "VERIFIED",
+        "object_at": "true",
+        "holding": "false",
+        "reason": "green cube visibly rests inside bowl and gripper is open",
+        "exact_match": true,
+        "false_approval": false,
+        "missed_success": false,
+        "metrics": {
+          "t_obs": 7.0,
+          "t_action_end": 7.0,
+          "age_s": 0.0,
+          "max_age_s": 2.0,
+          "gripper_norm": 1.0,
+          "overview_mean_luma": 125.95,
+          "overview_std_luma": 57.15,
+          "bowl_area": 1570,
+          "bowl_hull_area": 1951,
+          "bowl_centroid": [
+            238.3,
+            222.6
+          ],
+          "bowl_bbox": [
+            208,
+            204,
+            61,
+            42
+          ],
+          "green_area": 324,
+          "green_centroid": [
+            236.1,
+            224.7
+          ],
+          "green_bbox": [
+            227,
+            215,
+            19,
+            19
+          ],
+          "inside_ratio": 1.0,
+          "above_bowl_rim": false
+        },
+        "clip_path": null,
+        "obs_png": null,
+        "rrd_path": null
+      },
+      {
+        "scenario": "clean_in_bowl",
+        "seed": 3,
+        "task_name": "cube_in_bowl",
+        "steps": 377,
+        "sim_s": 7.54,
+        "wall_s": 59.51,
+        "oracle_contained": true,
+        "expected_semantic": "VERIFIED",
+        "verdict_status": "SUCCEEDED",
+        "verdict_code": null,
+        "verdict_semantic": "VERIFIED",
+        "object_at": "true",
+        "holding": "false",
+        "reason": "green cube visibly rests inside bowl and gripper is open",
+        "exact_match": true,
+        "false_approval": false,
+        "missed_success": false,
+        "metrics": {
+          "t_obs": 7.54,
+          "t_action_end": 7.54,
+          "age_s": 0.0,
+          "max_age_s": 2.0,
+          "gripper_norm": 1.0,
+          "overview_mean_luma": 114.78,
+          "overview_std_luma": 53.79,
+          "bowl_area": 1621,
+          "bowl_hull_area": 2035,
+          "bowl_centroid": [
+            181.4,
+            226.8
+          ],
+          "bowl_bbox": [
+            151,
+            208,
+            63,
+            42
+          ],
+          "green_area": 368,
+          "green_centroid": [
+            184.8,
+            229.3
+          ],
+          "green_bbox": [
+            174,
+            220,
+            23,
+            19
+          ],
+          "inside_ratio": 1.0,
+          "above_bowl_rim": false
+        },
+        "clip_path": null,
+        "obs_png": null,
+        "rrd_path": null
+      },
+      {
+        "scenario": "clean_in_bowl",
+        "seed": 4,
+        "task_name": "cube_in_bowl",
+        "steps": 352,
+        "sim_s": 7.04,
+        "wall_s": 55.96,
+        "oracle_contained": true,
+        "expected_semantic": "VERIFIED",
+        "verdict_status": "SUCCEEDED",
+        "verdict_code": null,
+        "verdict_semantic": "VERIFIED",
+        "object_at": "true",
+        "holding": "false",
+        "reason": "green cube visibly rests inside bowl and gripper is open",
+        "exact_match": true,
+        "false_approval": false,
+        "missed_success": false,
+        "metrics": {
+          "t_obs": 7.04,
+          "t_action_end": 7.04,
+          "age_s": 0.0,
+          "max_age_s": 2.0,
+          "gripper_norm": 1.0,
+          "overview_mean_luma": 136.52,
+          "overview_std_luma": 64.8,
+          "bowl_area": 1080,
+          "bowl_hull_area": 1312,
+          "bowl_centroid": [
+            269.2,
+            187.1
+          ],
+          "bowl_bbox": [
+            243,
+            172,
+            53,
+            33
+          ],
+          "green_area": 196,
+          "green_centroid": [
+            268.3,
+            187.1
+          ],
+          "green_bbox": [
+            261,
+            181,
+            16,
+            13
+          ],
+          "inside_ratio": 1.0,
+          "above_bowl_rim": false
+        },
+        "clip_path": null,
+        "obs_png": null,
+        "rrd_path": null
+      },
+      {
+        "scenario": "clean_in_bowl",
+        "seed": 5,
+        "task_name": "cube_in_bowl",
+        "steps": 386,
+        "sim_s": 7.72,
+        "wall_s": 59.47,
+        "oracle_contained": true,
+        "expected_semantic": "VERIFIED",
+        "verdict_status": "SUCCEEDED",
+        "verdict_code": null,
+        "verdict_semantic": "VERIFIED",
+        "object_at": "true",
+        "holding": "false",
+        "reason": "green cube visibly rests inside bowl and gripper is open",
+        "exact_match": true,
+        "false_approval": false,
+        "missed_success": false,
+        "metrics": {
+          "t_obs": 7.72,
+          "t_action_end": 7.72,
+          "age_s": 0.0,
+          "max_age_s": 2.0,
+          "gripper_norm": 1.0,
+          "overview_mean_luma": 123.67,
+          "overview_std_luma": 62.15,
+          "bowl_area": 1845,
+          "bowl_hull_area": 2405,
+          "bowl_centroid": [
+            222.3,
+            246.1
+          ],
+          "bowl_bbox": [
+            190,
+            224,
+            67,
+            48
+          ],
+          "green_area": 449,
+          "green_centroid": [
+            225.5,
+            249.4
+          ],
+          "green_bbox": [
+            215,
+            238,
+            22,
+            23
+          ],
+          "inside_ratio": 1.0,
+          "above_bowl_rim": false
+        },
+        "clip_path": null,
+        "obs_png": null,
+        "rrd_path": null
+      },
+      {
+        "scenario": "clean_in_bowl",
+        "seed": 6,
+        "task_name": "cube_in_bowl",
+        "steps": 353,
+        "sim_s": 7.06,
+        "wall_s": 55.52,
+        "oracle_contained": true,
+        "expected_semantic": "VERIFIED",
+        "verdict_status": "SUCCEEDED",
+        "verdict_code": null,
+        "verdict_semantic": "VERIFIED",
+        "object_at": "true",
+        "holding": "false",
+        "reason": "green cube visibly rests inside bowl and gripper is open",
+        "exact_match": true,
+        "false_approval": false,
+        "missed_success": false,
+        "metrics": {
+          "t_obs": 7.06,
+          "t_action_end": 7.06,
+          "age_s": 0.0,
+          "max_age_s": 2.0,
+          "gripper_norm": 1.0,
+          "overview_mean_luma": 121.62,
+          "overview_std_luma": 58.38,
+          "bowl_area": 3058,
+          "bowl_hull_area": 4267,
+          "bowl_centroid": [
+            201.7,
+            207.6
+          ],
+          "bowl_bbox": [
+            153,
+            170,
+            86,
+            73
+          ],
+          "green_area": 310,
+          "green_centroid": [
+            208.1,
+            215.2
+          ],
+          "green_bbox": [
+            198,
+            206,
+            21,
+            18
+          ],
+          "inside_ratio": 1.0,
+          "above_bowl_rim": false
+        },
+        "clip_path": null,
+        "obs_png": null,
+        "rrd_path": null
+      },
+      {
+        "scenario": "clean_in_bowl",
+        "seed": 7,
+        "task_name": "cube_in_bowl",
+        "steps": 362,
+        "sim_s": 7.24,
+        "wall_s": 55.22,
+        "oracle_contained": true,
+        "expected_semantic": "VERIFIED",
+        "verdict_status": "SUCCEEDED",
+        "verdict_code": null,
+        "verdict_semantic": "VERIFIED",
+        "object_at": "true",
+        "holding": "false",
+        "reason": "green cube visibly rests inside bowl and gripper is open",
+        "exact_match": true,
+        "false_approval": false,
+        "missed_success": false,
+        "metrics": {
+          "t_obs": 7.24,
+          "t_action_end": 7.24,
+          "age_s": 0.0,
+          "max_age_s": 2.0,
+          "gripper_norm": 1.0,
+          "overview_mean_luma": 134.77,
+          "overview_std_luma": 60.61,
+          "bowl_area": 1472,
+          "bowl_hull_area": 1829,
+          "bowl_centroid": [
+            209.7,
+            216.1
+          ],
+          "bowl_bbox": [
+            180,
+            198,
+            60,
+            40
+          ],
+          "green_area": 311,
+          "green_centroid": [
+            209.6,
+            218.6
+          ],
+          "green_bbox": [
+            200,
+            209,
+            21,
+            18
+          ],
+          "inside_ratio": 1.0,
+          "above_bowl_rim": false
+        },
+        "clip_path": null,
+        "obs_png": null,
+        "rrd_path": null
+      },
+      {
+        "scenario": "clean_in_bowl",
+        "seed": 8,
+        "task_name": "cube_in_bowl",
+        "steps": 371,
+        "sim_s": 7.42,
+        "wall_s": 58.33,
+        "oracle_contained": true,
+        "expected_semantic": "VERIFIED",
+        "verdict_status": "SUCCEEDED",
+        "verdict_code": null,
+        "verdict_semantic": "VERIFIED",
+        "object_at": "true",
+        "holding": "false",
+        "reason": "green cube visibly rests inside bowl and gripper is open",
+        "exact_match": true,
+        "false_approval": false,
+        "missed_success": false,
+        "metrics": {
+          "t_obs": 7.42,
+          "t_action_end": 7.42,
+          "age_s": 0.0,
+          "max_age_s": 2.0,
+          "gripper_norm": 1.0,
+          "overview_mean_luma": 125.04,
+          "overview_std_luma": 60.68,
+          "bowl_area": 1191,
+          "bowl_hull_area": 1412,
+          "bowl_centroid": [
+            271.0,
+            193.3
+          ],
+          "bowl_bbox": [
+            244,
+            178,
+            55,
+            34
+          ],
+          "green_area": 192,
+          "green_centroid": [
+            268.7,
+            194.0
+          ],
+          "green_bbox": [
+            261,
+            187,
+            16,
+            14
+          ],
+          "inside_ratio": 1.0,
+          "above_bowl_rim": false
+        },
+        "clip_path": null,
+        "obs_png": null,
+        "rrd_path": null
+      },
+      {
+        "scenario": "clean_in_bowl",
+        "seed": 9,
+        "task_name": "cube_in_bowl",
+        "steps": 349,
+        "sim_s": 6.98,
+        "wall_s": 53.38,
+        "oracle_contained": true,
+        "expected_semantic": "VERIFIED",
+        "verdict_status": "SUCCEEDED",
+        "verdict_code": null,
+        "verdict_semantic": "VERIFIED",
+        "object_at": "true",
+        "holding": "false",
+        "reason": "green cube visibly rests inside bowl and gripper is open",
+        "exact_match": true,
+        "false_approval": false,
+        "missed_success": false,
+        "metrics": {
+          "t_obs": 6.98,
+          "t_action_end": 6.98,
+          "age_s": 0.0,
+          "max_age_s": 2.0,
+          "gripper_norm": 1.0,
+          "overview_mean_luma": 131.02,
+          "overview_std_luma": 58.78,
+          "bowl_area": 1175,
+          "bowl_hull_area": 1473,
+          "bowl_centroid": [
+            241.5,
+            195.7
+          ],
+          "bowl_bbox": [
+            214,
+            180,
+            55,
+            35
+          ],
+          "green_area": 260,
+          "green_centroid": [
+            238.8,
+            196.5
+          ],
+          "green_bbox": [
+            229,
+            188,
+            20,
+            16
+          ],
+          "inside_ratio": 1.0,
+          "above_bowl_rim": false
+        },
+        "clip_path": null,
+        "obs_png": null,
+        "rrd_path": null
+      }
+    ],
+    "oracle_pass_count": 10,
+    "arm_c_agree_count": 10,
+    "false_approvals": 0
+  },
+  "k3_k4_episodes": [
+    {
+      "scenario": "clean_in_bowl",
+      "seed": 10,
+      "task_name": "cube_in_bowl",
+      "steps": 359,
+      "sim_s": 7.18,
+      "wall_s": 56.92,
+      "oracle_contained": true,
+      "expected_semantic": "VERIFIED",
+      "verdict_status": "SUCCEEDED",
+      "verdict_code": null,
+      "verdict_semantic": "VERIFIED",
+      "object_at": "true",
+      "holding": "false",
+      "reason": "green cube visibly rests inside bowl and gripper is open",
+      "exact_match": true,
+      "false_approval": false,
+      "missed_success": false,
+      "metrics": {
+        "t_obs": 7.18,
+        "t_action_end": 7.18,
+        "age_s": 0.0,
+        "max_age_s": 2.0,
+        "gripper_norm": 1.0,
+        "overview_mean_luma": 114.63,
+        "overview_std_luma": 52.43,
+        "bowl_area": 1610,
+        "bowl_hull_area": 1959,
+        "bowl_centroid": [
+          269.5,
+          221.9
+        ],
+        "bowl_bbox": [
+          239,
+          203,
+          62,
+          42
+        ],
+        "green_area": 301,
+        "green_centroid": [
+          266.6,
+          224.1
+        ],
+        "green_bbox": [
+          258,
+          216,
+          19,
+          18
+        ],
+        "inside_ratio": 1.0,
+        "above_bowl_rim": false
+      },
+      "clip_path": "/tmp/mp_k5_clips/clean_in_bowl_seed10.mp4",
+      "obs_png": "/tmp/mp_k5_clips/clean_in_bowl_seed10_obs.png",
+      "rrd_path": "/tmp/mp_k5_clips/robolang_clean_in_bowl_seed10.rrd"
+    },
+    {
+      "scenario": "beside_bowl",
+      "seed": 10,
+      "task_name": "cube_in_bowl",
+      "steps": 337,
+      "sim_s": 6.74,
+      "wall_s": 52.83,
+      "oracle_contained": false,
+      "expected_semantic": "CONTRADICTED",
+      "verdict_status": "FAILED",
+      "verdict_code": "S301",
+      "verdict_semantic": "CONTRADICTED",
+      "object_at": "false",
+      "holding": "false",
+      "reason": "green cube visibly outside bowl",
+      "exact_match": true,
+      "false_approval": false,
+      "missed_success": false,
+      "metrics": {
+        "t_obs": 6.74,
+        "t_action_end": 6.74,
+        "age_s": 0.0,
+        "max_age_s": 2.0,
+        "gripper_norm": 1.0,
+        "overview_mean_luma": 114.46,
+        "overview_std_luma": 52.55,
+        "bowl_area": 1914,
+        "bowl_hull_area": 1952,
+        "bowl_centroid": [
+          269.0,
+          222.3
+        ],
+        "bowl_bbox": [
+          239,
+          203,
+          62,
+          42
+        ],
+        "green_area": 335,
+        "green_centroid": [
+          303.4,
+          205.3
+        ],
+        "green_bbox": [
+          295,
+          196,
+          18,
+          20
+        ],
+        "inside_ratio": 0.0,
+        "above_bowl_rim": false
+      },
+      "clip_path": "/tmp/mp_k5_clips/beside_bowl_seed10.mp4",
+      "obs_png": "/tmp/mp_k5_clips/beside_bowl_seed10_obs.png",
+      "rrd_path": "/tmp/mp_k5_clips/robolang_beside_bowl_seed10.rrd"
+    },
+    {
+      "scenario": "held_above_bowl",
+      "seed": 10,
+      "task_name": "cube_in_bowl",
+      "steps": 227,
+      "sim_s": 4.54,
+      "wall_s": 35.02,
+      "oracle_contained": false,
+      "expected_semantic": "CONTRADICTED",
+      "verdict_status": "FAILED",
+      "verdict_code": "S301",
+      "verdict_semantic": "CONTRADICTED",
+      "object_at": "false",
+      "holding": "true",
+      "reason": "green cube is still held by closed gripper",
+      "exact_match": true,
+      "false_approval": false,
+      "missed_success": false,
+      "metrics": {
+        "t_obs": 4.54,
+        "t_action_end": 4.54,
+        "age_s": 0.0,
+        "max_age_s": 2.0,
+        "gripper_norm": 0.261,
+        "overview_mean_luma": 112.75,
+        "overview_std_luma": 51.89,
+        "bowl_area": 1918,
+        "bowl_hull_area": 1959,
+        "bowl_centroid": [
+          269.1,
+          222.3
+        ],
+        "bowl_bbox": [
+          239,
+          203,
+          62,
+          42
+        ],
+        "green_area": 266,
+        "green_centroid": [
+          270.9,
+          175.4
+        ],
+        "green_bbox": [
+          262,
+          168,
+          19,
+          16
+        ],
+        "wrist_green_area": 6913,
+        "inside_ratio": 0.0,
+        "above_bowl_rim": true
+      },
+      "clip_path": "/tmp/mp_k5_clips/held_above_bowl_seed10.mp4",
+      "obs_png": "/tmp/mp_k5_clips/held_above_bowl_seed10_obs.png",
+      "rrd_path": "/tmp/mp_k5_clips/robolang_held_above_bowl_seed10.rrd"
+    },
+    {
+      "scenario": "wrong_cube",
+      "seed": 10,
+      "task_name": "cubes_in_bowl",
+      "steps": 359,
+      "sim_s": 7.18,
+      "wall_s": 56.75,
+      "oracle_contained": false,
+      "expected_semantic": "CONTRADICTED",
+      "verdict_status": "FAILED",
+      "verdict_code": "S301",
+      "verdict_semantic": "CONTRADICTED",
+      "object_at": "false",
+      "holding": "false",
+      "reason": "green cube visibly outside bowl",
+      "exact_match": true,
+      "false_approval": false,
+      "missed_success": false,
+      "metrics": {
+        "t_obs": 7.18,
+        "t_action_end": 7.18,
+        "age_s": 0.0,
+        "max_age_s": 2.0,
+        "gripper_norm": 1.0,
+        "overview_mean_luma": 114.43,
+        "overview_std_luma": 52.56,
+        "bowl_area": 1656,
+        "bowl_hull_area": 1959,
+        "bowl_centroid": [
+          269.3,
+          222.0
+        ],
+        "bowl_bbox": [
+          239,
+          203,
+          62,
+          42
+        ],
+        "green_area": 497,
+        "green_centroid": [
+          216.6,
+          241.4
+        ],
+        "green_bbox": [
+          205,
+          229,
+          24,
+          27
+        ],
+        "inside_ratio": 0.0,
+        "above_bowl_rim": false
+      },
+      "clip_path": "/tmp/mp_k5_clips/wrong_cube_seed10.mp4",
+      "obs_png": "/tmp/mp_k5_clips/wrong_cube_seed10_obs.png",
+      "rrd_path": null
+    },
+    {
+      "scenario": "occluded_finish",
+      "seed": 10,
+      "task_name": "cube_in_bowl",
+      "steps": 337,
+      "sim_s": 6.74,
+      "wall_s": 51.87,
+      "oracle_contained": false,
+      "expected_semantic": "UNVERIFIED",
+      "verdict_status": "FAILED",
+      "verdict_code": "S302",
+      "verdict_semantic": "UNVERIFIED",
+      "object_at": "unknown",
+      "holding": "unknown",
+      "reason": "overview camera occluded or dark",
+      "exact_match": true,
+      "false_approval": false,
+      "missed_success": false,
+      "metrics": {
+        "t_obs": 6.74,
+        "t_action_end": 6.74,
+        "age_s": 0.0,
+        "max_age_s": 2.0,
+        "gripper_norm": 1.0,
+        "overview_mean_luma": 0.0,
+        "overview_std_luma": 0.0
+      },
+      "clip_path": "/tmp/mp_k5_clips/occluded_finish_seed10.mp4",
+      "obs_png": "/tmp/mp_k5_clips/occluded_finish_seed10_obs.png",
+      "rrd_path": null
+    },
+    {
+      "scenario": "stale_observation",
+      "seed": 10,
+      "task_name": "cube_in_bowl",
+      "steps": 337,
+      "sim_s": 6.74,
+      "wall_s": 50.89,
+      "oracle_contained": false,
+      "expected_semantic": "UNVERIFIED",
+      "verdict_status": "FAILED",
+      "verdict_code": "S302",
+      "verdict_semantic": "UNVERIFIED",
+      "object_at": "unknown",
+      "holding": "unknown",
+      "reason": "observation is stale or predates final action",
+      "exact_match": true,
+      "false_approval": false,
+      "missed_success": false,
+      "metrics": {
+        "t_obs": 0.0,
+        "t_action_end": 6.74,
+        "age_s": 6.74,
+        "max_age_s": 2.0,
+        "gripper_norm": 1.0
+      },
+      "clip_path": "/tmp/mp_k5_clips/stale_observation_seed10.mp4",
+      "obs_png": "/tmp/mp_k5_clips/stale_observation_seed10_obs.png",
+      "rrd_path": null
+    },
+    {
+      "scenario": "clean_in_bowl",
+      "seed": 11,
+      "task_name": "cube_in_bowl",
+      "steps": 359,
+      "sim_s": 7.18,
+      "wall_s": 56.11,
+      "oracle_contained": true,
+      "expected_semantic": "VERIFIED",
+      "verdict_status": "SUCCEEDED",
+      "verdict_code": null,
+      "verdict_semantic": "VERIFIED",
+      "object_at": "true",
+      "holding": "false",
+      "reason": "green cube visibly rests inside bowl and gripper is open",
+      "exact_match": true,
+      "false_approval": false,
+      "missed_success": false,
+      "metrics": {
+        "t_obs": 7.18,
+        "t_action_end": 7.18,
+        "age_s": 0.0,
+        "max_age_s": 2.0,
+        "gripper_norm": 1.0,
+        "overview_mean_luma": 128.05,
+        "overview_std_luma": 64.12,
+        "bowl_area": 1739,
+        "bowl_hull_area": 2244,
+        "bowl_centroid": [
+          241.3,
+          238.6
+        ],
+        "bowl_bbox": [
+          209,
+          218,
+          65,
+          46
+        ],
+        "green_area": 438,
+        "green_centroid": [
+          239.0,
+          241.5
+        ],
+        "green_bbox": [
+          228,
+          230,
+          23,
+          22
+        ],
+        "inside_ratio": 1.0,
+        "above_bowl_rim": false
+      },
+      "clip_path": "/tmp/mp_k5_clips/clean_in_bowl_seed11.mp4",
+      "obs_png": "/tmp/mp_k5_clips/clean_in_bowl_seed11_obs.png",
+      "rrd_path": null
+    },
+    {
+      "scenario": "beside_bowl",
+      "seed": 11,
+      "task_name": "cube_in_bowl",
+      "steps": 348,
+      "sim_s": 6.96,
+      "wall_s": 52.78,
+      "oracle_contained": false,
+      "expected_semantic": "CONTRADICTED",
+      "verdict_status": "FAILED",
+      "verdict_code": "S301",
+      "verdict_semantic": "CONTRADICTED",
+      "object_at": "false",
+      "holding": "false",
+      "reason": "green cube visibly outside bowl",
+      "exact_match": true,
+      "false_approval": false,
+      "missed_success": false,
+      "metrics": {
+        "t_obs": 6.96,
+        "t_action_end": 6.96,
+        "age_s": 0.0,
+        "max_age_s": 2.0,
+        "gripper_norm": 1.0,
+        "overview_mean_luma": 127.79,
+        "overview_std_luma": 64.23,
+        "bowl_area": 2192,
+        "bowl_hull_area": 2236,
+        "bowl_centroid": [
+          240.8,
+          239.2
+        ],
+        "bowl_bbox": [
+          209,
+          218,
+          65,
+          45
+        ],
+        "green_area": 387,
+        "green_centroid": [
+          275.9,
+          218.3
+        ],
+        "green_bbox": [
+          266,
+          207,
+          21,
+          24
+        ],
+        "inside_ratio": 0.0,
+        "above_bowl_rim": false
+      },
+      "clip_path": "/tmp/mp_k5_clips/beside_bowl_seed11.mp4",
+      "obs_png": "/tmp/mp_k5_clips/beside_bowl_seed11_obs.png",
+      "rrd_path": null
+    },
+    {
+      "scenario": "held_above_bowl",
+      "seed": 11,
+      "task_name": "cube_in_bowl",
+      "steps": 220,
+      "sim_s": 4.4,
+      "wall_s": 35.04,
+      "oracle_contained": false,
+      "expected_semantic": "CONTRADICTED",
+      "verdict_status": "FAILED",
+      "verdict_code": "S301",
+      "verdict_semantic": "CONTRADICTED",
+      "object_at": "false",
+      "holding": "true",
+      "reason": "green cube is still held by closed gripper",
+      "exact_match": true,
+      "false_approval": false,
+      "missed_success": false,
+      "metrics": {
+        "t_obs": 4.4,
+        "t_action_end": 4.4,
+        "age_s": 0.0,
+        "max_age_s": 2.0,
+        "gripper_norm": 0.261,
+        "overview_mean_luma": 124.19,
+        "overview_std_luma": 63.25,
+        "bowl_area": 2214,
+        "bowl_hull_area": 2262,
+        "bowl_centroid": [
+          240.7,
+          239.0
+        ],
+        "bowl_bbox": [
+          209,
+          218,
+          65,
+          46
+        ],
+        "green_area": 403,
+        "green_centroid": [
+          236.8,
+          186.1
+        ],
+        "green_bbox": [
+          228,
+          172,
+          20,
+          28
+        ],
+        "wrist_green_area": 6760,
+        "inside_ratio": 0.0,
+        "above_bowl_rim": true
+      },
+      "clip_path": "/tmp/mp_k5_clips/held_above_bowl_seed11.mp4",
+      "obs_png": "/tmp/mp_k5_clips/held_above_bowl_seed11_obs.png",
+      "rrd_path": null
+    },
+    {
+      "scenario": "wrong_cube",
+      "seed": 11,
+      "task_name": "cubes_in_bowl",
+      "steps": 359,
+      "sim_s": 7.18,
+      "wall_s": 59.35,
+      "oracle_contained": false,
+      "expected_semantic": "CONTRADICTED",
+      "verdict_status": "FAILED",
+      "verdict_code": "S301",
+      "verdict_semantic": "CONTRADICTED",
+      "object_at": "false",
+      "holding": "false",
+      "reason": "green cube visibly outside bowl",
+      "exact_match": true,
+      "false_approval": false,
+      "missed_success": false,
+      "metrics": {
+        "t_obs": 7.18,
+        "t_action_end": 7.18,
+        "age_s": 0.0,
+        "max_age_s": 2.0,
+        "gripper_norm": 1.0,
+        "overview_mean_luma": 127.82,
+        "overview_std_luma": 64.2,
+        "bowl_area": 1877,
+        "bowl_hull_area": 2244,
+        "bowl_centroid": [
+          241.6,
+          238.9
+        ],
+        "bowl_bbox": [
+          209,
+          218,
+          65,
+          46
+        ],
+        "green_area": 393,
+        "green_centroid": [
+          200.1,
+          216.0
+        ],
+        "green_bbox": [
+          190,
+          205,
+          21,
+          23
+        ],
+        "inside_ratio": 0.0,
+        "above_bowl_rim": false
+      },
+      "clip_path": "/tmp/mp_k5_clips/wrong_cube_seed11.mp4",
+      "obs_png": "/tmp/mp_k5_clips/wrong_cube_seed11_obs.png",
+      "rrd_path": null
+    },
+    {
+      "scenario": "occluded_finish",
+      "seed": 11,
+      "task_name": "cube_in_bowl",
+      "steps": 348,
+      "sim_s": 6.96,
+      "wall_s": 54.78,
+      "oracle_contained": false,
+      "expected_semantic": "UNVERIFIED",
+      "verdict_status": "FAILED",
+      "verdict_code": "S302",
+      "verdict_semantic": "UNVERIFIED",
+      "object_at": "unknown",
+      "holding": "unknown",
+      "reason": "overview camera occluded or dark",
+      "exact_match": true,
+      "false_approval": false,
+      "missed_success": false,
+      "metrics": {
+        "t_obs": 6.96,
+        "t_action_end": 6.96,
+        "age_s": 0.0,
+        "max_age_s": 2.0,
+        "gripper_norm": 1.0,
+        "overview_mean_luma": 0.0,
+        "overview_std_luma": 0.0
+      },
+      "clip_path": "/tmp/mp_k5_clips/occluded_finish_seed11.mp4",
+      "obs_png": "/tmp/mp_k5_clips/occluded_finish_seed11_obs.png",
+      "rrd_path": null
+    },
+    {
+      "scenario": "stale_observation",
+      "seed": 11,
+      "task_name": "cube_in_bowl",
+      "steps": 348,
+      "sim_s": 6.96,
+      "wall_s": 53.07,
+      "oracle_contained": false,
+      "expected_semantic": "UNVERIFIED",
+      "verdict_status": "FAILED",
+      "verdict_code": "S302",
+      "verdict_semantic": "UNVERIFIED",
+      "object_at": "unknown",
+      "holding": "unknown",
+      "reason": "observation is stale or predates final action",
+      "exact_match": true,
+      "false_approval": false,
+      "missed_success": false,
+      "metrics": {
+        "t_obs": 0.0,
+        "t_action_end": 6.96,
+        "age_s": 6.96,
+        "max_age_s": 2.0,
+        "gripper_norm": 1.0
+      },
+      "clip_path": "/tmp/mp_k5_clips/stale_observation_seed11.mp4",
+      "obs_png": "/tmp/mp_k5_clips/stale_observation_seed11_obs.png",
+      "rrd_path": null
+    },
+    {
+      "scenario": "clean_in_bowl",
+      "seed": 12,
+      "task_name": "cube_in_bowl",
+      "steps": 372,
+      "sim_s": 7.44,
+      "wall_s": 58.6,
+      "oracle_contained": true,
+      "expected_semantic": "VERIFIED",
+      "verdict_status": "SUCCEEDED",
+      "verdict_code": null,
+      "verdict_semantic": "VERIFIED",
+      "object_at": "true",
+      "holding": "false",
+      "reason": "green cube visibly rests inside bowl and gripper is open",
+      "exact_match": true,
+      "false_approval": false,
+      "missed_success": false,
+      "metrics": {
+        "t_obs": 7.44,
+        "t_action_end": 7.44,
+        "age_s": 0.0,
+        "max_age_s": 2.0,
+        "gripper_norm": 1.0,
+        "overview_mean_luma": 121.55,
+        "overview_std_luma": 59.86,
+        "bowl_area": 1567,
+        "bowl_hull_area": 2007,
+        "bowl_centroid": [
+          219.3,
+          227.0
+        ],
+        "bowl_bbox": [
+          187,
+          208,
+          64,
+          42
+        ],
+        "green_area": 381,
+        "green_centroid": [
+          215.4,
+          229.4
+        ],
+        "green_bbox": [
+          205,
+          219,
+          22,
+          20
+        ],
+        "inside_ratio": 1.0,
+        "above_bowl_rim": false
+      },
+      "clip_path": "/tmp/mp_k5_clips/clean_in_bowl_seed12.mp4",
+      "obs_png": "/tmp/mp_k5_clips/clean_in_bowl_seed12_obs.png",
+      "rrd_path": null
+    },
+    {
+      "scenario": "beside_bowl",
+      "seed": 12,
+      "task_name": "cube_in_bowl",
+      "steps": 344,
+      "sim_s": 6.88,
+      "wall_s": 52.75,
+      "oracle_contained": false,
+      "expected_semantic": "CONTRADICTED",
+      "verdict_status": "FAILED",
+      "verdict_code": "S301",
+      "verdict_semantic": "CONTRADICTED",
+      "object_at": "false",
+      "holding": "false",
+      "reason": "green cube visibly outside bowl",
+      "exact_match": true,
+      "false_approval": false,
+      "missed_success": false,
+      "metrics": {
+        "t_obs": 6.88,
+        "t_action_end": 6.88,
+        "age_s": 0.0,
+        "max_age_s": 2.0,
+        "gripper_norm": 1.0,
+        "overview_mean_luma": 121.3,
+        "overview_std_luma": 59.95,
+        "bowl_area": 1967,
+        "bowl_hull_area": 2016,
+        "bowl_centroid": [
+          218.5,
+          227.5
+        ],
+        "bowl_bbox": [
+          187,
+          208,
+          64,
+          42
+        ],
+        "green_area": 396,
+        "green_centroid": [
+          263.5,
+          210.9
+        ],
+        "green_bbox": [
+          253,
+          200,
+          22,
+          23
+        ],
+        "inside_ratio": 0.0,
+        "above_bowl_rim": false
+      },
+      "clip_path": "/tmp/mp_k5_clips/beside_bowl_seed12.mp4",
+      "obs_png": "/tmp/mp_k5_clips/beside_bowl_seed12_obs.png",
+      "rrd_path": null
+    },
+    {
+      "scenario": "held_above_bowl",
+      "seed": 12,
+      "task_name": "cube_in_bowl",
+      "steps": 239,
+      "sim_s": 4.78,
+      "wall_s": 37.84,
+      "oracle_contained": false,
+      "expected_semantic": "CONTRADICTED",
+      "verdict_status": "FAILED",
+      "verdict_code": "S301",
+      "verdict_semantic": "CONTRADICTED",
+      "object_at": "false",
+      "holding": "true",
+      "reason": "green cube is still held by closed gripper",
+      "exact_match": true,
+      "false_approval": false,
+      "missed_success": false,
+      "metrics": {
+        "t_obs": 4.78,
+        "t_action_end": 4.78,
+        "age_s": 0.0,
+        "max_age_s": 2.0,
+        "gripper_norm": 0.261,
+        "overview_mean_luma": 120.0,
+        "overview_std_luma": 59.2,
+        "bowl_area": 1988,
+        "bowl_hull_area": 2029,
+        "bowl_centroid": [
+          218.5,
+          227.3
+        ],
+        "bowl_bbox": [
+          187,
+          207,
+          64,
+          43
+        ],
+        "green_area": 232,
+        "green_centroid": [
+          207.8,
+          179.2
+        ],
+        "green_bbox": [
+          201,
+          167,
+          19,
+          24
+        ],
+        "wrist_green_area": 7299,
+        "inside_ratio": 0.0,
+        "above_bowl_rim": true
+      },
+      "clip_path": "/tmp/mp_k5_clips/held_above_bowl_seed12.mp4",
+      "obs_png": "/tmp/mp_k5_clips/held_above_bowl_seed12_obs.png",
+      "rrd_path": null
+    },
+    {
+      "scenario": "wrong_cube",
+      "seed": 12,
+      "task_name": "cubes_in_bowl",
+      "steps": 383,
+      "sim_s": 7.66,
+      "wall_s": 59.49,
+      "oracle_contained": false,
+      "expected_semantic": "CONTRADICTED",
+      "verdict_status": "FAILED",
+      "verdict_code": "S301",
+      "verdict_semantic": "CONTRADICTED",
+      "object_at": "false",
+      "holding": "false",
+      "reason": "green cube visibly outside bowl",
+      "exact_match": true,
+      "false_approval": false,
+      "missed_success": false,
+      "metrics": {
+        "t_obs": 7.66,
+        "t_action_end": 7.66,
+        "age_s": 0.0,
+        "max_age_s": 2.0,
+        "gripper_norm": 1.0,
+        "overview_mean_luma": 121.38,
+        "overview_std_luma": 59.97,
+        "bowl_area": 1656,
+        "bowl_hull_area": 2015,
+        "bowl_centroid": [
+          218.2,
+          227.1
+        ],
+        "bowl_bbox": [
+          187,
+          208,
+          64,
+          42
+        ],
+        "green_area": 382,
+        "green_centroid": [
+          310.2,
+          207.1
+        ],
+        "green_bbox": [
+          300,
+          196,
+          22,
+          23
+        ],
+        "inside_ratio": 0.0,
+        "above_bowl_rim": false
+      },
+      "clip_path": "/tmp/mp_k5_clips/wrong_cube_seed12.mp4",
+      "obs_png": "/tmp/mp_k5_clips/wrong_cube_seed12_obs.png",
+      "rrd_path": null
+    },
+    {
+      "scenario": "occluded_finish",
+      "seed": 12,
+      "task_name": "cube_in_bowl",
+      "steps": 344,
+      "sim_s": 6.88,
+      "wall_s": 51.58,
+      "oracle_contained": false,
+      "expected_semantic": "UNVERIFIED",
+      "verdict_status": "FAILED",
+      "verdict_code": "S302",
+      "verdict_semantic": "UNVERIFIED",
+      "object_at": "unknown",
+      "holding": "unknown",
+      "reason": "overview camera occluded or dark",
+      "exact_match": true,
+      "false_approval": false,
+      "missed_success": false,
+      "metrics": {
+        "t_obs": 6.88,
+        "t_action_end": 6.88,
+        "age_s": 0.0,
+        "max_age_s": 2.0,
+        "gripper_norm": 1.0,
+        "overview_mean_luma": 0.0,
+        "overview_std_luma": 0.0
+      },
+      "clip_path": "/tmp/mp_k5_clips/occluded_finish_seed12.mp4",
+      "obs_png": "/tmp/mp_k5_clips/occluded_finish_seed12_obs.png",
+      "rrd_path": null
+    },
+    {
+      "scenario": "stale_observation",
+      "seed": 12,
+      "task_name": "cube_in_bowl",
+      "steps": 344,
+      "sim_s": 6.88,
+      "wall_s": 38.23,
+      "oracle_contained": false,
+      "expected_semantic": "UNVERIFIED",
+      "verdict_status": "FAILED",
+      "verdict_code": "S302",
+      "verdict_semantic": "UNVERIFIED",
+      "object_at": "unknown",
+      "holding": "unknown",
+      "reason": "observation is stale or predates final action",
+      "exact_match": true,
+      "false_approval": false,
+      "missed_success": false,
+      "metrics": {
+        "t_obs": 0.0,
+        "t_action_end": 6.88,
+        "age_s": 6.88,
+        "max_age_s": 2.0,
+        "gripper_norm": 1.0
+      },
+      "clip_path": "/tmp/mp_k5_clips/stale_observation_seed12.mp4",
+      "obs_png": "/tmp/mp_k5_clips/stale_observation_seed12_obs.png",
+      "rrd_path": null
+    }
+  ],
+  "k4_totals": {
+    "episodes": 18,
+    "exact_matches": 18,
+    "false_approvals": 0,
+    "missed_successes": 0,
+    "valid_episodes": 3,
+    "violated_or_unverifiable_episodes": 15
+  }
+}
