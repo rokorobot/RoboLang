@@ -1,0 +1,27 @@
+// Decision 0064: RoboLang Core 0.3 contract for compliant tabletop manipulation.
+// Exports cleanly via `robolang export-goal --core 0.3` and enforces pre-motion
+// constraint honouring via `robolang delegate --core 0.3`.
+robolang 2.10;
+
+task compliant_cube_in_bowl(robot arm, object cube, location pickup, location bowl, region keepout) {
+    @safety max_speed 0.5 m/s;
+    @safety no_go_region keepout;
+    @safety max_contact_force 60 N;
+    @verify min_confidence 0.85;
+    @verify max_age 2 s;
+    pre {
+        robot_ready arm;
+        object_exists cube;
+    }
+    goal {
+        object_at cube bowl;
+        in_state cube "placed_cleanly";
+    }
+    plan {
+        move arm to pickup;
+        grasp arm cube;
+        move arm to bowl;
+        place arm cube at bowl;
+        do arm settle cube;
+    }
+}
