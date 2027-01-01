@@ -1,0 +1,19 @@
+robolang 1.3;
+
+task cube_in_bowl(robot arm, object green_cube, location pick_zone, location bowl) {
+    pre {
+        robot_ready arm;
+    }
+
+    goal {
+        object_at green_cube bowl;
+        not holding arm green_cube;
+    }
+
+    plan {
+        move arm to pick_zone;
+        grasp arm green_cube;
+        move arm to bowl;
+        place arm green_cube at bowl;
+    }
+}
