@@ -2,8 +2,9 @@
 
 **Date:** 2027-01-01
 **Status:** **APPROVED by the owner, 2027-01-01** (R1–R10 as recommended, `version`/`approved` kept out, SI units only on
-constraints, PR A started). Core 0.1 and Core 0.2 remain frozen and untouched. Core 0.3 is not frozen until all
-criteria of section 5 hold.
+constraints). **PR A merged** (`#246`); **PR B implemented** (awaiting review/merge). Core 0.1 and Core 0.2 remain
+frozen and untouched. Core 0.3 remains **draft (unfrozen)** until PR B merges and the owner signs off on freeze
+(section 5 criterion 4).
 **Applies to (when decided):** [`core-v0.3.md`](../core-v0.3.md) (this record's delta over
 [`core-v0.2.md`](../core-v0.2.md)), `spec/core/message-0.3.schema.json`, `robolang.core`, `bridge`, `export-goal`,
 `delegate`, `sim/outcome.py`, and conformance fixtures in `tests/fixtures/core_v03/`.
@@ -160,14 +161,10 @@ Core 0.3 is frozen only when **all** of these hold:
 3. **Zero regressions:** Core 0.1 and Core 0.2 files, fixtures, Gate 1, and the frozen Gate 2 bundle pass unchanged.
 4. **Owner sign-off** on the frozen text and fixtures.
 
-## 6. Open points for the owner
+## 6. Owner sign-off tracker
 
-1. **Approve R1–R10 as recommended**, or amend any choice?
-2. **Taught skill versions (`X615`, R6):** Confirm keeping `version`/`approved` **out** of Core 0.3 (so goals remain
-   outcome-only under R3 and approval stays local in the robot's skill store), OR do you want Core 0.3 to carry an
-   explicit skill-version constraint? Recommended: **keep out**.
-3. **Canonical SI units on Core constraints (R2):** Confirm normalizing `min_person_distance` to `"m"` and
-   `max_contact_force` to `"N"` in Core 0.3 (matching `max_speed` in `"m/s"` and `mass` in `"kg"`), rather than carrying
-   `cm`/`mm`/`kN` on the wire? Recommended: **yes (SI only)**.
-4. **Start PR A now?** Once approved, I can immediately build PR A (`core-v0.3.md`, `message-0.3.schema.json`,
-   `robolang.core`, and `tests/fixtures/core_v03/`), followed by PR B (`bridge`, `export-goal`, `simulate`, `delegate`).
+1. **R1–R10, `X615` kept out, SI-only units:** Approved by owner, 2027-01-01.
+2. **PR A (spec, schema, validator, fixtures):** Merged in `#246`.
+3. **PR B (producers, `delegate --core 0.3`, benchmark-family tests):** Implemented (`spec/delegate-core-0.3.md`,
+   `bridge.py`, `export_goal.py`, `sim/outcome.py`, `delegate.py`, `cli.py`, `tests/test_core_v03_producers.py`).
+4. **Core 0.3 freeze:** Pending PR B merge and explicit owner sign-off (section 5 criterion 4).

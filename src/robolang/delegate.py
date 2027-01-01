@@ -24,11 +24,14 @@ from .delegate_peer import (
     DEFAULT_LEASE_MS, CustodyPoint, custody_point, handoff_criteria, peer_observation, trust_keys,
 )
 from .export_goal import (
-    MESSAGE_LIFETIME_MS, ExportError, export_goal, refuse_forecast, refuse_interrupt, refuse_taught, simulation_key,
+    MAX_REGION_CONSTRAINTS, MESSAGE_LIFETIME_MS, ExportError, export_goal, refuse_forecast, refuse_interrupt,
+    refuse_taught, simulation_key,
 )
+from .measured import convert
 from .sim import DEFAULT_SEED, RunResult, World, WorldError, load_world, run, run_id, sha256_normalized, to_record
 from .sim.messages import has_message
 from .sim.record import choice_entry
+from .sim.regions import limit_problems
 from .sim.outcome import SIM_KEY, SIM_KEY_REF, core_outcome, object_triple
 
 RECORD_SCHEMA = "robolang.delegate"
@@ -131,8 +134,125 @@ def _match_alternatives(local: Alternatives, proposed: Alternatives) -> tuple[tu
     return tuple(index_of) if len({i for i, _ in index_of}) == len(index_of) else None
 
 
+def _region_entity(identifier: str) -> str | None:
+    prefix = bridge.core_id("region", "")
+    return identifier[len(prefix):] if identifier.startswith(prefix) else None
+
+
+def _apply_constraints(task: ir.Task, world: World, robots: set[str],
+                       constraints: Sequence[Mapping]) -> tuple[str | None, ir.Task, World]:
+    """
+    Core 0.3 normative constraint honouring (decision 0063 R3): verify that every robot bound in `task` declares
+    honouring for every proposed constraint and that the constraint is consistent with the robot's profile and world
+    envelope, then inherit all proposed constraints onto `(task, world)` (stricter limit wins if the local library
+    task also declares one). Returns `(reject_code, merged_task, merged_world)` where `reject_code` is None on
+    acceptance, or `"capability_unsupported"` / `"capability_insufficient"`.
+    """
+    if not constraints:
+        return None, task, world
+    params = list(task.parameters)
+    bindings = list(world.task.bindings)
+    bound = dict(bindings)
+    safety = list(task.safety)
+    used_names = {p.name for p in params}
+    synth_counter = 0
+
+    def ensure_region_param(region_id: str) -> str:
+        nonlocal synth_counter
+        for p in params:
+            if p.type == "region" and bound.get(p.name) == region_id:
+                return p.name
+        while f"_core_region_{synth_counter}" in used_names:
+            synth_counter += 1
+        name = f"_core_region_{synth_counter}"
+        synth_counter += 1
+        used_names.add(name)
+        params.append(ir.Parameter(name, "region"))
+        bindings.append((name, region_id))
+        bound[name] = region_id
+        return name
+
+    for constraint in constraints:
+        kind = constraint["kind"]
+        if kind == "max_speed":
+            proposed = Decimal(constraint["limit"]["value"])
+            unit = constraint["limit"]["unit"]
+            for robot in sorted(robots):
+                speeds = {s.unit: s.value for s in world.robots[robot].max_speed}
+                if unit not in speeds:
+                    return "capability_unsupported", task, world
+                if proposed > speeds[unit]:
+                    return "capability_insufficient", task, world
+            existing = next(
+                (i for i, s in enumerate(safety) if isinstance(s, ir.SafetyLimit) and s.limit.unit == unit), None
+            )
+            if existing is not None:
+                stricter = min(safety[existing].limit.value, proposed)
+                safety[existing] = ir.SafetyLimit("max_speed", ir.Quantity(stricter, unit))
+            else:
+                safety.append(ir.SafetyLimit("max_speed", ir.Quantity(proposed, unit)))
+        elif kind in ("no_go_region", "in_region"):
+            region_id = _region_entity(constraint["region"])
+            if region_id is None or region_id not in world.regions:
+                return "capability_unsupported", task, world
+            for robot in sorted(robots):
+                if kind not in world.robots[robot].honours:
+                    return "capability_unsupported", task, world
+            existing = next(
+                (s for s in safety if isinstance(s, ir.RegionLimit) and bound.get(s.region) == region_id), None
+            )
+            if existing is not None:
+                if existing.kind != kind:
+                    return "capability_insufficient", task, world
+                limit = existing
+            else:
+                if sum(1 for s in safety if isinstance(s, ir.RegionLimit)) >= MAX_REGION_CONSTRAINTS:
+                    return "capability_insufficient", task, world
+                param_name = ensure_region_param(region_id)
+                limit = ir.RegionLimit(kind, param_name)
+                safety.append(limit)
+            merged_task = replace(task, parameters=tuple(params), safety=tuple(safety))
+            merged_world = replace(world, task=replace(world.task, bindings=tuple(bindings)))
+            problems = limit_problems(merged_task, merged_world, bound, limit)
+            if problems:
+                return ("capability_unsupported" if problems[0].code == "S003" else "capability_insufficient"), \
+                    task, world
+        elif kind == "min_person_distance":
+            for robot in sorted(robots):
+                if "min_person_distance" not in world.robots[robot].honours:
+                    return "capability_unsupported", task, world
+            proposed = Decimal(constraint["limit"]["value"])
+            existing = next((i for i, s in enumerate(safety) if isinstance(s, ir.SeparationLimit)), None)
+            if existing is not None:
+                local_m = convert(safety[existing].limit.value, safety[existing].limit.unit, "m")
+                stricter = max(local_m, proposed)  # stricter minimum separation is larger
+                safety[existing] = ir.SeparationLimit("min_person_distance", ir.Quantity(stricter, "m"))
+            else:
+                safety.append(ir.SeparationLimit("min_person_distance", ir.Quantity(proposed, "m")))
+        elif kind == "max_contact_force":
+            for robot in sorted(robots):
+                if "max_contact_force" not in world.robots[robot].honours:
+                    return "capability_unsupported", task, world
+            proposed = Decimal(constraint["limit"]["value"])
+            existing = next((i for i, s in enumerate(safety) if isinstance(s, ir.ContactLimit)), None)
+            if existing is not None:
+                local_n = convert(safety[existing].limit.value, safety[existing].limit.unit, "N")
+                stricter = min(local_n, proposed)  # stricter maximum contact force is smaller
+                safety[existing] = ir.ContactLimit("max_contact_force", ir.Quantity(stricter, "N"))
+            else:
+                safety.append(ir.ContactLimit("max_contact_force", ir.Quantity(proposed, "N")))
+        else:
+            # `deadline`, `avoid_place`, etc.: symbolic robot profile declares no honouring for them (fail closed)
+            return "capability_unsupported", task, world
+
+    merged_task = replace(task, parameters=tuple(params), safety=tuple(safety))
+    merged_world = replace(world, task=replace(world.task, bindings=tuple(bindings)))
+    return None, merged_task, merged_world
+
+
 def _consider(plan: Plan, task: ir.Task, robot_world: bytes, world_name: str, robot_entity: str | None,
-              proposed: Alternatives, core: str) -> tuple[str, _Match | None]:
+              proposed: Alternatives, core: str,
+              proposed_constraints: Sequence[Mapping] = ()) -> tuple[str, _Match | None]:
     """How one library task relates to the proposed goal, and the match if it is one."""
     if ir.uses_taught(task):
         return "taught_unsupported", None  # first of all: no backend keeps a version of a skill (2.13, 0059 T9)
@@ -140,12 +260,12 @@ def _consider(plan: Plan, task: ir.Task, robot_world: bytes, world_name: str, ro
         return "forecast_unsupported", None  # first of all: no backend reports a forecast (2.12, 0058 P9)
     if ir.uses_interrupt(task):
         return "interrupt_unsupported", None  # first of all: no backend keeps a stop, Core has no form (2.11, 0057 I10)
-    if ir.uses_force(task):
-        return "force_unsupported", None  # first of all: no backend keeps a force, Core has no form (2.10, 0056 F8)
+    if ir.uses_step_force(task) if core == "0.3" else ir.uses_force(task):
+        return "force_unsupported", None  # step force (0.3) or any force (0.1/0.2) unsupported (2.10, 0056 F8, 0063 R5)
     if task.goal is None:
         return "no_goal", None
-    if ir.reads_people(task):
-        return "people_unsupported", None  # no backend reports people, and Core has no form (RoboLang 2.9, 0055 X7)
+    if ir.reads_person_distance(task) if core == "0.3" else ir.reads_people(task):
+        return "people_unsupported", None  # live readings (0.3) or any people (0.1/0.2) unsupported (0055 X7, 0063 R5)
     if any(isinstance(step, ir.Together) for _, step in ir.walk(task.steps)):
         return "together_unsupported", None  # no start barrier in Core: "at the same time" would not hold (0054 P9)
     if any(isinstance(step, ir.Choose) for _, step in ir.walk(task.steps)):
@@ -156,9 +276,10 @@ def _consider(plan: Plan, task: ir.Task, robot_world: bytes, world_name: str, ro
     if has_message(task):
         return "message_unsupported", None  # a robot needs the channel's trust configuration (RoboLang 2.1, 0043 S8)
     if task.goal_states:
-        return "in_state_unsupported", None  # Core 0.2 has no state triples (RoboLang 1.8, decision 0040 A8)
-    if task.region_limits:
-        return "region_limits_unsupported", None  # Core carries no region limit (RoboLang 1.7, decision 0039 P8)
+        if core != "0.3" or any(not bridge.valid_state_label(s.label) for s in task.goal_states):
+            return "in_state_unsupported", None  # Core 0.1/0.2 has no state triples (0040 A8, 0063 R1)
+    if task.region_limits and core != "0.3":
+        return "region_limits_unsupported", None  # Core 0.1/0.2 carries no region limit (0039 P8, 0063 R2)
     try:
         world = load_world(robot_world, world_name, task)
     except WorldError as error:
@@ -166,13 +287,15 @@ def _consider(plan: Plan, task: ir.Task, robot_world: bytes, world_name: str, ro
     bindings = dict(world.task.bindings)
     index_of = None
     try:
-        if core == "0.2":
-            index_of = _match_alternatives(bridge.alternative_triples(task, bindings), proposed)
+        if core in ("0.2", "0.3"):
+            index_of = _match_alternatives(
+                bridge.alternative_triples(task, bindings, allow_in_state=(core == "0.3")), proposed
+            )
         else:
             triples = bridge.goal_triples(task, bindings)
     except bridge.NotExportable:
         return "no_core_form", None
-    if core == "0.2":
+    if core in ("0.2", "0.3"):
         if index_of is None:
             return "goal_differs", None  # the same alternatives, in any order, each the same triples in any order
     elif len(set(triples)) != len(triples) or set(triples) != set(proposed[0]) or len(triples) != len(proposed[0]):
@@ -184,6 +307,10 @@ def _consider(plan: Plan, task: ir.Task, robot_world: bytes, world_name: str, ro
         return "robots_unsupported", None  # a peer's custody point is found on a straight plan only
     if len(robots) > 2:
         return "robots_unsupported", None  # at most one peer takes part (spec/delegate-v0.2.md)
+    if core == "0.3":
+        reject_code, task, world = _apply_constraints(task, world, robots, proposed_constraints)
+        if reject_code is not None:
+            return reject_code, None
     peer = next(iter(robots - {robot_entity}), None)
     order = () if index_of else tuple(proposed[0].index(t) for t in triples)
     return "matched", _Match(plan, task, world, order, index_of, peer)
@@ -392,16 +519,18 @@ class _Exchange:
 
     # -- robot --
 
-    def find_plan(self, t_ms: int) -> _Match | None:
-        goals = self.goal["alternatives"] if self.core == "0.2" else [self.goal]
+    def find_plan(self, t_ms: int, received_goal: Mapping | None = None) -> tuple[_Match | None, str]:
+        goal = self.goal if received_goal is None else received_goal
+        goals = goal["alternatives"] if self.core in ("0.2", "0.3") else [goal]
         proposed = tuple(tuple(bridge.Triple(d["subject"], d["property"], d["value"]) for d in g["desired_state"])
                          for g in goals)
+        proposed_constraints = goal.get("constraints", ())
         entity = _robot_entity(self.robot)
         considered, found = [], None
         for plan in self.library:
             for task in plan.tasks:
                 result, found = _consider(plan, task, self.robot_world, self.robot_world_name, entity, proposed,
-                                          self.core)
+                                          self.core, proposed_constraints)
                 considered.append({"file": plan.path, "task": task.name, "result": result})
                 if found is not None:
                     break
@@ -410,10 +539,13 @@ class _Exchange:
         self.event(t_ms, self.robot, "plans_considered", plans=considered)
         if found is None:
             self.event(t_ms, self.robot, "no_plan_matched", goal=self.goal["id"])
-        else:
-            self.event(t_ms, self.robot, "plan_matched", file=found.plan.path, task=found.task.name,
-                       bindings=dict(found.world.task.bindings))
-        return found
+            reason = "capability_insufficient" if any(
+                c["result"] == "capability_insufficient" for c in considered
+            ) else "capability_unsupported"
+            return None, reason
+        self.event(t_ms, self.robot, "plan_matched", file=found.plan.path, task=found.task.name,
+                   bindings=dict(found.world.task.bindings))
+        return found, ""
 
     def record_run(self, match: _Match, result: RunResult, start_ms: int, pause_ms: int = 0) -> tuple[dict, int]:
         """
@@ -603,11 +735,11 @@ class _Exchange:
 
     def converse(self) -> None:
         goal_id, reply = self.goal["id"], self.proposal["message_id"]
-        self.deliver(self.proposal, 0)
+        delivered = self.deliver(self.proposal, 0)
         t = LATENCY_MS  # the robot has the goal
-        match = self.find_plan(t)
+        match, reject_code = self.find_plan(t, delivered["payload"]["goal"])
         if match is None:
-            reasons = [{"code": "capability_unsupported"}]
+            reasons = [{"code": reject_code}]
             self.transmit(self.robot, self.planner, "reject", {"goal": goal_id, "reasons": reasons}, t, reply)
             self.verdict = {"status": "rejected", "criteria": [], "reasons": reasons}
             return
@@ -677,7 +809,8 @@ def delegate(task: ir.Task, world: World, *, sender: str, recipient: str, librar
     and `export_goal.ExportError` or `bridge.NotExportable` for a goal without a Core form. When the
     matched task binds a second robot, that robot is the peer: the robot asks it for help, and `lease_ms`
     is the lease the peer offers (spec/delegate-v0.2.md). `core` is the Core version of every message,
-    "0.1" (default) or "0.2" (alternatives; spec/delegate-core-0.2.md).
+    "0.1" (default), "0.2" (alternatives; spec/delegate-core-0.2.md), or "0.3" (`in_state` triples and normative
+    constraint honouring; spec/delegate-core-0.3.md).
     """
     if mode != "simulation":
         raise DelegateError("D701", f"mode '{mode}' is refused: delegate runs in simulation only")

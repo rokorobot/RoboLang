@@ -13,6 +13,7 @@ from __future__ import annotations
 from .. import ir
 from ..bridge import (
     NotExportable, Triple, alternatives_of, core_id, core_time, flatten_atoms, goal_alternatives, triple_of,
+    valid_state_label,
 )
 from ..core.signatures import SIM_HMAC, Key, sign_sim
 from .executor import FinalWorld, RunResult
@@ -55,6 +56,16 @@ def _actual(condition: ir.Condition, bound: dict[str, str], world: FinalWorld) -
         if place is None:  # RoboLang 2.11: an interrupt cut its move; the robot is between places, nowhere known
             return None
         return Triple(core_id("robot", robot), "located_in", core_id("location", place))
+    if isinstance(condition, ir.InState):  # Core 0.3 (decision 0063 R1, R8): unknown state emits no observation
+        target = bound[condition.target]
+        objects = dict(world.objects)
+        if target in objects:
+            label = objects[target].state
+            return None if label is None or not valid_state_label(label) else \
+                Triple(core_id("object", target), "in_state", label)
+        label = dict(world.location_states).get(target)
+        return None if label is None or not valid_state_label(label) else \
+            Triple(core_id("location", target), "in_state", label)
     return object_triple(bound[condition.obj], world)
 
 
@@ -94,11 +105,13 @@ def core_outcome(result: RunResult, task: ir.Task, run_id: str, *, goal_id: str 
 local goal condition, the index of its criterion in the proposed goal, whose order may differ. Results and
 evidence are listed in criterion order. The verifier stays SIM.
 
-    `core="0.2"` gives the Core 0.2 payload (spec/core-v0.2.md section 3): see `_core_outcome_02`;
-    `index_of` then replaces `criterion_of`.
+    `core="0.2"` gives the Core 0.2 payload (spec/core-v0.2.md section 3) and `core="0.3"` gives the Core 0.3
+    payload (adds `"in_state"` observations, spec/core-v0.3.md section 2): see `_core_outcome_02`; `index_of` then
+    replaces `criterion_of`.
     """
-    if core == "0.2":
-        return _core_outcome_02(result, task, run_id, goal_id, reported_by, t0_ms, index_of)
+    if core in ("0.2", "0.3"):
+        return _core_outcome_02(result, task, run_id, goal_id, reported_by, t0_ms, index_of,
+                                allow_in_state=(core == "0.3"))
     bound = run_bindings(result)
     try:
         # The goal of the path actually taken (decision 0027 B7); for a task without `if`, the task's goal.
@@ -133,9 +146,10 @@ evidence are listed in criterion order. The verifier stays SIM.
 
 
 def _core_outcome_02(result: RunResult, task: ir.Task, run_id: str, goal_id: str | None, reported_by: str,
-                     t0_ms: int, index_of: tuple[tuple[int, tuple[int, ...]], ...] | None) -> dict | None:
+                     t0_ms: int, index_of: tuple[tuple[int, tuple[int, ...]], ...] | None, *,
+                     allow_in_state: bool = False) -> dict | None:
     """
-    The Core 0.2 `outcome` payload (decision 0028 C2, C3, Q3); None when the goal has no Core form.
+    The Core 0.2/0.3 `outcome` payload (decision 0028 C2, C3, Q3; 0063 R8); None when the goal has no Core form.
 
     `index_of[i]` is, for local alternative i (`bridge.goal_alternatives` order), the pair (its index in the
     proposed goal, the proposed index of each of its criteria); by default the identity (the goal as exported).
@@ -145,12 +159,14 @@ def _core_outcome_02(result: RunResult, task: ir.Task, run_id: str, goal_id: str
     A run ended by `fail` (S262) is `failed` with a `declared` reason and no verification.
     """
     bound = run_bindings(result)
+    param_types = {**{p.name: p.type for p in task.parameters}, **{c.name: c.type for c in result.choices}}
     try:
-        local = goal_alternatives(task, bound)
-        pursued_goal = alternatives_of(tuple(g.condition for g in result.goal)) if result.goal else [()]
+        local = goal_alternatives(task, bound, allow_in_state=allow_in_state, param_types=param_types)
+        pursued_goal = alternatives_of(tuple(g.condition for g in result.goal), allow_in_state=allow_in_state) \
+            if result.goal else [()]
     except NotExportable:
         return None
-    triples = [tuple(triple_of(atom, bound) for atom in atoms) for atoms in local]
+    triples = [tuple(triple_of(atom, bound, param_types) for atom in atoms) for atoms in local]
     index_of = index_of or tuple((i, tuple(range(len(t)))) for i, t in enumerate(triples))
     end = core_time(t0_ms + result.end_t_ms)
     verification, evidence, reasons = None, [], []
@@ -160,7 +176,7 @@ def _core_outcome_02(result: RunResult, task: ir.Task, run_id: str, goal_id: str
         reasons = [{"code": "evidence_missing"}]
     elif result.goal and all(g.result is not None for g in result.goal):
         by_set = {frozenset(t): i for i, t in enumerate(triples)}
-        shown = sorted({by_set[frozenset(triple_of(a, bound) for a in atoms)] for atoms in pursued_goal},
+        shown = sorted({by_set[frozenset(triple_of(a, bound, param_types) for a in atoms)] for atoms in pursued_goal},
                        key=lambda i: index_of[i][0])
         is_or = len(result.goal) == 1 and isinstance(result.goal[0].condition, ir.Or)
         results, holds = [], {}

@@ -15,6 +15,7 @@ same identifiers and the same triples for one goal.
 """
 
 from __future__ import annotations
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from decimal import ROUND_FLOOR, Decimal
@@ -24,6 +25,12 @@ from .core import time_ms
 
 CORE_KIND = {"robot": "robot", "object": "thing", "location": "place", "region": "region", "sensor": "sensor"}
 SIM_EPOCH = datetime(2000, 1, 1, tzinfo=timezone.utc)  # Core time of simulated t = 0
+MAX_STATE_LABEL_LEN = 128  # Core 0.3 (decision 0063 R1)
+
+
+def valid_state_label(label: str) -> bool:
+    """Core 0.3 `state_label`: 1 to 128 Unicode characters with no control characters (U+0000..U+001F, U+007F)."""
+    return 1 <= len(label) <= MAX_STATE_LABEL_LEN and not any(ord(ch) < 0x20 or ord(ch) == 0x7F for ch in label)
 
 
 def core_id(param_type: str, entity_id: str) -> str:
@@ -48,7 +55,7 @@ def core_time_after(time: str, delta_ms: int) -> str:
 @dataclass(frozen=True)
 class Triple:
     subject: str
-    property: str  # located_in or carried_by
+    property: str  # located_in, carried_by, or (Core 0.3) in_state
     value: str
 
     def as_dict(self) -> dict:
@@ -66,8 +73,13 @@ class NotExportable(ValueError):
         self.kind = kind
 
 
-def triple_of(condition: ir.Condition, bindings: dict[str, str]) -> Triple | None:
-    """The Core triple an outcome atom states, with parameters replaced by bound IDs; None for other conditions."""
+def triple_of(condition: ir.Condition, bindings: dict[str, str],
+              param_types: Mapping[str, str] | None = None) -> Triple | None:
+    """
+    The Core triple an outcome atom states, with parameters replaced by bound IDs; None for other conditions.
+    When `param_types` is supplied (Core 0.3, decision 0063 R1), `ir.InState` maps to an `"in_state"` triple
+    whose subject uses the bound target's parameter type (`object` -> `rl:thing:...`, `location` -> `rl:place:...`).
+    """
     if isinstance(condition, ir.ObjectAt):
         return Triple(core_id("object", bindings[condition.obj]), "located_in",
                       core_id("location", bindings[condition.location]))
@@ -77,10 +89,14 @@ def triple_of(condition: ir.Condition, bindings: dict[str, str]) -> Triple | Non
     if isinstance(condition, ir.Holding):
         return Triple(core_id("object", bindings[condition.obj]), "carried_by",
                       core_id("robot", bindings[condition.robot]))
+    if isinstance(condition, ir.InState) and param_types is not None and condition.target in param_types:
+        return Triple(core_id(param_types[condition.target], bindings[condition.target]),
+                      "in_state", condition.label)
     return None
 
 
-def flatten_atoms(conditions: tuple[ir.Condition, ...]) -> tuple[ir.Condition, ...]:
+def flatten_atoms(conditions: tuple[ir.Condition, ...], *,
+                  allow_in_state: bool = False) -> tuple[ir.Condition, ...]:
     """The outcome atoms of goal conditions in semantic order, flattening conjunctions; reject every other form."""
 
     def flatten(condition: ir.Condition):
@@ -90,9 +106,11 @@ def flatten_atoms(conditions: tuple[ir.Condition, ...]) -> tuple[ir.Condition, .
         else:
             yield condition
 
+    admitted = (ir.ObjectAt, ir.RobotAt, ir.Holding, ir.InState) if allow_in_state \
+        else (ir.ObjectAt, ir.RobotAt, ir.Holding)
     atoms = tuple(atom for condition in conditions for atom in flatten(condition))
     for index, condition in enumerate(atoms, start=1):
-        if not isinstance(condition, (ir.ObjectAt, ir.RobotAt, ir.Holding)):
+        if not isinstance(condition, admitted):
             raise NotExportable(index, condition.KIND)
     return atoms
 
@@ -249,32 +267,36 @@ class NeedsCore02(NotExportable):
         self.index, self.kind, self.code = original.index, original.kind, original.code
 
 
-def alternatives_of(conditions: tuple[ir.Condition, ...]) -> list[tuple[ir.Condition, ...]]:
+def alternatives_of(conditions: tuple[ir.Condition, ...], *,
+                    allow_in_state: bool = False) -> list[tuple[ir.Condition, ...]]:
     """
     The alternatives (each a tuple of outcome atoms in source order) of one effective goal: a single top-level
     `or` gives one per operand, anything else is one conjunction. Raises NotExportable for any other form.
     """
     if len(conditions) == 1 and isinstance(conditions[0], ir.Or):
         try:
-            return [flatten_atoms((operand,)) for operand in conditions[0].conditions]
+            return [flatten_atoms((operand,), allow_in_state=allow_in_state) for operand in conditions[0].conditions]
         except NotExportable as error:
             raise NotExportable(1, error.kind) from None  # the whole `or` is goal condition 1
-    return [flatten_atoms(conditions)]
+    return [flatten_atoms(conditions, allow_in_state=allow_in_state)]
 
 
-def goal_alternatives(task: ir.Task, bindings: dict[str, str]) -> tuple[tuple[ir.Condition, ...], ...]:
+def goal_alternatives(task: ir.Task, bindings: dict[str, str], *,
+                      allow_in_state: bool = False,
+                      param_types: Mapping[str, str] | None = None) -> tuple[tuple[ir.Condition, ...], ...]:
     """
-    The alternatives of the task's goal for Core 0.2 (decision 0028 C6): the distinct effective goals of its
-    paths, depth-first with `then` before `else` (source order); a path ending in `fail` adds none; goals with the
+    The alternatives of the task's goal for Core 0.2/0.3 (decision 0028 C6, 0063 R1): the distinct effective goals of
+    its paths, depth-first with `then` before `else` (source order); a path ending in `fail` adds none; goals with the
     same set of triples are one alternative (the first one's atom order is kept); a top-level `or` adds one
     alternative per operand. At most 16 (TooManyAlternatives). Raises NotExportable for any other condition.
     """
     if task.goal is None:
         raise NotExportable(0, "no goal")
+    types = {p.name: p.type for p in task.parameters} if param_types is None else param_types
     found: dict[frozenset[Triple], tuple[ir.Condition, ...]] = {}
     for _, goal in distinct_path_goals(task):
-        for atoms in () if goal is None else alternatives_of(goal):
-            found.setdefault(frozenset(triple_of(atom, bindings) for atom in atoms), atoms)
+        for atoms in () if goal is None else alternatives_of(goal, allow_in_state=allow_in_state):
+            found.setdefault(frozenset(triple_of(atom, bindings, types) for atom in atoms), atoms)
     if not found:
         raise NoAlternative()
     if len(found) > MAX_ALTERNATIVES:
@@ -282,6 +304,12 @@ def goal_alternatives(task: ir.Task, bindings: dict[str, str]) -> tuple[tuple[ir
     return tuple(found.values())
 
 
-def alternative_triples(task: ir.Task, bindings: dict[str, str]) -> tuple[tuple[Triple, ...], ...]:
+def alternative_triples(task: ir.Task, bindings: dict[str, str], *,
+                        allow_in_state: bool = False,
+                        param_types: Mapping[str, str] | None = None) -> tuple[tuple[Triple, ...], ...]:
     """`goal_alternatives` as triples, one tuple per alternative; triple i is criterion i of that alternative."""
-    return tuple(tuple(triple_of(atom, bindings) for atom in atoms) for atoms in goal_alternatives(task, bindings))
+    types = {p.name: p.type for p in task.parameters} if param_types is None else param_types
+    return tuple(
+        tuple(triple_of(atom, bindings, types) for atom in atoms)
+        for atoms in goal_alternatives(task, bindings, allow_in_state=allow_in_state, param_types=types)
+    )

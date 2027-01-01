@@ -666,12 +666,8 @@ HANDLED = (Move, Grasp, Place, Inspect, Measure, ReadClock, ReadCharge, ReadFore
            Together)
 
 
-def reads_people(task: Task) -> bool:
-    """
-    True when the task reads or asks about people (RoboLang 2.9, decision 0055 X7): a `read_person` step, a
-    `person_distance` in the condition of an `if` or a `wait until`, or a `min_person_distance` request. `delegate`,
-    `export-goal` and the backends refuse it.
-    """
+def reads_person_distance(task: Task) -> bool:
+    """True when the task reads a person's distance (a `read_person` step or a `person_distance` condition)."""
     def live(condition) -> bool:
         if isinstance(condition, (And, Or)):
             return any(live(inner) for inner in condition.conditions)
@@ -679,18 +675,32 @@ def reads_people(task: Task) -> bool:
             return live(condition.condition)
         return isinstance(condition, Compare) and isinstance(condition.left, LivePerson)
 
-    return bool(task.separation_limits) or any(
+    return any(
         isinstance(step, ReadPerson) or (isinstance(step, (If, WaitUntil)) and live(step.condition))
         for _, step in walk(task.steps))
+
+
+def reads_people(task: Task) -> bool:
+    """
+    True when the task reads or asks about people (RoboLang 2.9, decision 0055 X7): a `read_person` step, a
+    `person_distance` in the condition of an `if` or a `wait until`, or a `min_person_distance` request. Core 0.1/0.2
+    and the backends refuse it; Core 0.3 exports task-level `min_person_distance` while still refusing live readings.
+    """
+    return bool(task.separation_limits) or reads_person_distance(task)
+
+
+def uses_step_force(task: Task) -> bool:
+    """True when the task has a per-step force limit (`grasp` or `do` with `with at most F`)."""
+    return any(isinstance(step, (Grasp, Do)) and step.limit is not None for _, step in walk(task.steps))
 
 
 def uses_force(task: Task) -> bool:
     """
     True when the task asks for a force limit (RoboLang 2.10, decision 0056 F8): a `max_contact_force` request, or a
-    `limit` on a `grasp` or a `do`. `delegate`, `export-goal` and the backends refuse it.
+    `limit` on a `grasp` or a `do`. Core 0.1/0.2 and the backends refuse it; Core 0.3 exports task-level
+    `max_contact_force` while still refusing per-step limits.
     """
-    return bool(task.contact_limits) or any(
-        isinstance(step, (Grasp, Do)) and step.limit is not None for _, step in walk(task.steps))
+    return bool(task.contact_limits) or uses_step_force(task)
 
 
 def uses_forecast(task: Task) -> bool:
