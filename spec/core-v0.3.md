@@ -1,9 +1,14 @@
 # RoboLang Core: version 0.3 (a delta over 0.2)
 
-> **DRAFT (PR A, 2027-01-01).** Follows [decision record 0063](decisions/0063-core-0-3-scope.md) (R1–R10, approved by
-> the owner 2027-01-01). Core 0.3 is **not frozen** until all freeze criteria of 0063 section 5 hold (PR A + PR B +
-> owner sign-off). Core 0.1 ([`core-v0.1.md`](core-v0.1.md)) and Core 0.2 ([`core-v0.2.md`](core-v0.2.md)) are frozen
-> and untouched. Examples are illustrative, with signatures elided.
+> **FROZEN, 2027-01-01, by the owner.** Normative. It follows [decision record 0063](decisions/0063-core-0-3-scope.md)
+> (R1–R10). Every freeze criterion of 0063 section 5 holds: the reference implementation in this repository (the
+> schema [`core/message-0.3.schema.json`](core/message-0.3.schema.json), `robolang.core`, `bridge`, `export-goal`,
+> `simulate`, and `delegate` with `--core 0.3` across PR A `#246` and PR B `#247`), the conformance fixtures
+> ([`tests/fixtures/core_v03/`](../tests/fixtures/core_v03/README.md)), the benchmark-family producer tests across sets
+> 6, 7, 18, and 19 (`tests/test_core_v03_producers.py`), zero regressions on Core 0.1/0.2 and Gate 2, and the owner's
+> sign-off. A change from now on is a new decision record and, if it changes meaning, a new version. Core 0.1
+> ([`core-v0.1.md`](core-v0.1.md)) and Core 0.2 ([`core-v0.2.md`](core-v0.2.md)) remain frozen and untouched. Examples
+> are illustrative, with signatures elided.
 
 **Reads with:** [`core-v0.1.md`](core-v0.1.md) and [`core-v0.2.md`](core-v0.2.md). Everything in 0.1 and 0.2 that this
 page does not name is unchanged, with its section numbers.

@@ -1,10 +1,9 @@
 # `robolang delegate --core 0.3`: `in_state` triples and normative constraint honouring
 
-**Status:** implemented in `src/robolang/delegate.py` (PR B of Core 0.3); decision
-[0063](decisions/0063-core-0-3-scope.md) R1, R2, R3, R5, R8. Core 0.3 remains **draft (unfrozen)** until owner sign-off
-under 0063 section 5.
+**Status:** **FROZEN** with Core 0.3 (owner sign-off, 2027-01-01); implemented in `src/robolang/delegate.py` (PR B
+`#247`), decision [0063](decisions/0063-core-0-3-scope.md) R1, R2, R3, R5, R8.
 **Builds on:** [delegate v0.1](delegate-v0.1.md), [v0.2](delegate-v0.2.md), [delegate Core 0.2](delegate-core-0.2.md),
-and [Core 0.3 draft](core-v0.3.md).
+and [Core 0.3](core-v0.3.md).
 
 Without `--core 0.3`, nothing in `export-goal`, `simulate`, or `delegate` changes.
 
