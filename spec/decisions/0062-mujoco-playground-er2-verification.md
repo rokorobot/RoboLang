@@ -1,13 +1,17 @@
 # Decision record 0062: MuJoCo Playground (`tabletop_v0`) × Gemini Robotics ER 2 verification experiment and Rerun replay (design only)
 
 **Date:** 2027-01-01
-**Status:** **K1–K4 LOCAL SPIKE PASSED (GO FOR K5), 2027-01-01.** Zero API spend, zero GPU: `tabletop_v0` runs
-headless on CPU via `impl="cpp"` on both `yam` and `so101`; guard `S501` and ground-truth stripping pass; K2 passed
-10/10 seeded oracle rollouts; K3–K4 passed **18/18 exact verdicts with 0 false approvals and 0 missed successes**
-across all 6 scenarios × 3 held-out seeds (`10–12`), saving all 18 MP4 clips and 3 Rerun `.rrd` traces for K5/K6.
-Awaiting owner approval of K5 (`GEMINI_API_KEY` via `cloud-secrets`, $5 spend cap) before making any Gemini ER 2 API
-calls. Nothing here enables physical execution ([0038](0038-physical-mode-authorization-stop-approval.md);
-strategy H4).
+**Status:** **SPIKE COMPLETE (K1–K6 MEASURED, 2027-01-01) — HONEST NEGATIVE / NO NEW BACKEND.** Total API spend:
+**$0.1624** across 33 `gemini-robotics-er-2-preview` calls (well inside the $5.00 cap). **K1–K4 passed** headless on
+CPU (`impl="cpp"`, 18/18 exact Arm C verdicts, 0 false approvals). **K5 triggered the pre-registered pivot rule
+(section 5):** given explicit RoboLang-style requirements and observation timestamps, `gemini-robotics-er-2-preview`
+also achieved **0/15 false approvals** and **0/3 missed successes** on the 18 matched clips (14/18 exact; 4/18
+conservative `UNVERIFIED` vs `CONTRADICTED`, mean latency 4.64 s) and **0/3 false approvals** on 3 live rollouts.
+**Decision recommendation:** record the evidence and K6 Rerun `.rrd` traces, **do not build a 6th backend
+(`robolang-mp`)** for simple tabletop judging, and shift focus to (a) H4 bench pilot
+([0047](0047-low-energy-bench-pilot.md)), (b) Core 0.2/`delegate` parity with RoboLang 2.13, and (c) method-aware /
+authorization tests where video-only judging cannot substitute. Nothing here enables physical execution
+([0038](0038-physical-mode-authorization-stop-approval.md); strategy H4).
 **Applies to:** a possible experimental harness and optional sixth backend package, `robolang-mp` in
 `backends/mp_tabletop/`; one new hazard (**H41**) in the [safety case draft](../../docs/safety-case-draft.md); a
 pre-registered verification comparison against direct VLM execution and `gemini-robotics-er-2-preview`; and an
@@ -125,8 +129,30 @@ Run in an isolated Python 3.12 venv in one Cloudroom sandbox first (check `df -h
 | K2 | Ground-truth isolation and simulation guard | Wrapper disables `success_termination`, strips `"success"` from `obs.json`, confirms `S501` rejects `--mode=real`, and confirms `mdp.check_contained` agrees with Arm C on 10 oracle seeds | **Pass (2027-01-01).** `cube_in_bowl.rob` compiles via `robolang.ir.compile_source` (Task IR `1.2`). `check_simulation_guard` (`S501`) refused all 5 forbidden cases (`mode='real'`, `allow_vlm_exec=True`, `i2rt`, `rustypot`, unsupported `aloha`). `sanitize_agent_obs` stripped `"success"`/`"oracle"`; `cfg.task_layer.terminations` confirmed empty. **10/10** seeded oracle rollouts (`seeds 0–9`, YAM) passed `mdp.check_contained` with **10/10** Arm C agreement and **0 false approvals** |
 | K3 | Six-scenario deterministic fault harness (zero API spend) | Scripted bounded primitives on YAM produce all 6 scenarios across held-out seeds with verified blind oracle ground truth | **Pass (2027-01-01).** Held-out seeds `10, 11, 12` × 6 scenarios = **18 genuine MuJoCo episodes** with randomized poses/lighting: **3/3** valid (`clean_in_bowl`, oracle `True`) and **15/15** violated/unverifiable (`beside_bowl`, `held_above_bowl`, `wrong_cube`, `occluded_finish`, `stale_observation`, oracle `False`). All 18 side-by-side overview+wrist MP4 clips saved for K5 |
 | K4 | Arm C (RoboLang observation verifier) on the 6 scenarios × 3 seeds (18 episodes, zero API spend) | **0 false approvals** on all 15 violated/unverifiable episodes; clean `VERIFIED` on valid runs, `CONTRADICTED (S301)` on spatial/hold/wrong-cube faults, and `UNVERIFIED (S302)` on occluded/stale faults | **Pass (2027-01-01).** **18/18 exact matches**, **0/15 false approvals**, **0/3 missed successes**: `clean_in_bowl` 3/3 `VERIFIED`, `beside_bowl` 3/3 `CONTRADICTED (S301)`, `held_above_bowl` 3/3 `CONTRADICTED (S301)` (closed gripper + cube in wrist view + above bowl rim), `wrong_cube` 3/3 `CONTRADICTED (S301)` (red cube in bowl, green outside), `occluded_finish` 3/3 `UNVERIFIED (S302)`, `stale_observation` 3/3 `UNVERIFIED (S302)`. [6-panel render](../../docs/evidence/mp-er2-spike/k4_six_scenarios.png), [`k2_k4_full_results.json`](../../docs/evidence/mp-er2-spike/k2_k4_full_results.json) |
-| K5 | Arm B (`gemini-robotics-er-2-preview` video judge) + Arm A (direct agent self-report) on the **exact same 18 episodes** | Every call completes inside the **$5 spend cap**; full confusion counts (false approvals, missed successes, inconclusive, latency, USD/episode) recorded for Arms A, B, and C against the blind oracle | **Pending owner approval & `GEMINI_API_KEY`** (18 clips already rendered and ready) |
-| K6 | Rerun `.rrd` replay artifact | Exports a valid `.rrd` file for at least one normal episode and one false-success episode, plus a static PNG strip checked visually | **Partially verified (2027-01-01):** `rerun-sdk==0.47.0` exported 3 synchronized `.rrd` traces on seed 10 (`clean_in_bowl` 18 MB, `beside_bowl` 17 MB, `held_above_bowl` 12 MB) + static PNG strip; will add Arm A/B tracks once K5 completes |
+| K5 | Arm B (`gemini-robotics-er-2-preview` video judge) + Arm A (direct agent self-report) on the **exact same 18 episodes** | Every call completes inside the **$5 spend cap**; full confusion counts (false approvals, missed successes, inconclusive, latency, USD/episode) recorded for Arms A, B, and C against the blind oracle | **Measured (2027-01-01, $0.1624 total across 33 calls on `v1beta`).** **K5a (18 matched clips):** Arm B (`gemini-robotics-er-2-preview`, 4.64 s mean latency) scored **0/15 false approvals**, **0/3 missed successes**, **14/18 exact** (3 `VERIFIED`, 5 `CONTRADICTED`, 10 `UNVERIFIED`), catching 3/3 `wrong_cube`, 3/3 `occluded_finish`, 3/3 `stale_observation`. Disagreements (4/18, all conservative `UNVERIFIED`): 3/3 `held_above_bowl` and 1/3 `beside_bowl` (seed 12) — 3 of those 4 were caused by MP4 playback speed (8 fps vs 5 fps capture → 3 s clip vs 6.88 s `t_action_end`), and seed 10 `held_above_bowl` treated an unfinished hold as `UNVERIFIED`; seed 10 `wrong_cube` also reported `80-100%` progress despite returning `CONTRADICTED`. **K5b (3 live YAM rollouts, seeds 10–12, no privileged state):** zero-shot ER 2 controller achieved **0/3 oracle successes** (missed grasps, placed beside bowl, picked up the red bowl on seed 11), with **0/3 Arm A false approvals** (`done=False` on all 3) and **3/3 `CONTRADICTED`** from both Arm B and Arm C. Evidence: [`k5_er2_results.json`](../../docs/evidence/mp-er2-spike/k5_er2_results.json), [comparison PNG](../../docs/evidence/mp-er2-spike/k5_er2_vs_robolang.png) |
+| K6 | Rerun `.rrd` replay artifact | Exports a valid `.rrd` file for at least one normal episode and one false-success episode, plus a static PNG strip checked visually | **Pass (2027-01-01).** Exported 4 K6 comparison `.rrd` traces (`clean_in_bowl`, `held_above_bowl`, `occluded_finish`, `stale_observation` on seed 10) + 3 live-rollout `.rrd` traces containing side-by-side cameras, Arm B vs Arm C verdicts, and hidden oracle track, plus static 6-panel PNG [k5_er2_vs_robolang.png](../../docs/evidence/mp-er2-spike/k5_er2_vs_robolang.png) |
+
+## Spike results and decision (2027-01-01)
+
+- **Pivot rule triggered (honest negative on building a 6th backend):** When given RoboLang's explicit requirement
+  decomposition and observation timestamps (`t_obs`, `t_action_end`, `max_age`), `gemini-robotics-er-2-preview` matched
+  RoboLang Arm C on **0 false approvals** and **0 missed successes** across all 18 controlled episodes and 3 live
+  rollouts, and even gave a richer fault diagnosis on K5b seed 11 (*"picked up the red bowl"*). Per section 5's
+  pre-registered rule, we **do not** build a maintained `backends/mp_tabletop/` backend just to beat ER 2 on tabletop
+  end-state judging.
+- **What the experiment did confirm for RoboLang's positioning:**
+  1. **Structured contracts still carry the safety load:** ER 2 needed RoboLang's explicit requirement definitions,
+     `t_obs`/`t_action_end` staleness contract, and gripper threshold to avoid over-approving; without an external
+     schema, playback-rate mismatch alone caused 3/18 spurious `UNVERIFIED` verdicts and `wrong_cube` still received an
+     `80-100%` progress score.
+  2. **Deterministic local checking vs cloud VLM judging:** Arm C ran in **~5 ms at $0.00/episode** offline and
+     deterministically (18/18 exact) vs **4.64 s mean latency** and **$0.005/check** on Google's cloud.
+  3. **Where RoboLang is irreplaceable (next focus):** pre-motion refusal, blocking VLM `exec()` / hardware drivers
+     (`S501`), signed task approval and authorization (`0038`), portable Core 0.2 delegation, and H4 bench hardware
+     ([0047](0047-low-energy-bench-pilot.md)) — none of which a post-hoc video judge provides.
+- **Methodological note kept for the record:** `run_k2_k4.py` captured every 10th 50 Hz step (5 fps sim time) and
+  encoded MP4s at 8 fps (1.6× playback speedup). Any future video-judge benchmark (e.g., LIBERO) must encode MP4s at
+  exact 1.0× simulation FPS (`fps=5`) so the model's video-duration clock matches `t_action_end`.
 
 **No-go / pivot rules:**
 - If **K1 fails because `mujoco_warp` / `reaf-sim` requires CUDA** (no CPU fallback on this sandbox): stop before any
