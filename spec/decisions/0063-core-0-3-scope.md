@@ -1,10 +1,10 @@
 # Decision record 0063: Core 0.3, scope and compatibility (D6 Phase 1)
 
 **Date:** 2027-01-01
-**Status:** **APPROVED by the owner, 2027-01-01** (R1–R10 as recommended, `version`/`approved` kept out, SI units only on
-constraints). **PR A merged** (`#246`); **PR B implemented** (awaiting review/merge). Core 0.1 and Core 0.2 remain
-frozen and untouched. Core 0.3 remains **draft (unfrozen)** until PR B merges and the owner signs off on freeze
-(section 5 criterion 4).
+**Status:** **APPROVED and FROZEN by the owner, 2027-01-01** (R1–R10 as recommended, `version`/`approved` kept out, SI
+units only on constraints). **PR A merged** (`#246`); **PR B merged** (`#247`); all freeze criteria of section 5 hold.
+Core 0.1 and Core 0.2 remain frozen and untouched. A change to Core 0.3 from now on requires a new decision record and,
+if it changes meaning, a new version.
 **Applies to (when decided):** [`core-v0.3.md`](../core-v0.3.md) (this record's delta over
 [`core-v0.2.md`](../core-v0.2.md)), `spec/core/message-0.3.schema.json`, `robolang.core`, `bridge`, `export-goal`,
 `delegate`, `sim/outcome.py`, and conformance fixtures in `tests/fixtures/core_v03/`.
@@ -165,6 +165,6 @@ Core 0.3 is frozen only when **all** of these hold:
 
 1. **R1–R10, `X615` kept out, SI-only units:** Approved by owner, 2027-01-01.
 2. **PR A (spec, schema, validator, fixtures):** Merged in `#246`.
-3. **PR B (producers, `delegate --core 0.3`, benchmark-family tests):** Implemented (`spec/delegate-core-0.3.md`,
+3. **PR B (producers, `delegate --core 0.3`, benchmark-family tests):** Merged in `#247` (`spec/delegate-core-0.3.md`,
    `bridge.py`, `export_goal.py`, `sim/outcome.py`, `delegate.py`, `cli.py`, `tests/test_core_v03_producers.py`).
-4. **Core 0.3 freeze:** Pending PR B merge and explicit owner sign-off (section 5 criterion 4).
+4. **Core 0.3 freeze:** **Signed off and frozen by owner, 2027-01-01** (all criteria of section 5 hold).
