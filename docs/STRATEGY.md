@@ -22,10 +22,10 @@ Two measurable promises follow from it, and every release is judged against them
 
 | Pillar | What "done" looks like | Today |
 |---|---|---|
-| P1 **Expressive language** | The requests of today's robot activities and of those expected within three years ([activity atlas](plans/humanoid-activities.md)) fit RoboLang without silent loss: goals, bounded branching, typed values. Unbounded loops and schedules stay with the orchestrator | RoboLang 1.6: goals, bounded branching (1.4), step failure handlers (1.5), measured values with units and uncertainty (1.6). Not yet: choosing objects at run time (`detect`), arithmetic, structured data |
+| P1 **Expressive language** | The requests of today's robot activities and of those expected within three years ([activity atlas](plans/humanoid-activities.md)) fit RoboLang without silent loss: goals, bounded branching, typed values. Unbounded loops and schedules stay with the orchestrator | RoboLang 2.13 (release 0.20.0): all 12 original near gaps plus I13–I17 (`G-PROX`, `G-FORCE`, `G-INTERRUPT`, `G-PREDICT`, `G-TEACH`) closed and accepted. Remaining open gaps are far (`G-REPLAN`, `G-JOINT`, `G-FORCEREAD`, `G-EACH`, `G-LEARN`, etc.) |
 | P2 **Safety by construction** | Errors are caught while the task is written, not when it runs. Authority is local and explicit, and success requires evidence | Validator with all diagnostics, `validate --world`, holder check, verified outcomes; uncertain readings and unknown conditions fail closed. The benchmark measures silent failures (`half_program`, `unsafe_continue`, `silent_substitution`) |
-| P3 **Interoperability through Core** | A stable Core version that an independent party implements from the spec alone | Core 0.2 frozen; gate 2 passed 2026-11-10: an independent Core 0.2 amr-07, written by a clean-room AI session from the frozen bundle, passes 25/25 cases ([evidence](interop/interop-4-run-2.md)). Network and search were not technically blocked. No human or outside implementer yet |
-| P4 **Path to real execution** | The same task runs in the symbolic simulator, then in a physics simulator through ROS 2, then on hardware behind a safety case | Symbolic simulation, plus a ROS 2 backend in Gazebo (UR5e, MoveIt 2) verified from sensor observations: 11 tasks × 3 runs pass. `robot_ready` from ROS 2 merged (#100). No hardware |
+| P3 **Interoperability through Core** | A stable Core version that an independent party implements from the spec alone | Core 0.2 frozen; gate 2 passed 2026-11-10: an independent Core 0.2 amr-07, written by a clean-room AI session from the frozen bundle, passes 25/25 cases ([evidence](interop/interop-4-run-2.md)). Network and search were not technically blocked. No human or outside implementer yet. `delegate` / `export-goal` currently refuse 1.6–2.13 features except pre-action `choose` (`X606`–`X615`) |
+| P4 **Path to real execution** | The same task runs in the symbolic simulator, then in a physics simulator through ROS 2, then on hardware behind a safety case | Five simulation stacks: symbolic; Gazebo UR5e via ROS 2/MoveIt 2 (H3 accepted); MuJoCo Unitree G1 (phase 4 accepted); NVIDIA Isaac OS over MuJoCo (phase 3 walking + K5 passed); and dimOS Unitree G1 ([0061](../spec/decisions/0061-dimos-execution-backend.md), 3-repeat accepted, 0 false successes). Spikes measured on Dream-1 YAM ([0060](../spec/decisions/0060-dream-1-action-provider.md)) and MuJoCo Playground × Gemini ER 2 (`0062`, PR #244). No hardware yet (bench pilot [0047](../spec/decisions/0047-low-energy-bench-pilot.md) steps 1–2 done) |
 | P5 **Adoption** | Someone outside this repo installs it from PyPI, reads the reference, and gets a verified run in 10 minutes | `pip install robolang` gives 0.20.0 (language 1.1–2.13) once the owner publishes it. A cold-start test from PyPI alone (2026-11-12) found no way to a first run without the repo; 0.3.1 fixes it with `robolang example`, clearer world-file errors and failure lines. No outside users known |
 
 ## 3. Horizons and their exit criteria
@@ -54,6 +54,25 @@ A horizon ends when its exit criteria hold, not on a date. Dates are targets.
 - **D5 (owner, 2026-11-16). New language work follows the ranked activity atlas**
   ([language evolution strategy](LANGUAGE_EVOLUTION.md), [rules](LANGUAGE_EVOLUTION_RULES.md), [RSI-01](plans/rsi-01.md)).
   Near gaps needed by the current horizon come first; far gaps get design sketches only, no syntax.
+- **D6 (proposed 2027-01-01, post-0062 moat and 3-phase focus).** Spikes [0060](../spec/decisions/0060-dream-1-action-provider.md)
+  (Dream-1 YAM), [0061](../spec/decisions/0061-dimos-execution-backend.md) (dimOS G1) and `0062` (MuJoCo Playground
+  `tabletop_v0` × `gemini-robotics-er-2-preview`, PR #244) showed that frontier VLMs given explicit requirements and
+  freshness timestamps already achieve 0 false approvals on simple tabletop video judging. RoboLang's durable moat is
+  therefore **not** replacing VLMs at post-hoc pixel judging or adding more simulator backends; it is **(1) pre-motion
+  refusal, guardrails (`S501`, no VLM `exec()`), and signed authorization (`0038`)**, **(2) fast, deterministic,
+  offline local verification (~5 ms, $0)**, and **(3) method-aware & multi-step contracts across vendors**. Next work
+  is phased in three tracks:
+  1. **Phase 1 — Contract & interop moat (immediate, software):** freeze new simulator backends unless one unlocks a
+     new failure class; close the Core 0.2 / `delegate` gap against RoboLang 2.13 (`X606`–`X615`); run one
+     method-aware vs end-state proof (LIBERO `push` vs `move` plate at exact 1.0× MP4 FPS).
+  2. **Phase 2 — P5 adoption & refusal benchmarks (fix zero outside users):** publish `0.20.0` to PyPI; ship one
+     60-second Rerun `.rrd` + CLI demo contrasting direct VLM `exec()` against RoboLang; run the pre-registered
+     open-weight model sweep ([0050](../spec/decisions/0050-open-model-evaluation.md)) and compare RoboLang against
+     direct code-gen robot harnesses (ORA / `tabletop_v0` style) on silent failures and false approvals.
+  3. **Phase 3 — H4 hardware proof (gated on owner standards check & hardware order):** complete the OpenManipulator-X
+     low-energy bench pilot ([0047](../spec/decisions/0047-low-energy-bench-pilot.md) steps 3–5) and close remaining
+     safety-case gaps (G2 controller envelope, G4 real Core keys, G5 commissioning, G7 external partner cell risk
+     assessment).
 - **Follow-up, off the critical path:** a stronger gate 2 run, technically isolated or by a human team, would remove
   the recorded caveat of the 2026-11-10 pass (gate 2 spec section 2).
 
@@ -111,3 +130,4 @@ is skipped and nothing is spent.
 | 2026-11-16 | **Language evolves with future robot activities** (owner): [RSI-01](plans/rsi-01.md) approved with its strategy amendment: rule 1 accepts future tasks from near atlas activities, D5 replaces D4, P1 covers activities expected within three years. First foresight pass (R2) started |
 | 2026-12-08 | **Owner decision: three far gaps become iterations now** (an exception to rule P1, which waits until sub-activities are within three years). After I13 the atlas has no near gap; the owner asked to build G-FORCE, G-PREDICT and G-INTERRUPT. Order: **I14 G-FORCE** (pinned by the current horizon H4 for the safety case, and claimed by the closest far activities, ACT-MFG-004 at 1–3y and ACT-AGR-001 a pilot), **I15 G-INTERRUPT** (builds on 2.9: stopping on a person or a STOP), **I16 G-PREDICT** (the most speculative; needs a prediction model). Each runs the full L1–L6 cycle, starting with LE-7 probes |
 | 2026-12-23 | **Owner decision: G-TEACH becomes iteration I17** (a further exception to rule P1). After I16 the atlas again has no near gap. G-TEACH ranks first of the far gaps (0.83), is the only one whose closing unlocks activities by itself, and its lead activity ACT-INSP-002 (`demo`, 1–3y) is the nearest. The full L1–L6 cycle, starting with LE-7 probes (erratum X2) |
+| 2027-01-01 | **Monthly strategy review (D6 proposed):** refreshed P1/P4 state through 2.13 (`0.20.0`), [0060](../spec/decisions/0060-dream-1-action-provider.md) (Dream-1 W9: 0 false successes, zero-shot no-go), [0061](../spec/decisions/0061-dimos-execution-backend.md) (dimOS G1: 3-repeat accepted, 0 false successes) and `0062` (MuJoCo Playground × Gemini ER 2, PR #244: $0.1624, both Arm B and Arm C hit 0/15 false approvals; honest no-new-backend outcome). Added D6 freezing further simulator backends and phasing next development into (1) Core/`delegate` parity + LIBERO method-aware proof, (2) P5 adoption + open-model/harness refusal benchmarks, and (3) H4 bench pilot ([0047](../spec/decisions/0047-low-energy-bench-pilot.md)) |
