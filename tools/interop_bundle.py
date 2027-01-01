@@ -48,7 +48,12 @@ DOCUMENTS = (  # gate 2 4.1, in its order
     "spec/decisions/0008-core-sequencing-per-recipient.md",
     "spec/interop-gate-2-v0.1.md",
 )
-DIRECTORIES = ("spec/core", "tests/fixtures/core", "tests/fixtures/core_v02")  # the schemas; both conformance kits
+SCHEMAS = (  # gate 2 targets Core 0.1 + 0.2; newer Core versions stay out of this bundle
+    "spec/core/capability-descriptor-0.1.schema.json",
+    "spec/core/message-0.1.schema.json",
+    "spec/core/message-0.2.schema.json",
+)
+DIRECTORIES = ("tests/fixtures/core", "tests/fixtures/core_v02")  # both conformance kits
 VIEW = "view/amr-07-base-scenario.json"
 README = "BUNDLE-README.md"
 MANIFEST = "MANIFEST.sha256"
@@ -166,7 +171,7 @@ def manifest_text(directory: Path) -> bytes:
 
 def contents(source: Source) -> dict[str, bytes]:
     """Bundle path -> bytes, for every file except the manifest."""
-    files = {path: source.read(path) for path in DOCUMENTS}
+    files = {path: source.read(path) for path in (*DOCUMENTS, *SCHEMAS)}
     for directory in DIRECTORIES:
         files.update({path: source.read(path) for path in source.files(directory)})
     view = build_view(load_scenario(source.read(SCENARIO)), AMR)

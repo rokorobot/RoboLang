@@ -1,0 +1,31 @@
+{
+  "schema": "robolang.core.message",
+  "schema_version": "0.3",
+  "message_id": "m-98fc77737da1dcecf77a88f218800760",
+  "conversation_id": "rl:conv:c42-delivery",
+  "sequence": 1,
+  "in_reply_to": null,
+  "profile": "a2r",
+  "type": "authorization_decision",
+  "sender": "rl:human:shift-lead-3",
+  "recipient": "rl:robot:arm-02",
+  "sent_at": "2026-10-19T10:14:00.400Z",
+  "expires_at": "2026-10-19T10:14:30.400Z",
+  "payload": {
+    "goal": "rl:goal:c42-to-s3",
+    "decision": "denied",
+    "mode": "simulation",
+    "constraints": [],
+    "lease": {
+      "granted_at": "2026-10-19T10:14:00.400Z",
+      "expires_at": "2026-10-19T11:00:00Z",
+      "renewal": 0
+    },
+    "approval_sha256": null
+  },
+  "signature": {
+    "alg": "sim-hmac-sha256",
+    "key": "rl:human:shift-lead-3#k1",
+    "value": "5205db5df6c2c39014e7b6b4929270f2d6a5392dcd69b2ca17ed6c729093f0e7"
+  }
+}

@@ -12,6 +12,7 @@ whether a robot acts is decided by its local policy (RFC-001 13.2).
 
 from __future__ import annotations
 import calendar
+from decimal import Decimal
 import re
 from dataclasses import dataclass, field
 from typing import Mapping
@@ -21,8 +22,10 @@ from .schema import DESCRIPTOR_SCHEMA, MESSAGE_SCHEMA, MESSAGE_SCHEMAS, load_sch
 from .signatures import ED25519, SIM_HMAC, Key, ed25519_available, verify_ed25519, verify_sim
 
 MESSAGE = ("robolang.core.message", "0.1")
-MESSAGE_VERSIONS = ("0.1", "0.2")
+MESSAGE_VERSIONS = ("0.1", "0.2", "0.3")
 DESCRIPTOR = ("robolang.core.capability-descriptor", "0.1")
+MIN_PERSON_DISTANCE_M = Decimal("0.5")
+MAX_REGION_CONSTRAINTS = 8
 RESERVED_TYPES = frozenset(
     "discover observe subscribe negotiate progress cancel advertise renew release share_observation".split()
 )
@@ -151,6 +154,8 @@ def _form(document, kind: tuple[str, str], schema_name: str, versions=frozenset(
             return _reject("C104", "form", f"{pointer}/expires_at")
     if kind == (MESSAGE[0], "0.2"):
         return _form_02(document)
+    if kind == (MESSAGE[0], "0.3"):
+        return _form_03(document)
     return None
 
 
@@ -173,6 +178,57 @@ def _form_02(document) -> Receipt | None:
             if pair in pairs:
                 return _reject("C104", "form", f"/payload/outcome/verification/criteria_results/{i}")
             pairs.add(pair)
+    return None
+
+
+def _constraints_lists(payload) -> list[tuple[str, list]]:
+    """Every `constraints` list in a payload, with its JSON Pointer, in document order."""
+    found = []
+
+    def walk(node, pointer):
+        if isinstance(node, dict):
+            for key, value in node.items():
+                if key == "constraints" and isinstance(value, list):
+                    found.append((f"{pointer}/constraints", value))
+                walk(value, f"{pointer}/{key}")
+        elif isinstance(node, list):
+            for i, value in enumerate(node):
+                walk(value, f"{pointer}/{i}")
+
+    walk(payload, "/payload")
+    return found
+
+
+def _form_03(document) -> Receipt | None:
+    """Core 0.3 form rules a schema cannot state (C104): 0.2 duplicates plus constraint bounds and uniqueness."""
+    rejection = _form_02(document)
+    if rejection is not None:
+        return rejection
+    for pointer, constraints in _constraints_lists(document["payload"]):
+        seen_regions: set[str] = set()
+        region_count = 0
+        seen_distance = False
+        seen_force = False
+        for i, item in enumerate(constraints):
+            ckind = item.get("kind")
+            if ckind in ("no_go_region", "in_region"):
+                region = item["region"]
+                if region in seen_regions:
+                    return _reject("C104", "form", f"{pointer}/{i}/region")
+                seen_regions.add(region)
+                region_count += 1
+                if region_count > MAX_REGION_CONSTRAINTS:
+                    return _reject("C104", "form", f"{pointer}/{i}")
+            elif ckind == "min_person_distance":
+                if seen_distance:
+                    return _reject("C104", "form", f"{pointer}/{i}")
+                seen_distance = True
+                if Decimal(item["limit"]["value"]) < MIN_PERSON_DISTANCE_M:
+                    return _reject("C104", "form", f"{pointer}/{i}/limit/value")
+            elif ckind == "max_contact_force":
+                if seen_force:
+                    return _reject("C104", "form", f"{pointer}/{i}")
+                seen_force = True
     return None
 
 
@@ -248,7 +304,7 @@ def _meaning(document, context: Context) -> Receipt | None:
         return _reject("C401", "meaning", "/sender")
     if mtype == "outcome":
         outcome = payload["outcome"]
-    if document["schema_version"] == "0.2":
+    if document["schema_version"] in ("0.2", "0.3"):
         for pointer in _declared(payload):
             if not (mtype == "outcome" and pointer.startswith("/payload/outcome/reasons/")
                     and payload["outcome"]["status"] == "failed"):
@@ -257,7 +313,7 @@ def _meaning(document, context: Context) -> Receipt | None:
         verification = outcome["verification"]
         if outcome["status"] == "succeeded":
             results = verification["criteria_results"]
-            if document["schema_version"] == "0.2":
+            if document["schema_version"] in ("0.2", "0.3"):
                 # Only the pursued alternative counts; another one holding changes nothing (0.2 draft section 3).
                 claimed = verification["met_alternative"]
                 results = [r for r in results if r["alternative"] == claimed]

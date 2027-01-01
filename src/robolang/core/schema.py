@@ -18,7 +18,8 @@ from importlib import resources
 
 MESSAGE_SCHEMA = "message-0.1.schema.json"
 MESSAGE_SCHEMA_02 = "message-0.2.schema.json"
-MESSAGE_SCHEMAS = {"0.1": MESSAGE_SCHEMA, "0.2": MESSAGE_SCHEMA_02}
+MESSAGE_SCHEMA_03 = "message-0.3.schema.json"
+MESSAGE_SCHEMAS = {"0.1": MESSAGE_SCHEMA, "0.2": MESSAGE_SCHEMA_02, "0.3": MESSAGE_SCHEMA_03}
 DESCRIPTOR_SCHEMA = "capability-descriptor-0.1.schema.json"
 
 _ANNOTATIONS = {"$schema", "$id", "$defs", "title", "description"}

@@ -1,0 +1,187 @@
+{
+  "cases": [
+    {
+      "file": "valid/goal_in_state_object.json",
+      "expect": "accepted"
+    },
+    {
+      "file": "valid/goal_in_state_location.json",
+      "expect": "accepted"
+    },
+    {
+      "file": "valid/goal_in_state_128_chars.json",
+      "expect": "accepted"
+    },
+    {
+      "file": "valid/goal_safety_constraints.json",
+      "expect": "accepted"
+    },
+    {
+      "file": "valid/goal_eight_region_constraints.json",
+      "expect": "accepted"
+    },
+    {
+      "file": "valid/outcome_in_state_succeeded.json",
+      "expect": "accepted"
+    },
+    {
+      "file": "valid/outcome_failed_declared.json",
+      "expect": "accepted"
+    },
+    {
+      "file": "valid/auth_decision_simulation_with_hash.json",
+      "expect": "accepted"
+    },
+    {
+      "file": "valid/auth_decision_simulation_null_hash.json",
+      "expect": "accepted"
+    },
+    {
+      "file": "valid/auth_decision_denied_null_hash.json",
+      "expect": "accepted"
+    },
+    {
+      "file": "../core/valid/propose_goal.json",
+      "expect": "accepted"
+    },
+    {
+      "file": "../core/valid/authorization_decision.json",
+      "expect": "accepted"
+    },
+    {
+      "file": "../core_v02/valid/goal_two_alternatives.json",
+      "expect": "accepted"
+    },
+    {
+      "file": "../core_v02/valid/outcome_met_alternative_1.json",
+      "expect": "accepted"
+    },
+    {
+      "file": "invalid/c102_v03_message_to_v01_only_receiver.json",
+      "expect": "C102",
+      "stage": "form",
+      "receiver_versions": [
+        "0.1"
+      ]
+    },
+    {
+      "file": "invalid/c102_v03_message_to_v02_receiver.json",
+      "expect": "C102",
+      "stage": "form",
+      "receiver_versions": [
+        "0.1",
+        "0.2"
+      ]
+    },
+    {
+      "file": "invalid/c103_v02_auth_decision_with_approval_sha256.json",
+      "expect": "C103",
+      "stage": "form"
+    },
+    {
+      "file": "invalid/c104_v02_goal_with_in_state.json",
+      "expect": "C104",
+      "stage": "form"
+    },
+    {
+      "file": "invalid/c104_v02_goal_with_no_go_region.json",
+      "expect": "C104",
+      "stage": "form"
+    },
+    {
+      "file": "invalid/c104_in_state_empty_label.json",
+      "expect": "C104",
+      "stage": "form"
+    },
+    {
+      "file": "invalid/c104_in_state_label_too_long.json",
+      "expect": "C104",
+      "stage": "form"
+    },
+    {
+      "file": "invalid/c104_in_state_label_control_char.json",
+      "expect": "C104",
+      "stage": "form"
+    },
+    {
+      "file": "invalid/c104_located_in_non_identifier_value.json",
+      "expect": "C104",
+      "stage": "form"
+    },
+    {
+      "file": "invalid/c104_observation_carried_by_non_identifier.json",
+      "expect": "C104",
+      "stage": "form"
+    },
+    {
+      "file": "invalid/c104_min_person_distance_below_half_meter.json",
+      "expect": "C104",
+      "stage": "form"
+    },
+    {
+      "file": "invalid/c104_min_person_distance_wrong_unit.json",
+      "expect": "C104",
+      "stage": "form"
+    },
+    {
+      "file": "invalid/c104_max_contact_force_wrong_unit.json",
+      "expect": "C104",
+      "stage": "form"
+    },
+    {
+      "file": "invalid/c104_nine_region_constraints.json",
+      "expect": "C104",
+      "stage": "form"
+    },
+    {
+      "file": "invalid/c104_duplicate_region_constraint.json",
+      "expect": "C104",
+      "stage": "form"
+    },
+    {
+      "file": "invalid/c104_contradictory_region_constraint.json",
+      "expect": "C104",
+      "stage": "form"
+    },
+    {
+      "file": "invalid/c104_duplicate_min_person_distance.json",
+      "expect": "C104",
+      "stage": "form"
+    },
+    {
+      "file": "invalid/c104_duplicate_max_contact_force.json",
+      "expect": "C104",
+      "stage": "form"
+    },
+    {
+      "file": "invalid/c104_auth_decision_missing_approval_sha256.json",
+      "expect": "C104",
+      "stage": "form"
+    },
+    {
+      "file": "invalid/c104_auth_decision_bad_approval_sha256.json",
+      "expect": "C104",
+      "stage": "form"
+    },
+    {
+      "file": "invalid/c104_auth_decision_physical_grant_null_hash.json",
+      "expect": "C104",
+      "stage": "form"
+    },
+    {
+      "file": "invalid/c404_auth_decision_physical_grant_with_hash.json",
+      "expect": "C404",
+      "stage": "meaning"
+    },
+    {
+      "file": "invalid/c405_declared_in_succeeded_outcome.json",
+      "expect": "C405",
+      "stage": "meaning"
+    },
+    {
+      "file": "invalid/c402_succeeded_met_alternative_null.json",
+      "expect": "C402",
+      "stage": "meaning"
+    }
+  ]
+}

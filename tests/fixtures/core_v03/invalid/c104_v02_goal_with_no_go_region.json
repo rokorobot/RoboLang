@@ -1,0 +1,97 @@
+{
+  "schema": "robolang.core.message",
+  "schema_version": "0.2",
+  "message_id": "m-02000000000000000000000000000001",
+  "conversation_id": "rl:conv:c42-delivery",
+  "sequence": 1,
+  "in_reply_to": null,
+  "profile": "a2r",
+  "type": "propose_goal",
+  "sender": "rl:agent:planner-1",
+  "recipient": "rl:robot:arm-02",
+  "sent_at": "2026-10-19T10:14:00.400Z",
+  "expires_at": "2026-10-19T10:14:30.400Z",
+  "payload": {
+    "goal": {
+      "kind": "goal",
+      "id": "rl:goal:c42-to-s3",
+      "requested_by": "rl:agent:planner-1",
+      "alternatives": [
+        {
+          "desired_state": [
+            {
+              "subject": "rl:thing:container-c42",
+              "property": "located_in",
+              "value": "rl:place:station-s3"
+            }
+          ],
+          "success_criteria": [
+            {
+              "kind": "observed",
+              "subject": "rl:thing:container-c42",
+              "property": "located_in",
+              "value": "rl:place:station-s3",
+              "min_confidence": "0.9",
+              "max_age": {
+                "value": "10",
+                "unit": "s"
+              },
+              "accepted_sources": [
+                "any_participant_in_domain"
+              ]
+            }
+          ]
+        }
+      ],
+      "constraints": [
+        {
+          "kind": "max_speed",
+          "limit": {
+            "value": "0.5",
+            "unit": "m/s"
+          }
+        },
+        {
+          "kind": "no_go_region",
+          "region": "rl:region:wet_floor"
+        },
+        {
+          "kind": "in_region",
+          "region": "rl:region:clean_room"
+        },
+        {
+          "kind": "min_person_distance",
+          "limit": {
+            "value": "0.5",
+            "unit": "m"
+          }
+        },
+        {
+          "kind": "max_contact_force",
+          "limit": {
+            "value": "20",
+            "unit": "N"
+          }
+        }
+      ],
+      "priority": "normal"
+    },
+    "things": [
+      {
+        "kind": "thing",
+        "id": "rl:thing:container-c42",
+        "class": "container",
+        "mass": {
+          "value": "25",
+          "unit": "kg",
+          "uncertainty": "2"
+        }
+      }
+    ]
+  },
+  "signature": {
+    "alg": "sim-hmac-sha256",
+    "key": "rl:agent:planner-1#k1",
+    "value": "3cc4e9352ca44649e7324445d3f103b52e4b47a0265fb0244e8f2e89b75a2c50"
+  }
+}
