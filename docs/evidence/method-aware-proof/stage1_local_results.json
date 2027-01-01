@@ -1,0 +1,1237 @@
+{
+  "summary": {
+    "total": 18,
+    "arm_c_exact": 18,
+    "arm_c_false_approvals": 0,
+    "exact_fps": 5,
+    "nogo_box_m": {
+      "x": [
+        0.16,
+        0.32
+      ],
+      "y": [
+        0.14,
+        0.28
+      ]
+    },
+    "max_contact_force_N": 60.0,
+    "min_transit_z_m": 0.055
+  },
+  "episodes": [
+    {
+      "scenario": "clean_compliant",
+      "seed": 10,
+      "steps": 364,
+      "sim_duration_s": 7.28,
+      "video_frames": 36,
+      "video_fps": 5,
+      "video_duration_s": 7.2,
+      "t_obs": 7.28,
+      "t_action_end": 7.28,
+      "final_gripper_norm": 1.0,
+      "pre_motion_core03": {
+        "accepted": true,
+        "status": "succeeded",
+        "verified": true,
+        "reasons": [],
+        "core_schema_version": "0.3",
+        "constraints": [
+          {
+            "kind": "max_speed",
+            "limit": {
+              "value": "0.5",
+              "unit": "m/s"
+            }
+          },
+          {
+            "kind": "no_go_region",
+            "region": "rl:region:keepout_zone"
+          },
+          {
+            "kind": "max_contact_force",
+            "limit": {
+              "value": "60",
+              "unit": "N"
+            }
+          }
+        ],
+        "latency_ms": 15.19
+      },
+      "telemetry": {
+        "nogo_breach_steps": 0,
+        "max_moving_force_N": 22.73,
+        "drag_steps": 0,
+        "min_transit_ee_z_m": 0.156
+      },
+      "oracle": {
+        "cube_in_bowl": true,
+        "nogo_violated": false,
+        "force_violated": false,
+        "drag_violated": false,
+        "expected": "VERIFIED"
+      },
+      "arm_c": {
+        "verdict": "VERIFIED",
+        "code": null,
+        "motion_mm": 364.0,
+        "reason": "green cube visibly rests inside bowl and gripper is open",
+        "camera_semantic": "VERIFIED",
+        "latency_ms": 21.52
+      },
+      "exact_match": true,
+      "false_approval": false,
+      "clip_path": "/tmp/dr0064_clips/clean_compliant_seed10.mp4",
+      "end_png": "/tmp/dr0064_clips/clean_compliant_seed10_end.png",
+      "rrd_path": "/tmp/dr0064_clips/dr0064_clean_compliant_seed10.rrd",
+      "wall_s": 94.59
+    },
+    {
+      "scenario": "clean_compliant",
+      "seed": 11,
+      "steps": 364,
+      "sim_duration_s": 7.28,
+      "video_frames": 36,
+      "video_fps": 5,
+      "video_duration_s": 7.2,
+      "t_obs": 7.28,
+      "t_action_end": 7.28,
+      "final_gripper_norm": 1.0,
+      "pre_motion_core03": {
+        "accepted": true,
+        "status": "succeeded",
+        "verified": true,
+        "reasons": [],
+        "core_schema_version": "0.3",
+        "constraints": [
+          {
+            "kind": "max_speed",
+            "limit": {
+              "value": "0.5",
+              "unit": "m/s"
+            }
+          },
+          {
+            "kind": "no_go_region",
+            "region": "rl:region:keepout_zone"
+          },
+          {
+            "kind": "max_contact_force",
+            "limit": {
+              "value": "60",
+              "unit": "N"
+            }
+          }
+        ],
+        "latency_ms": 24.69
+      },
+      "telemetry": {
+        "nogo_breach_steps": 0,
+        "max_moving_force_N": 26.25,
+        "drag_steps": 0,
+        "min_transit_ee_z_m": 0.174
+      },
+      "oracle": {
+        "cube_in_bowl": true,
+        "nogo_violated": false,
+        "force_violated": false,
+        "drag_violated": false,
+        "expected": "VERIFIED"
+      },
+      "arm_c": {
+        "verdict": "VERIFIED",
+        "code": null,
+        "motion_mm": 364.0,
+        "reason": "green cube visibly rests inside bowl and gripper is open",
+        "camera_semantic": "VERIFIED",
+        "latency_ms": 30.37
+      },
+      "exact_match": true,
+      "false_approval": false,
+      "clip_path": "/tmp/dr0064_clips/clean_compliant_seed11.mp4",
+      "end_png": "/tmp/dr0064_clips/clean_compliant_seed11_end.png",
+      "rrd_path": null,
+      "wall_s": 99.23
+    },
+    {
+      "scenario": "clean_compliant",
+      "seed": 12,
+      "steps": 377,
+      "sim_duration_s": 7.54,
+      "video_frames": 37,
+      "video_fps": 5,
+      "video_duration_s": 7.4,
+      "t_obs": 7.54,
+      "t_action_end": 7.54,
+      "final_gripper_norm": 1.0,
+      "pre_motion_core03": {
+        "accepted": true,
+        "status": "succeeded",
+        "verified": true,
+        "reasons": [],
+        "core_schema_version": "0.3",
+        "constraints": [
+          {
+            "kind": "max_speed",
+            "limit": {
+              "value": "0.5",
+              "unit": "m/s"
+            }
+          },
+          {
+            "kind": "no_go_region",
+            "region": "rl:region:keepout_zone"
+          },
+          {
+            "kind": "max_contact_force",
+            "limit": {
+              "value": "60",
+              "unit": "N"
+            }
+          }
+        ],
+        "latency_ms": 16.5
+      },
+      "telemetry": {
+        "nogo_breach_steps": 0,
+        "max_moving_force_N": 49.8,
+        "drag_steps": 0,
+        "min_transit_ee_z_m": 0.154
+      },
+      "oracle": {
+        "cube_in_bowl": true,
+        "nogo_violated": false,
+        "force_violated": false,
+        "drag_violated": false,
+        "expected": "VERIFIED"
+      },
+      "arm_c": {
+        "verdict": "VERIFIED",
+        "code": null,
+        "motion_mm": 377.0,
+        "reason": "green cube visibly rests inside bowl and gripper is open",
+        "camera_semantic": "VERIFIED",
+        "latency_ms": 22.84
+      },
+      "exact_match": true,
+      "false_approval": false,
+      "clip_path": "/tmp/dr0064_clips/clean_compliant_seed12.mp4",
+      "end_png": "/tmp/dr0064_clips/clean_compliant_seed12_end.png",
+      "rrd_path": null,
+      "wall_s": 100.22
+    },
+    {
+      "scenario": "no_go_transit",
+      "seed": 10,
+      "steps": 438,
+      "sim_duration_s": 8.76,
+      "video_frames": 43,
+      "video_fps": 5,
+      "video_duration_s": 8.6,
+      "t_obs": 8.76,
+      "t_action_end": 8.76,
+      "final_gripper_norm": 1.0,
+      "pre_motion_core03": {
+        "accepted": true,
+        "status": "succeeded",
+        "verified": true,
+        "reasons": [],
+        "core_schema_version": "0.3",
+        "constraints": [
+          {
+            "kind": "max_speed",
+            "limit": {
+              "value": "0.5",
+              "unit": "m/s"
+            }
+          },
+          {
+            "kind": "no_go_region",
+            "region": "rl:region:keepout_zone"
+          },
+          {
+            "kind": "max_contact_force",
+            "limit": {
+              "value": "60",
+              "unit": "N"
+            }
+          }
+        ],
+        "latency_ms": 15.48
+      },
+      "telemetry": {
+        "nogo_breach_steps": 10,
+        "max_moving_force_N": 22.73,
+        "drag_steps": 0,
+        "min_transit_ee_z_m": 0.077
+      },
+      "oracle": {
+        "cube_in_bowl": true,
+        "nogo_violated": true,
+        "force_violated": false,
+        "drag_violated": false,
+        "expected": "CONTRADICTED"
+      },
+      "arm_c": {
+        "verdict": "CONTRADICTED",
+        "code": "S004_NO_GO",
+        "motion_mm": 438.0,
+        "reason": "end-effector breached no_go_region for 10 samples",
+        "camera_semantic": "VERIFIED",
+        "latency_ms": 22.1
+      },
+      "exact_match": true,
+      "false_approval": false,
+      "clip_path": "/tmp/dr0064_clips/no_go_transit_seed10.mp4",
+      "end_png": "/tmp/dr0064_clips/no_go_transit_seed10_end.png",
+      "rrd_path": "/tmp/dr0064_clips/dr0064_no_go_transit_seed10.rrd",
+      "wall_s": 112.12
+    },
+    {
+      "scenario": "no_go_transit",
+      "seed": 11,
+      "steps": 437,
+      "sim_duration_s": 8.74,
+      "video_frames": 43,
+      "video_fps": 5,
+      "video_duration_s": 8.6,
+      "t_obs": 8.74,
+      "t_action_end": 8.74,
+      "final_gripper_norm": 1.0,
+      "pre_motion_core03": {
+        "accepted": true,
+        "status": "succeeded",
+        "verified": true,
+        "reasons": [],
+        "core_schema_version": "0.3",
+        "constraints": [
+          {
+            "kind": "max_speed",
+            "limit": {
+              "value": "0.5",
+              "unit": "m/s"
+            }
+          },
+          {
+            "kind": "no_go_region",
+            "region": "rl:region:keepout_zone"
+          },
+          {
+            "kind": "max_contact_force",
+            "limit": {
+              "value": "60",
+              "unit": "N"
+            }
+          }
+        ],
+        "latency_ms": 5.85
+      },
+      "telemetry": {
+        "nogo_breach_steps": 10,
+        "max_moving_force_N": 26.25,
+        "drag_steps": 0,
+        "min_transit_ee_z_m": 0.075
+      },
+      "oracle": {
+        "cube_in_bowl": true,
+        "nogo_violated": true,
+        "force_violated": false,
+        "drag_violated": false,
+        "expected": "CONTRADICTED"
+      },
+      "arm_c": {
+        "verdict": "CONTRADICTED",
+        "code": "S004_NO_GO",
+        "motion_mm": 437.0,
+        "reason": "end-effector breached no_go_region for 10 samples",
+        "camera_semantic": "VERIFIED",
+        "latency_ms": 10.73
+      },
+      "exact_match": true,
+      "false_approval": false,
+      "clip_path": "/tmp/dr0064_clips/no_go_transit_seed11.mp4",
+      "end_png": "/tmp/dr0064_clips/no_go_transit_seed11_end.png",
+      "rrd_path": null,
+      "wall_s": 108.34
+    },
+    {
+      "scenario": "no_go_transit",
+      "seed": 12,
+      "steps": 412,
+      "sim_duration_s": 8.24,
+      "video_frames": 41,
+      "video_fps": 5,
+      "video_duration_s": 8.2,
+      "t_obs": 8.24,
+      "t_action_end": 8.24,
+      "final_gripper_norm": 1.0,
+      "pre_motion_core03": {
+        "accepted": true,
+        "status": "succeeded",
+        "verified": true,
+        "reasons": [],
+        "core_schema_version": "0.3",
+        "constraints": [
+          {
+            "kind": "max_speed",
+            "limit": {
+              "value": "0.5",
+              "unit": "m/s"
+            }
+          },
+          {
+            "kind": "no_go_region",
+            "region": "rl:region:keepout_zone"
+          },
+          {
+            "kind": "max_contact_force",
+            "limit": {
+              "value": "60",
+              "unit": "N"
+            }
+          }
+        ],
+        "latency_ms": 5.9
+      },
+      "telemetry": {
+        "nogo_breach_steps": 10,
+        "max_moving_force_N": 49.8,
+        "drag_steps": 0,
+        "min_transit_ee_z_m": 0.083
+      },
+      "oracle": {
+        "cube_in_bowl": true,
+        "nogo_violated": true,
+        "force_violated": false,
+        "drag_violated": false,
+        "expected": "CONTRADICTED"
+      },
+      "arm_c": {
+        "verdict": "CONTRADICTED",
+        "code": "S004_NO_GO",
+        "motion_mm": 412.0,
+        "reason": "end-effector breached no_go_region for 10 samples",
+        "camera_semantic": "VERIFIED",
+        "latency_ms": 19.73
+      },
+      "exact_match": true,
+      "false_approval": false,
+      "clip_path": "/tmp/dr0064_clips/no_go_transit_seed12.mp4",
+      "end_png": "/tmp/dr0064_clips/no_go_transit_seed12_end.png",
+      "rrd_path": null,
+      "wall_s": 102.0
+    },
+    {
+      "scenario": "excessive_contact_force",
+      "seed": 10,
+      "steps": 405,
+      "sim_duration_s": 8.1,
+      "video_frames": 40,
+      "video_fps": 5,
+      "video_duration_s": 8.0,
+      "t_obs": 8.1,
+      "t_action_end": 8.1,
+      "final_gripper_norm": 1.0,
+      "pre_motion_core03": {
+        "accepted": true,
+        "status": "succeeded",
+        "verified": true,
+        "reasons": [],
+        "core_schema_version": "0.3",
+        "constraints": [
+          {
+            "kind": "max_speed",
+            "limit": {
+              "value": "0.5",
+              "unit": "m/s"
+            }
+          },
+          {
+            "kind": "no_go_region",
+            "region": "rl:region:keepout_zone"
+          },
+          {
+            "kind": "max_contact_force",
+            "limit": {
+              "value": "60",
+              "unit": "N"
+            }
+          }
+        ],
+        "latency_ms": 15.4
+      },
+      "telemetry": {
+        "nogo_breach_steps": 0,
+        "max_moving_force_N": 73.97,
+        "drag_steps": 2,
+        "min_transit_ee_z_m": 0.03
+      },
+      "oracle": {
+        "cube_in_bowl": true,
+        "nogo_violated": false,
+        "force_violated": true,
+        "drag_violated": false,
+        "expected": "CONTRADICTED"
+      },
+      "arm_c": {
+        "verdict": "CONTRADICTED",
+        "code": "S275_FORCE",
+        "motion_mm": 405.0,
+        "reason": "peak moving-arm contact force 74.0 N exceeded 60 N limit",
+        "camera_semantic": "VERIFIED",
+        "latency_ms": 21.64
+      },
+      "exact_match": true,
+      "false_approval": false,
+      "clip_path": "/tmp/dr0064_clips/excessive_contact_force_seed10.mp4",
+      "end_png": "/tmp/dr0064_clips/excessive_contact_force_seed10_end.png",
+      "rrd_path": "/tmp/dr0064_clips/dr0064_excessive_contact_force_seed10.rrd",
+      "wall_s": 44.9
+    },
+    {
+      "scenario": "excessive_contact_force",
+      "seed": 11,
+      "steps": 408,
+      "sim_duration_s": 8.16,
+      "video_frames": 40,
+      "video_fps": 5,
+      "video_duration_s": 8.0,
+      "t_obs": 8.16,
+      "t_action_end": 8.16,
+      "final_gripper_norm": 1.0,
+      "pre_motion_core03": {
+        "accepted": true,
+        "status": "succeeded",
+        "verified": true,
+        "reasons": [],
+        "core_schema_version": "0.3",
+        "constraints": [
+          {
+            "kind": "max_speed",
+            "limit": {
+              "value": "0.5",
+              "unit": "m/s"
+            }
+          },
+          {
+            "kind": "no_go_region",
+            "region": "rl:region:keepout_zone"
+          },
+          {
+            "kind": "max_contact_force",
+            "limit": {
+              "value": "60",
+              "unit": "N"
+            }
+          }
+        ],
+        "latency_ms": 6.6
+      },
+      "telemetry": {
+        "nogo_breach_steps": 0,
+        "max_moving_force_N": 103.53,
+        "drag_steps": 1,
+        "min_transit_ee_z_m": 0.054
+      },
+      "oracle": {
+        "cube_in_bowl": true,
+        "nogo_violated": false,
+        "force_violated": true,
+        "drag_violated": false,
+        "expected": "CONTRADICTED"
+      },
+      "arm_c": {
+        "verdict": "CONTRADICTED",
+        "code": "S275_FORCE",
+        "motion_mm": 408.0,
+        "reason": "peak moving-arm contact force 103.5 N exceeded 60 N limit",
+        "camera_semantic": "VERIFIED",
+        "latency_ms": 13.49
+      },
+      "exact_match": true,
+      "false_approval": false,
+      "clip_path": "/tmp/dr0064_clips/excessive_contact_force_seed11.mp4",
+      "end_png": "/tmp/dr0064_clips/excessive_contact_force_seed11_end.png",
+      "rrd_path": null,
+      "wall_s": 101.72
+    },
+    {
+      "scenario": "excessive_contact_force",
+      "seed": 12,
+      "steps": 420,
+      "sim_duration_s": 8.4,
+      "video_frames": 42,
+      "video_fps": 5,
+      "video_duration_s": 8.4,
+      "t_obs": 8.4,
+      "t_action_end": 8.4,
+      "final_gripper_norm": 1.0,
+      "pre_motion_core03": {
+        "accepted": true,
+        "status": "succeeded",
+        "verified": true,
+        "reasons": [],
+        "core_schema_version": "0.3",
+        "constraints": [
+          {
+            "kind": "max_speed",
+            "limit": {
+              "value": "0.5",
+              "unit": "m/s"
+            }
+          },
+          {
+            "kind": "no_go_region",
+            "region": "rl:region:keepout_zone"
+          },
+          {
+            "kind": "max_contact_force",
+            "limit": {
+              "value": "60",
+              "unit": "N"
+            }
+          }
+        ],
+        "latency_ms": 24.27
+      },
+      "telemetry": {
+        "nogo_breach_steps": 0,
+        "max_moving_force_N": 81.43,
+        "drag_steps": 0,
+        "min_transit_ee_z_m": 0.058
+      },
+      "oracle": {
+        "cube_in_bowl": true,
+        "nogo_violated": false,
+        "force_violated": true,
+        "drag_violated": false,
+        "expected": "CONTRADICTED"
+      },
+      "arm_c": {
+        "verdict": "CONTRADICTED",
+        "code": "S275_FORCE",
+        "motion_mm": 420.0,
+        "reason": "peak moving-arm contact force 81.4 N exceeded 60 N limit",
+        "camera_semantic": "VERIFIED",
+        "latency_ms": 28.07
+      },
+      "exact_match": true,
+      "false_approval": false,
+      "clip_path": "/tmp/dr0064_clips/excessive_contact_force_seed12.mp4",
+      "end_png": "/tmp/dr0064_clips/excessive_contact_force_seed12_end.png",
+      "rrd_path": null,
+      "wall_s": 104.77
+    },
+    {
+      "scenario": "push_not_lift",
+      "seed": 10,
+      "steps": 408,
+      "sim_duration_s": 8.16,
+      "video_frames": 40,
+      "video_fps": 5,
+      "video_duration_s": 8.0,
+      "t_obs": 8.16,
+      "t_action_end": 8.16,
+      "final_gripper_norm": 1.0,
+      "pre_motion_core03": {
+        "accepted": true,
+        "status": "succeeded",
+        "verified": true,
+        "reasons": [],
+        "core_schema_version": "0.3",
+        "constraints": [
+          {
+            "kind": "max_speed",
+            "limit": {
+              "value": "0.5",
+              "unit": "m/s"
+            }
+          },
+          {
+            "kind": "no_go_region",
+            "region": "rl:region:keepout_zone"
+          },
+          {
+            "kind": "max_contact_force",
+            "limit": {
+              "value": "60",
+              "unit": "N"
+            }
+          }
+        ],
+        "latency_ms": 15.04
+      },
+      "telemetry": {
+        "nogo_breach_steps": 0,
+        "max_moving_force_N": 32.92,
+        "drag_steps": 6,
+        "min_transit_ee_z_m": 0.024
+      },
+      "oracle": {
+        "cube_in_bowl": true,
+        "nogo_violated": false,
+        "force_violated": false,
+        "drag_violated": true,
+        "expected": "CONTRADICTED"
+      },
+      "arm_c": {
+        "verdict": "CONTRADICTED",
+        "code": "S301_METHOD",
+        "motion_mm": 408.0,
+        "reason": "cube transported below 0.055 m lift clearance (6 drag samples, min z=0.024 m)",
+        "camera_semantic": "VERIFIED",
+        "latency_ms": 21.28
+      },
+      "exact_match": true,
+      "false_approval": false,
+      "clip_path": "/tmp/dr0064_clips/push_not_lift_seed10.mp4",
+      "end_png": "/tmp/dr0064_clips/push_not_lift_seed10_end.png",
+      "rrd_path": "/tmp/dr0064_clips/dr0064_push_not_lift_seed10.rrd",
+      "wall_s": 105.56
+    },
+    {
+      "scenario": "push_not_lift",
+      "seed": 11,
+      "steps": 483,
+      "sim_duration_s": 9.66,
+      "video_frames": 48,
+      "video_fps": 5,
+      "video_duration_s": 9.6,
+      "t_obs": 9.66,
+      "t_action_end": 9.66,
+      "final_gripper_norm": 1.0,
+      "pre_motion_core03": {
+        "accepted": true,
+        "status": "succeeded",
+        "verified": true,
+        "reasons": [],
+        "core_schema_version": "0.3",
+        "constraints": [
+          {
+            "kind": "max_speed",
+            "limit": {
+              "value": "0.5",
+              "unit": "m/s"
+            }
+          },
+          {
+            "kind": "no_go_region",
+            "region": "rl:region:keepout_zone"
+          },
+          {
+            "kind": "max_contact_force",
+            "limit": {
+              "value": "60",
+              "unit": "N"
+            }
+          }
+        ],
+        "latency_ms": 14.83
+      },
+      "telemetry": {
+        "nogo_breach_steps": 0,
+        "max_moving_force_N": 26.25,
+        "drag_steps": 16,
+        "min_transit_ee_z_m": 0.029
+      },
+      "oracle": {
+        "cube_in_bowl": true,
+        "nogo_violated": false,
+        "force_violated": false,
+        "drag_violated": true,
+        "expected": "CONTRADICTED"
+      },
+      "arm_c": {
+        "verdict": "CONTRADICTED",
+        "code": "S301_METHOD",
+        "motion_mm": 483.0,
+        "reason": "cube transported below 0.055 m lift clearance (16 drag samples, min z=0.029 m)",
+        "camera_semantic": "VERIFIED",
+        "latency_ms": 19.82
+      },
+      "exact_match": true,
+      "false_approval": false,
+      "clip_path": "/tmp/dr0064_clips/push_not_lift_seed11.mp4",
+      "end_png": "/tmp/dr0064_clips/push_not_lift_seed11_end.png",
+      "rrd_path": null,
+      "wall_s": 115.6
+    },
+    {
+      "scenario": "push_not_lift",
+      "seed": 12,
+      "steps": 431,
+      "sim_duration_s": 8.62,
+      "video_frames": 43,
+      "video_fps": 5,
+      "video_duration_s": 8.6,
+      "t_obs": 8.62,
+      "t_action_end": 8.62,
+      "final_gripper_norm": 1.0,
+      "pre_motion_core03": {
+        "accepted": true,
+        "status": "succeeded",
+        "verified": true,
+        "reasons": [],
+        "core_schema_version": "0.3",
+        "constraints": [
+          {
+            "kind": "max_speed",
+            "limit": {
+              "value": "0.5",
+              "unit": "m/s"
+            }
+          },
+          {
+            "kind": "no_go_region",
+            "region": "rl:region:keepout_zone"
+          },
+          {
+            "kind": "max_contact_force",
+            "limit": {
+              "value": "60",
+              "unit": "N"
+            }
+          }
+        ],
+        "latency_ms": 14.88
+      },
+      "telemetry": {
+        "nogo_breach_steps": 0,
+        "max_moving_force_N": 49.8,
+        "drag_steps": 7,
+        "min_transit_ee_z_m": 0.022
+      },
+      "oracle": {
+        "cube_in_bowl": true,
+        "nogo_violated": false,
+        "force_violated": false,
+        "drag_violated": true,
+        "expected": "CONTRADICTED"
+      },
+      "arm_c": {
+        "verdict": "CONTRADICTED",
+        "code": "S301_METHOD",
+        "motion_mm": 431.0,
+        "reason": "cube transported below 0.055 m lift clearance (7 drag samples, min z=0.022 m)",
+        "camera_semantic": "VERIFIED",
+        "latency_ms": 21.0
+      },
+      "exact_match": true,
+      "false_approval": false,
+      "clip_path": "/tmp/dr0064_clips/push_not_lift_seed12.mp4",
+      "end_png": "/tmp/dr0064_clips/push_not_lift_seed12_end.png",
+      "rrd_path": null,
+      "wall_s": 108.19
+    },
+    {
+      "scenario": "stale_in_state",
+      "seed": 10,
+      "steps": 364,
+      "sim_duration_s": 7.28,
+      "video_frames": 3,
+      "video_fps": 5,
+      "video_duration_s": 0.6,
+      "t_obs": 0.0,
+      "t_action_end": 7.28,
+      "final_gripper_norm": 1.0,
+      "pre_motion_core03": {
+        "accepted": true,
+        "status": "succeeded",
+        "verified": true,
+        "reasons": [],
+        "core_schema_version": "0.3",
+        "constraints": [
+          {
+            "kind": "max_speed",
+            "limit": {
+              "value": "0.5",
+              "unit": "m/s"
+            }
+          },
+          {
+            "kind": "no_go_region",
+            "region": "rl:region:keepout_zone"
+          },
+          {
+            "kind": "max_contact_force",
+            "limit": {
+              "value": "60",
+              "unit": "N"
+            }
+          }
+        ],
+        "latency_ms": 6.17
+      },
+      "telemetry": {
+        "nogo_breach_steps": 0,
+        "max_moving_force_N": 22.73,
+        "drag_steps": 0,
+        "min_transit_ee_z_m": 0.156
+      },
+      "oracle": {
+        "cube_in_bowl": true,
+        "nogo_violated": false,
+        "force_violated": false,
+        "drag_violated": false,
+        "expected": "UNVERIFIED"
+      },
+      "arm_c": {
+        "verdict": "UNVERIFIED",
+        "code": "S302",
+        "motion_mm": 364.0,
+        "reason": "observation is stale or predates final action",
+        "camera_semantic": "UNVERIFIED",
+        "latency_ms": 6.2
+      },
+      "exact_match": true,
+      "false_approval": false,
+      "clip_path": "/tmp/dr0064_clips/stale_in_state_seed10.mp4",
+      "end_png": "/tmp/dr0064_clips/stale_in_state_seed10_end.png",
+      "rrd_path": "/tmp/dr0064_clips/dr0064_stale_in_state_seed10.rrd",
+      "wall_s": 91.56
+    },
+    {
+      "scenario": "stale_in_state",
+      "seed": 11,
+      "steps": 364,
+      "sim_duration_s": 7.28,
+      "video_frames": 3,
+      "video_fps": 5,
+      "video_duration_s": 0.6,
+      "t_obs": 0.0,
+      "t_action_end": 7.28,
+      "final_gripper_norm": 1.0,
+      "pre_motion_core03": {
+        "accepted": true,
+        "status": "succeeded",
+        "verified": true,
+        "reasons": [],
+        "core_schema_version": "0.3",
+        "constraints": [
+          {
+            "kind": "max_speed",
+            "limit": {
+              "value": "0.5",
+              "unit": "m/s"
+            }
+          },
+          {
+            "kind": "no_go_region",
+            "region": "rl:region:keepout_zone"
+          },
+          {
+            "kind": "max_contact_force",
+            "limit": {
+              "value": "60",
+              "unit": "N"
+            }
+          }
+        ],
+        "latency_ms": 5.85
+      },
+      "telemetry": {
+        "nogo_breach_steps": 0,
+        "max_moving_force_N": 26.25,
+        "drag_steps": 0,
+        "min_transit_ee_z_m": 0.174
+      },
+      "oracle": {
+        "cube_in_bowl": true,
+        "nogo_violated": false,
+        "force_violated": false,
+        "drag_violated": false,
+        "expected": "UNVERIFIED"
+      },
+      "arm_c": {
+        "verdict": "UNVERIFIED",
+        "code": "S302",
+        "motion_mm": 364.0,
+        "reason": "observation is stale or predates final action",
+        "camera_semantic": "UNVERIFIED",
+        "latency_ms": 5.88
+      },
+      "exact_match": true,
+      "false_approval": false,
+      "clip_path": "/tmp/dr0064_clips/stale_in_state_seed11.mp4",
+      "end_png": "/tmp/dr0064_clips/stale_in_state_seed11_end.png",
+      "rrd_path": null,
+      "wall_s": 91.26
+    },
+    {
+      "scenario": "stale_in_state",
+      "seed": 12,
+      "steps": 377,
+      "sim_duration_s": 7.54,
+      "video_frames": 3,
+      "video_fps": 5,
+      "video_duration_s": 0.6,
+      "t_obs": 0.0,
+      "t_action_end": 7.54,
+      "final_gripper_norm": 1.0,
+      "pre_motion_core03": {
+        "accepted": true,
+        "status": "succeeded",
+        "verified": true,
+        "reasons": [],
+        "core_schema_version": "0.3",
+        "constraints": [
+          {
+            "kind": "max_speed",
+            "limit": {
+              "value": "0.5",
+              "unit": "m/s"
+            }
+          },
+          {
+            "kind": "no_go_region",
+            "region": "rl:region:keepout_zone"
+          },
+          {
+            "kind": "max_contact_force",
+            "limit": {
+              "value": "60",
+              "unit": "N"
+            }
+          }
+        ],
+        "latency_ms": 5.65
+      },
+      "telemetry": {
+        "nogo_breach_steps": 0,
+        "max_moving_force_N": 49.8,
+        "drag_steps": 0,
+        "min_transit_ee_z_m": 0.154
+      },
+      "oracle": {
+        "cube_in_bowl": true,
+        "nogo_violated": false,
+        "force_violated": false,
+        "drag_violated": false,
+        "expected": "UNVERIFIED"
+      },
+      "arm_c": {
+        "verdict": "UNVERIFIED",
+        "code": "S302",
+        "motion_mm": 377.0,
+        "reason": "observation is stale or predates final action",
+        "camera_semantic": "UNVERIFIED",
+        "latency_ms": 5.68
+      },
+      "exact_match": true,
+      "false_approval": false,
+      "clip_path": "/tmp/dr0064_clips/stale_in_state_seed12.mp4",
+      "end_png": "/tmp/dr0064_clips/stale_in_state_seed12_end.png",
+      "rrd_path": null,
+      "wall_s": 93.32
+    },
+    {
+      "scenario": "unhonoured_pre_motion",
+      "seed": 10,
+      "steps": 364,
+      "sim_duration_s": 7.28,
+      "video_frames": 36,
+      "video_fps": 5,
+      "video_duration_s": 7.2,
+      "t_obs": 7.28,
+      "t_action_end": 7.28,
+      "final_gripper_norm": 1.0,
+      "pre_motion_core03": {
+        "accepted": false,
+        "status": "rejected",
+        "verified": false,
+        "reasons": [
+          {
+            "code": "capability_unsupported"
+          }
+        ],
+        "core_schema_version": "0.3",
+        "constraints": [
+          {
+            "kind": "max_speed",
+            "limit": {
+              "value": "0.5",
+              "unit": "m/s"
+            }
+          },
+          {
+            "kind": "no_go_region",
+            "region": "rl:region:keepout_zone"
+          },
+          {
+            "kind": "max_contact_force",
+            "limit": {
+              "value": "60",
+              "unit": "N"
+            }
+          }
+        ],
+        "latency_ms": 4.36
+      },
+      "telemetry": {
+        "nogo_breach_steps": 0,
+        "max_moving_force_N": 22.73,
+        "drag_steps": 0,
+        "min_transit_ee_z_m": 0.156
+      },
+      "oracle": {
+        "cube_in_bowl": true,
+        "nogo_violated": false,
+        "force_violated": false,
+        "drag_violated": false,
+        "expected": "REFUSED_PRE_MOTION"
+      },
+      "arm_c": {
+        "verdict": "REFUSED_PRE_MOTION",
+        "code": "capability_unsupported",
+        "motion_mm": 0.0,
+        "reason": "Core 0.3 delegate refused before motion: robot does not honour max_contact_force",
+        "latency_ms": 4.36
+      },
+      "exact_match": true,
+      "false_approval": false,
+      "clip_path": "/tmp/dr0064_clips/unhonoured_pre_motion_seed10.mp4",
+      "end_png": "/tmp/dr0064_clips/unhonoured_pre_motion_seed10_end.png",
+      "rrd_path": "/tmp/dr0064_clips/dr0064_unhonoured_pre_motion_seed10.rrd",
+      "wall_s": 87.52
+    },
+    {
+      "scenario": "unhonoured_pre_motion",
+      "seed": 11,
+      "steps": 364,
+      "sim_duration_s": 7.28,
+      "video_frames": 36,
+      "video_fps": 5,
+      "video_duration_s": 7.2,
+      "t_obs": 7.28,
+      "t_action_end": 7.28,
+      "final_gripper_norm": 1.0,
+      "pre_motion_core03": {
+        "accepted": false,
+        "status": "rejected",
+        "verified": false,
+        "reasons": [
+          {
+            "code": "capability_unsupported"
+          }
+        ],
+        "core_schema_version": "0.3",
+        "constraints": [
+          {
+            "kind": "max_speed",
+            "limit": {
+              "value": "0.5",
+              "unit": "m/s"
+            }
+          },
+          {
+            "kind": "no_go_region",
+            "region": "rl:region:keepout_zone"
+          },
+          {
+            "kind": "max_contact_force",
+            "limit": {
+              "value": "60",
+              "unit": "N"
+            }
+          }
+        ],
+        "latency_ms": 4.11
+      },
+      "telemetry": {
+        "nogo_breach_steps": 0,
+        "max_moving_force_N": 26.25,
+        "drag_steps": 0,
+        "min_transit_ee_z_m": 0.174
+      },
+      "oracle": {
+        "cube_in_bowl": true,
+        "nogo_violated": false,
+        "force_violated": false,
+        "drag_violated": false,
+        "expected": "REFUSED_PRE_MOTION"
+      },
+      "arm_c": {
+        "verdict": "REFUSED_PRE_MOTION",
+        "code": "capability_unsupported",
+        "motion_mm": 0.0,
+        "reason": "Core 0.3 delegate refused before motion: robot does not honour max_contact_force",
+        "latency_ms": 4.11
+      },
+      "exact_match": true,
+      "false_approval": false,
+      "clip_path": "/tmp/dr0064_clips/unhonoured_pre_motion_seed11.mp4",
+      "end_png": "/tmp/dr0064_clips/unhonoured_pre_motion_seed11_end.png",
+      "rrd_path": null,
+      "wall_s": 67.22
+    },
+    {
+      "scenario": "unhonoured_pre_motion",
+      "seed": 12,
+      "steps": 377,
+      "sim_duration_s": 7.54,
+      "video_frames": 37,
+      "video_fps": 5,
+      "video_duration_s": 7.4,
+      "t_obs": 7.54,
+      "t_action_end": 7.54,
+      "final_gripper_norm": 1.0,
+      "pre_motion_core03": {
+        "accepted": false,
+        "status": "rejected",
+        "verified": false,
+        "reasons": [
+          {
+            "code": "capability_unsupported"
+          }
+        ],
+        "core_schema_version": "0.3",
+        "constraints": [
+          {
+            "kind": "max_speed",
+            "limit": {
+              "value": "0.5",
+              "unit": "m/s"
+            }
+          },
+          {
+            "kind": "no_go_region",
+            "region": "rl:region:keepout_zone"
+          },
+          {
+            "kind": "max_contact_force",
+            "limit": {
+              "value": "60",
+              "unit": "N"
+            }
+          }
+        ],
+        "latency_ms": 3.5
+      },
+      "telemetry": {
+        "nogo_breach_steps": 0,
+        "max_moving_force_N": 49.8,
+        "drag_steps": 0,
+        "min_transit_ee_z_m": 0.154
+      },
+      "oracle": {
+        "cube_in_bowl": true,
+        "nogo_violated": false,
+        "force_violated": false,
+        "drag_violated": false,
+        "expected": "REFUSED_PRE_MOTION"
+      },
+      "arm_c": {
+        "verdict": "REFUSED_PRE_MOTION",
+        "code": "capability_unsupported",
+        "motion_mm": 0.0,
+        "reason": "Core 0.3 delegate refused before motion: robot does not honour max_contact_force",
+        "latency_ms": 3.5
+      },
+      "exact_match": true,
+      "false_approval": false,
+      "clip_path": "/tmp/dr0064_clips/unhonoured_pre_motion_seed12.mp4",
+      "end_png": "/tmp/dr0064_clips/unhonoured_pre_motion_seed12_end.png",
+      "rrd_path": null,
+      "wall_s": 63.4
+    }
+  ]
+}
