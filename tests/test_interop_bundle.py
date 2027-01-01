@@ -72,7 +72,7 @@ def test_bundle_holds_exactly_the_allowlist(bundle):
     kit = {p.relative_to(ROOT).as_posix() for p in (ROOT / "tests" / "fixtures" / "core").rglob("*") if p.is_file()}
     kit02 = {p.relative_to(ROOT).as_posix() for p in (ROOT / "tests" / "fixtures" / "core_v02").rglob("*")
              if p.is_file()}
-    schemas = {p.relative_to(ROOT).as_posix() for p in (ROOT / "spec" / "core").glob("*.schema.json")}
+    schemas = set(bundle_tool.SCHEMAS)
     expected = set(bundle_tool.DOCUMENTS) | schemas | kit | kit02 | {
         bundle_tool.VIEW, bundle_tool.README, bundle_tool.MANIFEST}
     assert files(bundle) == expected

@@ -1,5 +1,5 @@
 """
-RoboLang Core 0.1 and 0.2 document checks (ARCH-1; spec/core-v0.1.md).
+RoboLang Core 0.1, 0.2 and 0.3 document checks (ARCH-1; spec/core-v0.1.md, core-v0.2.md, core-v0.3.md).
 
 Strict JSON reading, the Core 0.1 schemas, RFC 8785 canonical form, `sim-hmac-sha256`
 signatures and the per-message receiver checks with their stable codes.
@@ -31,6 +31,7 @@ from .schema import (
     DESCRIPTOR_SCHEMA,
     MESSAGE_SCHEMA,
     MESSAGE_SCHEMA_02,
+    MESSAGE_SCHEMA_03,
     MESSAGE_SCHEMAS,
     SchemaError,
     load_schema,
@@ -50,6 +51,7 @@ __all__ = [
     "MESSAGE_SCHEMA",
     "MESSAGE_SCHEMAS",
     "MESSAGE_SCHEMA_02",
+    "MESSAGE_SCHEMA_03",
     "MESSAGE_VERSIONS",
     "RESERVED_TYPES",
     "SIM_HMAC",

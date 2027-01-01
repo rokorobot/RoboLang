@@ -1,0 +1,36 @@
+{
+  "schema": "robolang.core.message",
+  "schema_version": "0.3",
+  "message_id": "m-02000000000000000000000000000002",
+  "conversation_id": "rl:conv:c42-delivery",
+  "sequence": 9,
+  "in_reply_to": null,
+  "profile": "a2r",
+  "type": "outcome",
+  "sender": "rl:robot:arm-02",
+  "recipient": "rl:agent:planner-1",
+  "sent_at": "2026-10-19T10:14:00.400Z",
+  "expires_at": "2026-10-19T10:14:30.400Z",
+  "payload": {
+    "outcome": {
+      "kind": "outcome",
+      "goal": "rl:goal:c42-to-s3",
+      "status": "failed",
+      "verification": null,
+      "reasons": [
+        {
+          "code": "declared",
+          "text": "door jammed"
+        }
+      ],
+      "reported_by": "rl:robot:arm-02",
+      "reported_at": "2026-10-19T10:14:00.400Z"
+    },
+    "evidence": []
+  },
+  "signature": {
+    "alg": "sim-hmac-sha256",
+    "key": "rl:robot:arm-02#k1",
+    "value": "5f368247c8c593a30618bbd3b42262e58e482b7869e225246bd6c1395476467d"
+  }
+}
