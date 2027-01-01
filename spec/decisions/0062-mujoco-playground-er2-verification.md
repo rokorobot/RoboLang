@@ -1,13 +1,14 @@
 # Decision record 0062: MuJoCo Playground (`tabletop_v0`) × Gemini Robotics ER 2 verification experiment and Rerun replay (design only)
 
 **Date:** 2027-01-01
-**Status:** **SPIKE COMPLETE (K1–K6 MEASURED, 2027-01-01) — HONEST NEGATIVE / NO NEW BACKEND.** Total API spend:
+**Status:** **APPROVED by the owner, 2027-01-01** (M1–M10 as recommended, $5.00 paid-tier spend cap, fallback (b));
+**SPIKE COMPLETE (K1–K6 MEASURED, 2027-01-01) — HONEST NEGATIVE / NO NEW BACKEND.** Total API spend:
 **$0.1624** across 33 `gemini-robotics-er-2-preview` calls (well inside the $5.00 cap). **K1–K4 passed** headless on
 CPU (`impl="cpp"`, 18/18 exact Arm C verdicts, 0 false approvals). **K5 triggered the pre-registered pivot rule
 (section 5):** given explicit RoboLang-style requirements and observation timestamps, `gemini-robotics-er-2-preview`
 also achieved **0/15 false approvals** and **0/3 missed successes** on the 18 matched clips (14/18 exact; 4/18
 conservative `UNVERIFIED` vs `CONTRADICTED`, mean latency 4.64 s) and **0/3 false approvals** on 3 live rollouts.
-**Decision recommendation:** record the evidence and K6 Rerun `.rrd` traces, **do not build a 6th backend
+**Decision outcome:** record the evidence, hazard **H41**, and K6 Rerun `.rrd` traces, **do not build a 6th backend
 (`robolang-mp`)** for simple tabletop judging, and shift focus to (a) H4 bench pilot
 ([0047](0047-low-energy-bench-pilot.md)), (b) Core 0.2/`delegate` parity with RoboLang 2.13, and (c) method-aware /
 authorization tests where video-only judging cannot substitute. Nothing here enables physical execution
