@@ -866,7 +866,7 @@ def _simulate(args, out, err) -> int:
 
 # -------- export-goal --------
 
-def _export_failure(path: str, task: task_ir.Task, error: Exception, err) -> int:
+def _export_failure(path: str, task: task_ir.Task, error: Exception, err, core: str = "0.1") -> int:
     """Report a goal that cannot be exported (X601, X602) and give the exit status."""
     if isinstance(error, ExportError):
         print(f"{path}: error[{error.code}]: task '{task.name}': {error.message}", file=err)
@@ -875,7 +875,8 @@ def _export_failure(path: str, task: task_ir.Task, error: Exception, err) -> int
         print(f"{path}: error[{error.code}]: task '{task.name}': {error}", file=err)
         return EXIT_NOT_EXPORTABLE
     shown = f" ({_condition(task.goal[error.index - 1], True)})" if 0 < error.index <= len(task.goal) else ""
-    hint = "" if isinstance(error, bridge.NeedsCore02) else "; only object_at, robot_at and holding can be exported"
+    allowed = "object_at, robot_at, holding and in_state" if core == "0.3" else "object_at, robot_at and holding"
+    hint = "" if isinstance(error, bridge.NeedsCore02) else f"; only {allowed} can be exported"
     print(f"{path}: error[X601]: task '{task.name}': {error}{shown}{hint}", file=err)
     return EXIT_NOT_EXPORTABLE
 
@@ -915,7 +916,7 @@ def _export_goal(args, out, err) -> int:
         exported = export_goal(task, world, sender=args.sender, recipient=recipient, sent_at=args.at,
                                core=args.core)
     except (bridge.NotExportable, ExportError) as error:
-        return _export_failure(args.file, task, error, err)
+        return _export_failure(args.file, task, error, err, args.core)
     for warning in exported.warnings:
         print(f"{args.file}: warning: {warning}", file=err)
     out.write(json.dumps(exported.message, indent=2, ensure_ascii=True) + "\n")
@@ -991,7 +992,7 @@ def _delegate(args, out, err) -> int:
                               robot_world=robot_world, robot_world_name=robot_world_path, lease_ms=lease,
                               core=args.core)
     except (bridge.NotExportable, ExportError) as error:
-        return _export_failure(args.file, task, error, err)
+        return _export_failure(args.file, task, error, err, args.core)
     out.write(json.dumps(delegation.record, indent=2, ensure_ascii=True) + "\n")
     note = "verified" if delegation.verified else "not verified"
     if delegation.rejected:
@@ -1207,8 +1208,8 @@ def _parser(prog: str) -> argparse.ArgumentParser:
         ),
     )
     simulate.add_argument(
-        "--core", metavar="VERSION", choices=("0.1", "0.2"), default="0.1",
-        help="the Core version of the record's core_outcome (default 0.1; spec/core-v0.2.md)",
+        "--core", metavar="VERSION", choices=("0.1", "0.2", "0.3"), default="0.1",
+        help="the Core version of the record's core_outcome (default 0.1; spec/core-v0.2.md, spec/core-v0.3.md)",
     )
     simulate.set_defaults(run=_simulate)
 
@@ -1238,8 +1239,9 @@ def _parser(prog: str) -> argparse.ArgumentParser:
     export.add_argument("--at", metavar="TIME",
                         help="sent_at, a Core time (default 2000-01-01T00:00:00.000Z, the simulation epoch)")
     export.add_argument(
-        "--core", metavar="VERSION", choices=("0.1", "0.2"), default="0.1",
-        help="the Core version: 0.2 exports one alternative per goal path (default 0.1; spec/core-v0.2.md)",
+        "--core", metavar="VERSION", choices=("0.1", "0.2", "0.3"), default="0.1",
+        help="the Core version: 0.2 exports alternatives, 0.3 adds in_state and safety constraints "
+             "(default 0.1; spec/core-v0.2.md, spec/core-v0.3.md)",
     )
     export.set_defaults(run=_export_goal)
 
@@ -1278,8 +1280,9 @@ def _parser(prog: str) -> argparse.ArgumentParser:
                             help="the lease a peer robot offers the commitment, such as 60s, 500ms or 2min "
                                  "(default: 60s; used only when the matched plan binds a second robot)")
     delegation.add_argument(
-        "--core", metavar="VERSION", choices=("0.1", "0.2"), default="0.1",
-        help="the Core version of every message: 0.2 sends alternatives (default 0.1; spec/core-v0.2.md)",
+        "--core", metavar="VERSION", choices=("0.1", "0.2", "0.3"), default="0.1",
+        help="the Core version of every message: 0.2 sends alternatives, 0.3 adds in_state and normative "
+             "constraint honouring (default 0.1; spec/core-v0.2.md, spec/delegate-core-0.3.md)",
     )
     delegation.set_defaults(run=_delegate)
 
