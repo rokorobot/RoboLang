@@ -162,17 +162,17 @@ no_go_region`, `@safety max_contact_force 20 N`, and an `in_state` goal via froz
 
 ```bash
 # 1. Export the task as a signed Core 0.3 propose_goal message (with in_state + SI constraints)
-robolang export-goal examples/core_v03_compliant.rob --world examples/world_core_v03.json \
+robolang export-goal examples/core_v03/compliant_place.rob --world examples/core_v03/world.json \
     --from rl:agent:planner-1 --core 0.3
 
 # 2. Delegate to a robot that honours no_go_region + max_contact_force -> exit 0, verified
-robolang delegate examples/core_v03_compliant.rob --world examples/world_core_v03.json \
+robolang delegate examples/core_v03/compliant_place.rob --world examples/core_v03/world.json \
     --from rl:agent:planner-1 --to rl:robot:yam --core 0.3
 # stderr: simulation only: delegate rl:goal:compliant_place → rl:robot:yam: succeeded (verified)
 
 # 3. Delegate to a robot whose profile omits max_contact_force -> refused BEFORE motion (exit 7)
-robolang delegate examples/core_v03_compliant.rob --world examples/world_core_v03.json \
-    --robot-world examples/world_core_v03_no_force.json \
+robolang delegate examples/core_v03/compliant_place.rob --world examples/core_v03/world.json \
+    --robot-world examples/core_v03/world_no_force.json \
     --from rl:agent:planner-1 --to rl:robot:yam --core 0.3
 # stderr: simulation only: delegate rl:goal:compliant_place → rl:robot:yam: rejected (capability_unsupported)
 ```
