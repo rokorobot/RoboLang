@@ -81,12 +81,34 @@ green cube cleanly inside the bowl):
   <img src="https://raw.githubusercontent.com/rokorobot/RoboLang/main/docs/evidence/method-aware-proof/stage2_arms_comparison.png" width="820" alt="Decision 0064: RoboLang Core 0.3 vs Gemini ER 2"/>
 </p>
 
+### Empirically measured: Direct Python SDK harness vs RoboLang
+
+What about skipping RoboLang and having an LLM write Python directly against a robot SDK?
+Decision [0065](https://github.com/rokorobot/RoboLang/blob/main/spec/decisions/0065-python-harness-vs-robolang.md)
+tested the exact same model (`gemini-3.8-flash`) across **64 pre-registered benchmark tasks**
+(Set 2 `hard` 40 + Set 19 `force` 24) on a realistic typed Python SDK (`ast.parse` + live `exec`)
+vs RoboLang (`validate --world` + simulator):
+
+- **Upfront static refusals (22 `cannot` tasks):** tied at **22/22** on both arms (frontier models
+  refuse obvious upfront impossibilities in Python too, at ~15× lower prompt-token cost).
+- **Hardware-limit drift (`S014`/`S015`, 8 paths):** Python physically executed **1–4 actuator
+  steps** (`move`/`pick`/`place`) before crashing mid-plan on **8/8** paths; RoboLang refused
+  **8/8 at 0 actuator steps** before anything moved.
+- **Full pass & silent failures (42 feasible tasks + probes/paths):** RoboLang achieved **40/42
+  (95%)** full pass with **1/42 (2%)** silent failure vs Python's **29/42 (69%)** full pass with
+  **10/42 (24%)** silent failures (8 post-motion limit crashes + 2 silent exit-0 false successes
+  where skipped work returned `SUCCEEDED`) and **3/42** false refusals.
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/rokorobot/RoboLang/main/docs/evidence/python-harness-bench/python_vs_robolang.png" width="820" alt="Decision 0065: Direct Python Robot SDK vs RoboLang"/>
+</p>
+
 ### Where it goes next
 
-- **Adoption & open-model refusal benchmarks (D6 Phase 2).** Publish `0.21.0` with frozen Core 0.3
-  to PyPI, run the pre-registered open-weight model sweep (M1–M9, 4B to 2.8T,
-  [0050](https://github.com/rokorobot/RoboLang/blob/main/spec/decisions/0050-open-model-evaluation.md)),
-  and benchmark RoboLang contracts against direct VLM code-gen robot harnesses on silent failures.
+- **Open-model refusal sweep (D6 Phase 2).** `0.21.0` with frozen Core 0.3 is live on PyPI and
+  Decision [0065](https://github.com/rokorobot/RoboLang/blob/main/spec/decisions/0065-python-harness-vs-robolang.md)
+  is complete; next is the pre-registered open-weight model sweep (M1–M9, 4B to 2.8T,
+  [0050](https://github.com/rokorobot/RoboLang/blob/main/spec/decisions/0050-open-model-evaluation.md)).
 - **First hardware (D6 Phase 3 / H4).** A low-energy bench pilot (OpenManipulator-X arm,
   [0047](https://github.com/rokorobot/RoboLang/blob/main/spec/decisions/0047-low-energy-bench-pilot.md))
   is approved (steps 1–2 done). It runs only behind a signed safety case, after owner standards
