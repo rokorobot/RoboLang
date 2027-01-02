@@ -69,7 +69,8 @@ These define what the implemented tooling does. They live in the repository's `s
   [Isaac OS phase 2/2b](evidence/isaac-backend-phase2.md),
   [Isaac OS phase 3 acceptance](evidence/isaac-backend-phase3.md) and
   [Isaac OS K5 arm targets](evidence/isaac-backend-k5.md)
-- Bench pilot: [bench safety case](bench-pilot/bench-safety-case.md) and
+- Bench pilot: [bench safety case](bench-pilot/bench-safety-case.md),
+  [standards check](bench-pilot/standards-check.md) and
   [measurement sheet template](bench-pilot/measurement-sheet-template.md)
 
 ## Current limitations
