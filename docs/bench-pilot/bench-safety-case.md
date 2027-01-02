@@ -58,7 +58,7 @@ Hazard IDs are those of the [safety case draft](../safety-case-draft.md), sectio
 | Falls | Robot or object off the bench | E5; robot clamped or screwed to the bench |
 | H26 Compromised wireless | Someone else commands the robot | E8 |
 | H01, H02 Wrong or partial task | The task does other than intended | Task approval of the IR hash (0038 P4); the limits make a wrong task harmless, not correct |
-| H03 Wrong object or place | Site file maps an ID to the wrong thing | Commissioning checks of the site file and cameras (G5, built with 0047 step 3) |
+| H03 Wrong object or place | Site file maps an ID to the wrong thing | Commissioning checks of the site file and cameras (`backends/ros2/bench_pilot/check_commissioning.py`, G5, built in 0047 step 3) |
 | H10 False success | Misread marker, calibration drift | Camera calibration at commissioning; operator's photo as oracle in the acceptance (0047 section 7) |
 
 ## 5. Stop rule (0047 section 7)

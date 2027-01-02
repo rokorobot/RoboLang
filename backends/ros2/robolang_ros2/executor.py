@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import json
 from dataclasses import dataclass, field
+from decimal import Decimal
 from pathlib import Path
 from typing import Protocol
 
@@ -11,6 +12,7 @@ from robolang import ir
 from robolang.sim.messages import has_message
 
 from . import observe
+from .profiles import RobotProfile, profile_of
 
 
 class BackendFailure(Exception):
@@ -83,6 +85,14 @@ class Operations(Protocol):
 
 
 @dataclass(frozen=True)
+class BenchLimits:
+    """Measured low-energy bench envelope (decision 0047 B8, B10; convenience checks, never a safety function)."""
+
+    max_speed_mps: float
+    workspace: dict  # {"frame": "base_link", "min": [x, y, z], "max": [x, y, z]}
+
+
+@dataclass(frozen=True)
 class Site:
     model: str
     robot: str
@@ -95,10 +105,16 @@ class Site:
     obstacles: tuple[dict, ...] = ()  # {"min", "max"} boxes in base_link, added to MoveIt's planning scene
     approach_height: float = 0.0  # grasp and place come straight down from this far above their poses
     start_tolerance: float = 0.01  # rad, MoveIt's allowed start deviation (safety case H07); MoveIt's own default
+    robot_profile: str = "ur5e"  # closed profile name from profiles.PROFILES (decision 0047 B7)
+    bench_limits: BenchLimits | None = None  # optional bench envelope (decision 0047 B10)
+
+    @property
+    def profile(self) -> RobotProfile:
+        return profile_of(self.robot_profile)
 
 
 class _Guarded:
-    """Operations that check the stop before and after every command that can move something."""
+    """Operations that check the stop and servo faults before and after every command that can move something."""
 
     def __init__(self, ops: Operations, stop: Stop | None):
         self._ops, self._stop = ops, stop
@@ -109,9 +125,20 @@ class _Guarded:
             if reason is not None:
                 raise BackendFailure(STOP_CODES[reason], STOP_MESSAGES[reason])
 
+    def check_servos(self) -> None:
+        fn = getattr(self._ops, "check_servos", None)
+        if fn is not None:
+            fault = fn()
+            if fault:
+                raise BackendFailure("S503", f"servo error ({fault})")
+
     def _guarded(self, name, *args):
         self.check()
+        if name in ("move", "grip"):
+            self.check_servos()
         result = getattr(self._ops, name)(*args)
+        if name in ("move", "grip"):
+            self.check_servos()
         self.check()
         return result
 
@@ -137,7 +164,7 @@ def execute(task: ir.Task, bindings: dict[str, str], site: Site, ops: Operations
         "run_record_schema": "robolang.ros2.run",
         "run_record_schema_version": "0.3",
         "mode": "simulation",
-        "backend": {"kind": "ros2-gazebo", "versions": ops.versions(),
+        "backend": {"kind": "ros2-gazebo", "robot_profile": site.robot_profile, "versions": ops.versions(),
                     "grasp_model": "detachable_joint_after_gripper_close"},
         "task": ir.to_dict(task),
         "bindings": dict(sorted(bindings.items())),
@@ -220,7 +247,13 @@ def execute(task: ir.Task, bindings: dict[str, str], site: Site, ops: Operations
             raise BackendFailure("S508", "declared region limits (no_go_region, in_region) are not passed to a planner "
                                          "by this backend yet")
         if task.safety:
-            raise BackendFailure("S508", "declared speed limits are not enforced by this backend yet")
+            if site.bench_limits is None:
+                raise BackendFailure("S508", "declared speed limits are not enforced by this backend yet")
+            scale = _check_bench_speed(task.safety, site.bench_limits)
+            setter = getattr(raw_ops, "set_velocity_scale", None)
+            if setter is not None:
+                setter(scale)
+            record["backend"]["velocity_scale"] = round(scale, 4)
         for step in task.steps:
             if not isinstance(step, (ir.Move, ir.Grasp, ir.Place, ir.WaitFor)):
                 raise BackendFailure("S508", f"{step.KIND} is not supported by this backend yet")
@@ -229,11 +262,27 @@ def execute(task: ir.Task, bindings: dict[str, str], site: Site, ops: Operations
             if isinstance(step, (ir.Move, ir.Grasp, ir.Place)) and bindings[step.robot] != site.robot:
                 raise BackendFailure("S507", "step names a robot outside this site")
             if isinstance(step, (ir.Move, ir.Place)):
-                _pose(site, bindings[step.target])
+                target_pose = _pose(site, bindings[step.target])
+                _check_in_workspace(target_pose["position"], site, f"pose {bindings[step.target]!r}")
+                if isinstance(step, ir.Place) and site.approach_height:
+                    _check_in_workspace(
+                        _lowered(target_pose, site.approach_height)["position"],
+                        site,
+                        f"place drop for {bindings[step.target]!r}",
+                    )
             if isinstance(step, (ir.Grasp, ir.Place)):
                 _object(site, bindings[step.obj])
             if isinstance(step, ir.Grasp):
-                _grasp_pose(site, bindings[step.obj])
+                grasp_p = _grasp_pose(site, bindings[step.obj])
+                _check_in_workspace(grasp_p["position"], site, f"grasp {bindings[step.obj]!r}")
+                if site.approach_height:
+                    _check_in_workspace(
+                        _lowered(grasp_p, -site.approach_height)["position"],
+                        site,
+                        f"grasp approach for {bindings[step.obj]!r}",
+                    )
+        if site.bench_limits is not None:
+            _check_goal_regions_in_workspace((*task.preconditions, *task.goal), bindings, site)
         if task.preconditions:
             snap = _observe(task, bindings, site, ops, record, observe.uses_ready(task.preconditions))
             for entry, condition in zip(record["preconditions"], task.preconditions):
@@ -408,3 +457,59 @@ def _grasp_pose(site: Site, obj: str) -> dict:
         return site.grasps[obj]
     except KeyError:
         raise BackendFailure("S507", f"no grasp pose for object {obj!r}") from None
+
+
+_LINEAR_SPEED_SCALE = {"m/s": Decimal("1"), "cm/s": Decimal("0.01"), "mm/s": Decimal("0.001")}
+
+
+def _check_bench_speed(safety_limits, bench: BenchLimits) -> float:
+    """Decision 0047 B10: refuse @safety max_speed above the measured bench top speed before motion."""
+    tightest: float | None = None
+    for item in safety_limits:
+        if getattr(item, "kind", None) != "max_speed":
+            raise BackendFailure("S508", f"safety limit {getattr(item, 'kind', '?')!r} is not supported on bench")
+        qty = item.limit
+        factor = _LINEAR_SPEED_SCALE.get(qty.unit)
+        if factor is None:
+            raise BackendFailure(
+                "S508",
+                f"speed unit {qty.unit!r} cannot be checked against linear bench max_speed_mps (0047 B10)",
+            )
+        speed_mps = float(Decimal(str(qty.value)) * factor)
+        if speed_mps <= 0:
+            raise BackendFailure("S508", f"invalid max_speed {speed_mps} m/s")
+        if speed_mps > bench.max_speed_mps + 1e-9:
+            raise BackendFailure(
+                "S508",
+                f"requested max_speed {speed_mps:g} m/s exceeds measured bench limit "
+                f"{bench.max_speed_mps:g} m/s (0047 B10)",
+            )
+        tightest = speed_mps if tightest is None else min(tightest, speed_mps)
+    assert tightest is not None
+    return min(1.0, tightest / bench.max_speed_mps)
+
+
+def _check_in_workspace(point: list[float], site: Site, label: str) -> None:
+    if site.bench_limits is None:
+        return
+    box = site.bench_limits.workspace
+    if not all(lo - 1e-9 <= x <= hi + 1e-9 for x, lo, hi in zip(point, box["min"], box["max"])):
+        raise BackendFailure("S508", f"{label} reaches outside bench workspace (0047 B10)")
+
+
+def _check_goal_regions_in_workspace(conditions, bindings: dict[str, str], site: Site) -> None:
+    box = site.bench_limits.workspace
+    for cond in conditions:
+        if isinstance(cond, (ir.And, ir.Or)):
+            _check_goal_regions_in_workspace(cond.conditions, bindings, site)
+        elif isinstance(cond, ir.Not):
+            _check_goal_regions_in_workspace((cond.condition,), bindings, site)
+        elif isinstance(cond, ir.ObjectAt):
+            loc = bindings[cond.location]
+            reg = site.regions[loc]
+            in_bounds = (
+                all(olo - 1e-9 <= ilo for ilo, olo in zip(reg["min"], box["min"]))
+                and all(ihi <= ohi + 1e-9 for ihi, ohi in zip(reg["max"], box["max"]))
+            )
+            if not in_bounds:
+                raise BackendFailure("S508", f"region {loc!r} reaches outside bench workspace (0047 B10)")

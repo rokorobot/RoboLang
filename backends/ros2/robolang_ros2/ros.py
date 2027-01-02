@@ -10,13 +10,13 @@ import xml.etree.ElementTree as ET
 
 from . import observe
 from .executor import STOP_CODES, STOP_MESSAGES, BackendFailure, Stop
+from .profiles import UR5E, RobotProfile, decode_dynamixel_errors
 
 PLAN_ATTEMPTS = 3
 FRAMES = 10  # camera frames fused per observation (10 Hz camera: one simulated second)
 SETTLE_MS = 500  # let a released object come to rest before the first fused frame
-ARM_JOINTS = ["shoulder_pan_joint", "shoulder_lift_joint", "elbow_joint", "wrist_1_joint", "wrist_2_joint",
-              "wrist_3_joint"]  # config/controllers.yaml, joint_trajectory_controller
-HOLD_TOPIC = "/joint_trajectory_controller/joint_trajectory"
+ARM_JOINTS = list(UR5E.arm_joints)
+HOLD_TOPIC = UR5E.hold_topic
 # Safety case H18: a stop counts as confirmed only when fresh joint states show no arm joint moving more than
 # STILL_RAD over STILL_WINDOW_MS of simulation time, within CONFIRM_TIMEOUT_MS of the hold.
 STILL_RAD, STILL_WINDOW_MS, CONFIRM_TIMEOUT_MS = 0.001, 500, 3000
@@ -51,12 +51,21 @@ class ROSOperations:
         self.gripper = None
         self.model = None
         self.site = site
+        self.profile: RobotProfile = site.profile
+        self.velocity_scale: float = 1.0
+        self.servo_fault: str | None = None
         self.stop = stop
         self.held = threading.Event()
         from trajectory_msgs.msg import JointTrajectory
-        self._hold_message = JointTrajectory(joint_names=ARM_JOINTS)  # no points: the controller holds (0038 P7)
+        self._hold_message = JointTrajectory(joint_names=list(self.profile.arm_joints))
         if stop is not None:
             self._start_watchdog()
+
+    def set_velocity_scale(self, scale: float) -> None:
+        self.velocity_scale = max(0.01, min(1.0, float(scale)))
+
+    def check_servos(self) -> str | None:
+        return self.servo_fault
 
     def _start_watchdog(self) -> None:
         """A second node on its own thread: while the main thread waits inside MoveIt, it still sees the stop."""
@@ -66,7 +75,7 @@ class ROSOperations:
 
         node = self.rclpy.create_node("robolang_ros2_stop", parameter_overrides=[
             self.rclpy.parameter.Parameter("use_sim_time", value=True)])
-        self._hold_publisher = node.create_publisher(JointTrajectory, HOLD_TOPIC, 10)
+        self._hold_publisher = node.create_publisher(JointTrajectory, self.profile.hold_topic, 10)
         clock = {"ms": 0}
 
         def on_clock(msg):
@@ -95,19 +104,20 @@ class ROSOperations:
         """
         if getattr(self, "_hold_publisher", None) is None:
             from trajectory_msgs.msg import JointTrajectory
-            self._hold_publisher = self.node.create_publisher(JointTrajectory, HOLD_TOPIC, 10)
+            self._hold_publisher = self.node.create_publisher(JointTrajectory, self.profile.hold_topic, 10)
         self._hold_publisher.publish(self._hold_message)
         self.held.set()
 
     def confirm_stopped(self) -> dict:
         """Watch fresh /joint_states after a hold until the arm is still (H18). Never commands anything."""
         samples, last_stamp = [], None
+        arm_joints = self.profile.arm_joints
         wall_deadline = time.monotonic() + CONFIRM_TIMEOUT_MS / 1000 * 5 + 5  # a slow simulation still gets its time
         while time.monotonic() < wall_deadline:
             self.rclpy.spin_once(self.node, timeout_sec=0.05)
             stamp = self.joint_stamp_ms
-            if stamp is not None and stamp != last_stamp and all(j in self.joints for j in ARM_JOINTS):
-                samples.append((stamp, [self.joints[j] for j in ARM_JOINTS]))
+            if stamp is not None and stamp != last_stamp and all(j in self.joints for j in arm_joints):
+                samples.append((stamp, [self.joints[j] for j in arm_joints]))
                 last_stamp = stamp
             result = arm_still(samples, STILL_WINDOW_MS, STILL_RAD)
             if result is not None or (samples and samples[-1][0] - samples[0][0] >= CONFIRM_TIMEOUT_MS):
@@ -180,12 +190,13 @@ class ROSOperations:
             from control_msgs.action import FollowJointTrajectory
             from moveit.planning import MoveItPy
             from rclpy.action import ActionClient
-            parameters = moveit_parameters(self.description, self.site.start_tolerance)
+            parameters = moveit_parameters(self.description, self.site.start_tolerance, self.profile,
+                                           self.velocity_scale)
             self.planner = MoveItPy(node_name="robolang_moveit", config_dict=parameters)
-            self.arm = self.planner.get_planning_component("ur_manipulator")
+            self.arm = self.planner.get_planning_component(self.profile.planning_group)
             self._add_obstacles()
             arm_server = ActionClient(self.node, FollowJointTrajectory,
-                                      "/joint_trajectory_controller/follow_joint_trajectory")
+                                      f"/{self.profile.arm_controller}/follow_joint_trajectory")
             if not self._until(arm_server.server_is_ready, 20):
                 raise BackendFailure("S503", "arm trajectory controller unavailable")
             # MoveIt's own action client is created separately and does not wait for DDS discovery.
@@ -244,7 +255,7 @@ class ROSOperations:
                 raise stopped
             try:
                 self.arm.set_start_state_to_current_state()
-                if not self.arm.set_goal_state(pose_stamped_msg=target, pose_link="tool0"):
+                if not self.arm.set_goal_state(pose_stamped_msg=target, pose_link=self.profile.tool_link):
                     raise BackendFailure("S502", "MoveIt rejected the pose goal")
                 plan = self.arm.plan()
                 if not plan:
@@ -253,7 +264,7 @@ class ROSOperations:
                 stopped = self._stopped()
                 if stopped is not None:  # the stop came while planning: never send the plan
                     raise stopped
-                status = self.planner.execute(plan.trajectory, controllers=["joint_trajectory_controller"])
+                status = self.planner.execute(plan.trajectory, controllers=[self.profile.arm_controller])
                 if status.status == "SUCCEEDED":
                     return
                 stopped = self._stopped()
@@ -276,12 +287,13 @@ class ROSOperations:
 
         if self.gripper is None:
             self.gripper = ActionClient(self.node, FollowJointTrajectory,
-                                        "/gripper_trajectory_controller/follow_joint_trajectory")
+                                        f"/{self.profile.gripper_controller}/follow_joint_trajectory")
         if not self._until(self.gripper.server_is_ready, 20):
             raise BackendFailure("S505", "gripper controller unavailable")
-        target = 0.8 if closed else 0.0
+        target = self.profile.gripper_closed if closed else self.profile.gripper_open
+        joint = self.profile.gripper_joint
         goal = FollowJointTrajectory.Goal()
-        goal.trajectory.joint_names = ["robotiq_85_left_knuckle_joint"]
+        goal.trajectory.joint_names = [joint]
         goal.trajectory.points = [JointTrajectoryPoint(positions=[target],
                                                        time_from_start=Duration(seconds=3).to_msg())]
         future = self.gripper.send_goal_async(goal)
@@ -296,8 +308,8 @@ class ROSOperations:
             raise BackendFailure("S504", "gripper trajectory timed out")
         if result.result().result.error_code != FollowJointTrajectory.Result.SUCCESSFUL:
             raise BackendFailure("S505", "gripper trajectory failed")
-        joint = "robotiq_85_left_knuckle_joint"
-        if not self._until(lambda: joint in self.joints and abs(self.joints[joint] - target) < 0.05, 3):
+        tol = self.profile.gripper_tolerance
+        if not self._until(lambda: joint in self.joints and abs(self.joints[joint] - target) < tol, 3):
             raise BackendFailure("S505", "gripper joint state did not reach target")
 
     def attach(self, model: str) -> None:
@@ -355,14 +367,14 @@ class ROSOperations:
                     markers[marker] = reading
         tool = None
         try:
-            t = self.tf.lookup_transform("base_link", "tool0", Time())
-            tool = observe.Reading("tf", "tf_tool0_from_joint_states",
+            t = self.tf.lookup_transform("base_link", self.profile.tool_link, Time())
+            tool = observe.Reading("tf", f"tf_{self.profile.tool_link}_from_joint_states",
                                    (t.transform.translation.x, t.transform.translation.y, t.transform.translation.z),
                                    (t.transform.rotation.x, t.transform.rotation.y, t.transform.rotation.z,
                                     t.transform.rotation.w), 1.0, _stamp_ms(t))
         except Exception:  # no transform yet: robot_at and holding stay unknown
             pass
-        joint = "robotiq_85_left_knuckle_joint"
+        joint = self.profile.gripper_joint
         gripper = None
         if joint in self.joints and self.joint_stamp_ms is not None:
             gripper = observe.Reading("joint_states", "gripper_joint_state", (self.joints[joint],), None, 1.0,
@@ -381,7 +393,7 @@ class ROSOperations:
         self._until(lambda: False, 0.2)  # take the freshest joint state
         if self.joint_stamp_ms is None:
             return None
-        value = robot_ready_from(hardware, controllers, self.description, self.model)
+        value = robot_ready_from(hardware, controllers, self.description, self.model, self.profile.ready_controllers)
         if value is None:
             return None
         return observe.Reading("controller_manager", "ros2_control_state", (1.0 if value else 0.0,), None, 1.0,
@@ -389,7 +401,7 @@ class ROSOperations:
 
     def versions(self) -> dict[str, str]:
         packages = {"ros": "lyrical"}
-        for package in ("ros-lyrical-moveit", "ros-lyrical-gz-ros2-control", "ros-lyrical-ur-simulation-gz"):
+        for package in self.profile.version_packages:
             try:
                 result = subprocess.run(["dpkg-query", "-W", "-f=${Version}", package], capture_output=True,
                                         text=True, check=True, timeout=3)
@@ -428,10 +440,21 @@ def detect_markers(message, camera: dict) -> dict[int, tuple[float, float, float
     return result
 
 
-READY_CONTROLLERS = ("joint_state_broadcaster", "joint_trajectory_controller", "gripper_trajectory_controller")
+READY_CONTROLLERS = UR5E.ready_controllers
 
 
-def robot_ready_from(hardware: str, controllers: str, description: str | None, model: str | None) -> bool | None:
+def servo_fault_from_status(servo_statuses: dict[str, int]) -> str | None:
+    """Decision 0047 B10: report the first non-zero Dynamixel hardware error status across servos."""
+    faults = []
+    for joint, status_byte in sorted(servo_statuses.items()):
+        names = decode_dynamixel_errors(status_byte)
+        if names:
+            faults.append(f"{joint}: {'+'.join(names)}")
+    return "; ".join(faults) if faults else None
+
+
+def robot_ready_from(hardware: str, controllers: str, description: str | None, model: str | None,
+                     ready_controllers: tuple[str, ...] = READY_CONTROLLERS) -> bool | None:
     """0031 R1 from `ros2 control` output: every declared hardware component and the arm, gripper and state
     controllers active (True); one of them listed but not active (False); missing or unparsable output (None)."""
     if not description or not model:
@@ -449,9 +472,9 @@ def robot_ready_from(hardware: str, controllers: str, description: str | None, m
     listed = {}
     for line in controllers.splitlines():
         fields = line.split()
-        if fields and fields[0] in READY_CONTROLLERS:
+        if fields and fields[0] in ready_controllers:
             listed[fields[0]] = fields[-1] == "active"
-    if not declared or set(states) != declared or set(listed) != set(READY_CONTROLLERS):
+    if not declared or set(states) != declared or set(listed) != set(ready_controllers):
         # A component or controller that is not listed at all: inactive if the output parsed, else unknown.
         return False if states or listed else None
     return all(states.values()) and all(listed.values())
@@ -596,30 +619,35 @@ def force_detached(model: str, obj: str, rounds: int = 3) -> None:
     raise failure
 
 
-def moveit_parameters(description: str, start_tolerance: float = 0.01) -> dict:
-    """Use the live URDF and allow only the Robotiq's internal self contacts."""
+def moveit_parameters(description: str, start_tolerance: float = 0.01,
+                      profile: RobotProfile = UR5E, velocity_scale: float = 1.0) -> dict:
+    """Build MoveItPy parameters for `profile` using the live URDF."""
     from pathlib import Path
     from moveit_configs_utils import MoveItConfigsBuilder
 
-    config = (MoveItConfigsBuilder(robot_name="ur", package_name="ur_moveit_config")
-              .robot_description_semantic(Path("srdf") / "ur.srdf.xacro", {"name": "ur"})
-              .to_moveit_configs())
-    parameters = config.to_dict()
+    builder = MoveItConfigsBuilder(robot_name=profile.moveit_robot_name, package_name=profile.moveit_config_package)
+    if profile.name == "ur5e":
+        builder = builder.robot_description_semantic(Path(profile.srdf_path), {"name": profile.moveit_robot_name})
+    else:
+        builder = builder.robot_description_semantic(Path(profile.srdf_path))
+    parameters = builder.to_moveit_configs().to_dict()
     parameters["robot_description"] = description
-    semantic = ET.fromstring(parameters["robot_description_semantic"])
-    links = sorted(link.attrib["name"] for link in ET.fromstring(description).findall("link")
-                   if link.attrib["name"].startswith("robotiq_85_"))
-    for index, first in enumerate(links):
-        for second in links[index + 1:]:
-            ET.SubElement(semantic, "disable_collisions", link1=first, link2=second, reason="Adjacent")
-    parameters["robot_description_semantic"] = ET.tostring(semantic, encoding="unicode")
+    if profile.name == "ur5e":
+        semantic = ET.fromstring(parameters["robot_description_semantic"])
+        links = sorted(link.attrib["name"] for link in ET.fromstring(description).findall("link")
+                       if link.attrib["name"].startswith("robotiq_85_"))
+        for index, first in enumerate(links):
+            for second in links[index + 1:]:
+                ET.SubElement(semantic, "disable_collisions", link1=first, link2=second, reason="Adjacent")
+        parameters["robot_description_semantic"] = ET.tostring(semantic, encoding="unicode")
     parameters["planning_pipelines"] = {"pipeline_names": ["ompl"]}
-    parameters["plan_request_params"] = {"planning_attempts": 4, "planning_pipeline": "ompl",
-                                         "planning_time": 15.0}
-    # Check each path segment at 0.5% of the state space extent, so OMPL's paths pass MoveIt's own validation.
-    parameters.setdefault("ompl", {}).setdefault("ur_manipulator", {})["longest_valid_segment_fraction"] = 0.005
-    # The site sets it (safety case H07). MoveIt's default is 0.01 rad; the Gazebo scenes ask for 0.05 rad because
-    # the simulated arm is still settling. A hardware cell needs its own value from commissioning (G5).
+    parameters["plan_request_params"] = {
+        "planning_attempts": 4,
+        "planning_pipeline": "ompl",
+        "planning_time": 15.0,
+        "max_velocity_scaling_factor": max(0.01, min(1.0, float(velocity_scale))),
+    }
+    parameters.setdefault("ompl", {}).setdefault(profile.planning_group, {})["longest_valid_segment_fraction"] = 0.005
     parameters.setdefault("trajectory_execution", {})["allowed_start_tolerance"] = start_tolerance
     parameters["use_sim_time"] = True
     return parameters

@@ -1,0 +1,38 @@
+{
+  "world_schema": "robolang.sim.world",
+  "world_schema_version": "1.1",
+  "locations": [
+    "home",
+    "pick_pad",
+    "place_pad"
+  ],
+  "regions": {},
+  "robots": {
+    "omx1": {
+      "ready": true,
+      "location": "home",
+      "gripper": true,
+      "max_speed": [
+        {
+          "value": "0.25",
+          "unit": "m/s"
+        }
+      ]
+    }
+  },
+  "objects": {
+    "foam_block": {
+      "present": true,
+      "location": "pick_pad",
+      "class": "block",
+      "mass": {
+        "value": "0.05",
+        "unit": "kg",
+        "uncertainty": "0.005"
+      }
+    }
+  },
+  "sensors": {},
+  "events": [],
+  "tasks": {}
+}

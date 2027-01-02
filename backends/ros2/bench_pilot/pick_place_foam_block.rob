@@ -1,0 +1,14 @@
+robolang 1.3;
+
+// Decision 0047 section 7 tasks 2 & 3: pick and place of a foam block (also run with block absent -> S506).
+task bench_pick_place(robot r, object blk, location src, location dst) {
+    @safety max_speed 0.20 m/s;
+    pre { robot_ready r; }
+    goal { object_at blk dst; }
+    plan {
+        move r to src;
+        grasp r blk;
+        move r to dst;
+        place r blk at dst;
+    }
+}

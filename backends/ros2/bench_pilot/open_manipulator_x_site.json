@@ -1,0 +1,88 @@
+{
+  "gazebo_model": "open_manipulator_x",
+  "robot": "omx1",
+  "robot_profile": "open_manipulator_x",
+  "start_tolerance": 0.01,
+  "bench_limits": {
+    "max_speed_mps": 0.25,
+    "workspace": {
+      "frame": "base_link",
+      "min": [-0.35, -0.35, 0.0],
+      "max": [0.35, 0.35, 0.4]
+    }
+  },
+  "objects": {
+    "foam_block": "foam_block_1"
+  },
+  "poses": {
+    "home": {
+      "frame": "base_link",
+      "position": [0.16, 0.0, 0.22],
+      "orientation": [0.0, 0.707107, 0.0, 0.707107]
+    },
+    "pick_pad": {
+      "frame": "base_link",
+      "position": [0.22, -0.1, 0.14],
+      "orientation": [0.0, 0.707107, 0.0, 0.707107]
+    },
+    "place_pad": {
+      "frame": "base_link",
+      "position": [0.22, 0.1, 0.14],
+      "orientation": [0.0, 0.707107, 0.0, 0.707107]
+    }
+  },
+  "grasps": {
+    "foam_block": {
+      "frame": "base_link",
+      "position": [0.22, -0.1, 0.08],
+      "orientation": [0.0, 0.707107, 0.0, 0.707107]
+    }
+  },
+  "markers": {
+    "foam_block": 11
+  },
+  "regions": {
+    "pick_pad": {
+      "frame": "base_link",
+      "min": [0.16, -0.16, 0.0],
+      "max": [0.28, -0.04, 0.1]
+    },
+    "place_pad": {
+      "frame": "base_link",
+      "min": [0.16, 0.04, 0.0],
+      "max": [0.28, 0.16, 0.1]
+    }
+  },
+  "cameras": [
+    {
+      "name": "overhead",
+      "topic": "/overhead_camera/image",
+      "frame": "base_link",
+      "position": [0.22, 0.0, 0.72],
+      "orientation": [0.0, 0.707107, 0.0, 0.707107],
+      "horizontal_fov": 1.0472,
+      "width": 640,
+      "height": 480,
+      "marker_length": 0.03
+    },
+    {
+      "name": "side",
+      "topic": "/side_camera/image",
+      "frame": "base_link",
+      "position": [0.22, -0.52, 0.28],
+      "orientation": [-0.183013, 0.183013, 0.683013, 0.683013],
+      "horizontal_fov": 1.0472,
+      "width": 640,
+      "height": 480,
+      "marker_length": 0.03
+    }
+  ],
+  "obstacles": [
+    {
+      "frame": "base_link",
+      "min": [-0.45, -0.45, -0.05],
+      "max": [0.45, 0.45, -0.002]
+    }
+  ],
+  "approach_height": 0.06
+}
