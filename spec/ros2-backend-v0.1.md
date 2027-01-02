@@ -99,3 +99,14 @@ The Lyrical MoveItPy 2.15.2 binding can crash during Python interpreter teardown
 ## Verification
 
 Unit tests use fake operations and snapshots to check guard ordering, failure propagation, thresholds, the grasp check and verdicts, and validate every generated scene's site. The on-demand/nightly ROS 2 workflow is the acceptance run of 0029 sections 3 and 7: `scripts/scenes.py` generates a Gazebo world and site per benchmark task with the same entity IDs, each task runs three times in a fresh container (`scripts/run_task.sh`), the four failure cases and the two stop cases once each (a stop case also needs the oracle to confirm the safe state: the hold was sent, the arm moves less than 1 cm in 3 s, and a box held at the stop is still closed in the gripper and under it), and a test-only oracle (`scripts/oracle.py`) compares every evaluated goal condition with Gazebo's box and wrist poses and the simulated gripper joint. `scripts/acceptance.py` applies the pass bar.
+
+## OpenManipulator-X bench profile (decision 0047 step 3, simulation only)
+
+To run the same `.rob` tasks in Gazebo and later on the low-energy desktop bench (decision [0047](decisions/0047-low-energy-bench-pilot.md) B7, B10), the site file accepts two optional keys:
+
+- `robot_profile`: `"ur5e"` (default, unchanged) or `"open_manipulator_x"` (4-axis arm joints `joint1`–`joint4`, tool link `end_effector_link`, prismatic gripper `gripper_left_joint`, MoveIt group `arm`, controllers `arm_controller` and `gripper_controller`).
+- `bench_limits` (bench-eligible profiles only): `{max_speed_mps, workspace}` checked strictly at site load (`S507`) against E3 (`≤ 0.25 m/s`), E5 (`≤ 0.50 m` corner reach), and every site pose, grasp approach, and region.
+
+When `bench_limits` is set, the executor applies B10 pre-motion convenience checks: linear `@safety max_speed` within `max_speed_mps` scales MoveIt's `max_velocity_scaling_factor`, while speeds above `max_speed_mps`, angular speeds, region limits, or out-of-workspace poses/regions are refused before motion (`S508`). During a run, Dynamixel hardware error status flags (`overload`, `overheating`, `input_voltage`, `motor_encoder`, `electrical_shock`) fail the step with `S503` and trigger the `0038 P7` controlled hold and stop confirmation without commanding the gripper.
+
+The simulation-only guard (`S501`) and `A731` stay active for every site until 0047 step 4 commissioning and owner sign-off. Section 7 tasks, site configuration, symbolic parity world, and the G5 offline commissioning checker live in `backends/ros2/bench_pilot/`.

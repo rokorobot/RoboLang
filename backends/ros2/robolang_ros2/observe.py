@@ -127,12 +127,13 @@ def atom(condition, bound: dict[str, str], site, snap: Snapshot, policy: Policy)
         robot, obj, grip = bound[condition.robot], bound[condition.obj], snap.gripper
         if not usable(grip):
             return Verdict("unknown", None, grip)
-        if abs(grip.position[0] - GRIPPER_CLOSED_RAD) > GRIPPER_TOLERANCE_RAD:
+        closed_target, closed_tol = _gripper_closed(site)
+        if abs(grip.position[0] - closed_target) > closed_tol:
             return Verdict("false", None, grip)  # an open gripper holds nothing
         marker = snap.markers.get(site.markers[obj])
         if not usable(marker) or not usable(snap.tool):
             return Verdict("unknown", None, marker)
-        if not under(marker.position, snap.tool.position):
+        if not under(marker.position, snap.tool.position, site):
             return Verdict("false", None, marker)
         fused = Reading(f"{marker.sensor}+gripper", "aruco_fiducial_under_closed_gripper", marker.position, None,
                         min(marker.confidence, grip.confidence, snap.tool.confidence),
@@ -151,7 +152,7 @@ def object_under_tool(obj: str, site, snap: Snapshot, policy: Policy) -> str:
     marker, tool = snap.markers.get(site.markers[obj]), snap.tool
     if not (_usable(marker, snap, policy) and _usable(tool, snap, policy)):
         return "unknown"
-    return "true" if under(marker.position, tool.position) else "false"
+    return "true" if under(marker.position, tool.position, site) else "false"
 
 
 def _usable(reading: Reading | None, snap: Snapshot, policy: Policy) -> bool:
@@ -159,9 +160,19 @@ def _usable(reading: Reading | None, snap: Snapshot, policy: Policy) -> bool:
             0 <= snap.t_ms - reading.stamp_ms <= policy.max_age_ms)
 
 
-def under(point, tool) -> bool:
+def _gripper_closed(site) -> tuple[float, float]:
+    profile = getattr(site, "profile", None)
+    if profile is None:
+        return GRIPPER_CLOSED_RAD, GRIPPER_TOLERANCE_RAD
+    return profile.gripper_closed, profile.gripper_tolerance
+
+
+def under(point, tool, site=None) -> bool:
+    profile = getattr(site, "profile", None) if site is not None else None
+    xy_lim = UNDER_XY_M if profile is None else profile.under_xy_m
+    z_lo, z_hi = UNDER_Z_M if profile is None else profile.under_z_m
     drop = tool[2] - point[2]
-    return math.dist(point[:2], tool[:2]) <= UNDER_XY_M and UNDER_Z_M[0] <= drop <= UNDER_Z_M[1]
+    return math.dist(point[:2], tool[:2]) <= xy_lim and z_lo <= drop <= z_hi
 
 
 def uses_ready(conditions) -> bool:

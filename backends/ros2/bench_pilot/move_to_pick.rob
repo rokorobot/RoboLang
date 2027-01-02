@@ -1,0 +1,11 @@
+robolang 1.3;
+
+// Decision 0047 section 7 task 1: single move on OpenManipulator-X (simulation & bench unchanged).
+task bench_move(robot r, location dst) {
+    @safety max_speed 0.20 m/s;
+    pre { robot_ready r; }
+    goal { robot_at r dst; }
+    plan {
+        move r to dst;
+    }
+}
