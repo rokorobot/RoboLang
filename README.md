@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://img.shields.io/badge/version-v0.20.0-blue?style=for-the-badge" alt="version"/>
+  <img src="https://img.shields.io/badge/version-v0.21.0-blue?style=for-the-badge" alt="version"/>
   <img src="https://img.shields.io/badge/python-3.11%2B-brightgreen?style=for-the-badge" alt="python"/>
   <img src="https://img.shields.io/github/license/rokorobot/RoboLang?style=for-the-badge" alt="license"/>
   <img src="https://img.shields.io/github/stars/rokorobot/RoboLang?style=for-the-badge" alt="stars"/>
@@ -39,33 +39,55 @@ timeout, an `inspect` used where a reading was asked for) for every language cha
 
 ### What exists today (open source, Apache 2.0)
 
-- **The language**, versions 1.1 to 2.13, on PyPI (`pip install robolang`, release 0.20.0): formal
+- **The language**, versions 1.1 to 2.13, on PyPI (`pip install robolang`, release 0.21.0): formal
   grammars, versioned Task IR (1.0–1.20) and Mission IR (1.0–1.13), a validator, a deterministic
-  simulator, 54 decision records and over 5,600 tests.
-- **An AI authoring benchmark** (`bench/`): 19 task sets (sets 1–17 plus `ask` and `future`), each
-  pre-registered with its expected answers and a baseline before the language changes, then an
-  acceptance run after it.
-- **The same `.rob` file in four simulation stacks**: symbolic; Gazebo with a UR5e arm through
-  ROS 2 and MoveIt 2; MuJoCo with a Unitree G1 humanoid; and NVIDIA Isaac OS whole-body control
-  over MuJoCo (phase 3 walking acceptance and K5 arm-target check passed; phase 4 `grasp`/`place`
-  prepared). Verdicts come from camera and sensor observations, never from simulator ground truth.
-- **RoboLang Core 0.2**, an open specification for AI-to-robot and robot-to-robot messages. An
-  independent implementation, written from the frozen documents alone, passed all 25
-  interoperability cases (gate 2).
+  simulator, 64 decision records and over 7,160 tests.
+- **Frozen RoboLang Core 0.3** ([spec](https://github.com/rokorobot/RoboLang/blob/main/spec/core-v0.3.md),
+  [0063](https://github.com/rokorobot/RoboLang/blob/main/spec/decisions/0063-core-0-3-scope.md)):
+  an open, versioned AI-to-robot and robot-to-robot message contract supporting `"in_state"`
+  observations, task-level `no_go_region`, `in_region`, `min_person_distance` (`m`), and
+  `max_contact_force` (`N`) constraints with **normative pre-motion constraint honouring** in
+  `delegate --core 0.3`, plus `approval_sha256` on `authorization_decision`. Core 0.1 and Core 0.2
+  remain frozen and unchanged (an independent Core 0.2 implementation passed all 25 Gate 2
+  interoperability cases).
+- **An AI authoring benchmark** (`bench/`): 22 pre-registered task sets (plus `ask` and `future`),
+  each scored before and after language changes on decision accuracy and silent failures.
+- **The same `.rob` file across five simulation stacks**: symbolic; Gazebo with a UR5e arm through
+  ROS 2 and MoveIt 2; MuJoCo with a Unitree G1 humanoid; NVIDIA Isaac OS whole-body control over
+  MuJoCo; and dimOS Unitree G1 ([0061](https://github.com/rokorobot/RoboLang/blob/main/spec/decisions/0061-dimos-execution-backend.md)).
+  Verdicts come from camera and sensor observations, never from simulator ground truth.
+
+### Empirically measured: where VLM video judging breaks vs RoboLang Core 0.3
+
+On simple end-state tabletop checks (`cube_in_bowl`), frontier VLM video judges already match
+deterministic verifiers ([0062](https://github.com/rokorobot/RoboLang/blob/main/spec/decisions/0062-mujoco-playground-er2-verification.md):
+0/15 false approvals, ~4.6 s/clip). Where RoboLang's moat separates sharply is **pre-motion
+refusal, invisible physical/spatial constraints, and method contracts**
+([0064](https://github.com/rokorobot/RoboLang/blob/main/spec/decisions/0064-method-aware-verification-proof.md),
+6 scenarios × 3 seeds = 18 episodes on MuJoCo YAM at exact 1.0× FPS, every episode ending with the
+green cube cleanly inside the bowl):
+
+- **End-state VLM judge (`gemini-robotics-er-2-preview`):** **12/15 false approvals** (mean 3.78 s).
+- **Full Core 0.3 contract-prompted VLM judge (`gemini-robotics-er-2-preview`, given exact keep-out
+  coords, 60 N force cap, lift-not-drag rule, timestamps, and robot `honours`):** **9/15 false
+  approvals** (mean 5.04 s) — falsely approved 3/3 `no_go_region` transits, 3/3 contact-force spikes
+  (74–103.5 N > 60 N), and 3/3 low-drag method violations, and could only flag unhonoured
+  capabilities *after* the robot had already moved.
+- **RoboLang Core 0.3 + non-privileged FK / force / camera telemetry:** **0/15 false approvals**,
+  **18/18 exact matches**, **3/3 pre-motion refusals** (`capability_unsupported`, 0.0 mm moved),
+  mean **15.7 ms**, **$0**, offline and deterministic.
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/rokorobot/RoboLang/main/docs/evidence/method-aware-proof/stage2_arms_comparison.png" width="820" alt="Decision 0064: RoboLang Core 0.3 vs Gemini ER 2"/>
+</p>
 
 ### Where it goes next
 
-- **People nearby (I13 `G-PROX`).** All 12 original near gaps closed at RoboLang 2.8 (`G-CONC`).
-  Horizon scan 2 promoted `G-PROX` to near, all three LE-7 probes passed, and decision record 0055
-  is in draft on the
-  [language roadmap](https://github.com/rokorobot/RoboLang/blob/main/docs/LANGUAGE_ROADMAP.md).
-- **Open models.** The OpenAI-compatible provider is built and nine open-weight models (M1–M9,
-  4B to 2.8T) are pre-registered and approved ([0050](https://github.com/rokorobot/RoboLang/blob/main/spec/decisions/0050-open-model-evaluation.md));
-  a small-model pilot and full 3-repeat sweep follow once compute funding is approved.
-- **Physics at scale.** Phase 4 (`grasp` and `place`) acceptance on NVIDIA Isaac OS
-  ([0051](https://github.com/rokorobot/RoboLang/blob/main/spec/decisions/0051-isaac-os-execution-backend.md)),
-  plus more scenes and repeated runs in MuJoCo and Gazebo.
-- **First hardware.** A low-energy bench pilot (an OpenManipulator-X arm,
+- **Adoption & open-model refusal benchmarks (D6 Phase 2).** Publish `0.21.0` with frozen Core 0.3
+  to PyPI, run the pre-registered open-weight model sweep (M1–M9, 4B to 2.8T,
+  [0050](https://github.com/rokorobot/RoboLang/blob/main/spec/decisions/0050-open-model-evaluation.md)),
+  and benchmark RoboLang contracts against direct VLM code-gen robot harnesses on silent failures.
+- **First hardware (D6 Phase 3 / H4).** A low-energy bench pilot (OpenManipulator-X arm,
   [0047](https://github.com/rokorobot/RoboLang/blob/main/spec/decisions/0047-low-energy-bench-pilot.md))
   is approved (steps 1–2 done). It runs only behind a signed safety case, after owner standards
   checks, commissioning and with a person granting every run.
@@ -133,6 +155,30 @@ Delete the `place` line and run `simulate` again: every step still succeeds, but
 **Tried it?** If the quickstart took you more than ten minutes, or you got stuck anywhere,
 [open an issue](https://github.com/rokorobot/RoboLang/issues/new) and say where. First-run friction is a bug here.
 
+### 60-second Core 0.3 contract walkthrough (refusal before motion)
+
+From a clone of this repository, export and delegate a RoboLang 2.10 task carrying `@safety
+no_go_region`, `@safety max_contact_force 20 N`, and an `in_state` goal via frozen Core 0.3:
+
+```bash
+# 1. Export the task as a signed Core 0.3 propose_goal message (with in_state + SI constraints)
+robolang export-goal examples/core_v03_compliant.rob --world examples/world_core_v03.json \
+    --from rl:agent:planner-1 --core 0.3
+
+# 2. Delegate to a robot that honours no_go_region + max_contact_force -> exit 0, verified
+robolang delegate examples/core_v03_compliant.rob --world examples/world_core_v03.json \
+    --from rl:agent:planner-1 --to rl:robot:yam --core 0.3
+# stderr: simulation only: delegate rl:goal:compliant_place → rl:robot:yam: succeeded (verified)
+
+# 3. Delegate to a robot whose profile omits max_contact_force -> refused BEFORE motion (exit 7)
+robolang delegate examples/core_v03_compliant.rob --world examples/world_core_v03.json \
+    --robot-world examples/world_core_v03_no_force.json \
+    --from rl:agent:planner-1 --to rl:robot:yam --core 0.3
+# stderr: simulation only: delegate rl:goal:compliant_place → rl:robot:yam: rejected (capability_unsupported)
+```
+
+In command 3, `robot_run` is `null` — the robot rejects the contract before moving a single millimetre.
+
 ### More examples
 
 The examples and test worlds live in the repository:
@@ -161,13 +207,13 @@ robolang simulate examples/handover.rob --world examples/world.json \
 
 | Command | What it does | Exit status |
 |---|---|---|
-| `reference` | Prints the tested RoboLang 2.12 language reference shipped in the package | 0 |
+| `reference` | Prints the tested RoboLang 2.13 language reference shipped in the package | 0 |
 | `example [DIR]` | Writes the sample task `fetch.rob` and world `world.json`; never overwrites a file | 0 written, 2 a file exists |
 | `validate FILE` | Checks the file and prints **every** diagnostic (up to 50) as `file:line:column: error[CODE]: …` | 0 valid, 1 invalid, 2 usage error |
 | `inspect FILE [--json] [--task NAME]` | Validates, then shows the tasks as text or as Task IR JSON | as `validate` |
-| `simulate FILE --world W [--task NAME] [--bind P=ID …]` | Runs one task against a world file in a symbolic simulation; the same inputs give a byte-identical run record | 0 succeeded, 1 invalid source, 2 usage, 3 invalid world, 4 failed, 5 cancelled |
-| `export-goal FILE --world W --from AGENT [--to ROBOT] [--bind P=ID …] [--core 0.2]` | Turns a 1.3 task's goal into a signed Core 0.1 `propose_goal` message (simulation-only signature) | 0 printed, 1 invalid source, 2 usage, 3 invalid world, 6 goal has no Core form |
-| `delegate FILE --world W --from AGENT --to ROBOT [--plans PATH …] [--lease D]` | End to end: the planner sends the task's goal; the robot matches it (in any order) to a plan in its own `.rob` library, runs it, and returns a Core outcome; the planner checks the evidence itself. A plan with a second robot brings it in as a peer: commitment with a lease, then custody transfer before the peer's steps ([spec](https://github.com/rokorobot/RoboLang/blob/main/spec/delegate-v0.2.md)) | 0 verified success, 4 failed or unknown, 7 rejected; others as `export-goal` |
+| `simulate FILE --world W [--task NAME] [--bind P=ID …] [--core 0.1\|0.2\|0.3]` | Runs one task against a world file in a symbolic simulation; the same inputs give a byte-identical run record | 0 succeeded, 1 invalid source, 2 usage, 3 invalid world, 4 failed, 5 cancelled |
+| `export-goal FILE --world W --from AGENT [--to ROBOT] [--bind P=ID …] [--core 0.1\|0.2\|0.3]` | Turns a task's goal (and, in 0.3, `in_state` and task-level region/person/force constraints) into a signed Core `propose_goal` message (simulation-only signature) | 0 printed, 1 invalid source, 2 usage, 3 invalid world, 6 goal has no Core form |
+| `delegate FILE --world W --from AGENT --to ROBOT [--plans PATH …] [--lease D] [--core 0.1\|0.2\|0.3]` | End to end: the planner sends the task's goal; the robot matches it to a plan in its own `.rob` library, enforces Core 0.3 constraint honouring (`--core 0.3`), runs it, and returns a Core outcome; the planner re-verifies the signed evidence itself ([0.2 peer spec](https://github.com/rokorobot/RoboLang/blob/main/spec/delegate-v0.2.md), [Core 0.3 delegate spec](https://github.com/rokorobot/RoboLang/blob/main/spec/delegate-core-0.3.md)) | 0 verified success, 4 failed or unknown, 7 rejected; others as `export-goal` |
 | `arch02 --scenario S --cases C --case NAME` | Runs one case of the Core 0.1 reference scenario (AI planner, arm and mobile robot exchanging signed messages) | 0 ran, 2 usage, 3 invalid input |
 
 Every command that reads a `.rob` file also reads Task IR JSON instead: `--ir FILE.json`. The IR is
@@ -221,7 +267,7 @@ task handover(robot arm, robot mobile, object box, location src, location handof
   `robolang 1.3;` adds the required `goal` block, the outcome conditions and `sensor`
   parameters. `robolang 1.4;` adds bounded `if`/`else` and `fail`; `robolang 1.5;` adds step failure
   handlers (`<step> else { ... }`); `robolang 1.6;` adds measured values (`measure`, comparisons).
-  `robolang reference` teaches 2.12; `robolang 1.7;` adds region limits (`@safety no_go_region R;`, `@safety in_region R;`); `robolang 1.8;` adds declared actions (`do r open door;`, `in_state door "open"`); `robolang 1.9;` adds clock readings (`measure r time as t;`, `22:00`, `clock_time`); `robolang 2.0;` adds missions (`mission`, `repeat`, `run`, `until`, `on failure`); `robolang 2.1;` adds incoming messages (`message_received "line" with "DOCKED"`, declared channels and senders in the world); `robolang 2.2;` adds more measured kinds (`fill`, `confidence`, `pressure`, `count`, `%`); `robolang 2.3;` adds runtime selection (`choose ... from ... where ... nearest to ... else { ... }`); `robolang 2.4;` adds the robot's own charge (`measure r charge as c;`, `robot_charge r`); `robolang 2.5;` adds mission triggers (`every D [from T]`, `on message_received`); `robolang 2.6;` adds calculation and text templates (`let`, `+ - * /`, `{name}`); `robolang 2.7;` adds dates and days (`tomorrow 06:00`, `+2d`, weekdays, `measure r date as d;`, `YYYY-MM-DD`, unit `d`); `robolang 2.8;` adds concurrent robots (`together { ... } and { ... }`, one robot per branch, handoffs by waiting on the world); `robolang 2.9;` adds people nearby (`measure r person_distance using S as d;`, `person_distance r using S` in a wait, `@safety min_person_distance 2 m;`); `robolang 2.10;` adds force limits (`grasp r o with at most 5 N;`, `do r press o with at most 40 N;`, `@safety max_contact_force 20 N;`, units `N` and `kN`); `robolang 2.11;` adds interrupts (`interrupt when C { STEPS }` after the goal, `resume;`); `robolang 2.12;` adds charge forecasts (`measure r charge_needed to L via A, B as need;`, `measure r runtime_left as t;`).
+  `robolang reference` teaches 2.13; `robolang 1.7;` adds region limits (`@safety no_go_region R;`, `@safety in_region R;`); `robolang 1.8;` adds declared actions (`do r open door;`, `in_state door "open"`); `robolang 1.9;` adds clock readings (`measure r time as t;`, `22:00`, `clock_time`); `robolang 2.0;` adds missions (`mission`, `repeat`, `run`, `until`, `on failure`); `robolang 2.1;` adds incoming messages (`message_received "line" with "DOCKED"`, declared channels and senders in the world); `robolang 2.2;` adds more measured kinds (`fill`, `confidence`, `pressure`, `count`, `%`); `robolang 2.3;` adds runtime selection (`choose ... from ... where ... nearest to ... else { ... }`); `robolang 2.4;` adds the robot's own charge (`measure r charge as c;`, `robot_charge r`); `robolang 2.5;` adds mission triggers (`every D [from T]`, `on message_received`); `robolang 2.6;` adds calculation and text templates (`let`, `+ - * /`, `{name}`); `robolang 2.7;` adds dates and days (`tomorrow 06:00`, `+2d`, weekdays, `measure r date as d;`, `YYYY-MM-DD`, unit `d`); `robolang 2.8;` adds concurrent robots (`together { ... } and { ... }`, one robot per branch, handoffs by waiting on the world); `robolang 2.9;` adds people nearby (`measure r person_distance using S as d;`, `person_distance r using S` in a wait, `@safety min_person_distance 2 m;`); `robolang 2.10;` adds force limits (`grasp r o with at most 5 N;`, `do r press o with at most 40 N;`, `@safety max_contact_force 20 N;`, units `N` and `kN`); `robolang 2.11;` adds interrupts (`interrupt when C { STEPS }` after the goal, `resume;`); `robolang 2.12;` adds charge forecasts (`measure r charge_needed to L via A, B as need;`, `measure r runtime_left as t;`); `robolang 2.13;` adds taught skills and learned checks (`do r press p version 2;`, `approved r press version 2`).
 - **`@safety max_speed`** is checked against the robot's profile and recorded, never enforced.
 
 Specifications: [1.1](https://github.com/rokorobot/RoboLang/blob/main/spec/robolang-v1.1.md) ([grammar](https://github.com/rokorobot/RoboLang/blob/main/spec/grammar.ebnf)),
@@ -247,7 +293,7 @@ Specifications: [1.1](https://github.com/rokorobot/RoboLang/blob/main/spec/robol
 [2.11](https://github.com/rokorobot/RoboLang/blob/main/spec/robolang-v2.11.md) ([grammar](https://github.com/rokorobot/RoboLang/blob/main/spec/grammar-v2.11.ebnf)),
 [2.12](https://github.com/rokorobot/RoboLang/blob/main/spec/robolang-v2.12.md) ([grammar](https://github.com/rokorobot/RoboLang/blob/main/spec/grammar-v2.12.ebnf)),
 [2.13](https://github.com/rokorobot/RoboLang/blob/main/spec/robolang-v2.13.md) ([grammar](https://github.com/rokorobot/RoboLang/blob/main/spec/grammar-v2.13.ebnf)),
-[Task IR](https://github.com/rokorobot/RoboLang/blob/main/spec/ir-schema-v1.19.md), [Mission IR](https://github.com/rokorobot/RoboLang/blob/main/spec/mission-ir-v1.0.md), [simulation, world file and run record](https://github.com/rokorobot/RoboLang/blob/main/spec/simulation-v1.0.md).
+[Task IR](https://github.com/rokorobot/RoboLang/blob/main/spec/ir-schema-v1.20.md), [Mission IR](https://github.com/rokorobot/RoboLang/blob/main/spec/mission-ir-v1.0.md), [simulation, world file and run record](https://github.com/rokorobot/RoboLang/blob/main/spec/simulation-v1.0.md).
 
 ## How it fits together
 
@@ -334,6 +380,7 @@ See
 | Simulation-only execution (`simulate`) | Delivered, signed off 2026-10-27 ([evidence](https://github.com/rokorobot/RoboLang/blob/main/docs/evidence/rl-basic-01-exit-gate.md)) |
 | Core 0.1 reference simulation (`arch02`) | Implemented, gate 1 signed off 2026-10-27 ([evidence](https://github.com/rokorobot/RoboLang/blob/main/docs/evidence/rl-arch-02-exit-gate.md)) |
 | Core 0.2 (alternatives, `met_alternative`, `declared`; [0028](https://github.com/rokorobot/RoboLang/blob/main/spec/decisions/0028-core-0-2-scope.md), [spec](https://github.com/rokorobot/RoboLang/blob/main/spec/core-v0.2.md)) | **Frozen 2026-10-30**: schema, `robolang.core` checks, fixtures, and opt-in `--core 0.2` on `simulate`, `export-goal` and `delegate`. Core 0.1 output is unchanged and the default |
+| Core 0.3 (`in_state`, task-level region/person/force constraints with normative honouring, `approval_sha256`; [0063](https://github.com/rokorobot/RoboLang/blob/main/spec/decisions/0063-core-0-3-scope.md), [spec](https://github.com/rokorobot/RoboLang/blob/main/spec/core-v0.3.md), [delegate 0.3](https://github.com/rokorobot/RoboLang/blob/main/spec/delegate-core-0.3.md)) | **Frozen 2027-01-01** (release 0.21.0): schema, `robolang.core` checks, conformance fixtures, opt-in `--core 0.3` on `simulate`, `export-goal` and `delegate`, benchmark-family tests (sets 6, 7, 18, 19), and empirical VLM comparison ([0064](https://github.com/rokorobot/RoboLang/blob/main/spec/decisions/0064-method-aware-verification-proof.md)). Core 0.1 and 0.2 remain frozen and untouched |
 | Gate 2 independent interoperability | **Passed 2026-11-10**, signed off by the owner: an independent Core 0.2 amr-07, written by a clean-room AI session from the frozen bundle, passes 25/25 cases after erratum [0037](https://github.com/rokorobot/RoboLang/blob/main/spec/decisions/0037-gate-2-errata-f1-f2.md) ([evidence](https://github.com/rokorobot/RoboLang/blob/main/docs/interop/interop-4-run-2.md)). Caveat: network and search were not technically blocked; no human or outside implementer yet |
 | `.rob` → Core bridge | Delivered in simulation: Core-shaped outcomes, `export-goal`, `delegate` with a peer robot, commitment, lease and custody ([plan](https://github.com/rokorobot/RoboLang/blob/main/docs/plans/goals-and-core-bridge.md)) |
 | CORE-1, Task IR reader | Delivered: `--ir` on every command ([0021](https://github.com/rokorobot/RoboLang/blob/main/spec/decisions/0021-core-1-ir-reader.md)) |
@@ -343,7 +390,7 @@ Every implementation item needs owner approval. The full plan and history are in
 How the language evolves with robot activities: the [language evolution strategy](https://github.com/rokorobot/RoboLang/blob/main/docs/LANGUAGE_EVOLUTION.md)
 and its [humanoid activity plan](https://github.com/rokorobot/RoboLang/blob/main/docs/plans/humanoid-activities.md).
 
-`robolang --version` prints three independent versions: the Python package (`0.20.0`, alpha),
+`robolang --version` prints three independent versions: the Python package (`0.21.0`, alpha),
 the language (`1.1` to `2.13`), the Task IR schema (`1.0` to `1.20`) and the Mission IR schema (`1.0` to `1.13`).
 
 ## Contributing

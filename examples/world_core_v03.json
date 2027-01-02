@@ -1,0 +1,42 @@
+{
+  "world_schema": "robolang.sim.world",
+  "world_schema_version": "1.11",
+  "locations": ["home", "pickup", "bowl"],
+  "regions": {
+    "keepout_zone": { "clear": false, "contains": [] }
+  },
+  "robots": {
+    "yam": {
+      "ready": true,
+      "location": "home",
+      "gripper": true,
+      "max_speed": [{ "value": "0.8", "unit": "m/s" }],
+      "honours": ["no_go_region", "in_region", "max_contact_force"],
+      "actions": {
+        "settle": { "target": "object", "result": "placed_cleanly" }
+      }
+    }
+  },
+  "objects": {
+    "green_cube": {
+      "present": true,
+      "location": "pickup",
+      "class": "cube",
+      "mass": { "value": "0.05", "unit": "kg", "uncertainty": "0.005" },
+      "state": "resting"
+    }
+  },
+  "sensors": {},
+  "events": [],
+  "tasks": {
+    "compliant_place": {
+      "bindings": {
+        "arm": "yam",
+        "cube": "green_cube",
+        "pickup": "pickup",
+        "bowl": "bowl",
+        "keepout": "keepout_zone"
+      }
+    }
+  }
+}

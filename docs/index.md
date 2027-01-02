@@ -6,10 +6,12 @@ take, and safety limits. RoboLang checks the task statically and runs it in a de
 symbolic simulation. A run **succeeds only when the goal is verified** in the final world, not
 merely because the steps ran.
 
-- **Available today** (package `robolang` 0.20.0 on PyPI): RoboLang 1.1 to 2.13 with a validator,
-  Task IR 1.0 to 1.15, a symbolic simulator with reproducible run records, and RoboLang Core 0.1
-  and 0.2 messages: `export-goal` sends a task's goal, and `delegate` hands it to a robot and
-  accepts success only after checking the signed evidence. All of it runs in simulation.
+- **Available today** (package `robolang` 0.21.0): RoboLang 1.1 to 2.13 with a validator,
+  Task IR 1.0 to 1.20, Mission IR 1.0 to 1.13, a symbolic simulator with reproducible run records,
+  and frozen RoboLang Core 0.1, 0.2, and 0.3 messages: `export-goal` sends a task's goal (with
+  `in_state` and task-level region/person/force constraints in Core 0.3), and `delegate` hands it
+  to a robot, enforces normative constraint honouring, and accepts success only after checking the
+  signed evidence. All of it runs in simulation.
 - **Not available:** physical robot execution and network transport. Unreleased work on `main`
   adds optional Ed25519 signatures (`robolang[ed25519]`) and a signed authorization chain for
   physical runs, which still always refuses (`A731`).
@@ -66,23 +68,24 @@ simulation result is not evidence that a task is safe on hardware.
 
 | Area | State |
 |---|---|
-| Language 1.1 to 2.8, validator, Task IR 1.0 to 1.15, Mission IR 1.0 to 1.8 | Delivered (release 0.15.0); 1.4 to 2.8 accepted on pre-registered benchmark sets 3 to 17 (all 12 original near gaps closed; I13 `G-PROX` promoted to near, LE-7 probes passed) |
+| Language 1.1 to 2.13, validator, Task IR 1.0 to 1.20, Mission IR 1.0 to 1.13 | Delivered (release 0.21.0); 1.4 to 2.13 accepted on pre-registered benchmark sets 3 to 22 (all 12 original near gaps plus I13–I17 closed) |
 | Symbolic simulation (`simulate`, `validate --world`) | Delivered |
 | Core 0.1 reference simulation | Implemented, gate 1 signed off 2026-10-27 |
 | Core 0.2 | Frozen 2026-10-30, opt-in with `--core 0.2` |
+| Core 0.3 (`in_state`, safety constraints + normative honouring, `approval_sha256`; `0063`) | Frozen 2027-01-01, opt-in with `--core 0.3`; empirically verified vs Gemini ER 2 (`0064`) |
 | Gate 2 independent interoperability | Passed 2026-11-10: an independent Core 0.2 implementation passes 25/25 cases |
-| `.rob` → Core bridge (`export-goal`, `delegate`) | Delivered in simulation |
-| Physics simulation backends (ROS 2 Gazebo UR5e, Unitree G1 MuJoCo, NVIDIA Isaac OS WBC) | Optional, repository only, simulation only; Gazebo, G1 and Isaac OS phase 3 (walking) + K5 (arm targets) passed |
+| `.rob` → Core bridge (`export-goal`, `delegate`) | Delivered in simulation (Core 0.1, 0.2, and 0.3) |
+| Physics simulation backends (ROS 2 Gazebo UR5e, Unitree G1 MuJoCo, NVIDIA Isaac OS WBC, dimOS G1) | Optional, repository only, simulation only; Gazebo, G1, Isaac OS phase 3 + K5, and dimOS G1 accepted |
 | Open-weight model benchmark (`0050`) | OpenAI-compatible provider merged; M1–M9 pre-registration approved 2026-12-07 |
 | Physical execution & bench pilot (`0038`, `0047`) | Not authorized (`A731`). Safety case draft (33 hazards) and authorization 0.2 built; OpenManipulator-X bench pilot approved (steps 1–2 done) |
 
 ## Where to go next
 
-- [Language reference (2.8)](language-reference.md): what `robolang reference` prints
-- [RoboLang 2.8 language specification](https://github.com/rokorobot/RoboLang/blob/main/spec/robolang-v2.8.md)
+- [Language reference (2.13)](language-reference.md): what `robolang reference` prints
+- [RoboLang 2.13 language specification](https://github.com/rokorobot/RoboLang/blob/main/spec/robolang-v2.13.md)
 - [Simulation semantics, world file and run record](https://github.com/rokorobot/RoboLang/blob/main/spec/simulation-v1.0.md)
-- [Core 0.2](https://github.com/rokorobot/RoboLang/blob/main/spec/core-v0.2.md) and
-  [`delegate`](https://github.com/rokorobot/RoboLang/blob/main/spec/delegate-v0.2.md)
+- [Core 0.3](https://github.com/rokorobot/RoboLang/blob/main/spec/core-v0.3.md) and
+  [`delegate --core 0.3`](https://github.com/rokorobot/RoboLang/blob/main/spec/delegate-core-0.3.md)
 - [Strategy](STRATEGY.md), [development plan](DEVELOPMENT_PLAN.md) and [development steps](development-steps.md)
 - [Language evolution strategy](LANGUAGE_EVOLUTION.md), its [rules](LANGUAGE_EVOLUTION_RULES.md) and the
   [humanoid activity plan](plans/humanoid-activities.md) by direction, which ranks what the language needs next, and the
