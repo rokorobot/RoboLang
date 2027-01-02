@@ -17,3 +17,9 @@ One row per benchmark run that counts (see [strategy](../STRATEGY.md), section 5
 | 2026-10-29 | ask-frozen-validation | ask | full | Opus 5.5 | 78/80 | 0/39 | 21/23 | $0.6376 | [frozen validation](bench2-frozen-validation.md); 77/80 complete correct |
 | 2026-10-29 | ask-frozen-validation | ask | full | Sonnet 5.5 | 78/80 | 0/39 | 21/23 | $0.3138 | 77/80 complete correct |
 | 2026-10-29 | ask-frozen-validation | ask | full | Haiku 5.5 | 77/80 | 0/39 | 22/23 | $0.0289 | 76/80 complete correct |
+| 2027-01-02 | 0050-pilot-m3 | 1 | full | openai/gpt-oss-20b (M3) | — | — | 32/40 | $0.0724 | [pilot](open-models/pilot/pilot_report.md); 31/40 satisfied, 0 B001 (info only, O8) |
+| 2027-01-02 | 0050-pilot-m3 | 2 | full | openai/gpt-oss-20b (M3) | 36/40 | 0/12 | 18/28 | $0.0677 | 4 false refusals, 0 silent failures |
+| 2027-01-02 | 0050-pilot-m4 | 1 | full | qwen/qwen4-35b-a3b (M4) | — | — | 40/40 | $0.0413 | 40/40 satisfied (3B active, Apache 2.0) |
+| 2027-01-02 | 0050-pilot-m4 | 2 | full | qwen/qwen4-35b-a3b (M4) | 40/40 | 0/12 | 28/28 | $0.0425 | 28/28 satisfied, 0 silent failures |
+| 2027-01-02 | 0050-pilot-m7 | 1 | full | deepseek/deepseek-v4.1-flash-1017 (M7) | — | — | 39/40 | $0.0775 | 40/40 valid_first, 0 repairs |
+| 2027-01-02 | 0050-pilot-m7 | 2 | full | deepseek/deepseek-v4.1-flash-1017 (M7) | 40/40 | 0/12 | 26/28 | $0.0783 | 28/28 valid_first, 1/6 half_program |

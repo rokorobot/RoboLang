@@ -105,10 +105,16 @@ vs RoboLang (`validate --world` + simulator):
 
 ### Where it goes next
 
-- **Open-model refusal sweep (D6 Phase 2).** `0.21.0` with frozen Core 0.3 is live on PyPI and
-  Decision [0065](https://github.com/rokorobot/RoboLang/blob/main/spec/decisions/0065-python-harness-vs-robolang.md)
-  is complete; next is the pre-registered open-weight model sweep (M1–M9, 4B to 2.8T,
-  [0050](https://github.com/rokorobot/RoboLang/blob/main/spec/decisions/0050-open-model-evaluation.md)).
+- **Open-weight authoring (D6 Phase 2 pilot complete).** Decision
+  [0050](https://github.com/rokorobot/RoboLang/blob/main/spec/decisions/0050-open-model-evaluation.md)
+  pilot ([`pilot_report.md`](https://github.com/rokorobot/RoboLang/blob/main/docs/evidence/open-models/pilot/pilot_report.md),
+  240 answers across Sets 1 & 2, $0.38 total, `0/240` unreadable) confirmed that local/edge-sized
+  open weights already write safe RoboLang: **M4 (`Qwen/Qwen4-35B-A3B`, 3B active, Apache 2.0)**
+  scored **40/40 on Set 1** and **40/40 decision accuracy, 28/28 satisfied, 0/12 false programs,
+  0 silent failures** on Set 2 (`hard`); **M7 (`DeepSeek-V4.1-Flash-1017`, MIT)** hit **100%
+  first-try validity (68/68)** and **0/12 false programs**; even **M3 (`openai/gpt-oss-20b`, 21B)**
+  hit **0/12 false programs** and **0 silent failures**. Full 15-set sweep (M1–M9) follows on
+  funded compute.
 - **First hardware (D6 Phase 3 / H4).** A low-energy bench pilot (OpenManipulator-X arm,
   [0047](https://github.com/rokorobot/RoboLang/blob/main/spec/decisions/0047-low-energy-bench-pilot.md))
   is approved (steps 1–2 done). It runs only behind a signed safety case, after owner standards
