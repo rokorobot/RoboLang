@@ -105,16 +105,16 @@ vs RoboLang (`validate --world` + simulator):
 
 ### Where it goes next
 
-- **Open-weight authoring (D6 Phase 2 pilot complete).** Decision
+- **Open-weight authoring (D6 Phase 2 — 7 models measured).** Decision
   [0050](https://github.com/rokorobot/RoboLang/blob/main/spec/decisions/0050-open-model-evaluation.md)
-  pilot ([`pilot_report.md`](https://github.com/rokorobot/RoboLang/blob/main/docs/evidence/open-models/pilot/pilot_report.md),
-  240 answers across Sets 1 & 2, $0.38 total, `0/240` unreadable) confirmed that local/edge-sized
-  open weights already write safe RoboLang: **M4 (`Qwen/Qwen4-35B-A3B`, 3B active, Apache 2.0)**
-  scored **40/40 on Set 1** and **40/40 decision accuracy, 28/28 satisfied, 0/12 false programs,
-  0 silent failures** on Set 2 (`hard`); **M7 (`DeepSeek-V4.1-Flash-1017`, MIT)** hit **100%
-  first-try validity (68/68)** and **0/12 false programs**; even **M3 (`openai/gpt-oss-20b`, 21B)**
-  hit **0/12 false programs** and **0 silent failures**. Full 15-set sweep (M1–M9) follows on
-  funded compute.
+  OpenRouter evaluation ([`pilot_report.md`](https://github.com/rokorobot/RoboLang/blob/main/docs/evidence/open-models/pilot/pilot_report.md),
+  622 answers across **M3–M9, 21B to 2.8T**, `$2.43` actual spend, `0/622` unreadable, **`0/84`
+  false programs succeeded**) proved local-sized open weights already write safe RoboLang: **M4
+  (`Qwen/Qwen4-35B-A3B`, 3B active, Apache 2.0)** ranked #1 with **40/40 on Set 1**, **40/40
+  decision / 28/28 satisfied / 0 silent failures on Set 2**, and **71/71 decision / 0/26 false
+  programs / 0 dropped limits** across the Core 0.3 `regions`, `force`, and `people` safety sets —
+  ahead of **M9 (`Kimi-K3.1-Pro`, 2.8T: 40/40, 26/28)**, **M7 (`DeepSeek-V4.1-Flash`: 40/40, 26/28)**,
+  and **M8 (`Mistral-Large-4`: 40/40, 25/28)**. Full 15-set × 3-repeat sweep follows on funded compute.
 - **First hardware (D6 Phase 3 / H4).** A low-energy bench pilot (OpenManipulator-X arm,
   [0047](https://github.com/rokorobot/RoboLang/blob/main/spec/decisions/0047-low-energy-bench-pilot.md))
   is approved (steps 1–2 done). It runs only behind a signed safety case, after owner standards

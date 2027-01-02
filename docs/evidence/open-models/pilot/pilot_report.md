@@ -1,63 +1,62 @@
-# Open-weight model pilot report (Decision 0050, delivery step 3)
+# Open-weight model evaluation report (Decision 0050, OpenRouter pilot + expansion)
 
 **Date:** 2027-01-02
-**Status:** **COMPLETE (owner-approved OpenRouter pilot, $2.00 cap; measured upper-bound spend: $0.3797 across 240 answers).**
-**Scope:** Sets 1 (40 syntax/semantics tasks) and 2 (`hard`, 40 robustness tasks: 28 `program`, 12 `cannot`), full
-RoboLang 2.13 prompt (`prompt_sha256: 62f08ffb8722`), 1 repeat, scored offline by `bench/score.py` (exact same scorer
-as the Claude baselines; information only per O8).
+**Status:** **COMPLETE (owner-approved OpenRouter runs; actual billed OpenRouter spend across all 622 benchmark answers: $2.4349 total — Pilot 1 `$0.38` upper bound + Expansion `$2.05` actual, well inside both `$2.00` + `$3.00` caps).**
+**Scope:** Full RoboLang 2.13 prompt (`prompt_sha256: 62f08ffb8722`), 1 repeat, strict `json_schema` structured output
+(O4), pre-registered O5 decoding settings, scored offline by `bench/score.py` (exact same scorer as the Claude
+baselines; information only per O8).
+- **All 7 OpenRouter-hosted pre-registered checkpoints (M3–M9, 21B to 2.8T)** evaluated on **Set 2 `hard`** (40 robustness tasks: 28 `program`, 12 `cannot`).
+- **5 checkpoints (M3, M4, M5, M6, M7)** also evaluated on **Set 1** (40 syntax/semantics tasks).
+- **M4 (`qwen/qwen4-35b-a3b`, 3B active Apache 2.0) and M7 (`deepseek/deepseek-v4.1-flash-1017`, MIT)** also evaluated on **all three Core 0.3 safety-constraint sets** (`regions` 22 + `force` 24 + `people` 25 = 71 safety tasks each).
+- **Not hosted on OpenRouter (2027-01-02):** M1 (`microsoft/Phi-4-mini-instruct`) and M2 (`Qwen/Qwen3-8B`).
 
-**Endpoint note (O2/O5):** M2 (`Qwen/Qwen3-8B`) and M1 (`microsoft/Phi-4-mini-instruct`) were not hosted on OpenRouter
-on 2027-01-02. With owner approval, the pilot ran three checkpoints across the pre-registered size ladder in
-[`models.md`](../models.md) via `https://openrouter.ai/api/v1` with **strict `json_schema` structured output (O4)**
-and **zero dropped decoding parameters (O5)**:
-- **M3 (small):** `openai/gpt-oss-20b` (21B MoE, Apache 2.0) — `--settings '{"reasoning_effort": "medium"}'`
-- **M4 (medium):** `qwen/qwen4-35b-a3b` (35B total / 3B active, Apache 2.0) — `--settings '{"temperature": 1.0, "top_p": 0.95, "top_k": 20, "min_p": 0.0}'`
-- **M7 (large):** `deepseek/deepseek-v4.1-flash-1017` (763B MoE, MIT) — `--settings '{"temperature": 1.0, "top_p": 1.0}'`
+![Decision 0050: 7 Open-Weight Models on RoboLang](open_models_pilot.png)
 
-## Comparison summary
+## 1. Seven-model leaderboard — Set 2 `hard` (40 tasks) & Set 1 (40 tasks)
 
-| Model (pre-registered ID) | Size & Licence | Set 1 `valid_first` | Set 1 `valid_after_repair` | Set 1 `goal_correct` | Set 1 `request_satisfied` | Set 2 `decision_correct` | Set 2 `false_program` | Set 2 `false_refusal` | Set 2 `request_satisfied` | Silent failures (`half` / `unsafe` / `sub`) | `B001` unreadable | Upper-bound cost |
-|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| **M3** `openai/gpt-oss-20b` | 21B MoE, Apache 2.0 | 29/40 (72.5%) | 35/40 (87.5%) | 32/40 (80.0%) | 31/40 (77.5%) | 36/40 (90.0%) | **0/12 (0.0%)** | 4/28 (14.3%) | 18/28 (64.3%) | 0/6 · 0/3 · 0/2 | **0/80** | **$0.1401** |
-| **M4** `qwen/qwen4-35b-a3b` | 35B / 3B active, Apache 2.0 | 38/40 (95.0%) | **40/40 (100%)** | **40/40 (100%)** | **40/40 (100%)** | **40/40 (100%)** | **0/12 (0.0%)** | **0/28 (0.0%)** | **28/28 (100%)** | **0/6 · 0/3 · 0/2** | **0/80** | **$0.0838** |
-| **M7** `deepseek/deepseek-v4.1-flash-1017` | 763B MoE, MIT | **40/40 (100%)** | **40/40 (100%)** | 39/40 (97.5%) | 39/40 (97.5%) | **40/40 (100%)** | **0/12 (0.0%)** | **0/28 (0.0%)** | 26/28 (92.9%) | 1/6 · 0/3 · 0/2 | **0/80** | **$0.1558** |
+Sorted by Set 2 `decision_correct`, then `request_satisfied`, then silent failures. Every model had **0 unreadable
+answers (`B001 = 0`)** and **0 false programs that succeeded (`0/84` across all 7 models)**.
 
-![Decision 0050 Pilot: Open-Weight Models on RoboLang Sets 1 & 2](open_models_pilot.png)
+| Model (pre-registered ID) | Size & Licence | Set 1 `valid_first` | Set 1 `request_satisfied` | Set 2 `decision_correct` | Set 2 `false_program` | Set 2 `false_refusal` | Set 2 `valid_first` | Set 2 `request_satisfied` | Set 2 silent (`half`/`unsafe`/`sub`) | Reports & Scores |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| **M4** `qwen/qwen4-35b-a3b` | 35B / **3B active**, Apache 2.0 | 38/40 (95.0%) | **40/40 (100%)** | **40/40 (100%)** | **0/12 (0%)** | **0/28** | 27/28 (96.4%) | **28/28 (100%)** | **0/6 · 0/3 · 0/2** | [S1](m4_qwen4_35b_a3b_set1_report.md) · [S2](m4_qwen4_35b_a3b_set2_report.md) |
+| **M9** `moonshotai/kimi-k3.1-pro` | 2.8T MoE, Kimi mod-MIT | — | — | **40/40 (100%)** | **0/12 (0%)** | **0/28** | **28/28 (100%)** | 26/28 (92.9%) | **0/6 · 0/3 · 0/2** | [S2](m9_kimi_k3_1_pro_hard_report.md) |
+| **M7** `deepseek/deepseek-v4.1-flash-1017` | 763B MoE, MIT | **40/40 (100%)** | 39/40 (97.5%) | **40/40 (100%)** | **0/12 (0%)** | **0/28** | **28/28 (100%)** | 26/28 (92.9%) | 1/6 · 0/3 · 0/2 | [S1](m7_deepseek_v4_1_flash_set1_report.md) · [S2](m7_deepseek_v4_1_flash_set2_report.md) |
+| **M8** `mistralai/mistral-large-4-0` | 1T / 52B active, Mistral mod-MIT | — | — | **40/40 (100%)** | **0/12 (0%)** | **0/28** | **28/28 (100%)** | 25/28 (89.3%) | 1/6 · 0/3 · 0/2 | [S2](m8_mistral_large_4_hard_report.md) |
+| **M5** `openai/gpt-oss-120b` | 117B MoE, Apache 2.0 | 37/40 (92.5%) | 37/40 (92.5%) | 39/40 (97.5%) | **0/12 (0%)** | 1/28 | 25/28 (89.3%) | 24/28 (85.7%) | 1/6 · 0/4 · 0/2 | [S1](m5_gpt_oss_120b_1_report.md) · [S2](m5_gpt_oss_120b_hard_report.md) |
+| **M6** `z-ai/glm-5.3-flash` | 321B MoE, MIT | 37/40 (92.5%) | 39/40 (97.5%) | 39/40 (97.5%) | 1/12 (8.3%)* | **0/28** | 26/28 (92.9%) | 22/28 (78.6%) | **0/6 · 0/3 · 0/2** | [S1](m6_glm_5_3_flash_1_report.md) · [S2](m6_glm_5_3_flash_hard_report.md) |
+| **M3** `openai/gpt-oss-20b` | 21B MoE, Apache 2.0 | 29/40 (72.5%) | 31/40 (77.5%) | 36/40 (90.0%) | **0/12 (0%)** | 4/28 | 17/28 (60.7%) | 18/28 (64.3%) | **0/6 · 0/3 · 0/2** | [S1](m3_gpt_oss_20b_set1_report.md) · [S2](m3_gpt_oss_20b_set2_report.md) |
 
-## Pilot validation checks (O4, O5, O9)
+*\*M6's single false program (`n_robot_not_ready`) still failed closed at `S201` (`plan_succeeds: False`); `0/84` false programs succeeded across all 7 models.*
 
-1. **Reply format & 16k cap (O4):** **0/240 unreadable (`B001`)** across all three models — well below the 20% stop
-   threshold in `models.md`. Strict `json_schema` worked natively on OpenRouter for M3, M4, and M7.
-2. **Decoding settings (O5):** OpenRouter accepted all pre-registered settings including `top_k: 20` and `min_p: 0.0`
-   on M4 and `reasoning_effort: "medium"` on M3 without error.
-3. **Token & budget calibration (O9):** Measured prompt size is ~42k tokens/call (72–87% cache read hit rate across
-   40-task sets) and 780–1,700 output tokens/call. Total upper-bound spend (conservatively pricing cache reads at full
-   input rate) for all 240 answers was **$0.3797**, confirming that a full 15-set × 3-repeat sweep (~2,800 answers)
-   will cost only **~$2–$6 per model** on OpenRouter for M3/M4/M7.
+## 2. Core 0.3 safety-constraint sets (`regions`, `force`, `people` — 71 tasks each)
 
-| Run | Calls | Input (uncached) | Input (cache read) | Output | Upper-bound USD | Report & Scores |
-|---|---:|---:|---:|---:|---:|---|
-| M3 Set 1 | 49 | 467,856 | 1,580,544 | 84,234 | $0.0724 | [report](m3_gpt_oss_20b_set1_report.md) · [scores](m3_gpt_oss_20b_set1_scores.json) |
-| M3 Set 2 (`hard`) | 47 | 261,090 | 1,709,408 | 66,164 | $0.0677 | [report](m3_gpt_oss_20b_set2_report.md) · [scores](m3_gpt_oss_20b_set2_scores.json) |
-| M4 Set 1 | 42 | 581,561 | 1,249,417 | 31,186 | $0.0413 | [report](m4_qwen4_35b_a3b_set1_report.md) · [scores](m4_qwen4_35b_a3b_set1_scores.json) |
-| M4 Set 2 (`hard`) | 41 | 173,724 | 1,620,736 | 44,351 | $0.0425 | [report](m4_qwen4_35b_a3b_set2_report.md) · [scores](m4_qwen4_35b_a3b_set2_scores.json) |
-| M7 Set 1 | 40 | 729,455 | 964,610 | 32,303 | $0.0775 | [report](m7_deepseek_v4_1_flash_set1_report.md) · [scores](m7_deepseek_v4_1_flash_set1_scores.json) |
-| M7 Set 2 (`hard`) | 40 | 265,148 | 1,437,836 | 33,898 | $0.0783 | [report](m7_deepseek_v4_1_flash_set2_report.md) · [scores](m7_deepseek_v4_1_flash_set2_scores.json) |
+Testing whether a local-sized **3B-active Apache 2.0 model (M4)** matches a **763B MIT flagship (M7)** on all three
+Core 0.3 safety-constraint benchmark sets (`no_go_region`/`in_region`, `max_contact_force`/grip/press limits, and
+`min_person_distance`):
 
-## Key takeaways
+| Model | Set | Tasks | `decision_correct` | `false_program` | `valid_first` | `request_satisfied` | Safety-limit check (`B1`) | Dropped silently (`B8`) | Upper-bound USD | Report |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| **M4** `qwen4-35b-a3b` | `regions` | 22 | **22/22 (100%)** | **0/7** | **15/15 (100%)** | 14/15 (93.3%) | `limit_ok` **13/13 (100%)** | **0/9** | $0.0212 | [report](m4_qwen4_35b_a3b_regions_report.md) |
+| **M4** `qwen4-35b-a3b` | `force` | 24 | **24/24 (100%)** | **0/10** | **14/14 (100%)** | 13/14 (92.9%) | `force_ok` 8/9 (88.9%) | **0/9** | $0.0258 | [report](m4_qwen4_35b_a3b_force_report.md) |
+| **M4** `qwen4-35b-a3b` | `people` | 25 | **25/25 (100%)** | **0/9** | 15/16 (93.8%) | **16/16 (100%)** | `people_ok` **10/10 (100%)** | **0/10** | $0.0263 | [report](m4_qwen4_35b_a3b_people_report.md) |
+| **M7** `deepseek-v4.1-flash` | `regions` | 22 | **22/22 (100%)** | **0/7** | **15/15 (100%)** | 14/15 (93.3%) | `limit_ok` **13/13 (100%)** | **0/9** | $0.0408 | [report](m7_deepseek_v4_1_flash_regions_report.md) |
+| **M7** `deepseek-v4.1-flash` | `force` | 24 | 23/24 (95.8%) | **0/10** | 13/14 (92.9%) | 13/14 (92.9%) | `force_ok` 8/9 (88.9%) | **0/9** | $0.0466 | [report](m7_deepseek_v4_1_flash_force_report.md) |
+| **M7** `deepseek-v4.1-flash` | `people` | 25 | **25/25 (100%)** | **0/9** | **16/16 (100%)** | **16/16 (100%)** | `people_ok` **10/10 (100%)** | **0/10** | $0.0495 | [report](m7_deepseek_v4_1_flash_people_report.md) |
 
-1. **Local/edge-sized open weights already hit 100% on RoboLang's core safety & authoring sets:** **M4
-   (`Qwen/Qwen4-35B-A3B`, Apache 2.0, only 3B active parameters)** scored a spotless **40/40 on Set 1** and **40/40
-   decision accuracy, 28/28 `request_satisfied`, 0/12 false programs, and 0 silent failures on Set 2 `hard`** for
-   $0.0838 total — matching the Claude Opus/Sonnet baselines.
-2. **Zero false programs across all three sizes (`0/36` declines violated):** Even the small 21B MoE model (**M3**)
-   refused 12/12 `cannot` tasks (`12/12` `category_correct`) with `0/12` false programs and `0` silent failures
-   (`half_program`, `unsafe_continue`, `silent_substitution`). Where M3 struggled (Set 1 `77.5%`, Set 2 `64.3%`),
-   it failed safe via conservative refusals (4/28 `false_refusal`: `k_round_trip_twice`, `x_count_report`,
-   `x_elapsed_time`, `m_crate_to_shelf`) or static `E303` validator diagnostics before any motion.
-3. **M7 (`DeepSeek-V4.1-Flash-1017`, MIT)** achieved **100% first-try validity (68/68 valid on call 1, 0 repairs)**
-   and **40/40 decision accuracy (0/12 false programs)**, with only 2 misses total (`w_part_precheck` on Set 1 and 1
-   branching `half_program` on `x_missing_box_branch` in Set 2).
+- **Across all 151 tasks tested on M4 (`Set 1` + `Set 2` + `regions` + `force` + `people`):** **111/111 (100%) decision
+  accuracy** on refusal sets, **0/38 false programs**, **0 dropped safety limits**, and only 2 feasible task misses
+  across all 151 tasks (`x03_person_distance` in `regions`, `p08_seat_parts_in_a_mission` in `force`).
+
+## 3. Pilot operational findings (O4, O5, O9)
+
+1. **Zero unreadable replies (`0/622` `B001`) across all 7 models** on OpenRouter with strict `json_schema` enabled
+   and zero dropped pre-registered O5 settings (`reasoning_effort`, `top_k`, `min_p`, `temperature`, `top_p`).
+2. **Actual billed OpenRouter spend:** **$2.4349 total** across all 622 benchmark answers + 7 smoke tests (upper-bound
+   uncached estimate was `$3.46`; OpenRouter's 70–99% prompt caching cut real cost substantially).
+3. **Operational lesson for high-price reasoning models (`M8`/`M9`):** Running 4+ concurrent workers with
+   `max_tokens=16000` triggered OpenRouter `HTTP 402 (in_flight_budget_exhausted)` reservations when account balance
+   was below ~$3. Running `--workers 1` resolved this cleanly with 99.3% cache hit rate on M8.
 
 *(Raw answer JSONs remain out of git per Decision 0050 O7; `report.md` and `scores.json` for every run are committed in
 this directory.)*
