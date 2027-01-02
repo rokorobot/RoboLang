@@ -26,7 +26,7 @@ Two measurable promises follow from it, and every release is judged against them
 | P2 **Safety by construction** | Errors are caught while the task is written, not when it runs. Authority is local and explicit, and success requires evidence | Validator with all diagnostics, `validate --world`, holder check, verified outcomes; uncertain readings and unknown conditions fail closed. The benchmark measures silent failures (`half_program`, `unsafe_continue`, `silent_substitution`) |
 | P3 **Interoperability through Core** | A stable Core version that an independent party implements from the spec alone | Core 0.2 frozen (gate 2 passed 2026-11-10: independent clean-room `gpt-6-astra` amr-07 passed 25/25 cases, [evidence](interop/interop-4-run-2.md); network/search not technically blocked; no human outside implementer yet). **Core 0.3 frozen 2027-01-01** ([0063](../spec/decisions/0063-core-0-3-scope.md), `#246` + `#247`): adds `in_state` triples, task-level `no_go_region`/`in_region`/`min_person_distance`/`max_contact_force` with normative constraint honouring in `delegate --core 0.3`, and `approval_sha256` on `authorization_decision` |
 | P4 **Path to real execution** | The same task runs in the symbolic simulator, then in a physics simulator through ROS 2, then on hardware behind a safety case | Five simulation stacks: symbolic; Gazebo UR5e via ROS 2/MoveIt 2 (H3 accepted); MuJoCo Unitree G1 (phase 4 accepted); NVIDIA Isaac OS over MuJoCo (phase 3 walking + K5 passed); and dimOS Unitree G1 ([0061](../spec/decisions/0061-dimos-execution-backend.md), 3-repeat accepted, 0 false successes). Spikes measured on Dream-1 YAM ([0060](../spec/decisions/0060-dream-1-action-provider.md)) and MuJoCo Playground × Gemini ER 2 (`0062`, PR #244). No hardware yet (bench pilot [0047](../spec/decisions/0047-low-energy-bench-pilot.md) steps 1–2 done) |
-| P5 **Adoption** | Someone outside this repo installs it from PyPI, reads the reference, and gets a verified run in 10 minutes | `pip install robolang` gives 0.20.0 (language 1.1–2.13) once the owner publishes it. A cold-start test from PyPI alone (2026-11-12) found no way to a first run without the repo; 0.3.1 fixes it with `robolang example`, clearer world-file errors and failure lines. No outside users known |
+| P5 **Adoption** | Someone outside this repo installs it from PyPI, reads the reference, and gets a verified run in 10 minutes | `0.21.0` prepared with frozen Core 0.3, Decision 0064 visual proof and 60-second Core 0.3 CLI walkthrough in `README.md`, ready for owner PyPI publish (`pip install robolang`). No outside users known yet |
 
 ## 3. Horizons and their exit criteria
 
@@ -68,10 +68,10 @@ A horizon ends when its exit criteria hold, not on a date. Dates are targets.
      constraint-violation proof at exact 1.0× FPS (**done:** [0064](../spec/decisions/0064-method-aware-verification-proof.md)
      — Arm C 0/15 false approvals, 3/3 pre-motion refusals, 15.7 ms, $0 vs full-contract Gemini ER 2 Arm B 9/15 false
      approvals, 5.04 s, $0.1243 total).
-  2. **Phase 2 — P5 adoption & refusal benchmarks (fix zero outside users):** publish `0.20.0` to PyPI; ship one
-     60-second Rerun `.rrd` + CLI demo contrasting direct VLM `exec()` against RoboLang; run the pre-registered
-     open-weight model sweep ([0050](../spec/decisions/0050-open-model-evaluation.md)) and compare RoboLang against
-     direct code-gen robot harnesses (ORA / `tabletop_v0` style) on silent failures and false approvals.
+  2. **Phase 2 — P5 adoption & refusal benchmarks (in progress):** publish `0.21.0` (with frozen Core 0.3 and
+     Decision 0064 README visual proof) to PyPI; run the pre-registered open-weight model sweep
+     ([0050](../spec/decisions/0050-open-model-evaluation.md)) and compare RoboLang against direct code-gen robot
+     harnesses (ORA / `tabletop_v0` style) on silent failures and false approvals.
   3. **Phase 3 — H4 hardware proof (gated on owner standards check & hardware order):** complete the OpenManipulator-X
      low-energy bench pilot ([0047](../spec/decisions/0047-low-energy-bench-pilot.md) steps 3–5) and close remaining
      safety-case gaps (G2 controller envelope, G4 real Core keys, G5 commissioning, G7 external partner cell risk

@@ -1,0 +1,28 @@
+// Frozen Core 0.3 example: task-level safety constraints + `in_state` goal.
+robolang 2.10;
+
+task compliant_place(robot arm, object cube, location pickup, location bowl, region keepout) {
+    @safety max_speed 0.5 m/s;
+    @safety no_go_region keepout;
+    @safety max_contact_force 20 N;
+    @verify min_confidence 0.9;
+    @verify max_age 5 s;
+
+    pre {
+        robot_ready arm;
+        object_exists cube;
+    }
+
+    goal {
+        object_at cube bowl;
+        in_state cube "placed_cleanly";
+    }
+
+    plan {
+        move arm to pickup;
+        grasp arm cube;
+        move arm to bowl;
+        place arm cube at bowl;
+        do arm settle cube;
+    }
+}

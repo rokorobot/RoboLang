@@ -3,6 +3,20 @@
 The distribution version (this file) is independent of the language versions (1.1 to 2.13), the Task IR schema
 versions (1.0 to 1.20) and the Mission IR schema (1.0 to 1.13). Decision records are in [`spec/decisions/`](https://github.com/rokorobot/RoboLang/tree/main/spec/decisions).
 
+## 0.21.0 (2027-01-01)
+
+**Frozen RoboLang Core 0.3** (decision [0063](spec/decisions/0063-core-0-3-scope.md), owner sign-off 2027-01-01; PR A `#246`, PR B `#247`, freeze `#248`), plus empirical verification benchmarks ([0062](spec/decisions/0062-mujoco-playground-er2-verification.md), [0064](spec/decisions/0064-method-aware-verification-proof.md)) and refreshed quickstart documentation for Pillar P5 adoption. Core 0.1, Core 0.2, Gate 1, the frozen Gate 2 bundle, and default CLI (`--core 0.1`) outputs are unchanged.
+
+- **RoboLang Core 0.3 (frozen):** [`spec/core-v0.3.md`](spec/core-v0.3.md) and `spec/core/message-0.3.schema.json` (shipped in the wheel via `robolang.core.MESSAGE_SCHEMA_03`) add:
+  - Observed state triples `"in_state"` on `triple`, `criterion`, and `observation` for both objects (`rl:thing:...`) and locations (`rl:place:...`) with validated `state_label` strings (1–128 Unicode characters, no control chars; closes `X606` under `--core 0.3`).
+  - Four task-level safety constraints on `goal.constraints` and `authorization_decision.constraints`: `no_go_region`, `in_region` (≤ 8 region constraints, unique/non-contradictory), `min_person_distance` (exact SI `"m"`, ≥ `0.5` m), and `max_contact_force` (exact SI `"N"`) — closing `X605` and task-level `X611`/`X612` under `--core 0.3`. Step-level `with at most F` (`X612`), live `person_distance` readings (`X611`), `together` (`X610`), `interrupt` (`X613`), `forecast` (`X614`), and `version`/`approved` (`X615`) stay refused.
+  - Required `approval_sha256` on Core 0.3 `authorization_decision` binding signed `robolang.task_approval` hashes ([0038](spec/decisions/0038-physical-mode-authorization-stop-approval.md) P4; non-null required on physical grants at stage 1 `C104`, while physical mode remains refused at stage 5 `C404`).
+- **Producers & normative constraint honouring (`--core 0.3`):** `export-goal --core 0.3`, `simulate --core 0.3`, and `delegate --core 0.3` ([`spec/delegate-core-0.3.md`](spec/delegate-core-0.3.md)). Under `delegate --core 0.3`, robots MUST reject proposed constraints they do not declare in `honours` (`capability_unsupported`) or cannot meet in their envelope (`capability_insufficient`), inherit proposed constraints onto matched reusable library plans (stricter limit wins), emit signed `"in_state"` observations (failing closed with `S302` / `evidence_missing` on unknown state), and verify `"in_state"` evidence on the planner side.
+- **Empirical VLM comparison evidence (repository):**
+  - Decision [0062](spec/decisions/0062-mujoco-playground-er2-verification.md) (`#244`): MuJoCo Playground `tabletop_v0` × `gemini-robotics-er-2-preview` on simple end-state `cube_in_bowl` (honest negative: both hit 0/15 false approvals; hazard H41 added; no 6th backend built).
+  - Decision [0064](spec/decisions/0064-method-aware-verification-proof.md) (`#249`): method-aware & Core 0.3 constraint-violation proof at exact 1.0× FPS (all 18 episodes end with cube cleanly in bowl): full Core 0.3 contract-prompted Gemini ER 2 still produced **9/15 false approvals** (5.04 s), while RoboLang Core 0.3 + non-privileged FK/force/camera telemetry achieved **0/15 false approvals**, **18/18 exact matches**, and **3/3 pre-motion refusals** (15.7 ms, $0).
+- **Packaging & docs:** `tools/smoke_install.py` verifies `message-0.3.schema.json` in both wheel and sdist; `README.md`, `docs/index.md`, `docs/overview.md`, and `docs/STRATEGY.md` refreshed for `0.21.0` and frozen Core 0.3.
+
 ## 0.20.0 (2026-12-24)
 
 RoboLang 2.13, taught skills and learned checks: iteration I17 of the [roadmap](docs/LANGUAGE_ROADMAP.md) (decision 0059 T1 to T13 and open points 1 to 4).

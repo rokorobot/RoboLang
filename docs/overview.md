@@ -1,8 +1,8 @@
 # RoboLang documentation map
 
-The current language is **RoboLang 2.8** (files of 1.1 to 2.7 keep their meaning), with Task IR
-1.0 to 1.15, Mission IR 1.0 to 1.8, simulation-only execution and RoboLang Core 0.1 and 0.2
-messages in simulation. The installed package is `robolang` 0.20.0. Physical robot execution is
+The current language is **RoboLang 2.13** (files of 1.1 to 2.12 keep their meaning), with Task IR
+1.0 to 1.20, Mission IR 1.0 to 1.13, simulation-only execution and frozen RoboLang Core 0.1, 0.2,
+and 0.3 messages in simulation. The installed package is `robolang` 0.21.0. Physical robot execution is
 not implemented or authorized. Start with the [home page](index.md) or the
 [README](https://github.com/rokorobot/RoboLang#readme).
 
@@ -10,24 +10,26 @@ not implemented or authorized. Start with the [home page](index.md) or the
 
 These define what the implemented tooling does. They live in the repository's `spec/` folder.
 
-- [Language reference (2.8)](language-reference.md): what `robolang reference` prints; the
+- [Language reference (2.13)](language-reference.md): what `robolang reference` prints; the
   page for task authors
 - RoboLang language [1.1](https://github.com/rokorobot/RoboLang/blob/main/spec/robolang-v1.1.md) to
-  [2.8](https://github.com/rokorobot/RoboLang/blob/main/spec/robolang-v2.8.md) (goals, typed
+  [2.13](https://github.com/rokorobot/RoboLang/blob/main/spec/robolang-v2.13.md) (goals, typed
   sensors, bounded branching, failure handlers, measured values, region limits, declared actions,
   clock readings, missions, incoming messages, runtime selection, robot charge, mission triggers,
-  calculation/text, dates/days, concurrent robots), with [grammars (EBNF)](https://github.com/rokorobot/RoboLang/tree/main/spec)
+  calculation/text, dates/days, concurrent robots, people nearby, force limits, interrupts, charge
+  forecasts, taught skills), with [grammars (EBNF)](https://github.com/rokorobot/RoboLang/tree/main/spec)
 - [Task IR schema 1.0](https://github.com/rokorobot/RoboLang/blob/main/spec/ir-schema-v1.0.md) to
-  [1.15](https://github.com/rokorobot/RoboLang/blob/main/spec/ir-schema-v1.15.md),
-  [Mission IR](https://github.com/rokorobot/RoboLang/blob/main/spec/mission-ir-v1.0.md) (1.0 to 1.8),
+  [1.20](https://github.com/rokorobot/RoboLang/blob/main/spec/ir-schema-v1.20.md),
+  [Mission IR](https://github.com/rokorobot/RoboLang/blob/main/spec/mission-ir-v1.0.md) (1.0 to 1.13),
   and the [IR reader](https://github.com/rokorobot/RoboLang/blob/main/spec/ir-reader-v0.1.md) behind `--ir`
 - [Simulation semantics, world files and run records](https://github.com/rokorobot/RoboLang/blob/main/spec/simulation-v1.0.md): what
   `robolang simulate` does
-- [RoboLang Core 0.1](https://github.com/rokorobot/RoboLang/blob/main/spec/core-v0.1.md) and [Core 0.2](https://github.com/rokorobot/RoboLang/blob/main/spec/core-v0.2.md) (frozen
-  2026-10-30), the [Core 0.1 reference simulation](https://github.com/rokorobot/RoboLang/blob/main/spec/reference-simulation-v0.1.md) and
+- [RoboLang Core 0.1](https://github.com/rokorobot/RoboLang/blob/main/spec/core-v0.1.md), [Core 0.2](https://github.com/rokorobot/RoboLang/blob/main/spec/core-v0.2.md) (frozen
+  2026-10-30), and [Core 0.3](https://github.com/rokorobot/RoboLang/blob/main/spec/core-v0.3.md) (frozen
+  2027-01-01), the [Core 0.1 reference simulation](https://github.com/rokorobot/RoboLang/blob/main/spec/reference-simulation-v0.1.md) and
   the [gate 2 interoperability test](https://github.com/rokorobot/RoboLang/blob/main/spec/interop-gate-2-v0.1.md)
 - [`export-goal`](https://github.com/rokorobot/RoboLang/blob/main/spec/export-goal-v0.1.md), [`delegate` 0.1](https://github.com/rokorobot/RoboLang/blob/main/spec/delegate-v0.1.md),
-  [0.2](https://github.com/rokorobot/RoboLang/blob/main/spec/delegate-v0.2.md) and [Core 0.2 delegate](https://github.com/rokorobot/RoboLang/blob/main/spec/delegate-core-0.2.md)
+  [0.2](https://github.com/rokorobot/RoboLang/blob/main/spec/delegate-v0.2.md), [Core 0.2 delegate](https://github.com/rokorobot/RoboLang/blob/main/spec/delegate-core-0.2.md), and [Core 0.3 delegate](https://github.com/rokorobot/RoboLang/blob/main/spec/delegate-core-0.3.md)
 - [Physical-run authorization 0.1](https://github.com/rokorobot/RoboLang/blob/main/spec/authorization-v0.1.md) and
   [0.2](https://github.com/rokorobot/RoboLang/blob/main/spec/authorization-v0.2.md): signed cell configuration,
   task approval and run grant; a valid chain still ends in `A731` (physical mode not enabled)
